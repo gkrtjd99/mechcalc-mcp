@@ -1,41 +1,131 @@
 # mechcalc-mcp
 
-**Deterministic mechanical-design calculations for LLMs, as an MCP server.**
+**Mechanical-design calculations your LLM can cite, sweep and hand over as a calculation
+sheet. An MCP server.**
 
-Language models are good at choosing the right formula and bad at doing the arithmetic, keeping
-units straight and remembering which value they made up. `mechcalc` lets the model do the
-choosing while a deterministic kernel does the rest: 157 formulas for factory-automation
-design (ball screws, servo sizing, bearings, linear guides, gearboxes, pneumatics, vacuum,
-fluids, pressure vessels, structures), with units, provenance and limitations kept in every
-result.
+[한국어](README.ko.md)
 
-Works with Claude (Desktop, Code, claude.ai connectors), ChatGPT connectors, and any other MCP client.
+Ask a chat model to size a ball screw and it will write some Python and give you a number.
+The number may well be right. What you don't get is what a design review asks for: which
+formula and under which conditions, which inputs were given and which the model chose itself,
+where the formula comes from, how far the result can be trusted, and a way to get the same
+answer next week.
+
+`mechcalc` gives the model 157 factory-automation formulas (ball screws, servo sizing,
+bearings, linear guides, gearboxes, pneumatics, vacuum, fluids, pressure vessels, structures),
+each with a declared contract, and three things a chat answer cannot provide:
+
+- **Calculation sheets you can recompute.** One call turns a chain of formulas into a
+  Markdown calculation sheet. Every input is labelled given, assumed, formula default or taken
+  from an earlier step, and every formula comes with its LaTeX, substituted expression,
+  limitations and sources. The sheet ends with a replay block. Anyone can recompute it and
+  check that the same engine gives exactly the same numbers. [Example sheet](docs/examples/calculation-sheet.md)
+- **Sweeps with exact limits.** Vary one input over a range, recompute the whole chain at
+  every point, and find where a limit is crossed by bisection. You get "the span may be up to
+  777.2 mm", not "somewhere between 700 and 800".
+- **Assumptions kept apart from facts.** A value the model chose is written
+  `"0.9 (assumed: typical ball screw efficiency)"`, and it stays marked in every result and on
+  the sheet. The sheet lists those values under "Assumed values" for someone to confirm.
+
+It works with Claude (Desktop, Code, claude.ai connectors), ChatGPT connectors and any other
+MCP client.
+
+## Made to be easy for a model to use
+
+Inputs are written the way an engineer writes them on paper, not as nested JSON:
+
+```json
+{
+  "formula_id": "ballscrew.critical-speed-envelope.v2",
+  "inputs": {
+    "rootDiameter": "12 mm",
+    "supportSpanA": "800 mm",
+    "supportType": "fixed-supported",
+    "supportCoefficient": "15.1 (assumed: catalog coefficient)"
+  }
+}
+```
+
+- `search_formulas` returns a **fill-in template** with each hit, for example
+  `{"rootDiameter": "? mm", "supportType": "fixed-free | supported-supported | …",
+  "supportSpanB": "? mm (only when supportType = fixed-fixed)"}`. The model only replaces the `?`.
+- Any unit of the right kind works (`0.47 in`, `1500 rpm`, `6 bar(g)`), and ASCII spellings
+  such as `N*m`, `kg*m^2`, `N/mm2`, `um` and `degC` are accepted.
+- In a chain, `"=screw.loadTorque"` feeds an earlier step's output into an input, like a
+  spreadsheet reference.
+- Results come back readable (`"criticalSpeed": "2831 rpm (296.5 rad/s)"`), with the exact SI
+  values next to them.
+- When a call is wrong, the error says how to write it correctly (`lead: could not read 'ten mm';
+  write it like '? mm'`), so the model can fix the call on its next try.
+
+## Tools
+
+| tool | what it does |
+|---|---|
+| `search_formulas(query)` | keyword search in English or Korean; formula ids with fill-in templates |
+| `describe_formula(formula_id)` | everything about a formula: input kinds, allowed values, conditions, LaTeX, assumptions, applicability, sources |
+| `calculate(formula_id, inputs)` | evaluate one formula |
+| `calculate_chain(steps)` | evaluate up to 32 formulas whose outputs feed later inputs; units carry through exactly |
+| `sweep(steps, vary, start, stop, points?, scale?, track?, checks?)` | recompute a chain over a range of one input; tabulate outputs; find where each check starts or stops holding |
+| `calculation_report(steps, title?)` | Markdown calculation sheet with a replay block |
+| `verify_calculation(replay)` | recompute a sheet's replay block; report whether inputs and exact outputs still match |
+| `convert_unit(value, to_unit)` | `"10 kgf*cm"` → `N·m`; gauge and absolute pressure kept apart |
+
+Resource `mechcalc://formulas` lists every formula on one line each: `id | title | inputs[unit] -> outputs`.
+
+### Example: a chain and its sheet
 
 ```text
 You:     A ball screw with a 10 mm lead pushes against 300 N. With a 5:1 gearbox
          and a motor with Kt = 0.5 N·m/A, what current does the motor draw?
+         Give me the calculation sheet.
 
-Claude:  → calculate_chain
-           screw   ballscrew.load-torque.v2     F=300 N, lead=10 mm, η=0.9 (assumed)
-           gear    gearbox.kinematics.v1        loadTorque ← screw.loadTorque, i=5, η=0.95
-           current servo.current-from-torque.v1 torque ← gear.motorLoadTorque, Kt=0.5 N·m/A
-         Load torque 0.531 N·m, 0.112 N·m at the motor, 0.223 A.
-         Screw efficiency 0.9 is an assumption; preload and seal torque are not included.
+Claude:  → calculation_report
+           screw   ballscrew.load-torque.v2      300 N, 10 mm, "0.9 (assumed: typical ball screw)"
+           gear    gearbox.kinematics.v1         loadTorque "=screw.loadTorque", ratio 5, η 0.95
+           current servo.current-from-torque.v1  torque "=gear.motorLoadTorque", Kt "0.5 N*m/A"
 ```
 
-## What the kernel guarantees
+| step | result | value |
+|---|---|---|
+| screw | loadTorque | 0.5305 N·m |
+| gear | motorLoadTorque | 0.1117 N·m |
+| current | **current** | **0.2234 A** |
 
-- **No arithmetic in the model.** Every number in a result was computed by the kernel. The
-  result includes the substituted expression and its intermediate steps, so you can check it.
-- **Units are part of the value.** Inputs are given in any supported unit (`mm`, `rpm`,
-  `kgf·cm`, `bar(g)`, `kg·m²`…) and converted to SI exactly once. Gauge and absolute pressure
-  are kept apart and never converted into each other without the missing information.
-- **Assumed values are marked.** A value the model assumed rather than read from the user
-  carries `assumption: "<why>"`, and the result keeps the mark. Defaults the formula applied
-  are listed too.
-- **Each formula states its limits.** Applicability, limitations and source locators
-  (manufacturer technical documents, NASA, OpenStax, ASME section references…) come with the
-  result, along with a verification level:
+The sheet then lists `screw.efficiency = 0.9` under assumed values. It notes that the gearbox
+and current formulas are marked `review_required`, and walks through each formula.
+[Full sheet](docs/examples/calculation-sheet.md)
+
+### Example: where does a limit fail?
+
+```text
+You:     For a 12 mm root diameter, fixed-supported, how long can the span be if the
+         screw must stay above 3000 rpm critical speed?
+
+Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
+                  check cs.criticalSpeed at_least "3000 rpm"
+```
+
+| supportSpanA [mm] | cs.criticalSpeed [rpm] | checks ok |
+|---|---|---|
+| 400 | 11325 | ✓ |
+| 600 | 5033 | ✓ |
+| 700 | 3698 | ✓ |
+| 800 | 2831 | ✗ |
+| 1000 | 1812 | ✗ |
+| 1200 | 1258 | ✗ |
+
+`boundaries: ["777.2 mm"]`. The engine located the crossing by bisection; it was not read off the grid.
+
+## What the engine guarantees
+
+- **The model does no arithmetic.** Every number comes from a formula in this package, along with the
+  substituted expression and its intermediate steps.
+- **Units are part of the value.** Inputs are converted to SI exactly once. Gauge and absolute
+  pressure are never converted into each other without the information that would take.
+- **Each formula states its limits.** Applicability, limitations, source locators
+  (manufacturer technical documents, NASA, OpenStax, ASME section references…) and a
+  verification level:
 
   | status | formulas | meaning |
   |---|---|---|
@@ -46,25 +136,7 @@ Claude:  → calculate_chain
 
 - **Deterministic and offline.** Pure Python with no dependencies apart from the MCP SDK. It
   makes no network calls, reads no files and needs no API keys. The same input always gives
-  the same output.
-
-## Tools
-
-| tool | what it does |
-|---|---|
-| `search_formulas(query, domain?, limit?)` | keyword search (English or Korean); ids, inputs with units, outputs |
-| `describe_formula(formula_id)` | full contract: allowed values, conditional inputs, LaTeX, assumptions, sources |
-| `calculate(formula_id, inputs)` | evaluate one formula |
-| `calculate_chain(steps)` | evaluate formulas whose outputs feed each other's inputs (up to 32 steps), units carried exactly |
-| `convert_unit(kind, value, from_unit, to_unit)` | unit conversion for 17 quantity kinds |
-
-Resource `mechcalc://formulas` lists every formula on one line each: `id | title | inputs[unit] -> outputs`.
-
-An input looks like `{"value": 10, "unit": "mm"}`, or
-`{"value": 0.9, "assumption": "typical ball screw efficiency"}`. The model may type units in
-plain ASCII (`N*m`, `kg*m^2`, `N/mm2`, `um`); they are normalized before the kernel sees them.
-If the kernel rejects a call, the error is returned as data and names what was wrong (for
-example, the list of accepted units), so the model can fix its next call.
+  the same output, which is what makes the replay block work.
 
 ## Install
 
@@ -111,29 +183,57 @@ uvx --from git+https://github.com/<you>/mechcalc-mcp mechcalc-mcp --http --host 
 Every formula has an English title. Summaries and assumptions are partly in Korean, which
 models handle without trouble.
 
-## How it is built
+## Repository layout
 
 ```text
-src/mechcalc/
-  mcp_server.py            MCP adapter: input envelope, unit spelling, compact results
-  runner.py                one operation per request (search, describe, evaluate, graph, units)
-  calculation_boundary.py  input conversion, snapshot and graph identities
-  kernel/
-    formulas/              one module per domain
-    core/                  units, values, graph compiler and evaluator, port contracts
-    data/                  per-formula verification records and source locators
-  _js.py                   IEEE-754 number formatting rules that stored identities depend on
+mechcalc-mcp/
+├── pyproject.toml          package metadata, `mechcalc-mcp` entry point, ruff/pytest settings
+├── uv.lock
+├── docs/examples/
+│   └── calculation-sheet.md    a sheet produced by calculation_report
+├── src/mechcalc/
+│   ├── mcp_server.py       the MCP tools and resource, stdio/HTTP entry point
+│   ├── adapter.py          model-facing formats: "10 mm" inputs, "=step.output" references,
+│   │                       fill-in templates, ASCII unit spellings, readable results
+│   ├── report.py           calculation sheets, replay blocks and their verification
+│   ├── sweep.py            parameter sweeps, checks and boundary bisection
+│   ├── engine.py           input checks and provenance, one formula, chains, unit conversion
+│   ├── catalog.py          keyword search and the one-line formula index
+│   ├── formulas/           the formulas, one module per domain: ballscrew, bearing, servo,
+│   │                       motion, pneumatic, vacuum, structure, transmission, common_fluid,
+│   │                       handbook_* ... (helpers.py reads typed inputs for all of them)
+│   ├── units.py            quantity kinds, unit spellings, conversion to and from SI
+│   ├── values.py           typed result values and how they print
+│   ├── checks.py           pass/fail check values
+│   ├── registry.py         formula registration and lookup
+│   ├── verification.py     per-formula verification status, sources, applicability, limits
+│   └── numeric.py          total arithmetic (no exceptions) and exact number printing
+└── tests/
+    ├── test_mcp_server.py  end to end over stdio: every tool, input parsing, unit spellings
+    ├── test_golden.py      replays ~10,800 recorded calls to every formula and helper
+    ├── test_baseline.py    replays ~4,600 recorded evaluations, chains, searches, conversions
+    └── fixtures/           the recordings, gzip JSON
 ```
 
-The kernel was first written in JavaScript and later ported to Python. To prove the port
-exact, `tests/calc_engine/test_js_parity.py` replays about 23,000 calls recorded from the
-JavaScript engine: every formula, the graph compiler and evaluator, and the boundary
-functions. Results agree to 1e-11 relative. Calculation snapshots and graph ids are sha256
-hashes over a canonical JSON form, so a stored calculation can be checked and recomputed later.
+A request goes `MCP client → mcp_server.py → adapter / report / sweep → engine → formulas`
+and back. The layers above `engine.py` never compute an engineering number. They parse
+inputs, choose the points of a sweep and format results; every value comes from a formula.
+
+## How it was verified
+
+Every formula was first checked against worked reference cases, and those calls were
+recorded. `tests/test_golden.py` replays about 10,800 of them (each formula and the unit,
+value and check helpers, including the inputs that must be rejected) and compares results
+to 1e-11 relative. `tests/test_baseline.py` replays about 4,600 full evaluations, chains,
+searches and unit conversions, down to the input provenance and the substituted expression
+of each step.
+
+Chain ids are sha256 hashes of the canonical JSON of the inputs, and a sheet's fingerprint is
+the hash of its exact outputs, so a recomputed sheet either matches or shows what changed.
 
 ```bash
 uv sync
-uv run pytest -q        # kernel parity + MCP end-to-end over stdio
+uv run pytest -q        # recorded calls + MCP end to end over stdio (42 tests)
 uv run ruff check .
 ```
 

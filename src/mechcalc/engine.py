@@ -1,0 +1,629 @@
+"""Run formulas: check inputs, evaluate one formula or a chain of them, convert units.
+
+Every function returns a plain dict. ``{"status": "ok", ...}`` on success, and on failure
+``{"status": "error", "code": ..., "message": ...}`` with one of these codes:
+
+``not_found``      the formula id is not registered
+``unavailable``    the formula has no complete input contract, so it cannot be run
+``missing_input``  a required input is absent; ``missing`` lists them (nothing is guessed)
+``invalid_input``  an input has the wrong shape or type, or the formula rejected the values
+``invalid_units``  a unit is unknown, or does not fit the input's quantity
+"""
+
+from __future__ import annotations
+
+import functools
+import hashlib
+import math
+from typing import Any
+
+from . import numeric as num
+from .formulas import index as _formula_pack  # noqa: F401 - registers every formula
+from .registry import list_formulas
+from .units import from_canonical, normalize_unit_token, quantity, to_canonical
+from .verification import get_formula_verification
+
+ENGINE_NAME = "mechcalc"
+ENGINE_VERSION = "0.2.0"
+FORMULA_PACK_VERSION = "1.8.0"
+ENGINE = {
+    "name": ENGINE_NAME,
+    "version": ENGINE_VERSION,
+    "formulaPackVersion": FORMULA_PACK_VERSION,
+}
+
+MAX_INPUTS = 100
+MAX_NODES = 32
+MAX_CHAIN_JSON = 65_536
+
+SOURCES = ("user_message", "explicit_assumption", "catalog_spec", "derived_result")
+"""Where an input value came from. ``formula_default`` is added by the engine itself."""
+
+_TEXT_LIMITS = {"unit": 64, "sourceId": 256, "assumption": 1000}
+_INPUT_TYPES = ("quantity", "number", "text", "boolean", "object", "validationList")
+_SCALAR_TYPES = ("number", "text", "boolean")
+_PRESSURE_REFERENCES = {"absolute": "Pa(a)", "gauge": "Pa(g)", "differential": "Pa(d)"}
+_REFERENCE_SUFFIX = {"absolute": "(a)", "gauge": "(g)", "differential": "(d)"}
+
+CONVERTIBLE_KINDS = (
+    "length", "acceleration", "speed", "angle", "angularSpeed", "mass", "density", "force",
+    "torque", "pressure", "stress", "power", "energy", "area", "volume", "flow", "inertia",
+)  # fmt: skip
+"""Linear quantities ``convert`` handles. Temperature needs offsets and is left out."""
+
+
+def error(code: str, message: str, **extra: Any) -> dict[str, Any]:
+    return {"status": "error", "code": code, "message": message, **extra}
+
+
+# --- the formula catalog -----------------------------------------------------------------
+
+
+@functools.cache
+def _catalog() -> dict[str, dict[str, Any]]:
+    return {formula["id"]: formula for formula in list_formulas()}
+
+
+def formulas() -> list[dict[str, Any]]:
+    """Every registered formula, ordered by id."""
+    return list(_catalog().values())
+
+
+def get_formula(formula_id: Any) -> dict[str, Any] | None:
+    return _catalog().get(formula_id) if isinstance(formula_id, str) else None
+
+
+def is_runnable(formula: dict[str, Any]) -> bool:
+    """Only a formula with a complete input contract can be evaluated."""
+    return (formula.get("contract") or {}).get("status") == "complete"
+
+
+def describe(formula: dict[str, Any]) -> dict[str, Any]:
+    """A formula as data: equation, inputs, outputs, assumptions and verification record."""
+    verification = get_formula_verification(formula["id"])
+    return {
+        "formulaId": formula["id"],
+        "title": formula.get("title") or formula["id"],
+        "domain": formula.get("domain"),
+        "summary": formula.get("summary"),
+        "latex": formula.get("latex"),
+        "inputs": formula.get("inputs") or {},
+        "outputs": formula.get("outputs") or {},
+        "assumptions": formula.get("assumptions") or [],
+        "applicability": verification.get("applicability") or [],
+        "limitations": verification.get("limitations") or [],
+        "verification": {
+            **{
+                key: verification[key]
+                for key in ("status", "level", "method")
+                if key in verification
+            },
+            "sourceLocators": verification.get("sourceLocators") or [],
+            "goldenTests": verification.get("goldenTests") or [],
+        },
+        "contractStatus": (formula.get("contract") or {}).get("status") or "incomplete",
+        "formulaSourceIds": formula.get("sourceIds") or [],
+        "engine": dict(ENGINE),
+    }
+
+
+# --- inputs ------------------------------------------------------------------------------
+
+
+def _text_length(text: str) -> int:
+    """Length in UTF-16 code units, so the limits match what JSON clients count."""
+    return len(text.encode("utf-16-le", "surrogatepass")) // 2
+
+
+def _blank(text: Any) -> bool:
+    return not isinstance(text, str) or text.strip() == ""
+
+
+def is_input_record(value: Any, *, strict: bool = False) -> bool:
+    """``{"value": ..., "unit"?, "source", "sourceId"?, "assumption"?}``.
+
+    ``strict`` (chain inputs) refuses extra keys, null text fields and ``formula_default``.
+    """
+    if not isinstance(value, dict) or "value" not in value:
+        return False
+    source = value.get("source")
+    if source not in SOURCES and (strict or source != "formula_default"):
+        return False
+    if strict and any(
+        key not in ("value", "unit", "source", "sourceId", "assumption") for key in value
+    ):
+        return False
+    for key, limit in _TEXT_LIMITS.items():
+        if key not in value or (value[key] is None and not strict):
+            continue
+        if not isinstance(value[key], str) or _text_length(value[key]) > limit:
+            return False
+    return True
+
+
+def _check_value(
+    name: str, descriptor: dict[str, Any], value: Any, unit: Any
+) -> tuple[str, str] | None:
+    """``(code, message)`` when ``value`` does not fit the input descriptor."""
+    kind = descriptor.get("type")
+    if kind == "quantity":
+        if not num.is_finite(value):
+            return "invalid_input", f"{name} requires a finite numeric value."
+        if not isinstance(unit, str) or unit.strip() == "" or _text_length(unit) > 64:
+            return "invalid_units", f"{name} requires an explicit unit."
+        return None
+    problem = {
+        "number": (lambda: not num.is_finite(value), "must be finite"),
+        "text": (lambda: not isinstance(value, str) or _text_length(value) > 4096, "must be text"),
+        "boolean": (lambda: not isinstance(value, bool), "must be boolean"),
+        "object": (lambda: not isinstance(value, dict), "must be an object"),
+        "validationList": (lambda: not isinstance(value, list), "must be a list"),
+    }.get(kind)
+    if problem is None:
+        return "invalid_input", f"{name} uses an unsupported input type."
+    failed, message = problem
+    return ("invalid_input", f"{name} {message}.") if failed() else None
+
+
+def _literal_default(descriptor: dict[str, Any]) -> tuple[bool, Any]:
+    default = descriptor.get("default")
+    if isinstance(default, dict) and default.get("kind") == "literal" and "value" in default:
+        return True, default["value"]
+    return False, None
+
+
+def prepare_inputs(formula: dict[str, Any], submitted: dict[str, Any]) -> dict[str, Any]:
+    """Turn submitted input records into formula values plus a provenance record per input.
+
+    Returns ``{"values", "provenance"}``, ``{"missing": [...]}`` or an error dict. An absent
+    input takes the formula's literal default when it has one, recorded as ``formula_default``.
+    """
+    descriptors = formula.get("inputs") or {}
+    unknown = [name for name in submitted if name not in descriptors]
+    if unknown:
+        return error("invalid_input", f"Unknown input field(s): {', '.join(unknown)}.")
+
+    values: dict[str, Any] = {}
+    provenance: dict[str, Any] = {}
+    missing: list[dict[str, Any]] = []
+    for name, descriptor in descriptors.items():
+        is_quantity = descriptor.get("type") == "quantity"
+        entry = submitted.get(name)
+        if entry is None:
+            has_default, fallback = _literal_default(descriptor)
+            if has_default:
+                problem = _check_value(name, descriptor, fallback, descriptor.get("unit"))
+                if problem:
+                    return error("invalid_units" if is_quantity else "invalid_input", problem[1])
+                values[name] = (
+                    quantity(descriptor.get("kind"), fallback, descriptor.get("unit"))
+                    if is_quantity
+                    else fallback
+                )
+                provenance[name] = {
+                    "source": "formula_default",
+                    "value": fallback,
+                    "unit": descriptor.get("unit"),
+                }
+            elif descriptor.get("required") is not False:
+                missing.append({"name": name, "when": descriptor.get("when")})
+            continue
+
+        source = entry.get("source")
+        if source == "explicit_assumption" and _blank(entry.get("assumption")):
+            return error("invalid_input", f"{name} needs an explicit assumption description.")
+        if source in ("catalog_spec", "derived_result") and _blank(entry.get("sourceId")):
+            return error("invalid_input", f"{name} needs sourceId for {source}.")
+        problem = _check_value(name, descriptor, entry["value"], entry.get("unit"))
+        if problem:
+            return error(*problem)
+        if is_quantity:
+            try:
+                values[name] = quantity(descriptor.get("kind"), entry["value"], entry["unit"])
+            except Exception:  # noqa: BLE001 - any unit failure is reported as invalid units
+                return error("invalid_units", f"Invalid unit for {name}.")
+        else:
+            values[name] = entry["value"]
+        provenance[name] = {
+            "source": source,
+            "sourceId": entry.get("sourceId"),
+            "assumption": entry.get("assumption"),
+            "value": entry["value"],
+            "unit": entry.get("unit"),
+        }
+    if missing:
+        return {"missing": missing}
+    return {"values": values, "provenance": provenance}
+
+
+# --- one formula -------------------------------------------------------------------------
+
+
+def _all_finite(value: Any, depth: int = 0) -> bool:
+    if depth > 32:
+        return False
+    if num.is_number(value):
+        return math.isfinite(value)
+    if isinstance(value, dict):
+        return all(_all_finite(item, depth + 1) for item in value.values())
+    if isinstance(value, list):
+        return all(_all_finite(item, depth + 1) for item in value)
+    return value is None or isinstance(value, (str, bool))
+
+
+def evaluate(formula_id: Any, inputs: Any) -> dict[str, Any]:
+    """Evaluate one formula. On success the artifact holds outputs, the substituted
+    calculation trace, input provenance, assumptions, limitations and sources."""
+    if (
+        not isinstance(inputs, dict)
+        or len(inputs) > MAX_INPUTS
+        or not all(is_input_record(value) for value in inputs.values())
+    ):
+        return error("invalid_input", "Calculation inputs are invalid.")
+    formula = get_formula(formula_id)
+    if formula is None:
+        return error("not_found", f"No formula {formula_id!r} is registered.")
+    if not is_runnable(formula):
+        return error(
+            "unavailable",
+            "This formula does not have a complete input contract and cannot be run.",
+        )
+    prepared = prepare_inputs(formula, inputs)
+    if prepared.get("status") == "error":
+        return prepared
+    if "missing" in prepared:
+        return error(
+            "missing_input",
+            "Required inputs are missing. No value was inferred.",
+            missing=prepared["missing"],
+        )
+    try:
+        evaluation = formula["calculate"](prepared["values"])
+        if not isinstance(evaluation, dict):
+            raise num.KernelError("The formula returned no result.")
+    except Exception as exc:  # noqa: BLE001 - any formula failure is a rejected input
+        detail = exc.message if isinstance(exc, num.KernelError) else None
+        return error(
+            "invalid_input",
+            "The formula rejected these values or their unit combination.",
+            **({"detail": detail} if detail else {}),
+        )
+    outputs = evaluation.get("outputs") or {}
+    calculation = evaluation.get("calculation")
+    if not _all_finite(outputs) or not _all_finite(calculation):
+        return error("invalid_input", "The formula produced a non-finite result.")
+
+    verification = get_formula_verification(formula_id)
+    artifact: dict[str, Any] = {
+        "engine": dict(ENGINE),
+        "formulaId": formula_id,
+        "formulaTitle": formula.get("title") or formula_id,
+    }
+    if isinstance(formula.get("titleEn"), str):
+        artifact["formulaTitleEn"] = formula["titleEn"]
+    artifact["formulaVersion"] = formula.get("version")
+    if isinstance(formula.get("latex"), str):
+        artifact["formulaLatex"] = formula["latex"]
+    artifact["verification"] = {
+        **{key: verification[key] for key in ("status", "level") if key in verification},
+        "limitations": verification.get("limitations") or [],
+        "applicability": verification.get("applicability") or [],
+        "sourceLocators": verification.get("sourceLocators") or [],
+    }
+    artifact["inputs"] = prepared["provenance"]
+    artifact["outputs"] = outputs
+    artifact["calculation"] = calculation
+    artifact["assumptions"] = formula.get("assumptions") or []
+    artifact["limitations"] = verification.get("limitations") or []
+    artifact["formulaSourceIds"] = formula.get("sourceIds") or []
+    return {"status": "ok", "artifact": artifact}
+
+
+# --- chains of formulas ------------------------------------------------------------------
+
+
+def stable_json(value: Any) -> str:
+    """Canonical JSON: sorted keys, no spaces, numbers as ``numeric.number_text`` prints them."""
+    if isinstance(value, (list, tuple)):
+        return "[" + ",".join(stable_json(item) for item in value) + "]"
+    if isinstance(value, dict):
+        return (
+            "{"
+            + ",".join(f"{num.to_json(key)}:{stable_json(value[key])}" for key in sorted(value))
+            + "}"
+        )
+    return num.to_json(value)
+
+
+def _is_reference(binding: Any) -> bool:
+    return (
+        isinstance(binding, dict)
+        and set(binding) == {"fromNode", "output"}
+        and isinstance(binding["fromNode"], str)
+        and 1 <= _text_length(binding["fromNode"]) <= 64
+        and isinstance(binding["output"], str)
+        and 1 <= _text_length(binding["output"]) <= 128
+    )
+
+
+def _is_node(node: Any) -> bool:
+    if not isinstance(node, dict) or any(key not in ("id", "formulaId", "inputs") for key in node):
+        return False
+    node_id, formula_id, inputs = node.get("id"), node.get("formulaId"), node.get("inputs")
+    return (
+        isinstance(node_id, str)
+        and 1 <= _text_length(node_id) <= 64
+        and isinstance(formula_id, str)
+        and 1 <= _text_length(formula_id) <= 200
+        and isinstance(inputs, dict)
+        and len(inputs) <= MAX_INPUTS
+        and all(
+            isinstance(key, str)
+            and 1 <= _text_length(key) <= 128
+            and (is_input_record(binding, strict=True) or _is_reference(binding))
+            for key, binding in inputs.items()
+        )
+    )
+
+
+def ports_compatible(source: dict[str, Any], target: dict[str, Any]) -> bool:
+    """Can an output feed an input? Same type; for quantities the same kind, and for pressure
+    the same reference (absolute, gauge or differential)."""
+    kind = source.get("type")
+    if kind != target.get("type"):
+        return False
+    if kind == "quantity":
+        quantity_kind = source.get("kind")
+        if not isinstance(quantity_kind, str) or quantity_kind != target.get("kind"):
+            return False
+        if quantity_kind == "pressure":
+            reference = source.get("pressureReference")
+            return reference in _PRESSURE_REFERENCES and reference == target.get(
+                "pressureReference"
+            )
+        return True
+    return kind in _SCALAR_TYPES
+
+
+def derived_input(value: Any, descriptor: dict[str, Any], source_id: str) -> dict[str, Any] | None:
+    """The input record a later node receives from an earlier node's output, or None."""
+    kind = descriptor.get("type")
+    if kind == "quantity":
+        if (
+            not isinstance(value, dict)
+            or ("kind" in value and value["kind"] != descriptor.get("kind"))
+            or not num.is_finite(value.get("value"))
+            or not isinstance(value.get("unit"), str)
+            or _text_length(value["unit"]) > 64
+        ):
+            return None
+        unit = value["unit"]
+        if descriptor.get("kind") == "pressure":
+            # Engine outputs are canonical Pa. Tag the unit with the output's reference so the
+            # next formula reads it as the same absolute/gauge/differential pressure.
+            reference = descriptor.get("pressureReference")
+            if (
+                reference not in _PRESSURE_REFERENCES
+                or descriptor.get("unit") != "Pa"
+                or value.get("kind") != "pressure"
+                or unit != "Pa"
+                or value.get("pressureReference") != reference
+            ):
+                return None
+            unit = _PRESSURE_REFERENCES[reference]
+        return {
+            "value": value["value"],
+            "unit": unit,
+            "source": "derived_result",
+            "sourceId": source_id,
+        }
+    if kind in _SCALAR_TYPES:
+        scalar = (
+            value.get("value") if isinstance(value, dict) and value.get("type") == kind else value
+        )
+        valid = {
+            "number": num.is_finite(scalar),
+            "text": isinstance(scalar, str),
+            "boolean": isinstance(scalar, bool),
+        }[kind]
+        if valid:
+            return {"value": scalar, "source": "derived_result", "sourceId": source_id}
+    return None
+
+
+def prepare_chain(nodes: Any) -> dict[str, Any]:
+    """Check a chain and put its nodes in evaluation order.
+
+    ``nodes`` is ``[{"id", "formulaId", "inputs"}]``; an input is either an input record or
+    ``{"fromNode": id, "output": name}``. Returns the order, the edges and ``graphId``, a hash
+    of the normalised chain and engine version that identifies the calculation.
+    """
+
+    def fail(code: str, message: str, node_id: Any = None) -> dict[str, Any]:
+        return error(code, message, **({"nodeId": node_id} if node_id else {}))
+
+    if not isinstance(nodes, list) or not 1 <= len(nodes) <= MAX_NODES:
+        return fail(
+            "invalid_input", f"A calculation chain must contain between 1 and {MAX_NODES} nodes."
+        )
+    if _text_length(stable_json(nodes)) > MAX_CHAIN_JSON:
+        return fail("invalid_input", "Calculation chain input is too large.")
+    if not all(_is_node(node) for node in nodes):
+        return fail("invalid_input", "Calculation chain bindings are invalid.")
+
+    by_id: dict[str, dict[str, Any]] = {}
+    for node in nodes:
+        if node["id"] in by_id:
+            return fail("invalid_input", "Calculation chain node IDs must be unique.", node["id"])
+        by_id[node["id"]] = node
+
+    formulas_by_node: dict[str, dict[str, Any]] = {}
+    for node in nodes:
+        formula = get_formula(node["formulaId"])
+        if formula is None:
+            return fail("not_found", f"No formula {node['formulaId']!r} is registered.", node["id"])
+        if not is_runnable(formula):
+            return fail(
+                "unavailable",
+                "Every chain node must use a formula with a complete input contract.",
+                node["id"],
+            )
+        formulas_by_node[node["id"]] = formula
+
+    dependencies: dict[str, set[str]] = {node["id"]: set() for node in nodes}
+    edges: list[dict[str, Any]] = []
+    for node in nodes:
+        target_inputs = formulas_by_node[node["id"]].get("inputs") or {}
+        for input_name, binding in node["inputs"].items():
+            if input_name not in target_inputs:
+                return fail(
+                    "invalid_input",
+                    f"Input '{input_name}' is not in its formula contract.",
+                    node["id"],
+                )
+            if not _is_reference(binding):
+                continue
+            source_node = binding["fromNode"]
+            if source_node not in by_id:
+                return fail(
+                    "invalid_input", f"Input '{input_name}' refers to an unknown node.", node["id"]
+                )
+            source_output = (formulas_by_node[source_node].get("outputs") or {}).get(
+                binding["output"]
+            )
+            if not source_output:
+                return fail(
+                    "invalid_input",
+                    f"Reference names an unknown output '{binding['output']}'.",
+                    node["id"],
+                )
+            if not ports_compatible(source_output, target_inputs[input_name]):
+                return fail(
+                    "invalid_units",
+                    f"Output '{binding['output']}' is incompatible with input '{input_name}'.",
+                    node["id"],
+                )
+            dependencies[node["id"]].add(source_node)
+            edges.append(
+                {
+                    "fromNode": source_node,
+                    "output": binding["output"],
+                    "toNode": node["id"],
+                    "input": input_name,
+                }
+            )
+
+    # Kahn's algorithm; ties keep the order the nodes were given in.
+    ready = [node["id"] for node in nodes if not dependencies[node["id"]]]
+    scheduled = set(ready)
+    order: list[dict[str, Any]] = []
+    for node_id in ready:
+        order.append(by_id[node_id])
+        for node in nodes:
+            waiting = dependencies[node["id"]]
+            if node_id in waiting:
+                waiting.discard(node_id)
+                if not waiting and node["id"] not in scheduled:
+                    scheduled.add(node["id"])
+                    ready.append(node["id"])
+    if len(order) != len(nodes):
+        return fail("invalid_input", "Calculation chain contains a cycle.")
+
+    definitions = [
+        {**node, "formulaVersion": formulas_by_node[node["id"]].get("version")} for node in nodes
+    ]
+    digest = hashlib.sha256(
+        stable_json(
+            {"schemaVersion": "mechcalc.chain.v1", "engine": ENGINE, "nodes": definitions}
+        ).encode()
+    ).hexdigest()
+    return {
+        "status": "ok",
+        "order": order,
+        "formulas": formulas_by_node,
+        "edges": edges,
+        "graphId": f"calcgraph_{digest[:32]}",
+    }
+
+
+def evaluate_chain(nodes: Any) -> dict[str, Any]:
+    """Evaluate a chain node by node. A fed input carries the exact SI value of the output,
+    recorded as ``derived_result`` with ``sourceId`` ``graph:<node id>``."""
+    prepared = prepare_chain(nodes)
+    if prepared["status"] != "ok":
+        return prepared
+    artifacts: dict[str, dict[str, Any]] = {}
+    results: list[dict[str, Any]] = []
+    for node in prepared["order"]:
+        inputs: dict[str, Any] = {}
+        for name, binding in node["inputs"].items():
+            if not _is_reference(binding):
+                inputs[name] = dict(binding)
+                continue
+            source = binding["fromNode"]
+            descriptor = prepared["formulas"][source]["outputs"][binding["output"]]
+            fed = derived_input(
+                artifacts[source]["outputs"].get(binding["output"]), descriptor, f"graph:{source}"
+            )
+            if fed is None:
+                return error(
+                    "invalid_units",
+                    "A chain reference did not produce a finite compatible value.",
+                    nodeId=node["id"],
+                )
+            inputs[name] = fed
+        result = evaluate(node["formulaId"], inputs)
+        if result["status"] != "ok":
+            return {**result, "nodeId": node["id"]}
+        artifacts[node["id"]] = result["artifact"]
+        results.append({"nodeId": node["id"], "artifact": result["artifact"]})
+    return {
+        "status": "ok",
+        "results": results,
+        "graphId": prepared["graphId"],
+        "edges": prepared["edges"],
+    }
+
+
+# --- unit conversion ---------------------------------------------------------------------
+
+
+def convert(kind: str, value: Any, from_unit: Any, to_unit: Any) -> dict[str, Any]:
+    """Convert a value of a linear quantity between units.
+
+    A pressure keeps its reference: gauge is never relabelled absolute. Units per revolution
+    (``mm/rev``) are refused, because a lead is not a plain length.
+    """
+    if kind not in CONVERTIBLE_KINDS or not num.is_finite(value):
+        return error("invalid_input", "The quantity or value is invalid.")
+    if not isinstance(from_unit, str) or not isinstance(to_unit, str):
+        return error("invalid_input", "Units must be text.")
+    try:
+        source = normalize_unit_token(kind, from_unit)
+        target = normalize_unit_token(kind, to_unit)
+    except num.KernelError:
+        from .units import list_units_for_kind
+
+        return error(
+            "invalid_units", f"Supported {kind} units: {', '.join(list_units_for_kind(kind))}."
+        )
+    if source.get("semanticDenominator") or target.get("semanticDenominator"):
+        return error("invalid_units", "Units per revolution require a separate physical quantity.")
+    canonical = to_canonical(kind, value, source["unit"])
+    if not math.isfinite(canonical):
+        return error("invalid_input", "The input is outside the supported numeric range.")
+    stored_reference = source.get("pressureReference")
+    reference = target.get("pressureReference")
+    if kind == "pressure" and reference and stored_reference != reference:
+        return error(
+            "invalid_units",
+            "The pressure reference differs (absolute, gauge or differential); "
+            "converting between them needs the ambient pressure.",
+        )
+    result = from_canonical(kind, canonical, target["unit"])
+    if not math.isfinite(result):
+        return error("invalid_input", "The result is outside the supported numeric range.")
+    unit = target["unit"]
+    if kind == "pressure" and not reference and stored_reference:
+        unit += _REFERENCE_SUFFIX.get(stored_reference, "")
+    return {"status": "ok", "value": result, "unit": unit}

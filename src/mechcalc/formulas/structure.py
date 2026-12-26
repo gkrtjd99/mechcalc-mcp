@@ -1,0 +1,500 @@
+"""Structural formulas (port of ``formulas/structure.js``)."""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+from .. import numeric as num
+from ..registry import register_formula
+from ..values import validation_list_value, validation_result
+from .helpers import number, positive, q, qv, text
+
+CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
+_s = num.number_text
+
+
+def _opt(options: dict[str, Any], key: str, fallback: Any) -> Any:
+    value = options.get(key)
+    return fallback if value is None else value
+
+
+def descriptor(type_: str, options: dict[str, Any] | None = None) -> dict[str, Any]:
+    options = options or {}
+    return {
+        "type": type_,
+        "kind": _opt(options, "kind", None),
+        "unit": _opt(options, "unit", None),
+        "pressureReference": _opt(options, "pressureReference", None),
+        "required": _opt(options, "required", True),
+        "nullable": False,
+        "when": None,
+        "default": _opt(options, "default", None),
+        "allowedValues": _opt(options, "allowedValues", None),
+        "numericDomain": _opt(options, "numericDomain", "finite"),
+        "shape": _opt(options, "shape", None),
+        "items": _opt(options, "items", None),
+    }
+
+
+def quantity_descriptor(
+    kind: str, unit: str, options: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    return descriptor("quantity", {**(options or {}), "kind": kind, "unit": unit})
+
+
+def text_descriptor(options: dict[str, Any] | None = None) -> dict[str, Any]:
+    return descriptor("text", options)
+
+
+def number_descriptor(options: dict[str, Any] | None = None) -> dict[str, Any]:
+    return descriptor("number", options)
+
+
+CONTRACT_COMPLETE = {
+    "schemaVersion": CONTRACT_SCHEMA_VERSION,
+    "status": "complete",
+    "inputGroups": [],
+}
+CONTRACT_REQUIRES_REVIEW = {
+    "schemaVersion": CONTRACT_SCHEMA_VERSION,
+    "status": "incomplete",
+    "reasonCode": "requires-review",
+    "inputGroups": [],
+}
+BEAM_LOAD_CASES = [
+    "cantilever-end",
+    "cantilever-udl-total",
+    "fixed-center",
+    "fixed-udl-total",
+    "simple-center",
+    "simple-udl-total",
+]
+
+
+def _lookup_coefficient(table: dict[str, float], key: str) -> float | None:
+    """The coefficient for a supported load case, or None for any other name."""
+    return table.get(key)
+
+
+def _contract(base: dict[str, Any]) -> dict[str, Any]:
+    return {**base, "inputGroups": list(base["inputGroups"])}
+
+
+# --- structure.thermal-displacement.v1 ---------------------------------------------------
+
+
+def _thermal_displacement(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    expansion_coefficient = number(inputs, "expansionCoefficient")
+    temperature_rise = number(inputs, "temperatureRise")
+    length = positive(qv(inputs, "length", "length"), "length")
+    displacement = expansion_coefficient * temperature_rise * length
+    return {
+        "outputs": {"thermalDisplacement": q("length", displacement, "mm")},
+        "calculation": {
+            "numericExpression": (
+                f"Δℓ = {_s(expansion_coefficient)}×{_s(temperature_rise)}×{_s(length * 1000)}"
+                f" = {_s(displacement * 1000)} mm"
+            ),
+            "steps": [
+                {
+                    "label": "thermal displacement",
+                    "expression": "rho × delta_t × l",
+                    "value": displacement * 1000,
+                    "unit": "mm",
+                }
+            ],  # noqa: E501
+        },
+    }
+
+
+register_formula(
+    {
+        "id": "structure.thermal-displacement.v1",
+        "title": "발열에 의한 열변위",
+        "titleEn": "Thermal displacement from heat generation",
+        "domain": "구조",
+        "summary": "선팽창계수, 온도 상승, 대상 길이로 축방향 열변위를 계산합니다.",
+        "latex": r"\Delta\ell = \rho\,\Delta t\,\ell",
+        "sourceIds": ["SRC-BALLSCREW-01", "SRC-STRUCTURE-01"],
+        "assumptions": [
+            "expansionCoefficient(ρ)는 1/K 단위의 순수 수치입니다. 강재 볼나사축은 12×10⁻⁶ /K 를 사용합니다.",
+            "temperatureRise(Δt)는 온도 차이(K = ℃ 차이)의 순수 수치입니다. 절대온도가 아니므로 물리량 온도 kind 를 사용하지 않습니다.",  # noqa: E501
+            "축 전체가 균일하게 승온한다고 가정하며, 구배가 있는 경우 구간별로 나누어 합산해야 합니다.",
+        ],
+        "contract": _contract(CONTRACT_COMPLETE),
+        "inputs": {
+            "expansionCoefficient": number_descriptor(),
+            "temperatureRise": number_descriptor(),
+            "length": quantity_descriptor("length", "m"),
+        },
+        "outputs": {"thermalDisplacement": quantity_descriptor("length", "m")},
+        "calculate": _thermal_displacement,
+    }
+)
+
+
+# --- structure.angular-offset-error.v1 ---------------------------------------------------
+
+
+def _angular_offset_error(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    offset_distance = qv(inputs, "offsetDistance", "length")
+    angular_error = qv(inputs, "angularError", "angle")
+    error = offset_distance * num.sin(angular_error)
+    return {
+        "outputs": {"positioningError": q("length", error, "mm")},
+        "calculation": {
+            "numericExpression": (
+                f"Δa = {_s(offset_distance * 1000)}×sin({_s(angular_error)} rad) = {_s(error * 1000)} mm"
+            ),
+            "steps": [
+                {
+                    "label": "angular offset error",
+                    "expression": "l × sin(theta)",
+                    "value": error * 1000,
+                    "unit": "mm",
+                }
+            ],  # noqa: E501
+        },
+    }
+
+
+register_formula(
+    {
+        "id": "structure.angular-offset-error.v1",
+        "title": "자세 변화(피칭·요잉)에 의한 위치 오차",
+        "titleEn": "Position error from attitude change (pitching/yawing)",
+        "domain": "구조",
+        "summary": "테이블 각도 오차와 측정점까지의 오프셋 거리로 위치결정 오차 성분을 계산합니다.",
+        "latex": r"\Delta a = \ell \sin\theta",
+        "sourceIds": ["SRC-BALLSCREW-01", "SRC-LMG-03"],
+        "assumptions": [
+            "offsetDistance는 회전 중심에서 위치를 평가하는 점까지의 거리입니다.",
+            "angularError는 부호 있는 각도 물리량이며 초(arcsec) 단위 입력도 deg 로 환산해 넣습니다(1″ = 1/3600°).",
+            "미소각이면 Δa ≈ ℓ·θ 로 근사할 수 있지만 여기서는 sin 을 그대로 계산합니다.",
+        ],
+        "contract": _contract(CONTRACT_COMPLETE),
+        "inputs": {
+            "offsetDistance": quantity_descriptor("length", "m"),
+            "angularError": quantity_descriptor("angle", "rad"),
+        },
+        "outputs": {"positioningError": quantity_descriptor("length", "m")},
+        "calculate": _angular_offset_error,
+    }
+)
+
+
+deflection_coefficient = {
+    "cantilever-end": 1 / 3,
+    "simple-center": 1 / 48,
+    "fixed-center": 1 / 192,
+    "cantilever-udl-total": 1 / 8,
+    "simple-udl-total": 5 / 384,
+    "fixed-udl-total": 1 / 384,
+}
+
+
+# --- structure.beam-deflection.v1 --------------------------------------------------------
+
+
+def _beam_deflection(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    load = abs(qv(inputs, "load", "force"))
+    length = positive(qv(inputs, "length", "length"), "length")
+    modulus = positive(qv(inputs, "elasticModulus", "stress"), "elasticModulus")
+    second_moment = positive(qv(inputs, "secondMoment", "secondMoment"), "secondMoment")
+    load_case = text(inputs, "loadCase")
+    coefficient = _lookup_coefficient(deflection_coefficient, load_case)
+    if not num.truthy(coefficient) and not (coefficient is not None and coefficient != coefficient):
+        raise num.InputRangeError(f"지원하지 않는 보 하중 조건입니다: {load_case}")
+    deflection = num.div(coefficient * load * num.pow(length, 3), modulus * second_moment)
+    allowable = positive(qv(inputs, "allowableDeflection", "length"), "allowableDeflection")
+    margin = math.inf if deflection == 0 else num.div(allowable, deflection)
+    validation = validation_result(
+        {
+            "id": "beam-deflection",
+            "title": "보 처짐",
+            "status": "pass"
+            if deflection <= allowable * 0.9
+            else "warning"
+            if deflection <= allowable
+            else "fail",
+            "margin": margin,
+            "message": "허용 처짐 이내입니다."
+            if deflection <= allowable
+            else "허용 처짐을 초과합니다.",
+            "sourceIds": ["SRC-STRUCTURE-01"],
+        }
+    )
+    return {
+        "outputs": {
+            "deflection": q("length", deflection, "mm"),
+            "validation": validation_list_value([validation]),
+        },
+        "validations": [validation],
+    }
+
+
+register_formula(
+    {
+        "id": "structure.beam-deflection.v1",
+        "title": "보 처짐",
+        "titleEn": "Beam deflection",
+        "domain": "구조",
+        "latex": r"\delta = C\frac{FL^3}{EI}",
+        "sourceIds": ["SRC-STRUCTURE-01"],
+        "contract": _contract(CONTRACT_REQUIRES_REVIEW),
+        "inputs": {
+            "load": quantity_descriptor("force", "N"),
+            "length": quantity_descriptor("length", "m"),
+            "elasticModulus": quantity_descriptor("stress", "Pa"),
+            "secondMoment": quantity_descriptor("secondMoment", "m⁴"),
+            "loadCase": text_descriptor({"allowedValues": list(BEAM_LOAD_CASES)}),
+            "allowableDeflection": quantity_descriptor("length", "m"),
+        },
+        "outputs": {
+            "deflection": quantity_descriptor("length", "m"),
+            "validation": descriptor("validationList"),
+        },
+        "calculate": _beam_deflection,
+    }
+)
+
+
+# --- structure.bending-stress.v1 ---------------------------------------------------------
+
+
+def _bending_stress(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    moment = abs(qv(inputs, "bendingMoment", "torque"))
+    section_modulus = positive(qv(inputs, "sectionModulus", "sectionModulus"), "sectionModulus")
+    yield_strength = positive(qv(inputs, "yieldStrength", "stress"), "yieldStrength")
+    safety_factor = positive(qv(inputs, "safetyFactor", "ratio"), "safetyFactor")
+    if safety_factor < 1:
+        raise num.InputRangeError("safetyFactor는 1 이상이어야 합니다.")
+    stress = moment / section_modulus
+    allowable = yield_strength / safety_factor
+    margin = math.inf if stress == 0 else allowable / stress
+    validation = validation_result(
+        {
+            "id": "beam-bending-stress",
+            "title": "굽힘 응력",
+            "status": "pass"
+            if stress <= allowable * 0.9
+            else "warning"
+            if stress <= allowable
+            else "fail",
+            "margin": margin,
+            "message": "허용 응력 이내입니다."
+            if stress <= allowable
+            else "허용 응력을 초과합니다.",
+            "sourceIds": ["SRC-STRUCTURE-01"],
+        }
+    )
+    return {
+        "outputs": {
+            "bendingStress": q("stress", stress, "MPa"),
+            "allowableStress": q("stress", allowable, "MPa"),
+            "validation": validation_list_value([validation]),
+        },
+        "validations": [validation],
+    }
+
+
+register_formula(
+    {
+        "id": "structure.bending-stress.v1",
+        "title": "보 굽힘 응력",
+        "titleEn": "Beam bending stress",
+        "domain": "구조",
+        "latex": r"\sigma = \frac{M}{W},\quad \sigma_{allow}=\frac{R_{p0.2}}{S}",
+        "sourceIds": ["SRC-STRUCTURE-01"],
+        "assumptions": [
+            "안전계수는 1 이상입니다. 1은 여유를 더하지 않은 계산이며 해당 설계기준의 만족을 보장하지 않습니다."
+        ],
+        "contract": _contract(CONTRACT_REQUIRES_REVIEW),
+        "inputs": {
+            "bendingMoment": quantity_descriptor("torque", "N·m"),
+            "sectionModulus": quantity_descriptor("sectionModulus", "m³(section)"),
+            "yieldStrength": quantity_descriptor("stress", "Pa"),
+            "safetyFactor": quantity_descriptor("ratio", "1"),
+        },
+        "outputs": {
+            "bendingStress": quantity_descriptor("stress", "Pa"),
+            "allowableStress": quantity_descriptor("stress", "Pa"),
+            "validation": descriptor("validationList"),
+        },
+        "calculate": _bending_stress,
+    }
+)
+
+
+# --- structure.euler-buckling.v1 ---------------------------------------------------------
+
+
+def _euler_buckling(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    modulus = positive(qv(inputs, "elasticModulus", "stress"), "elasticModulus")
+    second_moment = positive(qv(inputs, "secondMoment", "secondMoment"), "secondMoment")
+    length = positive(qv(inputs, "length", "length"), "length")
+    k = positive(qv(inputs, "effectiveLengthFactor", "ratio"), "effectiveLengthFactor")
+    safety = positive(qv(inputs, "safetyFactor", "ratio"), "safetyFactor")
+    if safety < 1:
+        raise num.InputRangeError("safetyFactor는 1 이상이어야 합니다.")
+    applied = abs(qv(inputs, "appliedLoad", "force"))
+    allowable = (
+        num.div(num.pow(math.pi, 2) * modulus * second_moment, num.pow(k * length, 2)) / safety
+    )
+    margin = math.inf if applied == 0 else allowable / applied
+    validation = validation_result(
+        {
+            "id": "column-buckling",
+            "title": "기둥 좌굴",
+            "status": "pass" if margin >= 1.1 else "warning" if margin >= 1 else "fail",
+            "margin": margin,
+            "message": "좌굴 허용 하중 이내입니다." if margin >= 1 else "좌굴 위험이 있습니다.",
+            "sourceIds": ["SRC-STRUCTURE-01"],
+        }
+    )
+    return {
+        "outputs": {
+            "allowableLoad": q("force", allowable, "N"),
+            "validation": validation_list_value([validation]),
+        },
+        "validations": [validation],
+    }  # noqa: E501
+
+
+register_formula(
+    {
+        "id": "structure.euler-buckling.v1",
+        "title": "기둥 오일러 좌굴",
+        "titleEn": "Column Euler buckling",
+        "domain": "구조",
+        "latex": r"P_{cr}=\frac{\pi^2EI}{(KL)^2},\quad P_{allow}=\frac{P_{cr}}{S}",
+        "sourceIds": ["SRC-STRUCTURE-01"],
+        "assumptions": [
+            "안전계수는 1 이상입니다. 1은 이상 탄성 좌굴하중에 여유를 더하지 않으며 설계기준의 만족을 보장하지 않습니다."
+        ],  # noqa: E501
+        "contract": _contract(CONTRACT_REQUIRES_REVIEW),
+        "inputs": {
+            "elasticModulus": quantity_descriptor("stress", "Pa"),
+            "secondMoment": quantity_descriptor("secondMoment", "m⁴"),
+            "length": quantity_descriptor("length", "m"),
+            "effectiveLengthFactor": quantity_descriptor("ratio", "1"),
+            "safetyFactor": quantity_descriptor("ratio", "1"),
+            "appliedLoad": quantity_descriptor("force", "N"),
+        },
+        "outputs": {
+            "allowableLoad": quantity_descriptor("force", "N"),
+            "validation": descriptor("validationList"),
+        },
+        "calculate": _euler_buckling,
+    }
+)
+
+
+# --- structure.single-dof-frequency.v1 ---------------------------------------------------
+
+
+def _single_dof_frequency(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    stiffness = positive(qv(inputs, "stiffness", "linearStiffness"), "stiffness")
+    mass = positive(qv(inputs, "mass", "mass"), "mass")
+    return {
+        "outputs": {
+            "naturalFrequency": q("frequency", num.sqrt(stiffness / mass) / (2 * math.pi), "Hz")
+        }
+    }
+
+
+register_formula(
+    {
+        "id": "structure.single-dof-frequency.v1",
+        "title": "1자유도 고유진동수",
+        "titleEn": "Single-degree-of-freedom natural frequency",
+        "domain": "구조·진동",
+        "latex": r"f_n=\frac{1}{2\pi}\sqrt{\frac{k}{m}}",
+        "sourceIds": ["SRC-STRUCTURE-01"],
+        "contract": _contract(CONTRACT_COMPLETE),
+        "inputs": {
+            "stiffness": quantity_descriptor("linearStiffness", "N/m"),
+            "mass": quantity_descriptor("mass", "kg"),
+        },
+        "outputs": {"naturalFrequency": quantity_descriptor("frequency", "Hz")},
+        "calculate": _single_dof_frequency,
+    }
+)
+
+
+# --- structure.beam-max-moment.v1 --------------------------------------------------------
+
+
+def _beam_max_moment(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    coefficients = {
+        "cantilever-end": 1,
+        "simple-center": 1 / 4,
+        "fixed-center": 1 / 8,
+        "cantilever-udl-total": 1 / 2,
+        "simple-udl-total": 1 / 8,
+        "fixed-udl-total": 1 / 12,
+    }
+    load_case = text(inputs, "loadCase")
+    coefficient = _lookup_coefficient(coefficients, load_case)
+    if not num.truthy(coefficient) and not (coefficient is not None and coefficient != coefficient):
+        raise num.InputRangeError(f"지원하지 않는 보 하중 조건입니다: {load_case}")
+    length = positive(qv(inputs, "length", "length"), "length")
+    return {
+        "outputs": {
+            "maximumBendingMoment": q(
+                "torque", abs(qv(inputs, "load", "force")) * length * coefficient, "N·m"
+            )
+        }
+    }  # noqa: E501
+
+
+register_formula(
+    {
+        "id": "structure.beam-max-moment.v1",
+        "title": "대표 보 하중 조건의 최대 굽힘 모멘트",
+        "titleEn": "Maximum bending moment for standard beam load cases",
+        "domain": "구조",
+        "latex": r"M_{max}=C_MFL",
+        "sourceIds": ["SRC-STRUCTURE-01"],
+        "contract": _contract(CONTRACT_COMPLETE),
+        "inputs": {
+            "load": quantity_descriptor("force", "N"),
+            "length": quantity_descriptor("length", "m"),
+            "loadCase": text_descriptor({"allowedValues": list(BEAM_LOAD_CASES)}),
+        },
+        "outputs": {"maximumBendingMoment": quantity_descriptor("torque", "N·m")},
+        "calculate": _beam_max_moment,
+    }
+)
+
+
+# --- structure.equivalent-stiffness.v1 ---------------------------------------------------
+
+
+def _equivalent_stiffness(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    deflection = positive(abs(qv(inputs, "deflection", "length")), "deflection")
+    return {
+        "outputs": {
+            "stiffness": q("linearStiffness", abs(qv(inputs, "load", "force")) / deflection, "N/mm")
+        }
+    }
+
+
+register_formula(
+    {
+        "id": "structure.equivalent-stiffness.v1",
+        "title": "하중과 처짐의 등가 강성",
+        "titleEn": "Equivalent stiffness from load and deflection",
+        "domain": "구조·진동",
+        "latex": r"k=\frac{F}{\delta}",
+        "sourceIds": ["SRC-STRUCTURE-01"],
+        "contract": _contract(CONTRACT_COMPLETE),
+        "inputs": {
+            "load": quantity_descriptor("force", "N"),
+            "deflection": quantity_descriptor("length", "m"),
+        },
+        "outputs": {"stiffness": quantity_descriptor("linearStiffness", "N/m")},
+        "calculate": _equivalent_stiffness,
+    }
+)

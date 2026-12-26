@@ -1,4 +1,4 @@
-"""End-to-end: launch the server over stdio and call every tool as an MCP client would."""
+"""End to end: launch the server over stdio and call every tool as an MCP client would."""
 
 from __future__ import annotations
 
@@ -13,146 +13,164 @@ from mcp.client.stdio import StdioServerParameters
 
 SERVER = StdioServerParameters(command=sys.executable, args=["-m", "mechcalc.mcp_server"])
 
+SCREW = {
+    "id": "screw",
+    "formula_id": "ballscrew.load-torque.v2",
+    "inputs": {
+        "resistingForce": "300 N",
+        "lead": "10 mm",
+        "efficiency": "0.9 (assumed: typical ball screw)",
+    },
+}
+CHAIN = [
+    SCREW,
+    {
+        "id": "gear",
+        "formula_id": "gearbox.kinematics.v1",
+        "inputs": {
+            "loadAngularSpeed": "300 rpm",
+            "loadTorque": "=screw.loadTorque",
+            "loadInertia": "0.0002 kg*m^2",
+            "ratio": "5",
+            "efficiency": "0.95",
+        },
+    },
+    {
+        "id": "current",
+        "formula_id": "servo.current-from-torque.v1",
+        "inputs": {"torque": "=gear.motorLoadTorque", "torqueConstant": "0.5 N*m/A"},
+    },
+]
+CRITICAL_SPEED = {
+    "id": "cs",
+    "formula_id": "ballscrew.critical-speed-envelope.v2",
+    "inputs": {
+        "rootDiameter": "12 mm",
+        "supportSpanA": "800 mm",
+        "supportType": "fixed-supported",
+        "supportCoefficient": "15.1 (assumed: catalog coefficient)",
+    },
+}
+SCREW_TORQUE = 300 * 0.01 / (2 * math.pi * 0.9)
 
-def _json(result) -> dict:
+
+def call(name: str, arguments: dict):
+    async def body():
+        async with Client(SERVER) as client:
+            return await client.call_tool(name, arguments)
+
+    result = anyio.run(body)
     assert not result.is_error, result
-    return json.loads(result.content[0].text)
-
-
-async def _session(body):
-    async with Client(SERVER) as client:
-        return await body(client)
-
-
-def run(body):
-    return anyio.run(_session, body)
+    text = result.content[0].text
+    return json.loads(text) if text.startswith("{") else text
 
 
 def test_lists_tools_and_index_resource():
-    async def body(client):
-        tools = {tool.name for tool in (await client.list_tools()).tools}
-        index = await client.read_resource("mechcalc://formulas")
-        return tools, index.contents[0].text
+    async def body():
+        async with Client(SERVER) as client:
+            tools = {tool.name for tool in (await client.list_tools()).tools}
+            index = await client.read_resource("mechcalc://formulas")
+            return tools, index.contents[0].text
 
-    tools, index = run(body)
+    tools, index = anyio.run(body)
     assert tools == {
         "search_formulas",
         "describe_formula",
         "calculate",
         "calculate_chain",
+        "sweep",
+        "calculation_report",
+        "verify_calculation",
         "convert_unit",
     }
     assert "ballscrew.load-torque.v2 |" in index
 
 
-def test_search_then_calculate_ball_screw_torque():
-    async def body(client):
-        found = _json(
-            await client.call_tool("search_formulas", {"query": "ball screw load torque"})
-        )
-        result = _json(
-            await client.call_tool(
-                "calculate",
-                {
-                    "formula_id": "ballscrew.load-torque.v2",
-                    "inputs": {
-                        "resistingForce": {"value": 300, "unit": "N"},
-                        "lead": {"value": 10, "unit": "mm"},
-                        "efficiency": {"value": 0.9, "assumption": "typical ball screw"},
-                    },
-                },
-            )
-        )
-        return found, result
-
-    found, result = run(body)
-    assert "ballscrew.load-torque.v2" in [item["formulaId"] for item in found["items"]]
-    torque = result["outputs"]["loadTorque"]
-    assert torque["unit"] == "N·m"
-    assert math.isclose(torque["value"], 300 * 0.01 / (2 * math.pi * 0.9), rel_tol=1e-12)
-    assert result["inputsUsed"]["efficiency"]["source"] == "explicit_assumption"
-    assert result["inputsUsed"]["resistingForce"]["source"] == "user_message"
+def test_search_returns_fill_in_templates():
+    found = call("search_formulas", {"query": "ball screw critical speed"})
+    hit = next(
+        i for i in found["items"] if i["formula_id"] == "ballscrew.critical-speed-envelope.v2"
+    )
+    assert hit["template"]["rootDiameter"] == "? mm"
+    assert hit["template"]["supportType"].startswith("fixed-free | ")
+    assert "only when supportType = fixed-fixed" in hit["template"]["supportSpanB"]
 
 
-def test_kernel_errors_come_back_as_data():
-    async def body(client):
-        return _json(
-            await client.call_tool(
-                "calculate",
-                {
-                    "formula_id": "ballscrew.load-torque.v2",
-                    "inputs": {"lead": {"value": 10, "unit": "kg"}},
-                },
-            )
-        )
-
-    assert run(body)["status"] == "error"
+def test_calculate_with_plain_text_inputs():
+    result = call("calculate", {"formula_id": SCREW["formula_id"], "inputs": SCREW["inputs"]})
+    assert result["results"]["loadTorque"] == "0.5305 N·m"
+    assert math.isclose(result["exact"]["loadTorque"]["value"], SCREW_TORQUE, rel_tol=1e-12)
+    assert result["inputs"]["efficiency"] == "0.9 [assumed: typical ball screw]"
+    assert result["inputs"]["lead"] == "10 mm [given]"
+    assert result["inputs"]["preloadTorque"].endswith("[formula default]")
 
 
-def test_chain_screw_torque_through_gearbox_to_motor_current():
-    async def body(client):
-        return _json(
-            await client.call_tool(
-                "calculate_chain",
-                {
-                    "steps": [
-                        {
-                            "id": "screw",
-                            "formula_id": "ballscrew.load-torque.v2",
-                            "inputs": {
-                                "resistingForce": {"value": 300, "unit": "N"},
-                                "lead": {"value": 10, "unit": "mm"},
-                                "efficiency": {"value": 0.9},
-                            },
-                        },
-                        {
-                            "id": "gear",
-                            "formula_id": "gearbox.kinematics.v1",
-                            "inputs": {
-                                "loadAngularSpeed": {"value": 300, "unit": "rpm"},
-                                "loadTorque": {"from_step": "screw", "output": "loadTorque"},
-                                "loadInertia": {"value": 0.0002, "unit": "kg*m^2"},
-                                "ratio": {"value": 5},
-                                "efficiency": {"value": 0.95},
-                            },
-                        },
-                        {
-                            "id": "current",
-                            "formula_id": "servo.current-from-torque.v1",
-                            "inputs": {
-                                "torque": {"from_step": "gear", "output": "motorLoadTorque"},
-                                "torqueConstant": {"value": 0.5, "unit": "N*m/A"},
-                            },
-                        },
-                    ]
-                },
-            )
-        )
+def test_input_mistakes_come_back_as_instructions():
+    unreadable = call(
+        "calculate", {"formula_id": SCREW["formula_id"], "inputs": {"lead": "ten mm"}}
+    )
+    assert unreadable["status"] == "error" and "'? mm'" in unreadable["message"]
+    wrong_unit = call("calculate", {"formula_id": SCREW["formula_id"], "inputs": {"lead": "10 kg"}})
+    assert wrong_unit["status"] == "error"
 
-    result = run(body)
+
+def test_chain_with_references():
+    result = call("calculate_chain", {"steps": CHAIN})
     assert result["order"] == ["screw", "gear", "current"]
-    screw = 300 * 0.01 / (2 * math.pi * 0.9)
-    motor = result["steps"]["gear"]["outputs"]["motorLoadTorque"]["value"]
-    assert math.isclose(motor, screw / (5 * 0.95), rel_tol=1e-12)
-    current = result["steps"]["current"]["outputs"]["current"]["value"]
+    motor = result["steps"]["gear"]["exact"]["motorLoadTorque"]["value"]
+    assert math.isclose(motor, SCREW_TORQUE / (5 * 0.95), rel_tol=1e-12)
+    assert result["steps"]["gear"]["inputs"]["loadTorque"].endswith("[from screw]")
+    current = result["steps"]["current"]["exact"]["current"]["value"]
     assert math.isclose(current, motor / 0.5, rel_tol=1e-12)
 
 
-@pytest.mark.parametrize(
-    ("kind", "value", "source", "target", "expected"),
-    [("torque", 1, "kgf*m", "N*m", 9.8066), ("pressure", 1, "bar(g)", "MPa(g)", 0.1)],
-)
-def test_convert_unit(kind, value, source, target, expected):
-    async def body(client):
-        return _json(
-            await client.call_tool(
-                "convert_unit",
-                {"kind": kind, "value": value, "from_unit": source, "to_unit": target},
-            )
-        )
+def test_sweep_finds_the_span_where_critical_speed_is_crossed():
+    result = call(
+        "sweep",
+        {
+            "steps": [CRITICAL_SPEED],
+            "vary": "cs.supportSpanA",
+            "start": "400 mm",
+            "stop": "1200 mm",
+            "points": 9,
+            "checks": [{"output": "cs.criticalSpeed", "at_least": "3000 rpm"}],
+        },
+    )
+    assert result["columns"] == ["supportSpanA [mm]", "cs.criticalSpeed [rpm]", "checks ok"]
+    assert [row[-1] for row in result["rows"]] == [True] * 4 + [False] * 5
+    # The critical speed falls with the square of the span: N(l) = N(800) * (800 / l)^2.
+    n800 = next(row[1] for row in result["rows"] if row[0] == 800)
+    expected = 800 * math.sqrt(n800 / 3000)
+    (check,) = result["checks"]
+    assert check["holds"] == "partly"
+    assert math.isclose(float(check["boundaries"][0].split()[0]), expected, rel_tol=1e-3)
 
-    output = run(body)["output"]
-    assert math.isclose(float(output["value"]), expected, rel_tol=1e-4), output
+
+def test_report_and_replay():
+    sheet = call("calculation_report", {"steps": CHAIN, "title": "Z-axis drive check"})
+    assert sheet.startswith("# Z-axis drive check")
+    assert "| current | **current** | **0.2234 A** |" in sheet
+    assert "`screw.efficiency` = 0.9: typical ball screw" in sheet
+    assert "| loadTorque | 0.5305 N·m | from screw |" in sheet
+    replay = json.loads(sheet.split("```json\n")[1].split("\n```")[0])
+
+    assert call("verify_calculation", {"replay": replay})["match"] is True
+    replay["nodes"][0]["inputs"]["resistingForce"]["value"] = 301
+    changed = call("verify_calculation", {"replay": replay})
+    assert changed["match"] is False and changed["inputsMatch"] is False
+
+
+@pytest.mark.parametrize(
+    ("value", "target", "expected"),
+    [("1 kgf*m", "N*m", 9.80665), ("6 bar(g)", "MPa(g)", 0.6), ("3000 rpm", "rad/s", 314.159)],
+)
+def test_convert_unit(value, target, expected):
+    result = call("convert_unit", {"value": value, "to_unit": target})
+    assert math.isclose(result["value"], expected, rel_tol=1e-5), result
+
+
+def test_convert_unit_refuses_different_quantities():
+    assert call("convert_unit", {"value": "3 mm", "to_unit": "N"})["status"] == "error"
 
 
 @pytest.mark.parametrize(
@@ -165,11 +183,32 @@ def test_convert_unit(kind, value, source, target, expected):
         ("um", "µm"),
         ("x10^-4 kg*m^2", "×10⁻⁴ kg·m²"),
         ("bar(g)", "bar(g)"),
-        ("rpm", "rpm"),
+        ("r/min", "rpm"),
+        ("degC", "°C"),
         ("L/min", "L/min"),
     ],
 )
 def test_ascii_units_are_accepted(typed, kernel):
-    from mechcalc.mcp_server import _unit
+    from mechcalc.adapter import normalize_unit
 
-    assert _unit(typed) == kernel
+    assert normalize_unit(typed) == kernel
+
+
+@pytest.mark.parametrize(
+    ("raw", "parsed"),
+    [
+        ("10 mm", {"value": 10, "unit": "mm", "source": "user_message"}),
+        ("1.5e-3 m", {"value": 0.0015, "unit": "m", "source": "user_message"}),
+        (
+            "0.9 (assumed: typical)",
+            {"value": 0.9, "unit": "1", "source": "explicit_assumption", "assumption": "typical"},
+        ),
+        ({"value": 10, "unit": "mm"}, {"value": 10, "unit": "mm", "source": "user_message"}),
+        ("=screw.loadTorque", {"fromNode": "screw", "output": "loadTorque"}),
+    ],
+)
+def test_input_parsing(raw, parsed):
+    from mechcalc.adapter import parse_input
+
+    formula, name = "ballscrew.load-torque.v2", "efficiency" if "0.9" in str(raw) else "lead"
+    assert parse_input(formula, name, raw, allow_reference=True) == parsed

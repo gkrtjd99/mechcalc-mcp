@@ -1,36 +1,39 @@
-"""MCP server for the mechcalc kernel.
+"""MCP server for mechcalc: deterministic mechanical design calculations.
 
-The tools are thin adapters over ``mechcalc.runner.dispatch``: they fill in the input
-envelope the kernel expects (value, unit, provenance), drop fields an LLM does not need, and
-return the kernel's own errors unchanged so the model can correct its next call. The kernel
-does all arithmetic; nothing here computes a number.
+The tools are thin adapters over ``mechcalc.engine``. Inputs are written the way an
+engineer writes them ("10 mm", "0.9 (assumed: typical)", "=screw.loadTorque"), results come
+back as readable lines plus the exact numbers, and the engine's own errors are returned as data
+so the model can fix its next call. The engine does all the arithmetic.
 """
 
 from __future__ import annotations
 
 import argparse
-import functools
-import re
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
 from pydantic import BaseModel, Field
 
-from .kernel.index import ENGINE_VERSION, FORMULA_PACK_VERSION, list_formulas
-from .runner import dispatch
+from . import adapter, catalog, engine, report
+from . import sweep as sweeps
+from .engine import ENGINE_VERSION, FORMULA_PACK_VERSION
 
 INSTRUCTIONS = """\
 Deterministic mechanical-design calculations: ball screws, servo/motor sizing, bearings,
 linear guides, gearboxes, belts, pneumatics, vacuum, fluids, pressure vessels, structures.
+Do not work out engineering numbers yourself; use these tools and quote their results.
 
-Do not compute engineering numbers yourself. Workflow:
-1. search_formulas with what you need (English or Korean), or read mechcalc://formulas.
-2. describe_formula when you need the exact inputs, allowed values or limitations.
-3. calculate (one formula) or calculate_chain (outputs of one feed inputs of the next).
-Give every value its unit. When a value is your assumption rather than something the user
-stated, set `assumption` to say so; the result records it, and your answer should too.
-Report the result's limitations and the verification status to the user.
+1. search_formulas("ball screw critical speed") returns formula ids with a fill-in template.
+2. Fill the template: every '?' becomes a value with its unit, e.g. "800 mm". Mark a value you
+   chose yourself: "0.9 (assumed: typical ball screw efficiency)". describe_formula explains
+   an input when the template is not enough.
+3. calculate for one formula; calculate_chain when one result feeds the next, writing
+   "=step.output" for that input.
+4. sweep to see how results change over a range of one input and where a limit is crossed.
+5. calculation_report for a calculation sheet the user can keep; verify_calculation
+   recomputes a sheet's replay block.
+Tell the user which values were assumed, the limitations, and the verification status.
 """
 
 READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
@@ -39,149 +42,54 @@ server = MCPServer(
     name="mechcalc",
     title="Mechanical design calculator",
     instructions=INSTRUCTIONS,
-    version="0.1.0",
+    version="0.2.0",
+)
+
+InputValue = str | float | int | bool | dict[str, Any]
+INPUTS_DESCRIPTION = (
+    'Input name -> value as text: "10 mm", "300 N", "1500 rpm", "0.9", "fixed-free", '
+    '"0.9 (assumed: why)". In a chain, "=step.output" uses an earlier result.'
 )
 
 
-class Value(BaseModel):
-    """One input value."""
-
-    value: float | int | str | bool | list[Any] | dict[str, Any] = Field(
-        description="The number, or the option text for choice inputs (see allowed values)."
-    )
-    unit: str | None = Field(
-        default=None,
-        description="Unit as written, e.g. 'mm', 'N', 'rpm', 'kg*m^2', 'MPa(g)'. "
-        "Required for physical quantities; may be omitted for dimensionless ones.",
-    )
-    assumption: str | None = Field(
-        default=None,
-        description="Set when this value is assumed rather than given by the user: why it was chosen.",
-    )
-
-
-class FromStep(BaseModel):
-    """Feed an input from an earlier step's output."""
-
-    from_step: str = Field(description="id of the earlier step")
-    output: str = Field(description="output name of that step")
-
-
 class Step(BaseModel):
-    id: str = Field(description="Short id for this step, e.g. 'torque'.", max_length=64)
+    id: str = Field(description="Short step name, e.g. 'screw'.", max_length=64)
     formula_id: str
-    inputs: dict[str, Value | FromStep]
+    inputs: dict[str, InputValue] = Field(description=INPUTS_DESCRIPTION)
 
 
-# --- helpers -----------------------------------------------------------------------------
+StepList = Annotated[
+    list[Step],
+    Field(min_length=1, max_length=32, description="Chain steps; order does not matter."),
+]
 
 
-def _compact(value: Any) -> Any:
-    """Drop null, empty and false-y noise fields recursively."""
-    if isinstance(value, dict):
-        return {
-            key: _compact(item)
-            for key, item in value.items()
-            if item is not None and item != [] and item != {}
-        }
-    if isinstance(value, list):
-        return [_compact(item) for item in value]
-    return value
+class Check(BaseModel):
+    output: str = Field(description="'step.output' to check, e.g. 'cs.criticalSpeed'.")
+    at_most: str | None = Field(
+        default=None, description="Upper limit: '3000 rpm' or '=step.output'."
+    )
+    at_least: str | None = Field(default=None, description="Lower limit: '1.5' or '=step.output'.")
 
 
-_DESCRIPTOR_NOISE = {"nullable": False, "numericDomain": "finite", "pressureReference": None}
+def _nodes(steps: list[Step]) -> list[dict[str, Any]]:
+    return adapter.build_nodes([step.model_dump() for step in steps])
 
 
-def _descriptor(descriptor: dict[str, Any]) -> dict[str, Any]:
-    trimmed = {
-        key: item
-        for key, item in descriptor.items()
-        if not (key in _DESCRIPTOR_NOISE and item == _DESCRIPTOR_NOISE[key])
+def _chain(steps: list[Step]) -> dict[str, Any]:
+    try:
+        nodes = _nodes(steps)
+    except adapter.InputError as exc:
+        return adapter.input_error(exc)
+    result = engine.evaluate_chain(nodes)
+    if result.get("status") != "ok":
+        return adapter.error(result)
+    return {
+        "order": [item["nodeId"] for item in result["results"]],
+        "steps": {
+            item["nodeId"]: adapter.summarize(item["artifact"]) for item in result["results"]
+        },
     }
-    if trimmed.get("required") is True:
-        trimmed.pop("required")
-    return _compact(trimmed)
-
-
-_SUPERSCRIPTS = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
-
-
-def _unit(text: str) -> str:
-    """Accept the ASCII spellings models type ('N*m', 'kg*m^2', 'N/mm2', 'um', 'Nm') for the
-    kernel's typographic ones ('N·m', 'kg·m²', 'N/mm²', 'µm'). Unknown units pass through and
-    the kernel names the accepted ones."""
-    unit = text.strip().replace("μ", "µ")
-    unit = re.sub(r"\^(-?\d+)", lambda m: m.group(1).translate(_SUPERSCRIPTS), unit)
-    unit = re.sub(
-        r"(?<=[A-Za-z])([23])(?=$|[/)·*. ])", lambda m: m.group(1).translate(_SUPERSCRIPTS), unit
-    )
-    unit = re.sub(r"(?<=[A-Za-z²³)])\s*[*.]\s*(?=[A-Za-z])", "·", unit)
-    if "×" not in unit and not unit.startswith("x10"):
-        unit = re.sub(r"(?<=[A-Za-z²³])\s+(?=[A-Za-z])", "·", unit)
-    unit = re.sub(r"^x10(?=⁻)", "×10", unit)
-    return {"um": "µm", "Nm": "N·m", "kNm": "kN·m", "Nmm": "N·mm", "Ncm": "N·cm"}.get(unit, unit)
-
-
-@functools.cache
-def _formulas() -> dict[str, dict[str, Any]]:
-    return {formula["id"]: formula for formula in list_formulas()}
-
-
-def _input_descriptor(formula_id: str, name: str) -> dict[str, Any]:
-    formula = _formulas().get(formula_id) or {}
-    return (formula.get("inputs") or {}).get(name) or {}
-
-
-def _kernel_value(formula_id: str, name: str, item: Value) -> dict[str, Any]:
-    out: dict[str, Any] = {"value": item.value}
-    unit = item.unit
-    if unit is None:
-        descriptor = _input_descriptor(formula_id, name)
-        if descriptor.get("type") == "quantity" and descriptor.get("unit") == "1":
-            unit = "1"
-    if unit is not None:
-        out["unit"] = _unit(unit)
-    if item.assumption:
-        out["source"] = "explicit_assumption"
-        out["assumption"] = item.assumption
-    else:
-        out["source"] = "user_message"
-    return out
-
-
-def _error(result: dict[str, Any]) -> dict[str, Any]:
-    return {key: result[key] for key in ("status", "code", "message") if key in result}
-
-
-def _artifact(artifact: dict[str, Any]) -> dict[str, Any]:
-    verification = artifact.get("verification") or {}
-    return _compact(
-        {
-            "formulaId": artifact.get("formulaId"),
-            "title": artifact.get("formulaTitleEn") or artifact.get("formulaTitle"),
-            "latex": artifact.get("formulaLatex"),
-            "outputs": {
-                name: {k: out.get(k) for k in ("value", "unit", "kind")}
-                if isinstance(out, dict) and "value" in out
-                else out
-                for name, out in (artifact.get("outputs") or {}).items()
-            },
-            "inputsUsed": {
-                name: {
-                    k: v for k, v in item.items() if k in ("value", "unit", "source", "assumption")
-                }
-                for name, item in (artifact.get("inputs") or {}).items()
-            },
-            "calculation": artifact.get("calculation"),
-            "assumptions": artifact.get("assumptions"),
-            "limitations": artifact.get("limitations"),
-            "verification": {
-                "status": verification.get("status"),
-                "level": verification.get("level"),
-                "sources": verification.get("sourceLocators"),
-            },
-        }
-    )
 
 
 # --- tools -------------------------------------------------------------------------------
@@ -192,60 +100,62 @@ def search_formulas(
     query: Annotated[
         str, Field(description="What to calculate, e.g. 'ball screw critical speed'.")
     ],
-    domain: Annotated[
-        str | None, Field(description="Optional domain filter, e.g. 'ballscrew'.")
-    ] = None,
-    limit: Annotated[int, Field(ge=1, le=25)] = 8,
+    limit: Annotated[int, Field(ge=1, le=20)] = 5,
 ) -> dict[str, Any]:
-    """Find formulas by keyword. Returns ids, titles, inputs (name -> unit) and outputs."""
-    result = dispatch({"op": "search", "query": query, "domain": domain or "", "limit": limit})
-    if result.get("status") != "ok":
-        return _error(result)
-    items = []
-    for item in result["items"]:
-        formula = _formulas().get(item["formulaId"], {})
-        items.append(
-            _compact(
-                {
-                    "formulaId": item["formulaId"],
-                    "title": formula.get("titleEn") or item.get("title"),
-                    "summary": item.get("summary"),
-                    "inputs": {
-                        name: (d.get("unit") or d.get("type"))
-                        + ("" if d.get("required", True) else " (optional)")
-                        for name, d in (item.get("inputs") or {}).items()
-                    },
-                    "outputs": list((item.get("outputs") or {}).keys()),
-                    "verification": (item.get("verification") or {}).get("status"),
-                    "contract": None
-                    if item.get("contractStatus") == "complete"
-                    else item.get("contractStatus"),
-                }
-            )
+    """Find formulas by keyword (English or Korean). Each hit comes with a fill-in template of
+    its inputs; replace each '?' and pass it to calculate."""
+    items = [
+        adapter.compact(
+            {
+                "formula_id": formula["id"],
+                "title": adapter.title(formula["id"]),
+                "summary": formula.get("summary"),
+                "template": adapter.template(formula["id"]),
+                "outputs": list(formula.get("outputs") or {}),
+                "verification": engine.describe(formula)["verification"].get("status"),
+            }
         )
-    return {"items": items, "hint": "describe_formula gives allowed values and conditions."}
+        for formula, _score in catalog.search(query, limit=limit)
+    ]
+    if not items:
+        return {"items": [], "hint": "No match. Try other words, or read mechcalc://formulas."}
+    return {"items": items, "how_to_fill": adapter.TEMPLATE_HINT}
 
 
 @server.tool(annotations=READ_ONLY)
 def describe_formula(formula_id: str) -> dict[str, Any]:
-    """Full contract of one formula: inputs with units, allowed values and conditions,
-    outputs, LaTeX, assumptions, applicability, limitations and sources."""
-    try:
-        result = dispatch({"op": "describe", "formulaId": formula_id})
-    except Exception:  # noqa: BLE001 - the kernel raises for an unknown id
+    """Everything about one formula: template, input details (kinds, allowed values,
+    conditions), outputs, LaTeX, assumptions, applicability, limitations and sources."""
+    if formula_id not in adapter.formulas():
         return {
             "status": "error",
             "code": "unknown_formula",
             "message": f"No formula {formula_id!r}; use search_formulas.",
         }
-    formula = result["formula"]
-    title_en = _formulas().get(formula_id, {}).get("titleEn")
-    return _compact(
+    formula = engine.describe(engine.get_formula(formula_id))
+    noise = {
+        "nullable": False,
+        "numericDomain": "finite",
+        "pressureReference": None,
+        "required": True,
+    }
+
+    def details(descriptor: dict[str, Any]) -> dict[str, Any]:
+        return adapter.compact({k: v for k, v in descriptor.items() if noise.get(k, object()) != v})
+
+    return adapter.compact(
         {
-            **{k: v for k, v in formula.items() if k not in ("inputs", "outputs", "engine")},
-            "title": title_en or formula.get("title"),
-            "inputs": {name: _descriptor(d) for name, d in formula["inputs"].items()},
-            "outputs": {name: _descriptor(d) for name, d in formula["outputs"].items()},
+            "formula_id": formula_id,
+            "title": adapter.title(formula_id),
+            "template": adapter.template(formula_id),
+            "how_to_fill": adapter.TEMPLATE_HINT,
+            **{
+                k: v
+                for k, v in formula.items()
+                if k not in ("formulaId", "title", "inputs", "outputs", "engine")
+            },
+            "inputs": {name: details(d) for name, d in formula["inputs"].items()},
+            "outputs": {name: details(d) for name, d in formula["outputs"].items()},
         }
     )
 
@@ -253,104 +163,129 @@ def describe_formula(formula_id: str) -> dict[str, Any]:
 @server.tool(annotations=READ_ONLY)
 def calculate(
     formula_id: str,
-    inputs: Annotated[
-        dict[str, Value],
-        Field(
-            description="Input name -> {value, unit, assumption?}. Names as in describe_formula."
-        ),
-    ],
+    inputs: Annotated[dict[str, InputValue], Field(description=INPUTS_DESCRIPTION)],
 ) -> dict[str, Any]:
-    """Evaluate one formula. Returns outputs in SI units, the substituted expression and
-    steps, which inputs were assumed or defaulted, limitations and sources."""
-    request = {
-        "op": "evaluate",
-        "formulaId": formula_id,
-        "inputs": {name: _kernel_value(formula_id, name, item) for name, item in inputs.items()},
-    }
-    result = dispatch(request)
+    """Evaluate one formula. Returns readable results (with SI values), the substituted
+    expression, where each input came from, limitations and sources."""
+    try:
+        node_inputs = {
+            name: adapter.parse_input(formula_id, name, raw, allow_reference=False)
+            for name, raw in inputs.items()
+        }
+    except adapter.InputError as exc:
+        return adapter.input_error(exc)
+    result = engine.evaluate(formula_id, node_inputs)
     if result.get("status") != "ok":
-        return _error(result)
-    return _artifact(result["artifact"])
+        return adapter.error(result)
+    return adapter.summarize(result["artifact"])
 
 
 @server.tool(annotations=READ_ONLY)
-def calculate_chain(
-    steps: Annotated[
-        list[Step],
-        Field(
-            min_length=1,
-            max_length=32,
-            description="Steps in any order; an input may be {from_step, output}.",
-        ),
+def calculate_chain(steps: StepList) -> dict[str, Any]:
+    """Evaluate several formulas where results feed later inputs, e.g. screw load torque ->
+    gearbox -> motor current. Write a fed input as "=step.output". Units carry through exactly."""
+    return _chain(steps)
+
+
+@server.tool(annotations=READ_ONLY)
+def sweep(
+    steps: StepList,
+    vary: Annotated[str, Field(description="Input to vary, as 'step.input', e.g. 'screw.lead'.")],
+    start: Annotated[str, Field(description="Start of the range with unit, e.g. '5 mm'.")],
+    stop: Annotated[str, Field(description="End of the range, same unit, e.g. '20 mm'.")],
+    points: Annotated[int, Field(ge=2, le=sweeps.MAX_POINTS)] = 16,
+    scale: Literal["linear", "log"] = "linear",
+    track: Annotated[
+        list[str] | None,
+        Field(description="Outputs to tabulate as 'step.output'; default: the last step's."),
+    ] = None,
+    checks: Annotated[
+        list[Check] | None,
+        Field(description="Limits to test at every point; boundaries are found by bisection."),
+    ] = None,
+) -> dict[str, Any]:
+    """Recompute a chain (one step is fine) over a range of one input. Returns a table and,
+    for each check, whether it holds and the exact input values where it starts or stops
+    holding, e.g. the largest lead that keeps the screw below its critical speed."""
+    try:
+        nodes = _nodes(steps)
+    except adapter.InputError as exc:
+        return adapter.input_error(exc)
+    return sweeps.run(
+        nodes,
+        vary,
+        start,
+        stop,
+        points=points,
+        scale=scale,
+        track=track,
+        checks=[c.model_dump() for c in checks] if checks else None,
+    )
+
+
+@server.tool(annotations=READ_ONLY)
+def calculation_report(
+    steps: StepList,
+    title: Annotated[
+        str | None, Field(description="Sheet title, e.g. 'Z-axis drive sizing'.")
+    ] = None,
+) -> str:
+    """A Markdown calculation sheet for a chain (one step is fine): results, the values that
+    were assumed, and per formula the LaTeX, inputs with their source, substituted expression,
+    limitations and sources. It ends with a replay block anyone can recompute with
+    verify_calculation. Show the sheet to the user as it is."""
+    try:
+        nodes = _nodes(steps)
+    except adapter.InputError as exc:
+        return f"Error: {exc}"
+    result = report.build(nodes, title)
+    if result.get("status") != "ok":
+        return f"Error ({result.get('code')}): {result.get('message')}"
+    return result["markdown"]
+
+
+@server.tool(annotations=READ_ONLY)
+def verify_calculation(
+    replay: Annotated[
+        dict[str, Any], Field(description="The JSON replay block of a calculation sheet.")
     ],
 ) -> dict[str, Any]:
-    """Evaluate several formulas where outputs of one step feed inputs of another, e.g. load
-    torque -> acceleration torque -> required motor torque. Units carry through exactly."""
-    by_id = {step.id: step for step in steps}
-    nodes = []
-    for step in steps:
-        node_inputs: dict[str, Any] = {}
-        for name, item in step.inputs.items():
-            if isinstance(item, FromStep):
-                if item.from_step not in by_id:
-                    return {
-                        "status": "error",
-                        "code": "invalid_input",
-                        "message": f"Unknown step {item.from_step!r}.",
-                    }
-                node_inputs[name] = {"fromNode": item.from_step, "output": item.output}
-            else:
-                node_inputs[name] = _kernel_value(step.formula_id, name, item)
-        nodes.append({"id": step.id, "formulaId": step.formula_id, "inputs": node_inputs})
-    result = dispatch({"op": "evaluate_graph", "nodes": nodes, "parameters": {}})
-    if result.get("status") != "ok":
-        return _error(result)
-    return {
-        "order": [item["nodeId"] for item in result["results"]],
-        "steps": {item["nodeId"]: _artifact(item["artifact"]) for item in result["results"]},
-    }
+    """Recompute a calculation sheet from its replay block and say whether the inputs and the
+    exact outputs still match."""
+    return report.verify(replay)
 
 
 @server.tool(annotations=READ_ONLY)
 def convert_unit(
-    kind: Literal[
-        "length",
-        "acceleration",
-        "speed",
-        "angle",
-        "angularVelocity",
-        "mass",
-        "density",
-        "force",
-        "torque",
-        "pressure",
-        "stress",
-        "power",
-        "energy",
-        "area",
-        "volume",
-        "flow",
-        "inertia",
-    ],
-    value: float,
-    from_unit: str,
+    value: Annotated[str, Field(description="Value with unit, e.g. '10 kgf*cm' or '6 bar(g)'.")],
     to_unit: str,
-    decimals: Annotated[int, Field(ge=0, le=5)] = 4,
 ) -> dict[str, Any]:
-    """Convert a value between units of one quantity (gauge/absolute pressure kept apart)."""
-    result = dispatch(
-        {
-            "op": "convert_unit",
-            "kind": kind,
-            "value": value,
-            "inputUnit": _unit(from_unit),
-            "outputUnit": _unit(to_unit),
-            "precision": str(decimals),
+    """Convert a value to another unit of the same quantity. Gauge and absolute pressure are
+    kept apart."""
+    match = adapter.NUMBER.match(value.strip())
+    if not match or not match.group(2):
+        return {
+            "status": "error",
+            "code": "invalid_input",
+            "message": "Write the value with its unit, e.g. '10 mm'.",
         }
-    )
-    if result.get("status") != "ok":
-        return _error(result)
-    return _compact({k: result.get(k) for k in ("input", "canonical", "output")})
+    number = float(match.group(1))
+    source = adapter.normalize_unit(match.group(2))
+    target = adapter.normalize_unit(to_unit)
+    for kind in adapter.CONVERT_KINDS:
+        converted = adapter.convert(kind, number, source, target)
+        if converted is not None:
+            return {
+                "result": f"{adapter.fmt(converted)} {target}",
+                "value": converted,
+                "unit": target,
+                "quantity": kind,
+            }
+    return {
+        "status": "error",
+        "code": "invalid_units",
+        "message": f"Cannot convert {source} to {target}: unknown units or different quantities.",
+    }
 
 
 @server.resource(
@@ -360,7 +295,7 @@ def convert_unit(
     mime_type="text/plain",
 )
 def formula_index() -> str:
-    lines = dispatch({"op": "index"})["lines"]
+    lines = catalog.index_lines()
     header = f"# mechcalc formula pack {FORMULA_PACK_VERSION} (engine {ENGINE_VERSION})\n"
     return header + "# '?' optional input, '*' conditional input\n" + "\n".join(lines)
 

@@ -1,0 +1,156 @@
+"""Find formulas by keyword, and list them one line each.
+
+Search is plain keyword scoring, so the same query always gives the same order: each query
+term scores by where it appears (id 7, title 6, domain 5, inputs/outputs 4, summary 2,
+LaTeX 1). Terms of four or more characters also match word prefixes. A few synonyms map
+English and Korean words onto each other, and ``F = ma`` expands to mass and acceleration.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from typing import Any
+
+from . import engine
+from . import numeric as num
+
+STOPWORDS = frozenset(
+    (
+        "a", "an", "and", "about", "calculate", "calculation", "compute", "does", "for",
+        "formula", "from", "how", "in", "is", "law", "me", "of", "please", "second", "show",
+        "the", "to", "use", "using", "value", "what", "which", "with", "계산", "계산해",
+        "공식", "구하기", "구하는", "알려줘",
+    )
+)  # fmt: skip
+
+SYNONYMS = {
+    "acceleration": ["acceleration", "accel", "가속도", "가속", "m/s²"],
+    "bearing": ["bearing", "베어링", "리니어 가이드"],
+    "ballscrew": ["ballscrew", "볼스크류", "볼 스크류"],
+    "force": ["force", "forces", "힘", "하중"],
+    "friction": ["friction", "frictional", "마찰", "마찰력"],
+    "gripper": ["gripper", "grip", "gripping", "그리퍼", "그리핑", "집게", "파지"],
+    "jaw": ["jaw", "finger", "fingers", "손가락", "조"],
+    "mass": ["mass", "질량"],
+    "mechanics": ["mechanics", "역학", "공통 역학", "기계역학"],
+    "pneumatic": ["pneumatic", "공압", "진공"],
+    "servo": ["servo", "서보", "모터"],
+    "torque": ["torque", "토크"],
+}
+
+DOMAIN_ALIASES = {
+    "mechanics": ["mechanics", "역학", "공통 역학", "기계역학"],
+    "gripper": ["gripper", "grip", "gripper mechanics", "그리퍼", "그리퍼 역학", "파지"],
+    "bearing": ["bearing", "베어링", "리니어 가이드"],
+    "ballscrew": ["ballscrew", "볼스크류", "볼 스크류"],
+    "pneumatic": ["pneumatic", "공압", "진공"],
+    "servo": ["servo", "서보", "모터"],
+}
+
+_CAMEL_BOUNDARY = re.compile(r"([a-z0-9])([A-Z])")
+_F_EQUALS_MA = re.compile(r"(?<![A-Za-z0-9_])[fF]\s*=\s*[mM]\s*[aA](?![A-Za-z0-9_])")
+_F_EQUALS_MA_TERMS = ("mass", "질량", "acceleration", "가속도", "inertial", "force", "힘")
+_FIELD_WEIGHTS = (
+    ("id", 7), ("title", 6), ("domain", 5), ("inputs", 4), ("outputs", 4), ("summary", 2), ("latex", 1),
+)  # fmt: skip
+
+
+def words(text: str) -> list[str]:
+    """Lower-case words of ``text``: camelCase is split, and anything but letters and digits
+    separates words."""
+    text = _CAMEL_BOUNDARY.sub(r"\1 \2", text).lower()
+    cleaned = "".join(c if c.isalpha() or unicodedata.category(c)[0] == "N" else " " for c in text)
+    return cleaned.split()
+
+
+def query_terms(query: str) -> list[str]:
+    terms = dict.fromkeys(word for word in words(query) if len(word) > 1 and word not in STOPWORDS)
+    for canonical, aliases in SYNONYMS.items():
+        alias_words = [word for alias in aliases for word in words(alias)]
+        if canonical in terms or any(word in terms for word in alias_words):
+            terms.update(dict.fromkeys(alias_words))
+    if _F_EQUALS_MA.search(query) or "ma" in terms:
+        terms.update(dict.fromkeys(_F_EQUALS_MA_TERMS))
+    return list(terms)
+
+
+def domain_terms(domain: str) -> list[str]:
+    normalized = " ".join(words(domain))
+    aliases = next(
+        (
+            values
+            for key, values in DOMAIN_ALIASES.items()
+            if key == normalized or any(" ".join(words(value)) == normalized for value in values)
+        ),
+        [domain],
+    )
+    return list(dict.fromkeys(word for alias in aliases for word in words(alias)))
+
+
+def _descriptor_text(descriptors: dict[str, Any]) -> str:
+    parts = []
+    for name, descriptor in descriptors.items():
+        items = [name, descriptor.get("kind"), descriptor.get("unit"), descriptor.get("type")]
+        parts.append(" ".join(num.to_text(item) for item in items if num.truthy(item)))
+    return " ".join(parts)
+
+
+def score(formula: dict[str, Any], query: list[str], domain: list[str]) -> int:
+    fields = {
+        "id": words(formula.get("id") or ""),
+        "title": words(formula.get("title") or ""),
+        "domain": words(formula.get("domain") or ""),
+        "summary": words(formula.get("summary") or ""),
+        "latex": words(formula.get("latex") or ""),
+        "inputs": words(_descriptor_text(formula.get("inputs") or {})),
+        "outputs": words(_descriptor_text(formula.get("outputs") or {})),
+    }
+
+    def matches(field: str, term: str) -> bool:
+        prefix = len(term) >= 4
+        return any(word == term or (prefix and word.startswith(term)) for word in fields[field])
+
+    total = 0
+    for term in dict.fromkeys([*query, *domain]):
+        total += sum(weight for field, weight in _FIELD_WEIGHTS if matches(field, term))
+    id_prefix = fields["id"][0] if fields["id"] else ""
+    if any(id_prefix.startswith(term) for term in domain):
+        total += 8
+    return total
+
+
+def search(query: str, domain: str = "", limit: int = 10) -> list[tuple[dict[str, Any], int]]:
+    """``(formula, score)`` pairs, best first; ties go by formula id."""
+    terms, domains = query_terms(query), domain_terms(domain)
+    scored = [(formula, score(formula, terms, domains)) for formula in engine.formulas()]
+    scored = [item for item in scored if item[1] > 0]
+    scored.sort(key=lambda item: (-item[1], item[0]["id"]))
+    return scored[:limit]
+
+
+def _field(name: str, descriptor: dict[str, Any]) -> str:
+    unit = descriptor.get("unit")
+    text = name
+    if unit and unit != "1":
+        text += f"[{unit}]"
+    if descriptor.get("required") is False:
+        text += "?"
+    if descriptor.get("when"):
+        text += "*"
+    return text
+
+
+def index_lines() -> list[str]:
+    """One line per runnable formula: ``id | title | inputs -> outputs``. ``?`` marks an
+    optional input and ``*`` one that applies only under a condition."""
+    lines = []
+    for formula in engine.formulas():
+        if not engine.is_runnable(formula):
+            continue
+        inputs = ", ".join(_field(name, d) for name, d in (formula.get("inputs") or {}).items())
+        outputs = ", ".join(formula.get("outputs") or {})
+        lines.append(
+            f"{formula['id']} | {formula.get('title') or formula['id']} | {inputs} -> {outputs}"
+        )
+    return lines

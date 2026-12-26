@@ -1,0 +1,240 @@
+# mechcalc-mcp
+
+**LLM이 근거를 대고, 범위를 탐색하고, 계산서로 넘겨줄 수 있는 기계설계 계산. MCP 서버입니다.**
+
+[English](README.md)
+
+채팅 모델에 볼스크류 선정을 맡기면 파이썬을 조금 짜서 숫자를 줍니다. 그 숫자는 맞을 수도
+있습니다. 하지만 설계 검토에서 묻는 것은 숫자만이 아닙니다. 어떤 공식을 어떤 조건에서 썼는지,
+어떤 입력이 주어진 값이고 어떤 값을 모델이 정했는지, 공식의 출처가 어디인지, 결과를 어디까지
+믿을 수 있는지, 다음 주에 다시 해도 같은 답이 나오는지는 채팅 답변에 남지 않습니다.
+
+`mechcalc`는 공장 자동화 설계용 공식 157개(볼스크류, 서보 선정, 베어링, LM 가이드, 감속기,
+공압, 진공, 유체, 압력용기, 구조)를 공식마다 입출력 계약을 정해 모델에 제공합니다. 그리고
+채팅 답변으로는 얻을 수 없는 세 가지를 줍니다.
+
+- **다시 계산할 수 있는 계산서.** 호출 한 번으로 공식 체인을 Markdown 계산서로 만듭니다.
+  입력마다 주어진 값, 가정값, 공식 기본값, 앞 단계 결과 중 무엇인지 표시하고, 공식마다 LaTeX,
+  값을 대입한 식, 적용 한계, 출처를 붙입니다. 계산서 끝의 재현 블록으로 누구나 다시 계산해서
+  같은 엔진이 정확히 같은 숫자를 내는지 확인할 수 있습니다. [계산서 예시](docs/examples/calculation-sheet.md)
+- **한계를 정확히 짚는 범위 탐색.** 입력 하나를 범위에 걸쳐 바꾸며 체인 전체를 점마다 다시
+  계산하고, 한계를 넘는 지점을 이분법으로 찾습니다. "700에서 800 사이 어딘가"가 아니라
+  "경간은 777.2 mm까지 가능"이라고 답합니다.
+- **사실과 분리된 가정.** 모델이 정한 값은 `"0.9 (assumed: 일반적인 볼스크류 효율)"`처럼
+  쓰고, 모든 결과와 계산서에 그 표시가 남습니다. 계산서는 이런 값을 "Assumed values"에 모아
+  확인할 사람에게 보여줍니다.
+
+Claude(Desktop, Code, claude.ai 커넥터), ChatGPT 커넥터를 비롯해 MCP를 지원하는 클라이언트라면
+어디든 붙일 수 있습니다.
+
+## 모델이 쓰기 쉽게
+
+입력은 중첩된 JSON이 아니라 엔지니어가 종이에 쓰듯 적습니다.
+
+```json
+{
+  "formula_id": "ballscrew.critical-speed-envelope.v2",
+  "inputs": {
+    "rootDiameter": "12 mm",
+    "supportSpanA": "800 mm",
+    "supportType": "fixed-supported",
+    "supportCoefficient": "15.1 (assumed: 카탈로그 계수)"
+  }
+}
+```
+
+- `search_formulas`는 검색 결과마다 **채워 넣는 템플릿**을 줍니다. 예:
+  `{"rootDiameter": "? mm", "supportType": "fixed-free | supported-supported | …",
+  "supportSpanB": "? mm (only when supportType = fixed-fixed)"}`. 모델은 `?`만 채우면 됩니다.
+- 같은 종류의 단위라면 무엇이든 됩니다(`0.47 in`, `1500 rpm`, `6 bar(g)`). `N*m`, `kg*m^2`,
+  `N/mm2`, `um`, `degC` 같은 ASCII 표기도 받습니다.
+- 체인에서는 `"=screw.loadTorque"`처럼 앞 단계 출력을 입력으로 넘깁니다. 스프레드시트 참조와
+  같은 방식입니다.
+- 결과는 읽기 쉬운 형태(`"criticalSpeed": "2831 rpm (296.5 rad/s)"`)와 정확한 SI 값이 함께
+  나옵니다.
+- 호출이 틀리면 오류가 올바른 표기를 알려줍니다(`lead: could not read 'ten mm'; write it like
+  '? mm'`). 모델은 다음 호출에서 바로 고칠 수 있습니다.
+
+## 도구
+
+| 도구 | 하는 일 |
+|---|---|
+| `search_formulas(query)` | 영어·한국어 키워드 검색. 공식 ID와 채워 넣는 템플릿 |
+| `describe_formula(formula_id)` | 공식의 모든 정보: 입력 종류, 허용값, 조건, LaTeX, 가정, 적용 조건, 출처 |
+| `calculate(formula_id, inputs)` | 공식 하나 계산 |
+| `calculate_chain(steps)` | 앞 단계 출력이 다음 입력으로 이어지는 공식 최대 32개 계산. 단위는 정확히 이어짐 |
+| `sweep(steps, vary, start, stop, points?, scale?, track?, checks?)` | 입력 하나의 범위에 걸쳐 체인을 다시 계산하고 표로 정리. 검사마다 성립이 바뀌는 지점을 찾음 |
+| `calculation_report(steps, title?)` | 재현 블록이 붙은 Markdown 계산서 |
+| `verify_calculation(replay)` | 계산서의 재현 블록을 다시 계산해 입력과 정확한 출력이 그대로인지 확인 |
+| `convert_unit(value, to_unit)` | `"10 kgf*cm"` → `N·m`. 게이지압과 절대압은 따로 다룸 |
+
+리소스 `mechcalc://formulas`는 모든 공식을 한 줄씩 보여줍니다: `id | 제목 | 입력[단위] -> 출력`.
+
+### 예시: 체인과 계산서
+
+```text
+사용자:  리드 10 mm 볼스크류가 300 N 저항을 밉니다. 5:1 감속기에 Kt = 0.5 N·m/A인
+         모터를 쓰면 전류는 얼마나 흐르나요? 계산서도 주세요.
+
+Claude:  → calculation_report
+           screw   ballscrew.load-torque.v2      300 N, 10 mm, "0.9 (assumed: 일반적인 볼스크류)"
+           gear    gearbox.kinematics.v1         loadTorque "=screw.loadTorque", ratio 5, η 0.95
+           current servo.current-from-torque.v1  torque "=gear.motorLoadTorque", Kt "0.5 N*m/A"
+```
+
+| 단계 | 결과 | 값 |
+|---|---|---|
+| screw | loadTorque | 0.5305 N·m |
+| gear | motorLoadTorque | 0.1117 N·m |
+| current | **current** | **0.2234 A** |
+
+계산서는 이어서 `screw.efficiency = 0.9`를 가정값으로 표시하고, 감속기와 전류 공식이
+`review_required` 등급이라고 알린 뒤 공식을 하나씩 풀어 씁니다.
+[계산서 전체](docs/examples/calculation-sheet.md)
+
+### 예시: 한계는 어디서 깨지나?
+
+```text
+사용자:  골지름 12 mm, 고정-지지 방식에서 위험속도를 3000 rpm 이상으로 유지하려면
+         경간을 어디까지 늘릴 수 있나요?
+
+Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
+                  check cs.criticalSpeed at_least "3000 rpm"
+```
+
+| supportSpanA [mm] | cs.criticalSpeed [rpm] | checks ok |
+|---|---|---|
+| 400 | 11325 | ✓ |
+| 600 | 5033 | ✓ |
+| 700 | 3698 | ✓ |
+| 800 | 2831 | ✗ |
+| 1000 | 1812 | ✗ |
+| 1200 | 1258 | ✗ |
+
+`boundaries: ["777.2 mm"]`. 격자에서 어림한 값이 아니라 엔진이 이분법으로 찾은 경계입니다.
+
+## 엔진이 보장하는 것
+
+- **모델은 계산하지 않습니다.** 모든 숫자는 이 패키지의 공식이 계산하고, 값을 대입한 식과 중간 단계가
+  함께 나옵니다.
+- **단위는 값의 일부입니다.** 입력은 SI로 한 번만 환산됩니다. 게이지압과 절대압은 필요한
+  정보 없이 서로 바꾸지 않습니다.
+- **공식마다 한계를 밝힙니다.** 적용 조건, 한계, 출처 위치(제조사 기술자료, NASA, OpenStax,
+  ASME 조항 등)와 검증 등급이 함께 나옵니다.
+
+  | 등급 | 공식 수 | 뜻 |
+  |---|---|---|
+  | `source_verified` | 21 | 인용한 출처와 식을 대조함 |
+  | `golden_tested` | 88 | 기준 예제로 시험함 |
+  | `review_required` | 40 | 구현됨, 식 단위 검토 대기 |
+  | `estimate_only` | 8 | 대략적인 선정용 추정 |
+
+- **결정적이고 오프라인입니다.** MCP SDK 말고는 의존성이 없는 순수 Python입니다. 네트워크를
+  쓰지 않고, 파일을 읽지 않고, API 키도 필요 없습니다. 같은 입력은 항상 같은 결과를 내고,
+  재현 블록은 이 성질 덕분에 동작합니다.
+
+## 설치
+
+[uv](https://docs.astral.sh/uv/)가 필요합니다. Python 3.11 이상.
+
+**Claude Code**
+
+```bash
+claude mcp add mechcalc -- uvx --from git+https://github.com/<you>/mechcalc-mcp mechcalc-mcp
+```
+
+**Claude Desktop** (`claude_desktop_config.json`)
+
+```json
+{
+  "mcpServers": {
+    "mechcalc": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/<you>/mechcalc-mcp", "mechcalc-mcp"]
+    }
+  }
+}
+```
+
+**ChatGPT 등 원격 클라이언트**: streamable HTTP로 띄우고 HTTPS로 노출한 뒤(리버스 프록시나
+터널), `https://<host>/mcp`를 커넥터로 추가합니다.
+
+```bash
+uvx --from git+https://github.com/<you>/mechcalc-mcp mechcalc-mcp --http --host 0.0.0.0 --port 8000
+```
+
+## 분야
+
+| 분야 | 공식 수 | 분야 | 공식 수 |
+|---|---|---|---|
+| 역학 | 25 | 베어링 | 6 |
+| 유체 | 24 | LM 가이드 | 6 |
+| 볼스크류 | 23 | 압력·압력용기 | 6 |
+| 공압 | 10 | 형상, 체결 | 8 |
+| 서보·모터 | 10 | 진공, 벨트, 컨베이어, 감속기, 스프링 | 11 |
+| 구조 | 10 | 커플링, 그리퍼, 광학, 랙·피니언, 완충기 등 | 9 |
+| 운동 프로파일 | 9 | | |
+
+모든 공식에 영어 제목이 있습니다. 요약과 가정은 일부 한국어로 되어 있습니다.
+
+## 레포 구조
+
+```text
+mechcalc-mcp/
+├── pyproject.toml          패키지 정보, `mechcalc-mcp` 실행 진입점, ruff/pytest 설정
+├── uv.lock
+├── docs/examples/
+│   └── calculation-sheet.md    calculation_report로 만든 계산서 예시
+├── src/mechcalc/
+│   ├── mcp_server.py       MCP 도구와 리소스, stdio/HTTP 진입점
+│   ├── adapter.py          모델이 다루는 형식: "10 mm" 입력, "=step.output" 참조,
+│   │                       빈칸 템플릿, ASCII 단위 표기, 읽기 쉬운 결과
+│   ├── report.py           계산서, 재현 블록과 그 검증
+│   ├── sweep.py            범위 탐색, 판정 조건, 경계 이분법
+│   ├── engine.py           입력 검사와 출처 기록, 단일 공식, 체인, 단위 환산
+│   ├── catalog.py          키워드 검색과 한 줄짜리 공식 목록
+│   ├── formulas/           공식, 분야별 모듈 하나씩: ballscrew, bearing, servo, motion,
+│   │                       pneumatic, vacuum, structure, transmission, common_fluid,
+│   │                       handbook_* ... (helpers.py가 모든 공식의 입력을 읽음)
+│   ├── units.py            물리량 종류, 단위 표기, SI 환산
+│   ├── values.py           결과 값의 타입과 표시 방식
+│   ├── checks.py           통과/실패 판정 값
+│   ├── registry.py         공식 등록과 조회
+│   ├── verification.py     공식별 검증 상태, 출처, 적용 조건, 한계
+│   └── numeric.py          예외 없는 산술과 정확한 숫자 표기
+└── tests/
+    ├── test_mcp_server.py  stdio로 도구 전체, 입력 해석, 단위 표기를 끝까지 확인
+    ├── test_golden.py      모든 공식과 보조 함수 호출 약 10,800건 재생
+    ├── test_baseline.py    단일 계산, 체인, 검색, 단위 환산 약 4,600건 재생
+    └── fixtures/           녹화한 호출(gzip JSON)
+```
+
+요청은 `MCP 클라이언트 → mcp_server.py → adapter / report / sweep → engine → formulas`
+순서로 갔다가 돌아옵니다. `engine.py` 위 계층은 공학 수치를 계산하지 않습니다. 입력을
+해석하고, 범위 탐색의 점을 고르고, 결과를 정리할 뿐이며 모든 값은 공식이 냅니다.
+
+## 검증 방법
+
+모든 공식은 먼저 기준 예제로 확인했고, 그 호출을 녹화해 두었습니다. `tests/test_golden.py`가
+그중 약 10,800건(공식 전부와 단위·값·판정 보조 함수, 거부해야 하는 입력 포함)을 재생해
+상대오차 1e-11 안에서 비교합니다. `tests/test_baseline.py`는 단일 계산, 체인, 검색, 단위 환산
+약 4,600건을 재생하며, 입력 출처와 단계마다 값을 대입한 식까지 비교합니다.
+
+체인 ID는 입력을 정규화한 JSON의 sha256 해시이고, 계산서의 지문(fingerprint)은 정확한 출력의
+해시입니다. 그래서 다시 계산한 계산서는 그대로 일치하거나, 무엇이 바뀌었는지 드러납니다.
+
+```bash
+uv sync
+uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(42개)
+uv run ruff check .
+```
+
+## 주의
+
+설계 선정을 돕는 도구이지, 인증된 설계 도구가 아닙니다. 무언가를 만들기 전에 결과와 고른
+부품의 제조사 정격을 확인하세요. `review_required`나 `estimate_only` 등급의 결과는 특히
+주의해서 보세요.
+
+## 라이선스
+
+MIT
