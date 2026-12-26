@@ -9,7 +9,7 @@
 어떤 입력이 주어진 값이고 어떤 값을 모델이 정했는지, 공식의 출처가 어디인지, 결과를 어디까지
 믿을 수 있는지, 다음 주에 다시 해도 같은 답이 나오는지는 채팅 답변에 남지 않습니다.
 
-`mechcalc`는 공장 자동화 설계용 공식 157개(볼스크류, 서보 선정, 베어링, LM 가이드, 감속기,
+`mechcalc`는 공장 자동화 설계용 공식 136개(볼스크류, 서보 선정, 베어링, LM 가이드, 감속기,
 공압, 진공, 유체, 압력용기, 구조)를 공식마다 입출력 계약을 정해 모델에 제공합니다. 그리고
 채팅 답변으로는 얻을 수 없는 세 가지를 줍니다.
 
@@ -124,9 +124,9 @@ Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
 
   | 등급 | 공식 수 | 뜻 |
   |---|---|---|
-  | `source_verified` | 21 | 인용한 출처와 식을 대조함 |
-  | `golden_tested` | 88 | 기준 예제로 시험함 |
-  | `review_required` | 40 | 구현됨, 식 단위 검토 대기 |
+  | `source_verified` | 20 | 인용한 출처와 식을 대조함 |
+  | `golden_tested` | 84 | 기준 예제로 시험함 |
+  | `review_required` | 24 | 구현됨, 식 단위 검토 대기 |
   | `estimate_only` | 8 | 대략적인 선정용 추정 |
 
 - **결정적이고 오프라인입니다.** MCP SDK 말고는 의존성이 없는 순수 Python입니다. 네트워크를
@@ -163,19 +163,26 @@ claude mcp add mechcalc -- uvx --from git+https://github.com/<you>/mechcalc-mcp 
 uvx --from git+https://github.com/<you>/mechcalc-mcp mechcalc-mcp --http --host 0.0.0.0 --port 8000
 ```
 
-## 분야
+## 공식 레퍼런스
+
+[docs/formulas](docs/formulas/README.md)에 공식마다 무엇을 계산하는지, 식, 입력별 단위와
+필수 여부(기본값, 허용값 포함), 출력, 가정, 적용 조건, 한계, 대조한 출처, `calculate`에 바로
+채워 넣을 템플릿을 정리했습니다. 문서는 카탈로그에서 생성하고(`uv run python -m mechcalc.docs`),
+코드와 어긋나면 테스트가 실패합니다.
 
 | 분야 | 공식 수 | 분야 | 공식 수 |
 |---|---|---|---|
-| 역학 | 25 | 베어링 | 6 |
-| 유체 | 24 | LM 가이드 | 6 |
-| 볼스크류 | 23 | 압력·압력용기 | 6 |
-| 공압 | 10 | 형상, 체결 | 8 |
-| 서보·모터 | 10 | 진공, 벨트, 컨베이어, 감속기, 스프링 | 11 |
-| 구조 | 10 | 커플링, 그리퍼, 광학, 랙·피니언, 완충기 등 | 9 |
-| 운동 프로파일 | 9 | | |
+| [유체·배관](docs/formulas/fluid.md) | 24 | [베어링](docs/formulas/bearing.md) | 5 |
+| [일반 역학](docs/formulas/mechanics.md) | 24 | [형상](docs/formulas/geometry.md), [체결](docs/formulas/joint.md) | 8 |
+| [볼스크류](docs/formulas/ballscrew.md) | 19 | [LM 가이드](docs/formulas/linear-guide.md) | 3 |
+| [공압](docs/formulas/pneumatic.md) | 9 | [감속기](docs/formulas/gearbox.md), [진공](docs/formulas/vacuum.md) | 4 |
+| [운동 프로파일](docs/formulas/motion.md) | 8 | 벨트, 컨베이어, 커플링, 스프링, 완충기 등 | 11 |
+| [서보 모터·드라이버](docs/formulas/servo.md) | 8 | | |
+| [구조](docs/formulas/structure.md) | 7 | | |
+| [압력용기](docs/formulas/pressure.md) | 6 | | |
 
-모든 공식에 영어 제목이 있습니다. 요약과 가정은 일부 한국어로 되어 있습니다.
+모든 공식에 영어 제목이 있습니다. 요약과 가정은 일부 한국어로 되어 있습니다. 카탈로그에는
+입력 계약이 아직 완성되지 않은 공식 21개가 더 있으며, 이들은 모델에 제공하지 않습니다.
 
 ## 레포 구조
 
@@ -183,8 +190,9 @@ uvx --from git+https://github.com/<you>/mechcalc-mcp mechcalc-mcp --http --host 
 mechcalc-mcp/
 ├── pyproject.toml          패키지 정보, `mechcalc-mcp` 실행 진입점, ruff/pytest 설정
 ├── uv.lock
-├── docs/examples/
-│   └── calculation-sheet.md    calculation_report로 만든 계산서 예시
+├── docs/
+│   ├── formulas/           공식 레퍼런스, 분야별 한 페이지 (자동 생성)
+│   └── examples/calculation-sheet.md    calculation_report로 만든 계산서 예시
 ├── src/mechcalc/
 │   ├── mcp_server.py       MCP 도구와 리소스, stdio/HTTP 진입점
 │   ├── adapter.py          모델이 다루는 형식: "10 mm" 입력, "=step.output" 참조,
@@ -193,6 +201,7 @@ mechcalc-mcp/
 │   ├── sweep.py            범위 탐색, 판정 조건, 경계 이분법
 │   ├── engine.py           입력 검사와 출처 기록, 단일 공식, 체인, 단위 환산
 │   ├── catalog.py          키워드 검색과 한 줄짜리 공식 목록
+│   ├── docs.py             카탈로그에서 docs/formulas 생성
 │   ├── formulas/           공식, 분야별 모듈 하나씩: ballscrew, bearing, servo, motion,
 │   │                       pneumatic, vacuum, structure, transmission, common_fluid,
 │   │                       handbook_* ... (helpers.py가 모든 공식의 입력을 읽음)
@@ -205,6 +214,7 @@ mechcalc-mcp/
 └── tests/
     ├── test_mcp_server.py  stdio로 도구 전체, 입력 해석, 단위 표기를 끝까지 확인
     ├── test_golden.py      모든 공식과 보조 함수 호출 약 10,800건 재생
+    ├── test_docs.py        docs/formulas가 카탈로그 생성 결과와 같은지 확인
     ├── test_baseline.py    단일 계산, 체인, 검색, 단위 환산 약 4,600건 재생
     └── fixtures/           녹화한 호출(gzip JSON)
 ```
@@ -225,7 +235,7 @@ mechcalc-mcp/
 
 ```bash
 uv sync
-uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(42개)
+uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(45개)
 uv run ruff check .
 ```
 

@@ -212,3 +212,11 @@ def test_input_parsing(raw, parsed):
 
     formula, name = "ballscrew.load-torque.v2", "efficiency" if "0.9" in str(raw) else "lead"
     assert parse_input(formula, name, raw, allow_reference=True) == parsed
+
+
+def test_search_offers_only_runnable_formulas():
+    from mechcalc import engine, mcp_server
+
+    hits = mcp_server.search_formulas("beam deflection buckling margin", limit=20)["items"]
+    assert hits
+    assert all(engine.is_runnable(engine.get_formula(h["formula_id"])) for h in hits)

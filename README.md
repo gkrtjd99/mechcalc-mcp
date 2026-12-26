@@ -11,7 +11,7 @@ formula and under which conditions, which inputs were given and which the model 
 where the formula comes from, how far the result can be trusted, and a way to get the same
 answer next week.
 
-`mechcalc` gives the model 157 factory-automation formulas (ball screws, servo sizing,
+`mechcalc` gives the model 136 factory-automation formulas (ball screws, servo sizing,
 bearings, linear guides, gearboxes, pneumatics, vacuum, fluids, pressure vessels, structures),
 each with a declared contract, and three things a chat answer cannot provide:
 
@@ -129,9 +129,9 @@ Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
 
   | status | formulas | meaning |
   |---|---|---|
-  | `source_verified` | 21 | equation checked against its cited source |
-  | `golden_tested` | 88 | tested against worked reference cases |
-  | `review_required` | 40 | implemented, equation-level review pending |
+  | `source_verified` | 20 | equation checked against its cited source |
+  | `golden_tested` | 84 | tested against worked reference cases |
+  | `review_required` | 24 | implemented, equation-level review pending |
   | `estimate_only` | 8 | rough sizing estimate only |
 
 - **Deterministic and offline.** Pure Python with no dependencies apart from the MCP SDK. It
@@ -168,20 +168,28 @@ claude mcp add mechcalc -- uvx --from git+https://github.com/<you>/mechcalc-mcp 
 uvx --from git+https://github.com/<you>/mechcalc-mcp mechcalc-mcp --http --host 0.0.0.0 --port 8000
 ```
 
-## Domains
+## Formula reference
 
-| domain | formulas | domain | formulas |
+[docs/formulas](docs/formulas/README.md) documents every formula: what it computes, the
+equation, each input with its unit and whether it is required (with defaults and allowed
+values), the outputs, assumptions, applicability, limitations, the source it was checked
+against, and a fill-in template for `calculate`. The pages are generated from the catalog
+(`uv run python -m mechcalc.docs`) and a test fails if they fall behind the code.
+
+| family | formulas | family | formulas |
 |---|---|---|---|
-| mechanics | 25 | bearing | 6 |
-| fluid | 24 | linear guide | 6 |
-| ball screw | 23 | pressure / vessels | 6 |
-| pneumatic | 10 | geometry, joints | 8 |
-| servo / motor | 10 | vacuum, belt, conveyor, gearbox, spring | 11 |
-| structure | 10 | coupling, gripper, optics, rack & pinion, shock, … | 9 |
-| motion profile | 9 | | |
+| [fluids and piping](docs/formulas/fluid.md) | 24 | [bearings](docs/formulas/bearing.md) | 5 |
+| [general mechanics](docs/formulas/mechanics.md) | 24 | [geometry](docs/formulas/geometry.md), [bolted joints](docs/formulas/joint.md) | 8 |
+| [ball screws](docs/formulas/ballscrew.md) | 19 | [linear guides](docs/formulas/linear-guide.md) | 3 |
+| [pneumatics](docs/formulas/pneumatic.md) | 9 | [gearboxes](docs/formulas/gearbox.md), [vacuum](docs/formulas/vacuum.md) | 4 |
+| [motion profiles](docs/formulas/motion.md) | 8 | belts, conveyors, couplings, springs, shock, … | 11 |
+| [servo motors and drives](docs/formulas/servo.md) | 8 | | |
+| [structures](docs/formulas/structure.md) | 7 | | |
+| [pressure vessels](docs/formulas/pressure.md) | 6 | | |
 
 Every formula has an English title. Summaries and assumptions are partly in Korean, which
-models handle without trouble.
+models handle without trouble. The catalog holds 21 more formulas whose input contract is
+not complete yet; they are not offered to the model.
 
 ## Repository layout
 
@@ -189,8 +197,9 @@ models handle without trouble.
 mechcalc-mcp/
 ├── pyproject.toml          package metadata, `mechcalc-mcp` entry point, ruff/pytest settings
 ├── uv.lock
-├── docs/examples/
-│   └── calculation-sheet.md    a sheet produced by calculation_report
+├── docs/
+│   ├── formulas/           the formula reference, one page per family (generated)
+│   └── examples/calculation-sheet.md    a sheet produced by calculation_report
 ├── src/mechcalc/
 │   ├── mcp_server.py       the MCP tools and resource, stdio/HTTP entry point
 │   ├── adapter.py          model-facing formats: "10 mm" inputs, "=step.output" references,
@@ -199,6 +208,7 @@ mechcalc-mcp/
 │   ├── sweep.py            parameter sweeps, checks and boundary bisection
 │   ├── engine.py           input checks and provenance, one formula, chains, unit conversion
 │   ├── catalog.py          keyword search and the one-line formula index
+│   ├── docs.py             generates docs/formulas from the catalog
 │   ├── formulas/           the formulas, one module per domain: ballscrew, bearing, servo,
 │   │                       motion, pneumatic, vacuum, structure, transmission, common_fluid,
 │   │                       handbook_* ... (helpers.py reads typed inputs for all of them)
@@ -211,6 +221,7 @@ mechcalc-mcp/
 └── tests/
     ├── test_mcp_server.py  end to end over stdio: every tool, input parsing, unit spellings
     ├── test_golden.py      replays ~10,800 recorded calls to every formula and helper
+    ├── test_docs.py        docs/formulas matches what the catalog generates
     ├── test_baseline.py    replays ~4,600 recorded evaluations, chains, searches, conversions
     └── fixtures/           the recordings, gzip JSON
 ```
@@ -233,7 +244,7 @@ the hash of its exact outputs, so a recomputed sheet either matches or shows wha
 
 ```bash
 uv sync
-uv run pytest -q        # recorded calls + MCP end to end over stdio (42 tests)
+uv run pytest -q        # recorded calls + MCP end to end over stdio (45 tests)
 uv run ruff check .
 ```
 

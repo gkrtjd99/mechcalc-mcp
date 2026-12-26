@@ -95,6 +95,12 @@ def _chain(steps: list[Step]) -> dict[str, Any]:
 # --- tools -------------------------------------------------------------------------------
 
 
+def _runnable_hits(query: str, limit: int) -> list[dict[str, Any]]:
+    """Best matches that can be evaluated; formulas without a complete contract are left out."""
+    hits = catalog.search(query, limit=len(engine.formulas()))
+    return [formula for formula, _score in hits if engine.is_runnable(formula)][:limit]
+
+
 @server.tool(annotations=READ_ONLY)
 def search_formulas(
     query: Annotated[
@@ -115,7 +121,7 @@ def search_formulas(
                 "verification": engine.describe(formula)["verification"].get("status"),
             }
         )
-        for formula, _score in catalog.search(query, limit=limit)
+        for formula in _runnable_hits(query, limit)
     ]
     if not items:
         return {"items": [], "hint": "No match. Try other words, or read mechcalc://formulas."}
