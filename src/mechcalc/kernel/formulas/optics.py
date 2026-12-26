@@ -1,0 +1,95 @@
+"""Optics formulas (port of ``formulas/optics.js``)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from mechcalc import _js
+from mechcalc.kernel.core.registry import register_formula
+from mechcalc.kernel.formulas.helpers import positive, q, qv
+
+CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
+_s = _js.num_str
+
+
+def quantity_descriptor(kind: str, unit: str) -> dict[str, Any]:
+    return {
+        "type": "quantity",
+        "kind": kind,
+        "unit": unit,
+        "pressureReference": None,
+        "required": True,
+        "nullable": False,
+        "when": None,
+        "default": None,
+        "allowedValues": None,
+        "numericDomain": "finite",
+        "shape": None,
+        "items": None,
+    }
+
+
+def _thin_lens_focal_length(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    object_distance = positive(qv(inputs, "objectDistance", "length"), "objectDistance")
+    image_distance = qv(inputs, "imageDistance", "length")
+    if image_distance == 0:
+        raise _js.JsRangeError("imageDistance는 0일 수 없습니다.")
+
+    # Use the smaller-magnitude distance as the numerator to avoid the
+    # unnecessary product overflow in u*v/(u+v).
+    focal_length = (
+        _js.div(object_distance, 1 + object_distance / image_distance)
+        if abs(object_distance) <= abs(image_distance)
+        else _js.div(image_distance, 1 + image_distance / object_distance)
+    )
+    if not _js.is_finite(focal_length) or focal_length == 0:
+        raise _js.JsRangeError("입력 거리로 유한한 비영 초점거리를 계산할 수 없습니다.")
+
+    inverse_object = 1 / object_distance
+    inverse_image = 1 / image_distance
+    if not _js.is_finite(inverse_object) or not _js.is_finite(inverse_image):
+        raise _js.JsRangeError("입력 거리의 역수를 유한한 값으로 표현할 수 없습니다.")
+    return {
+        "outputs": {"focalLength": q("length", focal_length, "m")},
+        "calculation": {
+            "numericExpression": (
+                f"1/f = 1/{_s(object_distance)} + 1/{_s(image_distance)}; f = {_s(focal_length)} m"
+            ),
+            "steps": [
+                {"label": "object vergence", "expression": "1/u", "value": inverse_object, "unit": "1/m"},
+                {"label": "image vergence", "expression": "1/v", "value": inverse_image, "unit": "1/m"},
+                {"label": "signed focal length", "expression": "f = 1 / (1/u + 1/v)", "value": focal_length, "unit": "m"},  # noqa: E501
+            ],
+        },
+    }
+
+
+register_formula({
+    "id": "optics.thin-lens-focal-length.v1",
+    "title": "얇은 렌즈 초점거리",
+    "titleEn": "Thin lens focal length",
+    "domain": "광학",
+    "summary": "양의 실물거리와 부호 있는 상거리로 얇은 렌즈의 부호 있는 초점거리를 계산합니다.",
+    "latex": r"f=\left(\frac{1}{u}+\frac{1}{v}\right)^{-1}=\frac{uv}{u+v}",
+    "sourceIds": ["SRC-OPTICS-01"],
+    "assumptions": [
+        "얇은 렌즈 및 paraxial approximation을 사용합니다.",
+        "실물 object distance u는 렌즈에서 물체까지의 양의 거리입니다.",
+        "image distance v는 실상일 때 양수, 허상일 때 음수입니다.",
+        "focal length f는 수렴 렌즈일 때 양수, 발산 렌즈일 때 음수입니다.",
+        "거리는 렌즈의 기준면에서 측정해야 합니다. 렌즈 두께, 주평면 위치, 렌즈 조합은 이 모델에서 계산하지 않습니다.",  # noqa: E501
+    ],
+    "contract": {
+        "schemaVersion": CONTRACT_SCHEMA_VERSION,
+        "status": "complete",
+        "inputGroups": [],
+    },
+    "inputs": {
+        "objectDistance": quantity_descriptor("length", "m"),
+        "imageDistance": quantity_descriptor("length", "m"),
+    },
+    "outputs": {
+        "focalLength": quantity_descriptor("length", "m"),
+    },
+    "calculate": _thin_lens_focal_length,
+})

@@ -1,0 +1,111 @@
+"""Port of ``formulas/handbook-limits.js``."""
+
+from __future__ import annotations
+
+from ... import _js
+from ..core.registry import register_formula
+from .helpers import pressure_qv, q, qv
+
+
+def _quantity_descriptor(kind, unit, pressure_reference=None):
+    return {
+        "type": "quantity", "kind": kind, "unit": unit, "pressureReference": pressure_reference, "required": True, "nullable": False,
+        "when": None, "default": None, "allowedValues": None, "numericDomain": "finite", "shape": None, "items": None,
+    }  # fmt: skip
+
+
+_contract = {"schemaVersion": "fa.calc.graph-port-contract.v1", "status": "complete", "inputGroups": []}
+
+
+def _conical_knuckle(inputs, _context=None):
+    cone = pressure_qv(inputs, "coneAllowablePressure", "differential")
+    knuckle = pressure_qv(inputs, "knuckleAllowablePressure", "differential")
+    if cone < 0 or knuckle < 0:
+        raise _js.JsRangeError("두 부위의 허용 차압은 0 이상이어야 합니다.")
+    pressure = _js.js_min(cone, knuckle)
+    return {
+        "outputs": {"twoPartLimitingPressure": q("pressure", pressure, "Pa(d)", {"pressureReference": "differential"})},
+        "calculation": {"steps": [{"label": "two-part limiting differential pressure", "expression": "min(P_cone, P_knuckle)", "value": pressure, "unit": "Pa"}]},
+    }
+
+
+# KTU master's project (2016), PDF p. 53, example using the minimum of
+# separate cone and knuckle allowable pressures. This is an arithmetic selection,
+# not an ASME pressure-vessel code calculation or design approval.
+# https://epubl.ktu.edu/object/elaba:16249312/16249312.pdf
+register_formula({
+    "id": "pressure.conical-knuckle-limiting-pressure.v1",
+    "title": "원뿔 및 너클 두 부위의 제한 압력 선택",
+    "titleEn": "Limiting pressure selection for cone and knuckle sections",
+    "domain": "유체",
+    "summary": "원뿔부와 너클부의 이미 계산된 허용 차압 중 작은 값을 선택합니다.",
+    "latex": r"P_{\mathrm{two\ parts}}=\min(P_{\mathrm{cone}},P_{\mathrm{knuckle}})",
+    "sourceIds": ["SRC-KTU-TORICONICAL-MAWP-01"],
+    "assumptions": [
+        "두 입력은 모두 차압이며 같은 압력 기준점과 지정 온도로 사전에 환산되어야 합니다. 이 계산은 기준점·온도가 같은지 검증하지 않습니다.",
+        "각 부위의 압력 한도는 별도 계산·검증된 값입니다. 입력된 두 부위의 제한만 동시에 고려합니다.",
+        "다른 부위, 부식·정수두, 작동 조건 및 적용 기준은 다루지 않으며 전체 용기 허용압력이나 설계 적합성 판단이 아닙니다.",
+    ],
+    "contract": _contract,
+    "inputs": {
+        "coneAllowablePressure": _quantity_descriptor("pressure", "Pa", "differential"),
+        "knuckleAllowablePressure": _quantity_descriptor("pressure", "Pa", "differential"),
+    },
+    "outputs": {"twoPartLimitingPressure": _quantity_descriptor("pressure", "Pa", "differential")},
+    "calculate": _conical_knuckle,
+})
+
+
+def _bolt_tensile(inputs, _context=None):
+    strength = qv(inputs, "referenceStrength", "stress")
+    factor = qv(inputs, "safetyFactor", "ratio")
+    area = qv(inputs, "effectiveTensileArea", "area")
+    if strength < 0 or factor < 1 or area <= 0:
+        raise _js.JsRangeError("기준강도는 0 이상, 안전계수는 1 이상, 유효 단면적은 0보다 커야 합니다.")
+    stress = _js.div(strength, factor)
+    if not _js.is_finite(stress) or (strength > 0 and stress == 0):
+        raise _js.JsRangeError("허용 인장응력을 표현할 수 없습니다.")
+    load = stress * area
+    if not _js.is_finite(load) or (stress > 0 and load == 0):
+        raise _js.JsRangeError("허용 인장하중을 표현할 수 없습니다.")
+    return {
+        "outputs": {
+            "allowableTensileStress": q("stress", stress, "Pa"),
+            "allowableTensileLoad": q("force", load, "N"),
+        },
+        "calculation": {"steps": [
+            {"label": "allowable tensile stress", "expression": "sigma_allow = sigma_ref / SF", "value": stress, "unit": "Pa"},
+            {"label": "allowable axial tensile load", "expression": "F_allow = sigma_allow As", "value": load, "unit": "N"},
+        ]},
+    }
+
+
+# MISUMI FA 2014 P1-2297/2298, Strength of Bolt, Tensile Load Bolt:
+# sigma_allow = sigma_reference / SF, allowable tensile force = sigma_allow As.
+# https://uk.misumi-ec.com/pdf/fa/2014/P1_2297-2298_F80_EN.pdf
+register_formula({
+    "id": "joint.bolt-axial-tensile-allowable-load.v1",
+    "title": "볼트의 단순 축 인장 허용하중",
+    "titleEn": "Bolt allowable load in simple axial tension",
+    "domain": "체결",
+    "summary": "선정된 기준강도, 안전계수와 유효 인장 단면적에서 단순 축 인장 허용하중을 산출합니다.",
+    "latex": r"\sigma_{\rm allow}=\frac{\sigma_{\rm ref}}{SF},\quad F_{\rm allow}=\sigma_{\rm allow} A_s",
+    "sourceIds": ["SRC-MISUMI-BOLT-TENSILE-01"],
+    "assumptions": [
+        "기준강도와 안전계수는 사용자가 재료, 하중 형태 및 적용 설계 기준에 맞게 선택합니다. 이 함수는 강도 종류나 안전계수의 타당성을 선택하거나 확인하지 않습니다.",
+        "유효 인장 단면적은 하중을 받는 나사부의 실제 유효 단면이며 공칭 원형 단면으로 자동 대체하지 않습니다.",
+        "단순 축 인장 식입니다. 예압, 피로, 응력집중, 편심, 전단 및 재료와 결합부의 파손은 별도 검토해야 하며 이 결과는 설계 승인이나 보증값이 아닙니다.",
+        "SF는 1 이상이어야 합니다. 선택한 값이 적용 설계 기준에 맞는지는 별도 확인이 필요합니다.",
+    ],
+    "contract": _contract,
+    "inputs": {
+        "referenceStrength": _quantity_descriptor("stress", "Pa"),
+        "safetyFactor": _quantity_descriptor("ratio", "1"),
+        "effectiveTensileArea": _quantity_descriptor("area", "m²"),
+    },
+    "outputs": {
+        "allowableTensileStress": _quantity_descriptor("stress", "Pa"),
+        "allowableTensileLoad": _quantity_descriptor("force", "N"),
+    },
+    "calculate": _bolt_tensile,
+})

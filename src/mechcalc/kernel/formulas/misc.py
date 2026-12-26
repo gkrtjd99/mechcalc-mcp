@@ -1,0 +1,327 @@
+"""Shock absorber, conveyor and spring formulas (port of ``formulas/misc.js``)."""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+from mechcalc import _js
+from mechcalc.kernel.core.registry import register_formula
+from mechcalc.kernel.core.values import validation_list_value, validation_result
+from mechcalc.kernel.formulas.helpers import G0, positive, q, qv
+
+CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
+_s = _js.num_str
+
+
+def literal(value: Any) -> dict[str, Any]:
+    return {"kind": "literal", "value": value}
+
+
+def _opt(options: dict[str, Any], key: str, fallback: Any) -> Any:
+    value = options.get(key)
+    return fallback if value is None else value
+
+
+def descriptor(type_: str, options: dict[str, Any] | None = None) -> dict[str, Any]:
+    options = options or {}
+    return {
+        "type": type_,
+        "kind": _opt(options, "kind", None),
+        "unit": _opt(options, "unit", None),
+        "pressureReference": _opt(options, "pressureReference", None),
+        "required": _opt(options, "required", True),
+        "nullable": False,
+        "when": None,
+        "default": _opt(options, "default", None),
+        "allowedValues": _opt(options, "allowedValues", None),
+        "numericDomain": _opt(options, "numericDomain", "finite"),
+        "shape": _opt(options, "shape", None),
+        "items": _opt(options, "items", None),
+    }
+
+
+def quantity_descriptor(kind: str, unit: str, options: dict[str, Any] | None = None) -> dict[str, Any]:
+    return descriptor("quantity", {**(options or {}), "kind": kind, "unit": unit})
+
+
+def number_descriptor(options: dict[str, Any] | None = None) -> dict[str, Any]:
+    return descriptor("number", options)
+
+
+CONTRACT_COMPLETE = {"schemaVersion": CONTRACT_SCHEMA_VERSION, "status": "complete", "inputGroups": []}
+CONTRACT_REQUIRES_REVIEW = {
+    "schemaVersion": CONTRACT_SCHEMA_VERSION,
+    "status": "incomplete",
+    "reasonCode": "requires-review",
+    "inputGroups": [],
+}
+
+
+def _contract(base: dict[str, Any]) -> dict[str, Any]:
+    return {**base, "inputGroups": list(base["inputGroups"])}
+
+
+# --- shock.absorption-energy.v1 ----------------------------------------------------------
+
+
+def _gravity_sign(raw: Any) -> float:
+    # Number(inputs.gravitySign?.value ?? inputs.gravitySign ?? 0)
+    inner = raw.get("value") if isinstance(raw, dict) else None
+    if inner is None:
+        inner = raw
+    if inner is None:
+        inner = 0
+    return _js.to_number(inner)
+
+
+def _absorption_energy(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    mass = positive(qv(inputs, "mass", "mass"), "mass", True)
+    speed = positive(abs(qv(inputs, "impactSpeed", "speed")), "impactSpeed")
+    force = qv(inputs, "drivingForce", "force")
+    stroke = positive(qv(inputs, "absorberStroke", "length"), "absorberStroke")
+    gravity_sign = _gravity_sign(inputs.get("gravitySign"))
+    energy = 0.5 * mass * _js.pow(speed, 2) + force * stroke + gravity_sign * mass * G0 * stroke
+    if not _js.is_finite(gravity_sign) or not _js.is_finite(energy) or energy < 0:
+        raise _js.JsRangeError("흡수 에너지는 0 이상의 유한한 값이어야 합니다.")
+    equivalent_mass = _js.div(2 * energy, _js.pow(speed, 2))
+    return {"outputs": {"absorbedEnergy": q("energy", energy, "J"), "equivalentMass": q("mass", equivalent_mass, "kg")}}  # noqa: E501
+
+
+register_formula({
+    "id": "shock.absorption-energy.v1",
+    "title": "쇼크 업소버 흡수 에너지",
+    "titleEn": "Shock absorber absorbed energy",
+    "domain": "충격 흡수",
+    "latex": r"E=\frac{1}{2}mv^2+Fs+s_gmgs",
+    "sourceIds": ["SRC-SHOCK-01"],
+    "contract": _contract(CONTRACT_COMPLETE),
+    "inputs": {
+        "mass": quantity_descriptor("mass", "kg"),
+        "impactSpeed": quantity_descriptor("speed", "m/s"),
+        "drivingForce": quantity_descriptor("force", "N"),
+        "absorberStroke": quantity_descriptor("length", "m"),
+        "gravitySign": number_descriptor({"required": False, "default": literal(0)}),
+    },
+    "outputs": {
+        "absorbedEnergy": quantity_descriptor("energy", "J"),
+        "equivalentMass": quantity_descriptor("mass", "kg"),
+    },
+    "calculate": _absorption_energy,
+})
+
+
+# --- conveyor.drive-load.v2 --------------------------------------------------------------
+
+
+def _drive_load(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    mass = positive(qv(inputs, "totalMass", "mass"), "totalMass", True)
+    acceleration = qv(inputs, "acceleration", "acceleration")
+    friction = positive(qv(inputs, "frictionCoefficient", "ratio"), "frictionCoefficient", True)
+    incline = qv(inputs, "incline", "angle")
+    if incline < 0 or incline > math.pi / 2:
+        raise _js.JsRangeError("incline은 수평~수직의 0~90도여야 합니다.")
+    external = positive(qv(inputs, "externalResistance", "force"), "externalResistance", True)
+    radius = positive(qv(inputs, "driveRadius", "length"), "driveRadius")
+    speed = positive(qv(inputs, "speed", "speed"), "speed", True)
+    efficiency = positive(qv(inputs, "efficiency", "ratio"), "efficiency")
+    if efficiency > 1:
+        raise _js.JsRangeError("efficiency는 1 이하여야 합니다.")
+    resisting_force = friction * mass * G0 * _js.cos(incline) + mass * G0 * _js.sin(incline) + external
+    inertial_force = mass * acceleration
+    maximum_force = resisting_force + inertial_force
+    load_torque = resisting_force * radius / efficiency
+    load_power = resisting_force * speed / efficiency
+    return {
+        "outputs": {
+            "resistingForce": q("force", resisting_force, "N"),
+            "inertialForce": q("force", inertial_force, "N"),
+            "maximumForce": q("force", maximum_force, "N"),
+            "loadTorque": q("torque", load_torque, "N·m"),
+            "loadPower": q("power", load_power, "W"),
+        },
+        "calculation": {
+            "numericExpression": (
+                f"F_r = {_s(resisting_force)} N; F_i = {_s(mass)}×{_s(acceleration)} = {_s(inertial_force)} N; "
+                f"T_L = {_s(resisting_force)}×{_s(radius)}/{_s(efficiency)} = {_s(load_torque)} N·m"
+            ),
+            "steps": [
+                {"label": "resisting force", "expression": "mu m g cos(theta) + m g sin(theta) + F_ext", "value": resisting_force, "unit": "N"},  # noqa: E501
+                {"label": "inertial force", "expression": "m a", "value": inertial_force, "unit": "N"},
+                {"label": "maximum force", "expression": "F_r + F_i", "value": maximum_force, "unit": "N"},
+                {"label": "load torque", "expression": "F_r r / eta", "value": load_torque, "unit": "N·m"},
+            ],
+        },
+    }
+
+
+register_formula({
+    "id": "conveyor.drive-load.v2",
+    "title": "컨베이어 저항력·관성력·구동 토크",
+    "titleEn": "Conveyor resisting force, inertial force and drive torque",
+    "domain": "컨베이어",
+    "summary": "정속 저항력과 가속 관성력을 분리하고 서보 부하 토크에는 저항 성분만 포함합니다.",
+    "latex": r"F_r=\mu mg\cos\theta+mg\sin\theta+F_{ext},\quad F_i=ma,\quad T_L=F_rr/\eta",
+    "sourceIds": ["SRC-CONVEYOR-01", "SRC-CONVEYOR-02", "SRC-MOTOR-01"],
+    "assumptions": [
+        "정방향으로 수평 또는 오르막 이동하는 구간에서 질량과 마찰계수를 사용합니다. 경사각은 0~90°, 속도와 외부 저항은 0 이상입니다.",  # noqa: E501
+        "가속 성분은 서보 환산 관성과 각가속도에서 한 번만 계산합니다. maximumForce는 입력된 가속도의 순간 힘이며 전체 주기의 최대값이 아닙니다.",  # noqa: E501
+        "내리막 회생, 역방향 운동, 벨트·풀리의 별도 회전 관성 및 기계별 마찰과 효율은 별도 평가합니다.",
+    ],
+    "contract": _contract(CONTRACT_COMPLETE),
+    "inputs": {
+        "totalMass": quantity_descriptor("mass", "kg"),
+        "acceleration": quantity_descriptor("acceleration", "m/s²"),
+        "frictionCoefficient": quantity_descriptor("ratio", "1"),
+        "incline": quantity_descriptor("angle", "rad"),
+        "externalResistance": quantity_descriptor("force", "N"),
+        "driveRadius": quantity_descriptor("length", "m"),
+        "speed": quantity_descriptor("speed", "m/s"),
+        "efficiency": quantity_descriptor("ratio", "1"),
+    },
+    "outputs": {
+        "resistingForce": quantity_descriptor("force", "N"),
+        "inertialForce": quantity_descriptor("force", "N"),
+        "maximumForce": quantity_descriptor("force", "N"),
+        "loadTorque": quantity_descriptor("torque", "N·m"),
+        "loadPower": quantity_descriptor("power", "W"),
+    },
+    "calculate": _drive_load,
+})
+
+
+# --- conveyor.tension-utilization.v1 -----------------------------------------------------
+
+
+def _tension_utilization(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    adjusted = positive(qv(inputs, "effectiveForce", "force"), "effectiveForce", True) * positive(
+        qv(inputs, "serviceFactor", "ratio"), "serviceFactor"
+    )
+    allowable = (
+        positive(qv(inputs, "nominalAllowableForce", "force"), "nominalAllowableForce", True)
+        * positive(qv(inputs, "temperatureFactor", "ratio"), "temperatureFactor")
+        * positive(qv(inputs, "speedFactor", "ratio"), "speedFactor")
+    )
+    if not _js.is_finite(adjusted) or not _js.is_finite(allowable):
+        raise _js.JsRangeError("보정 하중과 허용 하중은 유한한 값이어야 합니다.")
+    utilization = _js.div(adjusted, allowable)
+    validation = validation_result({
+        "id": "conveyor-tension-utilization",
+        "title": "인장력 사용률",
+        "status": "fail" if utilization > 1 else "warning" if utilization > 0.7 else "pass",
+        "margin": math.inf if utilization == 0 else _js.div(1, utilization),
+        "message": (
+            "허용 인장력을 초과합니다."
+            if utilization > 1
+            else "사용률이 70%를 초과합니다. 조건을 상세 검토하십시오."
+            if utilization > 0.7
+            else "허용 인장력 이내입니다."
+        ),
+        "sourceIds": ["SRC-CONVEYOR-02"],
+    })
+    return {"outputs": {"utilization": q("ratio", utilization, "%"), "validation": validation_list_value([validation])}, "validations": [validation]}  # noqa: E501
+
+
+register_formula({
+    "id": "conveyor.tension-utilization.v1",
+    "title": "컨베이어 체인·벨트 인장력 사용률",
+    "titleEn": "Conveyor chain/belt tension utilization",
+    "domain": "컨베이어",
+    "latex": r"F_{adj}=F_{eff}C_s,\quad F_{adm}=F_NC_TC_v,\quad U=\frac{F_{adj}}{F_{adm}}",
+    "sourceIds": ["SRC-CONVEYOR-02"],
+    "contract": _contract(CONTRACT_REQUIRES_REVIEW),
+    "inputs": {
+        "effectiveForce": quantity_descriptor("force", "N"),
+        "serviceFactor": quantity_descriptor("ratio", "1"),
+        "nominalAllowableForce": quantity_descriptor("force", "N"),
+        "temperatureFactor": quantity_descriptor("ratio", "1"),
+        "speedFactor": quantity_descriptor("ratio", "1"),
+    },
+    "outputs": {
+        "utilization": quantity_descriptor("ratio", "1", {"numericDomain": "finiteOrInfinity"}),
+        "validation": descriptor("validationList"),
+    },
+    "calculate": _tension_utilization,
+})
+
+
+# --- spring.compression-rate.v1 ----------------------------------------------------------
+
+
+def _compression_rate(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    shear = positive(qv(inputs, "shearModulus", "stress"), "shearModulus")
+    wire = positive(qv(inputs, "wireDiameter", "length"), "wireDiameter")
+    mean = positive(qv(inputs, "meanCoilDiameter", "length"), "meanCoilDiameter")
+    coils = positive(qv(inputs, "activeCoils", "count"), "activeCoils")
+    rate = _js.div(shear * _js.pow(wire, 4), 8 * _js.pow(mean, 3) * coils)
+    return {"outputs": {"springRate": q("linearStiffness", rate, "N/mm")}}
+
+
+register_formula({
+    "id": "spring.compression-rate.v1",
+    "title": "원통 코일 압축 스프링 상수",
+    "titleEn": "Cylindrical helical compression spring rate",
+    "domain": "스프링",
+    "latex": r"k=\frac{Gd^4}{8D^3N_a}",
+    "sourceIds": ["SRC-SPRING-01"],
+    "contract": _contract(CONTRACT_COMPLETE),
+    "inputs": {
+        "shearModulus": quantity_descriptor("stress", "Pa"),
+        "wireDiameter": quantity_descriptor("length", "m"),
+        "meanCoilDiameter": quantity_descriptor("length", "m"),
+        "activeCoils": quantity_descriptor("count", "1"),
+    },
+    "outputs": {"springRate": quantity_descriptor("linearStiffness", "N/m")},
+    "calculate": _compression_rate,
+})
+
+
+# --- spring.wahl-stress.v1 ---------------------------------------------------------------
+
+
+def _wahl_stress(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    force = abs(qv(inputs, "force", "force"))
+    wire = positive(qv(inputs, "wireDiameter", "length"), "wireDiameter")
+    mean = positive(qv(inputs, "meanCoilDiameter", "length"), "meanCoilDiameter")
+    index = mean / wire
+    if index <= 1:
+        raise _js.JsRangeError("스프링 지수 C는 1보다 커야 합니다.")
+    wahl = _js.div(4 * index - 1, 4 * index - 4) + 0.615 / index
+    stress = _js.div(wahl * 8 * force * mean, math.pi * _js.pow(wire, 3))
+    allowable = positive(qv(inputs, "allowableStress", "stress"), "allowableStress")
+    margin = math.inf if stress == 0 else _js.div(allowable, stress)
+    validation = validation_result({
+        "id": "spring-shear-stress",
+        "title": "스프링 전단 응력",
+        "status": "pass" if stress <= allowable * 0.9 else "warning" if stress <= allowable else "fail",
+        "margin": margin,
+        "message": "허용 전단 응력 이내입니다." if stress <= allowable else "허용 전단 응력을 초과합니다.",
+        "sourceIds": ["SRC-SPRING-01"],
+    })
+    return {
+        "outputs": {"shearStress": q("stress", stress, "MPa"), "wahlFactor": q("ratio", wahl, "1"), "validation": validation_list_value([validation])},  # noqa: E501
+        "validations": [validation],
+    }
+
+
+register_formula({
+    "id": "spring.wahl-stress.v1",
+    "title": "압축 스프링 전단 응력",
+    "titleEn": "Compression spring shear stress",
+    "domain": "스프링",
+    "latex": r"\tau=K_w\frac{8FD}{\pi d^3},\quad K_w=\frac{4C-1}{4C-4}+\frac{0.615}{C}",
+    "sourceIds": ["SRC-SPRING-01"],
+    "contract": _contract(CONTRACT_REQUIRES_REVIEW),
+    "inputs": {
+        "force": quantity_descriptor("force", "N"),
+        "wireDiameter": quantity_descriptor("length", "m"),
+        "meanCoilDiameter": quantity_descriptor("length", "m"),
+        "allowableStress": quantity_descriptor("stress", "Pa"),
+    },
+    "outputs": {
+        "shearStress": quantity_descriptor("stress", "Pa"),
+        "wahlFactor": quantity_descriptor("ratio", "1"),
+        "validation": descriptor("validationList"),
+    },
+    "calculate": _wahl_stress,
+})
