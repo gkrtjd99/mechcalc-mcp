@@ -595,7 +595,7 @@ register_formula(
         "title": "ISO 281 수정 정격 수명",
         "titleEn": "ISO 281 modified rating life",
         "domain": "베어링",
-        "latex": r"L_{nm}=a_1a_{ISO}L_{10}",
+        "latex": r"L_{\mathrm{nm}}=a_1a_{\mathrm{ISO}}L_{10}",
         "sourceIds": BEARING_SOURCE_IDS,
         "assumptions": [
             "aISO는 제공 기준 계산 또는 ISO 281 절차에서 가져옵니다.",
@@ -661,7 +661,7 @@ register_formula(
         "title": "요구 수명 기준 필요 동정격 하중",
         "titleEn": "Required basic dynamic load rating for target life",
         "domain": "베어링",
-        "latex": r"C_{req}=P\left(\frac{N_{req}}{10^6a_1a_{ISO}}\right)^{1/p}",
+        "latex": r"C_{\mathrm{req}}=P\left(\frac{N_{\mathrm{req}}}{10^6a_1a_{\mathrm{ISO}}}\right)^{1/p}",
         "sourceIds": ISO_281_BASIC_LIFE_SOURCE_IDS,
         "assumptions": [
             "출력은 ISO 281 기본 정격 수명 식의 C 수학적 하한입니다. ISO 281 역산에서 lifeExponent는 볼 3 또는 롤러 10/3을 사용합니다.",
@@ -944,7 +944,7 @@ register_formula(
         "titleEn": "LM guide moment equivalent load",
         "domain": "LM 가이드",
         "summary": "모멘트 등가계수 K로 MA·MB·MC 모멘트를 블록 하중으로 환산하고 직접 하중과 합산합니다.",
-        "latex": r"P = P_{direct} + K_A M_A + K_B M_B + K_C M_C",
+        "latex": r"P = P_{\mathrm{direct}} + K_A M_A + K_B M_B + K_C M_C",
         "sourceIds": ["SRC-LMG-03", "SRC-LMG-01"],
         "assumptions": [
             "K는 선정한 LM 가이드/액추에이터 형번의 카탈로그 모멘트 등가계수이며 1/mm 단위의 순수 수치입니다. 적용 형번의 계수는 입력으로 명시해야 합니다.",  # noqa: E501
@@ -1045,7 +1045,7 @@ register_formula(
         "title": "LM 가이드 수정 정격 수명",
         "titleEn": "LM guide modified rating life",
         "domain": "LM 가이드",
-        "latex": r"L=\left(\frac{f_Hf_Tf_C}{f_W}\frac{C}{P}\right)^pL_{ref}",
+        "latex": r"L=\left(\frac{f_Hf_Tf_C}{f_W}\frac{C}{P}\right)^pL_{\mathrm{ref}}",
         "sourceIds": GUIDE_SOURCE_IDS,
         "assumptions": [
             "볼 가이드 정격하중은 50 km 기준, 롤러 가이드 정격하중은 100 km 기준이어야 합니다. 다른 기준 거리의 카탈로그 값은 제조사 규정에 따라 먼저 환산합니다.",  # noqa: E501
@@ -1116,7 +1116,7 @@ register_formula(
         "title": "LM 가이드 요구 수명 기준 필요 동정격 하중",
         "titleEn": "LM guide required basic dynamic load rating for target life",
         "domain": "LM 가이드",
-        "latex": r"C_{req}=\frac{f_WP}{f_Hf_Tf_C}\left(\frac{L_{req}}{L_{ref}}\right)^{1/p}",
+        "latex": r"C_{\mathrm{req}}=\frac{f_WP}{f_Hf_Tf_C}\left(\frac{L_{\mathrm{req}}}{L_{\mathrm{ref}}}\right)^{1/p}",
         "sourceIds": GUIDE_SOURCE_IDS,
         "assumptions": [
             "필요 정격하중은 볼 가이드 50 km, 롤러 가이드 100 km 기준이며, 다른 기준의 카탈로그 정격하중과 비교할 때는 먼저 환산합니다.",  # noqa: E501
@@ -1193,7 +1193,7 @@ register_formula(
         "title": "LM 가이드 정적 안전율",
         "titleEn": "LM guide static safety factor",
         "domain": "LM 가이드",
-        "latex": r"f_s = \frac{f_H f_T f_C C_0}{P_{max}}",
+        "latex": r"f_s = \frac{f_H f_T f_C C_0}{P_{\mathrm{max}}}",
         "sourceIds": ["SRC-LMG-01", "SRC-LMG-02"],
         "assumptions": [
             "THK 경도·온도·접촉 보정계수는 각각 0보다 크고 1 이하여야 합니다. 제품·설치 조건에 적합한 계수와 정적 안전율 목표는 별도 확인해야 합니다."

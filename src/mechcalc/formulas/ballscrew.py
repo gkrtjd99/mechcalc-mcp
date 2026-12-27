@@ -558,7 +558,7 @@ register_formula(
         "titleEn": "Ball screw equivalent mean axial load (full cycle, by load direction)",
         "domain": "볼스크류",
         "summary": "사이클 전체 구간을 하중 부호별 두 그룹으로 나누어 각각 세제곱 평균을 구하고, 분모는 항상 사이클 전체 주행거리를 사용합니다. 최종 평균 축하중은 두 그룹 중 큰 값입니다.",  # noqa: E501
-        "latex": r"F_{am1}=\sqrt[3]{\frac{\sum_{F_i>0}F_i^3\ell_i}{\sum_i \ell_i}},\quad F_{am2}=\sqrt[3]{\frac{\sum_{F_i<0}|F_i|^3\ell_i}{\sum_i \ell_i}},\quad F_{am}=\max(F_{am1},F_{am2})",  # noqa: E501
+        "latex": r"F_{\mathrm{am}1}=\sqrt[3]{\frac{\sum_{F_i>0}F_i^3\ell_i}{\sum_i \ell_i}},\quad F_{\mathrm{am}2}=\sqrt[3]{\frac{\sum_{F_i<0}|F_i|^3\ell_i}{\sum_i \ell_i}},\quad F_{\mathrm{am}}=\max(F_{\mathrm{am}1},F_{\mathrm{am}2})",  # noqa: E501
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-BALLSCREW-05"],
         "assumptions": [
             "동일한 볼스크류 리드를 사용하므로 이동거리 가중은 회전수 가중과 같습니다.",
@@ -925,7 +925,7 @@ register_formula(
         "titleEn": "Ball screw axis total positioning accuracy",
         "domain": "볼스크류",
         "summary": "리드정도 오차, 자세변화(피칭·요잉) 오차, 열변위를 산술 합산해 종합 위치결정정도를 계산합니다.",
-        "latex": r"\Delta p = \Delta_{lead} + \Delta_a + \Delta\ell",
+        "latex": r"\Delta p = \Delta_{\mathrm{lead}} + \Delta_a + \Delta\ell",
         "sourceIds": ["SRC-BALLSCREW-01"],
         "assumptions": [
             "indicative reference model 선정예는 각 성분을 제곱합평방근(RSS)이 아니라 산술 합으로 더합니다(최악값 기준).",
@@ -1186,7 +1186,7 @@ register_formula(
         "titleEn": "Ball screw allowable buckling load (full Euler formula)",
         "domain": "볼스크류",
         "summary": "축약 계수식이 아니라 오일러 좌굴 완전형으로 허용 좌굴하중을 계산합니다. 축약식(η₂·d₁⁴/ℓ²×10⁴)의 검증용 기준식입니다.",  # noqa: E501
-        "latex": r"I=\frac{\pi d_1^4}{64},\quad P_{cr}=\frac{n\pi^2EI}{\ell^2},\quad P_1 = P_{cr}\,S",
+        "latex": r"I=\frac{\pi d_1^4}{64},\quad P_{\mathrm{cr}}=\frac{n\pi^2EI}{\ell^2},\quad P_1 = P_{\mathrm{cr}}\,S",
         "sourceIds": ["SRC-BALLSCREW-04", "SRC-STRUCTURE-01"],
         "assumptions": [
             "단면은 나사축 곡경(d₁) 기준 중실 원형으로 봅니다.",
@@ -1370,7 +1370,7 @@ register_formula(
         "titleEn": "Ball screw DN-limited rotational speed",
         "domain": "볼스크류",
         "summary": "제품 사양에 제공된 볼 중심지름으로 DN 제한 회전수를 계산합니다.",
-        "latex": r"n_{DN}=\frac{DN_{lim}}{D}",
+        "latex": r"n_{\mathrm{DN}}=\frac{DN_{\mathrm{lim}}}{D}",
         "sourceIds": ["SRC-BALLSCREW-02"],
         "assumptions": [
             "D는 제품 사양에 제공된 볼 중심 간 지름입니다(호칭 지름이 아닙니다).",
@@ -1425,7 +1425,7 @@ register_formula(
         "title": "볼스크류 정적 안전율",
         "titleEn": "Ball screw static safety factor",
         "domain": "볼스크류",
-        "latex": r"f_s = \frac{C_{0a}}{F_{max}}",
+        "latex": r"f_s = \frac{C_{0a}}{F_{\mathrm{max}}}",
         "sourceIds": ["SRC-BALLSCREW-01"],
         "contract": {**CONTRACT_REQUIRES_REVIEW},
         "inputs": {
@@ -1496,7 +1496,7 @@ register_formula(
         "title": "볼스크류 속도·좌굴·수명 통합 검증",
         "titleEn": "Ball screw combined speed, buckling and life check",
         "domain": "볼스크류",
-        "latex": r"n_{op}\le\min(n_{cr},n_{DN},n_{cat}),\quad F_{max}\le\min(P_1,P_2),\quad L_h\ge L_{req}",
+        "latex": r"n_{\mathrm{op}}\le\min(n_{\mathrm{cr}},n_{\mathrm{DN}},n_{\mathrm{cat}}),\quad F_{\mathrm{max}}\le\min(P_1,P_2),\quad L_h\ge L_{\mathrm{req}}",
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-BALLSCREW-02", "SRC-BALLSCREW-04"],
         "contract": {**CONTRACT_REQUIRES_REVIEW},
         "inputs": {

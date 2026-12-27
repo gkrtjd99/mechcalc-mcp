@@ -167,7 +167,7 @@ register_formula(
         "titleEn": "Linear axis resisting force, inertial force and required force",
         "domain": "공통 역학",
         "summary": "중력, 마찰, 외력의 저항 성분과 질량 가속 성분을 분리해 계산합니다.",
-        "latex": r"F_r=s_eF_{ext}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F_{req}=F_r+F_i",
+        "latex": r"F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F_{\mathrm{req}}=F_r+F_i",
         "sourceIds": ["SRC-MOTOR-01", "SRC-BALLSCREW-03", "SRC-BALLSCREW-01"],
         "assumptions": [
             "집중 질량 모델을 사용합니다.",
@@ -264,7 +264,7 @@ register_formula(
         "titleEn": "Required grip force for symmetric friction gripping",
         "domain": "그리퍼 역학",
         "summary": "Symmetric friction-only gripper sizing: total normal gripping force and equal per-jaw force from tangential load, safety factor, friction coefficient, and jaw count.",  # noqa: E501
-        "latex": r"F_{N,total}=\frac{S F_t}{\mu},\quad F_{N,jaw}=\frac{F_{N,total}}{n}",
+        "latex": r"F_{N,\mathrm{total}}=\frac{S F_t}{\mu},\quad F_{N,\mathrm{jaw}}=\frac{F_{N,\mathrm{total}}}{n}",
         "sourceIds": ["SRC-IPR-GRIP-01", "SRC-SMC-MHS2-GRIP-01"],
         "assumptions": [
             "Supplied tangentialForce is the complete tangential load that the gripper must resist; include applicable gravity, acceleration, and impact loads in that input.",  # noqa: E501
@@ -319,7 +319,7 @@ register_formula(
         "title": "구간 최대 절대 힘",
         "titleEn": "Maximum absolute force across segments",
         "domain": "공통 역학",
-        "latex": r"F_{max}=\max(|F_1|,|F_2|,|F_3|)",
+        "latex": r"F_{\mathrm{max}}=\max(|F_1|,|F_2|,|F_3|)",
         "sourceIds": ["SRC-MOTOR-02", "SRC-BALLSCREW-01"],
         "contract": {
             **CONTRACT_COMPLETE,
@@ -549,7 +549,7 @@ register_formula(
         "title": "감속기 환산 관성",
         "titleEn": "Gearbox reflected inertia",
         "domain": "공통 역학",
-        "latex": r"J_{ref} = \frac{J_L}{i^2},\quad i=\frac{\omega_m}{\omega_L}",
+        "latex": r"J_{\mathrm{ref}} = \frac{J_L}{i^2},\quad i=\frac{\omega_m}{\omega_L}",
         "sourceIds": ["SRC-DRIVE-01", "SRC-GEARBOX-01"],
         "contract": {
             **CONTRACT_COMPLETE,
@@ -633,7 +633,7 @@ register_formula(
         "title": "요구값 대비 제공값 여유율",
         "titleEn": "Margin of provided value over required value",
         "domain": "공통 검증",
-        "latex": r"M = \frac{A_{available}}{A_{required}}",
+        "latex": r"M = \frac{A_{\mathrm{available}}}{A_{\mathrm{required}}}",
         "sourceIds": [],
         "assumptions": [
             "두 값은 동일한 기준의 0 이상 크기입니다. 출력은 제공/요구 비율이며, 비율에서 1을 뺀 일반적인 margin of safety와는 다릅니다.",

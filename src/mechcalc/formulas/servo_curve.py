@@ -566,7 +566,7 @@ register_formula(
         "titleEn": "Servo duty cycle check from supplied torque curves",
         "domain": "서보",
         "summary": "각 운전 구간의 회전수에서 곡선 토크를 보간하고 피크 부하율과 정규화 열부하율을 계산합니다.",
-        "latex": r"U_{peak}=\max_i\frac{|T_i|}{T_{peak}(n_i)},\quad U_{th}=\sqrt{\frac{\sum_i\left(\frac{T_i}{T_{cont}(n_i)}\right)^2t_i}{\sum_it_i}}",  # noqa: E501
+        "latex": r"U_{\mathrm{peak}}=\max_i\frac{|T_i|}{T_{\mathrm{peak}}(n_i)},\quad U_{\mathrm{th}}=\sqrt{\frac{\sum_i\left(\frac{T_i}{T_{\mathrm{cont}}(n_i)}\right)^2t_i}{\sum_it_i}}",  # noqa: E501
         "sourceIds": SOURCE_IDS,
         "contract": {**CONTRACT_REQUIRES_REVIEW},
         "assumptions": [

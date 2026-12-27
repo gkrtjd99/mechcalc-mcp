@@ -125,7 +125,7 @@ register_formula(
         "titleEn": "Bolt allowable load in simple axial tension",
         "domain": "체결",
         "summary": "선정된 기준강도, 안전계수와 유효 인장 단면적에서 단순 축 인장 허용하중을 산출합니다.",
-        "latex": r"\sigma_{\rm allow}=\frac{\sigma_{\rm ref}}{SF},\quad F_{\rm allow}=\sigma_{\rm allow} A_s",
+        "latex": r"\sigma_{\mathrm{allow}}=\frac{\sigma_{\mathrm{ref}}}{SF},\quad F_{\mathrm{allow}}=\sigma_{\mathrm{allow}} A_s",
         "sourceIds": ["SRC-MISUMI-BOLT-TENSILE-01"],
         "assumptions": [
             "기준강도와 안전계수는 사용자가 재료, 하중 형태 및 적용 설계 기준에 맞게 선택합니다. 이 함수는 강도 종류나 안전계수의 타당성을 선택하거나 확인하지 않습니다.",

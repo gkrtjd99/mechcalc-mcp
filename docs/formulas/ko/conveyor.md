@@ -1,0 +1,79 @@
+# 컨베이어
+
+`python -m mechcalc.docs`로 공식 카탈로그에서 생성한 문서입니다. 직접 고치지 마세요.
+[전체 공식](README.md) · [English](../conveyor.md)
+
+- [컨베이어 저항력·관성력·구동 토크](#conveyordrive-loadv2)
+
+<a id="conveyordrive-loadv2"></a>
+### 컨베이어 저항력·관성력·구동 토크 (Conveyor resisting force, inertial force and drive torque)
+
+`conveyor.drive-load.v2` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+정속 저항력과 가속 관성력을 분리하고 서보 부하 토크에는 저항 성분만 포함합니다.
+
+```math
+F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\eta
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `totalMass` | 질량 | kg | 필수 |  |
+| `acceleration` | 가속도 | m/s² | 필수 |  |
+| `frictionCoefficient` | 비율 | – | 필수 |  |
+| `incline` | 각도 | rad | 필수 |  |
+| `externalResistance` | 힘 | N | 필수 |  |
+| `driveRadius` | 길이 | m | 필수 |  |
+| `speed` | 속도 | m/s | 필수 |  |
+| `efficiency` | 비율 | – | 필수 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `resistingForce` | 힘 | N |
+| `inertialForce` | 힘 | N |
+| `maximumForce` | 힘 | N |
+| `loadTorque` | 토크 | N·m |
+| `loadPower` | 동력 | W |
+
+**가정**
+
+- 정방향으로 수평 또는 오르막 이동하는 구간에서 질량과 마찰계수를 사용합니다. 경사각은 0~90°, 속도와 외부 저항은 0 이상입니다.
+- 가속 성분은 서보 환산 관성과 각가속도에서 한 번만 계산합니다. maximumForce는 입력된 가속도의 순간 힘이며 전체 주기의 최대값이 아닙니다.
+- 내리막 회생, 역방향 운동, 벨트·풀리의 별도 회전 관성 및 기계별 마찰과 효율은 별도 평가합니다.
+
+**적용 조건**
+
+- 집중 이동 질량, 수평 전진 또는 오르막 운동
+- 유효 구동 반지름을 알고 있는 경우
+- 쿨롱 저항 모델
+
+**한계**
+
+- 역방향 이동과 내리막 회생은 모델링하지 않음
+- 벨트 처짐, 전동체 손실, 기동 시 정지 마찰, 분포 동역학은 카탈로그 또는 실측 보정이 필요함
+
+**근거**
+
+- 마찰, 경사 저항, 외부 저항, 가속에 대한 힘의 평형. 부하 토크에는 저항력 성분만 포함함.
+- `SRC-MOTOR-01`: https://qa.orientalmotor.com/motor-sizing/beltConveyor-sizing.html, 수평·경사 시 힘, 부하 토크, 가속
+- `SRC-CONVEYOR-02`: 유효 장력과 컨베이어 사용 계수 적용 절차
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "conveyor.drive-load.v2",
+  "inputs": {
+    "totalMass": "? kg",
+    "acceleration": "? m/s²",
+    "frictionCoefficient": "?",
+    "incline": "? rad",
+    "externalResistance": "? N",
+    "driveRadius": "? mm",
+    "speed": "? m/s",
+    "efficiency": "?"
+  }
+}
+```
+
+</details>

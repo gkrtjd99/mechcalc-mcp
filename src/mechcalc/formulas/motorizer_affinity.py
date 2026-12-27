@@ -88,7 +88,7 @@ register_formula(
         "titleEn": "Centrifugal fan/pump load torque by dynamic similarity",
         "domain": "서보 모터",
         "summary": "동적 상사가 성립하는 정상 운전 범위에서 기준점과 목표 속도 크기로 유체 부하 토크의 크기를 추정합니다.",
-        "latex": r"T=T_{ref}\left(\frac{|\omega|}{\omega_{ref}}\right)^2",
+        "latex": r"T=T_{\mathrm{ref}}\left(\frac{|\omega|}{\omega_{\mathrm{ref}}}\right)^2",
         "sourceIds": ["SRC-DOE-CENTRIFUGAL-AFFINITY-01"],
         "contract": _contract,
         "assumptions": [

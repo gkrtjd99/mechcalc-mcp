@@ -21,6 +21,7 @@ import re
 from typing import Any
 
 from . import engine
+from .numeric import number_text
 
 # --- units -------------------------------------------------------------------------------
 
@@ -98,6 +99,17 @@ def _condition(when: Any) -> str:
     return "conditional"
 
 
+def _default_text(value: Any) -> str:
+    if isinstance(value, dict) and value.get("type") == "quantity":
+        unit = value.get("unit")
+        return _default_text(value.get("value")) + ("" if unit in (None, "1") else f" {unit}")
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int | float):
+        return number_text(value)
+    return str(value)
+
+
 def template(formula_id: str) -> dict[str, str]:
     """A fill-in form for a formula's inputs: replace each '?' with a value."""
     form: dict[str, str] = {}
@@ -120,8 +132,17 @@ def template(formula_id: str) -> dict[str, str]:
             notes.append("optional")
         if d.get("when"):
             notes.append(_condition(d["when"]))
-        if d.get("default") is not None:
-            notes.append(f"default {d['default']}")
+        default = d.get("default")
+        if isinstance(default, dict) and default.get("kind") == "copy":
+            notes.append(f"defaults to {default.get('from')}")
+        elif isinstance(default, dict) and default.get("kind") == "literal":
+            value = default.get("value")
+            text = _default_text(value)
+            if isinstance(value, int | float) and d.get("unit") not in (None, "1"):
+                text += f" {d['unit']}"
+            notes.append(f"default {text}")
+        elif default is not None:
+            notes.append(f"default {default}")
         form[name] = text + (f"  ({'; '.join(notes)})" if notes else "")
     return form
 

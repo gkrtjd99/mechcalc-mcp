@@ -197,7 +197,7 @@ register_formula(
         "titleEn": "Conveyor resisting force, inertial force and drive torque",
         "domain": "컨베이어",
         "summary": "정속 저항력과 가속 관성력을 분리하고 서보 부하 토크에는 저항 성분만 포함합니다.",
-        "latex": r"F_r=\mu mg\cos\theta+mg\sin\theta+F_{ext},\quad F_i=ma,\quad T_L=F_rr/\eta",
+        "latex": r"F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\eta",
         "sourceIds": ["SRC-CONVEYOR-01", "SRC-CONVEYOR-02", "SRC-MOTOR-01"],
         "assumptions": [
             "정방향으로 수평 또는 오르막 이동하는 구간에서 질량과 마찰계수를 사용합니다. 경사각은 0~90°, 속도와 외부 저항은 0 이상입니다.",  # noqa: E501
@@ -273,7 +273,7 @@ register_formula(
         "title": "컨베이어 체인·벨트 인장력 사용률",
         "titleEn": "Conveyor chain/belt tension utilization",
         "domain": "컨베이어",
-        "latex": r"F_{adj}=F_{eff}C_s,\quad F_{adm}=F_NC_TC_v,\quad U=\frac{F_{adj}}{F_{adm}}",
+        "latex": r"F_{\mathrm{adj}}=F_{\mathrm{eff}}C_s,\quad F_{\mathrm{adm}}=F_NC_TC_v,\quad U=\frac{F_{\mathrm{adj}}}{F_{\mathrm{adm}}}",
         "sourceIds": ["SRC-CONVEYOR-02"],
         "contract": _contract(CONTRACT_REQUIRES_REVIEW),
         "inputs": {

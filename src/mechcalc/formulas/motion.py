@@ -526,7 +526,7 @@ register_formula(
         "titleEn": "Average speed, time and distance consistency check",
         "domain": "모션 프로파일",
         "summary": "입력 속도를 편도 평균 속도로 정의하고 거리/시간 항등식을 강제합니다.",
-        "latex": r"v_{mean} = \frac{s}{t},\quad s_{implied}=v_{mean}t",
+        "latex": r"v_{\mathrm{mean}} = \frac{s}{t},\quad s_{\mathrm{implied}}=v_{\mathrm{mean}}t",
         "sourceIds": ["SRC-MOTION-02", "SRC-PNEUMATIC-02", "SRC-MOTOR-01"],
         "assumptions": ["averageSpeed는 최고속도나 종단속도가 아니라 편도 평균 속도입니다."],
         "contract": {
@@ -632,7 +632,7 @@ register_formula(
         "titleEn": "Reciprocating cycle plan",
         "domain": "모션 프로파일",
         "summary": "편도/왕복 운전 방식에서 1 사이클의 구간 수, 정지 시간 합, 사이클 시간과 주행거리를 정하고 복로(역방향) 하중 생성 방식을 결정합니다.",  # noqa: E501
-        "latex": r"t_{cycle}=k(t_a+t_c+t_d)+n_wt_w,\quad \ell_{cycle}=k\,\ell_s,\quad k=\begin{cases}1&\text{one-way}\\2&\text{round-trip}\end{cases}",  # noqa: E501
+        "latex": r"t_{\mathrm{cycle}}=k(t_a+t_c+t_d)+n_wt_w,\quad \ell_{\mathrm{cycle}}=k\,\ell_s,\quad k=\begin{cases}1&\text{one-way}\\2&\text{round-trip}\end{cases}",  # noqa: E501
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-BALLSCREW-05", "SRC-MOTOR-01"],
         "assumptions": [
             "cycleMode='one-way'는 편도 3구간 + 정지 1구간(기존 동작)이고, 'round-trip'은 왕로 3구간 + 복로 3구간 + 정지 구간입니다.",  # noqa: E501

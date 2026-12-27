@@ -165,21 +165,21 @@ uvx --from git+https://github.com/<you>/mechcalc-mcp mechcalc-mcp --http --host 
 
 ## 공식 레퍼런스
 
-[docs/formulas](docs/formulas/README.md)에 공식마다 무엇을 계산하는지, 식, 입력별 단위와
+[공식 레퍼런스(한국어판)](docs/formulas/ko/README.md)에 공식마다 무엇을 계산하는지, 식, 입력별 단위와
 필수 여부(기본값, 허용값 포함), 출력, 가정, 적용 조건, 한계, 대조한 출처, `calculate`에 바로
 채워 넣을 템플릿을 정리했습니다. 문서는 카탈로그에서 생성하고(`uv run python -m mechcalc.docs`),
-코드와 어긋나면 테스트가 실패합니다.
+코드와 어긋나면 테스트가 실패합니다. 영어판은 [docs/formulas](docs/formulas/README.md)에 있습니다.
 
 | 분야 | 공식 수 | 분야 | 공식 수 |
 |---|---|---|---|
-| [유체·배관](docs/formulas/fluid.md) | 24 | [베어링](docs/formulas/bearing.md) | 5 |
-| [일반 역학](docs/formulas/mechanics.md) | 24 | [형상](docs/formulas/geometry.md), [체결](docs/formulas/joint.md) | 8 |
-| [볼스크류](docs/formulas/ballscrew.md) | 19 | [LM 가이드](docs/formulas/linear-guide.md) | 3 |
-| [공압](docs/formulas/pneumatic.md) | 9 | [감속기](docs/formulas/gearbox.md), [진공](docs/formulas/vacuum.md) | 4 |
-| [운동 프로파일](docs/formulas/motion.md) | 8 | 벨트, 컨베이어, 커플링, 스프링, 완충기 등 | 11 |
-| [서보 모터·드라이버](docs/formulas/servo.md) | 8 | | |
-| [구조](docs/formulas/structure.md) | 7 | | |
-| [압력용기](docs/formulas/pressure.md) | 6 | | |
+| [유체·배관](docs/formulas/ko/fluid.md) | 24 | [베어링](docs/formulas/ko/bearing.md) | 5 |
+| [일반 역학](docs/formulas/ko/mechanics.md) | 24 | [형상](docs/formulas/ko/geometry.md), [체결](docs/formulas/ko/joint.md) | 8 |
+| [볼스크류](docs/formulas/ko/ballscrew.md) | 19 | [LM 가이드](docs/formulas/ko/linear-guide.md) | 3 |
+| [공압](docs/formulas/ko/pneumatic.md) | 9 | [감속기](docs/formulas/ko/gearbox.md), [진공](docs/formulas/ko/vacuum.md) | 4 |
+| [운동 프로파일](docs/formulas/ko/motion.md) | 8 | 벨트, 컨베이어, 커플링, 스프링, 완충기 등 | 11 |
+| [서보 모터·드라이버](docs/formulas/ko/servo.md) | 8 | | |
+| [구조](docs/formulas/ko/structure.md) | 7 | | |
+| [압력용기](docs/formulas/ko/pressure.md) | 6 | | |
 
 모든 공식에 영어 제목이 있습니다. 요약과 가정은 일부 한국어로 되어 있습니다. 카탈로그에는
 입력 계약이 아직 완성되지 않은 공식 21개가 더 있으며, 이들은 모델에 제공하지 않습니다.
@@ -235,7 +235,7 @@ mechcalc-mcp/
 
 ```bash
 uv sync
-uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(45개)
+uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(46개)
 uv run ruff check .
 ```
 

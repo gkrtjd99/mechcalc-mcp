@@ -1,0 +1,113 @@
+# 진공
+
+`python -m mechcalc.docs`로 공식 카탈로그에서 생성한 문서입니다. 직접 고치지 마세요.
+[전체 공식](README.md) · [English](../vacuum.md)
+
+- [진공 흡착 필요 유효 면적](#vacuumrequired-areav1)
+- [진공 흡착 필요 유지력](#vacuumrequired-holding-forcev1)
+
+<a id="vacuumrequired-areav1"></a>
+### 진공 흡착 필요 유효 면적 (Required effective suction area for vacuum gripping)
+
+`vacuum.required-area.v1` · 참고용 · **review_required** (구현됨, 식 단위 검토 대기)
+
+```math
+A_{\mathrm{req}}=\frac{F_{\mathrm{req}}}{\Delta p},\quad D=\sqrt{\frac{4A_{\mathrm{req}}}{\pi n}}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `requiredHoldingForce` | 힘 | N | 필수 |  |
+| `vacuumPressureDifference` | 압력 | Pa (differential) | 필수 |  |
+| `cupCount` | 개수 | – | 필수 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `requiredTotalArea` | 면적 | m² |
+| `requiredAreaPerCup` | 면적 | m² |
+| `idealCupDiameter` | 길이 | m |
+
+**한계**
+
+- 식 단위 검토가 끝나기 전에는 이 식을 설계 확정 판단에 사용하지 않음.
+
+**근거**
+
+- 출처는 기재되어 있으나, 이 식의 식 단위 검증은 완료되지 않음.
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "vacuum.required-area.v1",
+  "inputs": {
+    "requiredHoldingForce": "? N",
+    "vacuumPressureDifference": "? Pa",
+    "cupCount": "?"
+  }
+}
+```
+
+</details>
+
+<a id="vacuumrequired-holding-forcev1"></a>
+### 진공 흡착 필요 유지력 (Required holding force for vacuum gripping)
+
+`vacuum.required-holding-force.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+```math
+F_{\mathrm{TH}}=m\left(g+\frac{a_t}{\mu}+a_n\right)S
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `mass` | 질량 | kg | 필수 |  |
+| `normalAcceleration` | 가속도 | m/s² | 필수 |  |
+| `tangentialAcceleration` | 가속도 | m/s² | 필수 |  |
+| `frictionCoefficient` | 비율 | – | 필수 |  |
+| `safetyFactor` | 비율 | – | 필수 |  |
+| `horizontalSuctionConfirmed` | 참/거짓 | – | 필수 | `true` |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `requiredHoldingForce` | 힘 | N |
+
+**가정**
+
+- 흡착면은 수평이며 중력은 흡착면의 법선 방향으로 작용합니다. 수직 또는 기울어진 흡착면에는 이 식을 적용하지 않습니다.
+- 가속도 성분은 패드 법선과 전단 방향으로 분리합니다.
+- 마찰계수는 실제 워크와 패드 조합으로 확인합니다.
+
+**적용 조건**
+
+- 흡착면이 수평임을 명시적으로 확인함
+- 법선 방향과 접선 방향 가속도 크기는 패드를 기준으로 분해함
+
+**한계**
+
+- 수직면 또는 경사면은 다른 방식의 중력 분해가 필요함
+- 안전율, 마찰, 패드 접촉, 하중 분포는 해당 용도에 맞게 정해야 함
+
+**근거**
+
+- 수평 흡착면: 중력과 법선 가속도는 면에 수직으로 작용하고, 수평 가속도는 마찰로 저항함.
+- `SRC-VACUUM-01`: https://www.schmalz.com/en-at/support/know-how/vacuum-knowledge/the-vacuum-system-and-its-components/system-design-calculation-example/theoretical-holding-force-of-a-suction-cup, 하중 케이스 I 및 II
+- 기준 테스트: `vacuum.required-holding-force.acceleration`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "vacuum.required-holding-force.v1",
+  "inputs": {
+    "mass": "? kg",
+    "normalAcceleration": "? m/s²",
+    "tangentialAcceleration": "? m/s²",
+    "frictionCoefficient": "?",
+    "safetyFactor": "?",
+    "horizontalSuctionConfirmed": "true | false"
+  }
+}
+```
+
+</details>

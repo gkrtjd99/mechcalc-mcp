@@ -81,7 +81,7 @@ register_formula(
         "title": "감속기 속도·토크·관성 변환",
         "titleEn": "Gearbox speed, torque and inertia conversion",
         "domain": "감속기",
-        "latex": r"\omega_m=i\omega_L,\quad T_m=\frac{T_L}{i\eta},\quad J_{ref}=\frac{J_L}{i^2}",
+        "latex": r"\omega_m=i\omega_L,\quad T_m=\frac{T_L}{i\eta},\quad J_{\mathrm{ref}}=\frac{J_L}{i^2}",
         "sourceIds": ["SRC-GEARBOX-01", "SRC-DRIVE-01"],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -413,7 +413,7 @@ register_formula(
         "titleEn": "Rotary axis resisting load torque",
         "domain": "회전축",
         "summary": "마찰 토크와 외부 토크를 합산합니다. 관성 가속 토크는 서보 토크 프로파일에서 별도 계산합니다.",
-        "latex": r"T_L=T_f+T_{ext}",
+        "latex": r"T_L=T_f+T_{\mathrm{ext}}",
         "sourceIds": ["SRC-MOTOR-01", "SRC-DRIVE-01"],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -463,7 +463,7 @@ register_formula(
         "title": "전달계 토크·속도 검증",
         "titleEn": "Drivetrain torque and speed check",
         "domain": "전달계",
-        "latex": r"T_{req}\le T_{allow},\quad n_{req}\le n_{allow}",
+        "latex": r"T_{\mathrm{req}}\le T_{\mathrm{allow}},\quad n_{\mathrm{req}}\le n_{\mathrm{allow}}",
         "sourceIds": ["SRC-GEARBOX-01", "SRC-COUPLING-01"],
         "assumptions": [
             "요구 토크와 회전수의 부호는 방향이며 크기를 한계와 비교합니다. 한계는 0 이상인 해당 축의 값입니다."

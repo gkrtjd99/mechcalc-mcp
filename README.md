@@ -175,6 +175,7 @@ equation, each input with its unit and whether it is required (with defaults and
 values), the outputs, assumptions, applicability, limitations, the source it was checked
 against, and a fill-in template for `calculate`. The pages are generated from the catalog
 (`uv run python -m mechcalc.docs`) and a test fails if they fall behind the code.
+A Korean edition is in [docs/formulas/ko](docs/formulas/ko/README.md).
 
 | family | formulas | family | formulas |
 |---|---|---|---|
@@ -244,7 +245,7 @@ the hash of its exact outputs, so a recomputed sheet either matches or shows wha
 
 ```bash
 uv sync
-uv run pytest -q        # recorded calls + MCP end to end over stdio (45 tests)
+uv run pytest -q        # recorded calls + MCP end to end over stdio (46 tests)
 uv run ruff check .
 ```
 

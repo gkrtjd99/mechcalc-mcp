@@ -305,7 +305,7 @@ register_formula(
         "title": "보 굽힘 응력",
         "titleEn": "Beam bending stress",
         "domain": "구조",
-        "latex": r"\sigma = \frac{M}{W},\quad \sigma_{allow}=\frac{R_{p0.2}}{S}",
+        "latex": r"\sigma = \frac{M}{W},\quad \sigma_{\mathrm{allow}}=\frac{R_{p0.2}}{S}",
         "sourceIds": ["SRC-STRUCTURE-01"],
         "assumptions": [
             "안전계수는 1 이상입니다. 1은 여유를 더하지 않은 계산이며 해당 설계기준의 만족을 보장하지 않습니다."
@@ -368,7 +368,7 @@ register_formula(
         "title": "기둥 오일러 좌굴",
         "titleEn": "Column Euler buckling",
         "domain": "구조",
-        "latex": r"P_{cr}=\frac{\pi^2EI}{(KL)^2},\quad P_{allow}=\frac{P_{cr}}{S}",
+        "latex": r"P_{\mathrm{cr}}=\frac{\pi^2EI}{(KL)^2},\quad P_{\mathrm{allow}}=\frac{P_{\mathrm{cr}}}{S}",
         "sourceIds": ["SRC-STRUCTURE-01"],
         "assumptions": [
             "안전계수는 1 이상입니다. 1은 이상 탄성 좌굴하중에 여유를 더하지 않으며 설계기준의 만족을 보장하지 않습니다."
@@ -455,7 +455,7 @@ register_formula(
         "title": "대표 보 하중 조건의 최대 굽힘 모멘트",
         "titleEn": "Maximum bending moment for standard beam load cases",
         "domain": "구조",
-        "latex": r"M_{max}=C_MFL",
+        "latex": r"M_{\mathrm{max}}=C_MFL",
         "sourceIds": ["SRC-STRUCTURE-01"],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {

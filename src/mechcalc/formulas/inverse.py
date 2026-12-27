@@ -177,7 +177,7 @@ register_formula(
         "titleEn": "Approximate servo torque limit without supplied torque curves",
         "domain": "서보",
         "summary": "제공 곡선이 없을 때만 정격속도 이하 정토크와 정출력 가정을 적용합니다. 결과는 예비 비교용 근사입니다.",
-        "latex": r"T(n)=\begin{cases}T_0,&n\le n_r\\T_0\frac{n_r}{n},&n_r<n\le n_{max}\\0,&n>n_{max}\end{cases}",
+        "latex": r"T(n)=\begin{cases}T_0,&n\le n_r\\T_0\frac{n_r}{n},&n_r<n\le n_{\mathrm{max}}\\0,&n>n_{\mathrm{max}}\end{cases}",
         "sourceIds": ["SRC-MOTOR-01", "SRC-MOTOR-02"],
         "assumptions": [
             "제공 토크-속도 곡선이 제공되지 않은 예비 산정 모델입니다.",
@@ -286,7 +286,7 @@ register_formula(
         "titleEn": "Ball screw shaft maximum rotational speed and feed speed",
         "domain": "볼스크류",
         "summary": "모터, 위험속도, DN, 카탈로그, 커플링과 감속기 회전수 제한 중 가장 작은 값을 적용합니다.",
-        "latex": r"n_{s,max}=\min\left(\frac{n_{m,max}}{i},n_{cr},n_{DN},n_{cat},n_c,\frac{n_{g,in}}{i}\right),\quad v_{max}=\frac{P_h n_{s,max}}{60}",  # noqa: E501
+        "latex": r"n_{s,\mathrm{max}}=\min\left(\frac{n_{m,\mathrm{max}}}{i},n_{\mathrm{cr}},n_{\mathrm{DN}},n_{\mathrm{cat}},n_c,\frac{n_{g,\mathrm{in}}}{i}\right),\quad v_{\mathrm{max}}=\frac{P_h n_{s,\mathrm{max}}}{60}",  # noqa: E501
         "sourceIds": ["SRC-BALLSCREW-02", "SRC-MOTOR-02", "SRC-GEARBOX-01", "SRC-COUPLING-01"],
         "assumptions": [
             "감속비 i는 모터 회전수/스크류 회전수입니다.",
@@ -404,7 +404,7 @@ register_formula(
         "titleEn": "Ball screw allowable axial load envelope",
         "domain": "볼스크류",
         "summary": "정적 안전율, 정격수명, 좌굴과 재료 허용하중 중 가장 작은 축하중을 계산합니다.",
-        "latex": r"F_{life}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_{allow}=\min\left(\frac{C_{0a}}{f_s},F_{life},P_1,P_2\right)",  # noqa: E501
+        "latex": r"F_{\mathrm{life}}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_{\mathrm{allow}}=\min\left(\frac{C_{0a}}{f_s},F_{\mathrm{life}},P_1,P_2\right)",  # noqa: E501
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-BALLSCREW-04", "SRC-BALLSCREW-05"],
         "assumptions": [
             "속도와 축하중은 요구 수명 동안 일정한 등가값입니다.",
@@ -583,7 +583,7 @@ register_formula(
         "titleEn": "Maximum payload from motor torque and ball screw limits",
         "domain": "볼스크류",
         "summary": "가용 모터 토크와 볼스크류 허용 축하중에서 지정 속도·가속도의 최대 이동 질량을 역산합니다.",
-        "latex": r"m_{max}=\min\left(\frac{T_{avail}-T_{fixed}}{T_m},\frac{F_{allow}-F_{ext}}{g(\sin\theta+\mu\cos\theta)+a}\right)",  # noqa: E501
+        "latex": r"m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\frac{F_{\mathrm{allow}}-F_{\mathrm{ext}}}{g(\sin\theta+\mu\cos\theta)+a}\right)",  # noqa: E501
         "sourceIds": ["SRC-BALLSCREW-03", "SRC-MOTOR-01", "SRC-MOTOR-02", "SRC-GEARBOX-01"],
         "assumptions": [
             "양의 이동 방향은 수평에서 위쪽으로 측정한 0~90도 경사입니다.",

@@ -215,7 +215,7 @@ register_formula(
         "titleEn": "Orifice US Cv value at the reference test point",
         "domain": "유체",
         "summary": "물 60°F·차압 1 psi의 해당 오리피스 계수로 정의상 미국식 Cv 수치를 계산합니다.",
-        "latex": r"C_{v,\mathrm{US}}=\frac{C_{d,ref}\pi d^2}{4(3.785411784\cdot10^{-3}/60)}\sqrt{\frac{2\cdot6894.757293168361}{\rho_{60F}}}",
+        "latex": r"C_{v,\mathrm{US}}=\frac{C_{d,\mathrm{ref}}\pi d^2}{4(3.785411784\cdot10^{-3}/60)}\sqrt{\frac{2\cdot6894.757293168361}{\rho_{60F}}}",
         "sourceIds": [
             "SRC-USBR-ORIFICE-FLOW-01",
             "SRC-FISHER-VALVE-CV-US-01",

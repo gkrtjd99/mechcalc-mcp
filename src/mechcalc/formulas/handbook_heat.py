@@ -85,7 +85,7 @@ register_formula(
         "titleEn": "Heat exchange length of a circular pipe at constant wall temperature",
         "domain": "유체",
         "summary": "일정한 벽온의 원형관에서 지정된 벌크 출구온도에 도달하기 위한 관 길이입니다.",
-        "latex": r"L=\frac{\dot m c_p}{h\pi D}\ln\left(\frac{T_w-T_{in}}{T_w-T_{out}}\right)",
+        "latex": r"L=\frac{\dot m c_p}{h\pi D}\ln\left(\frac{T_w-T_{\mathrm{in}}}{T_w-T_{\mathrm{out}}}\right)",
         "sourceIds": ["SRC-MIT-HEAT-EXCHANGER-01"],
         "assumptions": [
             "단상 정상 유동이며 벽온, 관 내경, 질량유량, 정압비열 및 대류 열전달계수는 일정합니다.",

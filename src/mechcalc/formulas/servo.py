@@ -220,7 +220,7 @@ register_formula(
         "titleEn": "Servo peak and RMS torque by segment",
         "domain": "서보 모터",
         "summary": "저항 부하 토크와 전체 관성의 가속·감속 토크를 분리해 구간별 토크와 RMS 토크를 계산합니다.",
-        "latex": r"T_a=T_L+J_T\alpha_a,\quad T_c=T_L,\quad T_d=T_L-J_T\alpha_d,\quad T_{rms}=\sqrt{\frac{T_a^2t_a+T_c^2t_c+T_d^2t_d+T_h^2t_h}{t_a+t_c+t_d+t_h}}",  # noqa: E501
+        "latex": r"T_a=T_L+J_T\alpha_a,\quad T_c=T_L,\quad T_d=T_L-J_T\alpha_d,\quad T_{\mathrm{rms}}=\sqrt{\frac{T_a^2t_a+T_c^2t_c+T_d^2t_d+T_h^2t_h}{t_a+t_c+t_d+t_h}}",  # noqa: E501
         "sourceIds": ["SRC-MOTOR-01", "SRC-MOTOR-02", "SRC-DRIVE-01"],
         "assumptions": [
             "각 구간의 토크는 일정한 값으로 근사합니다.",
@@ -407,7 +407,7 @@ register_formula(
         "titleEn": "Recoverable regenerative energy from deceleration and vertical motion",
         "domain": "서보 드라이버",
         "summary": "회전 운동에너지 감소와 부호가 있는 중력 위치에너지 변화를 합산합니다.",
-        "latex": r"E_{removed}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{regen}=\max(0,E_{removed})\eta_r",
+        "latex": r"E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm{regen}}=\max(0,E_{\mathrm{removed}})\eta_r",
         "sourceIds": ["SRC-DRIVE-01", "SRC-DRIVE-02"],
         "assumptions": [
             "verticalDisplacement는 종료 높이에서 시작 높이를 뺀 값입니다.",
@@ -679,7 +679,7 @@ register_formula(
         "titleEn": "Reciprocating cycle effective (RMS) torque",
         "domain": "서보 모터",
         "summary": "왕로 3구간, 복로 3구간, 정지 구간을 하나의 사이클로 묶어 제곱-시간 가중 실효 토크와 피크 토크를 계산합니다. 편도 모드에서는 복로 구간을 제외해 기존 servo.torque-profile.v2 와 같은 4구간 결과를 냅니다.",  # noqa: E501
-        "latex": r"T_{rms}=\sqrt{\frac{\sum_i T_i^2 t_i}{\sum_i t_i}},\quad i \in \{\text{왕로 3구간},\ \text{복로 3구간},\ \text{정지}\}",  # noqa: E501
+        "latex": r"T_{\mathrm{rms}}=\sqrt{\frac{\sum_i T_i^2 t_i}{\sum_i t_i}},\quad i \in \{\text{왕로 3구간},\ \text{복로 3구간},\ \text{정지}\}",  # noqa: E501
         "sourceIds": ["SRC-MOTOR-01", "SRC-MOTOR-02", "SRC-BALLSCREW-01"],
         "assumptions": [
             "각 구간의 토크는 그 구간에서 일정한 값으로 근사합니다.",

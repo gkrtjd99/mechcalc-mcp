@@ -173,7 +173,7 @@ register_formula(
         "title": "단로드 공압 실린더 유효 면적",
         "titleEn": "Single-rod pneumatic cylinder effective areas",
         "domain": "공압",
-        "latex": r"A_{ext}=\frac{\pi D^2}{4},\quad A_{ret}=\frac{\pi(D^2-d^2)}{4}",
+        "latex": r"A_{\mathrm{ext}}=\frac{\pi D^2}{4},\quad A_{\mathrm{ret}}=\frac{\pi(D^2-d^2)}{4}",
         "sourceIds": ["SRC-PNEUMATIC-01", "SRC-PNEUMATIC-03"],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -219,7 +219,7 @@ register_formula(
         "title": "공압 실린더 이론 추력",
         "titleEn": "Pneumatic cylinder theoretical thrust",
         "domain": "공압",
-        "latex": r"F_{th}=p_gA",
+        "latex": r"F_{\mathrm{th}}=p_gA",
         "sourceIds": ["SRC-PNEUMATIC-01", "SRC-PNEUMATIC-03"],
         "assumptions": [
             "게이지 압력과 대기 배기를 사용합니다.",
@@ -294,7 +294,7 @@ register_formula(
         "title": "공압 실린더 순추력",
         "titleEn": "Pneumatic cylinder net thrust",
         "domain": "공압",
-        "latex": r"F_{net}=p_{drive}A_{drive}-p_{back}A_{back}-F_f-F_{ext}",
+        "latex": r"F_{\mathrm{net}}=p_{\mathrm{drive}}A_{\mathrm{drive}}-p_{\mathrm{back}}A_{\mathrm{back}}-F_f-F_{\mathrm{ext}}",
         "sourceIds": ["SRC-PNEUMATIC-01", "SRC-PNEUMATIC-03"],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -422,7 +422,7 @@ register_formula(
         "title": "복동 실린더 표준 공기 소비량",
         "titleEn": "Double-acting cylinder standard air consumption",
         "domain": "공압",
-        "latex": r"V_N=V_w\frac{P_{abs}}{P_N}\frac{T_N}{T_w}",
+        "latex": r"V_N=V_w\frac{P_{\mathrm{abs}}}{P_N}\frac{T_N}{T_w}",
         "sourceIds": ["SRC-PNEUMATIC-01", "SRC-PNEUMATIC-02", "SRC-PNEUMATIC-05"],
         "assumptions": [
             "이상기체와 등온 충전을 사용합니다. 표준 상태와 작동 온도를 입력 또는 명시적 기본 상수로 둡니다.",
@@ -510,7 +510,7 @@ register_formula(
         "title": "목표 이동시간 기반 평균 표준 유량",
         "titleEn": "Average standard flow rate for target stroke time",
         "domain": "공압",
-        "latex": r"Q_{N,req}=\frac{V_N}{t_m}S_Q",
+        "latex": r"Q_{N,\mathrm{req}}=\frac{V_N}{t_m}S_Q",
         "sourceIds": ["SRC-PNEUMATIC-01", "SRC-PNEUMATIC-02", "SRC-PNEUMATIC-05"],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -717,7 +717,7 @@ register_formula(
         "titleEn": "Ideal cylinder speed assuming constant chamber conditions",
         "domain": "공압",
         "summary": "표준 유량을 챔버 상태의 체적 유량으로 환산해 면적으로 나눈 조건부 이상 속도입니다.",
-        "latex": r"Q_w=Q_N\frac{P_N}{P_m}\frac{T_m}{T_N},\quad v_{ideal}=\frac{Q_w}{A},\quad t_{ideal}=\frac{h}{v_{ideal}}",  # noqa: E501
+        "latex": r"Q_w=Q_N\frac{P_N}{P_m}\frac{T_m}{T_N},\quad v_{\mathrm{ideal}}=\frac{Q_w}{A},\quad t_{\mathrm{ideal}}=\frac{h}{v_{\mathrm{ideal}}}",  # noqa: E501
         "sourceIds": ["SRC-PNEUMATIC-02"],
         "assumptions": [
             "챔버 압력과 온도가 일정한 준정상 상태이며 유입 기체의 체적 유량이 피스톤 체적 변화에 대응합니다.",
@@ -813,7 +813,7 @@ register_formula(
         "title": "실린더 로드 오일러 좌굴",
         "titleEn": "Cylinder rod Euler buckling",
         "domain": "공압",
-        "latex": r"F_{allow}=\frac{\pi^2EI}{(KL)^2S},\quad I=\frac{\pi d^4}{64}",
+        "latex": r"F_{\mathrm{allow}}=\frac{\pi^2EI}{(KL)^2S},\quad I=\frac{\pi d^4}{64}",
         "sourceIds": ["SRC-PNEUMATIC-01"],
         "assumptions": [
             "안전계수는 1 이상입니다. 1은 이상 탄성 좌굴하중에 여유를 더하지 않으며 설치·설계기준의 만족을 보장하지 않습니다."

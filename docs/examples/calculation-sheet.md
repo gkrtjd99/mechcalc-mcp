@@ -76,7 +76,7 @@ T_load = 300×0.01/(2π×0.9) + 0 = 0.5305164769729844 N·m
 Step `gear` · formula `gearbox.kinematics.v1` · verification **review_required** (indicative)
 
 $$
-\omega_m=i\omega_L,\quad T_m=\frac{T_L}{i\eta},\quad J_{ref}=\frac{J_L}{i^2}
+\omega_m=i\omega_L,\quad T_m=\frac{T_L}{i\eta},\quad J_{\mathrm{ref}}=\frac{J_L}{i^2}
 $$
 
 | input | value | source |

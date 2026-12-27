@@ -83,7 +83,7 @@ register_formula(
         "title": "진공 흡착 필요 유지력",
         "titleEn": "Required holding force for vacuum gripping",
         "domain": "진공",
-        "latex": r"F_{TH}=m\left(g+\frac{a_t}{\mu}+a_n\right)S",
+        "latex": r"F_{\mathrm{TH}}=m\left(g+\frac{a_t}{\mu}+a_n\right)S",
         "sourceIds": ["SRC-VACUUM-01", "SRC-VACUUM-03"],
         "assumptions": [
             "흡착면은 수평이며 중력은 흡착면의 법선 방향으로 작용합니다. 수직 또는 기울어진 흡착면에는 이 식을 적용하지 않습니다.",
@@ -133,7 +133,7 @@ register_formula(
         "title": "진공 흡착 필요 유효 면적",
         "titleEn": "Required effective suction area for vacuum gripping",
         "domain": "진공",
-        "latex": r"A_{req}=\frac{F_{req}}{\Delta p},\quad D=\sqrt{\frac{4A_{req}}{\pi n}}",
+        "latex": r"A_{\mathrm{req}}=\frac{F_{\mathrm{req}}}{\Delta p},\quad D=\sqrt{\frac{4A_{\mathrm{req}}}{\pi n}}",
         "sourceIds": ["SRC-VACUUM-01", "SRC-VACUUM-03"],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {

@@ -97,7 +97,7 @@ register_formula(
         "titleEn": "Three-phase motor load power and line current",
         "domain": "전기",
         "summary": "주어진 실제 축 출력, 운전 효율, 실제 역률과 선간 RMS 전압으로 모터 단자의 정상상태 입력 전력·피상전력·선전류를 계산합니다.",  # noqa: E501
-        "latex": r"P_{in}=P_{shaft}/\eta,\quad S=P_{in}/PF,\quad I=S/(\sqrt{3}V_{LL})",
+        "latex": r"P_{\mathrm{in}}=P_{\mathrm{shaft}}/\eta,\quad S=P_{\mathrm{in}}/PF,\quad I=S/(\sqrt{3}V_{\mathrm{LL}})",
         "sourceIds": ["SRC-ELECTRICAL-01"],
         "assumptions": [
             "평형 3상 정상상태이며 선간 전압은 RMS이고 역률은 해당 운전점의 실제 역률입니다.",
@@ -197,7 +197,7 @@ register_formula(
         "titleEn": "Luminaire count and power consumption by the lumen method",
         "domain": "조명",
         "summary": "면적, 목표 평균 유지조도, 등기구 광속, 이용률과 유지율로 최소 정수 기구 수 및 연결 전력을 계산합니다.",
-        "latex": r"N=\left\lceil\frac{E_{target}A}{\Phi_{luminaire}UF\,MF}\right\rceil,\quad P=N P_{luminaire}",
+        "latex": r"N=\left\lceil\frac{E_{\mathrm{target}}A}{\Phi_{\mathrm{luminaire}}UF\,MF}\right\rceil,\quad P=N P_{\mathrm{luminaire}}",
         "sourceIds": ["SRC-LIGHTING-01", "SRC-LIGHTING-02"],
         "assumptions": [
             "목표는 작업면의 평균 유지조도이며 등기구가 균일하게 배치되고 같은 광도 특성을 갖는 광속법의 예비 추정입니다.",

@@ -86,7 +86,7 @@ register_formula(
         "title": "수력직경과 동점도를 이용한 Reynolds 수",
         "titleEn": "Reynolds number from hydraulic diameter and kinematic viscosity",
         "domain": "유체",
-        "latex": r"Re=\frac{vD_h}{\nu},\quad D_h=4A/P_{wet}",
+        "latex": r"Re=\frac{vD_h}{\nu},\quad D_h=4A/P_{\mathrm{wet}}",
         "sourceIds": ["SRC-NASA-REYNOLDS-01", "SRC-NASA-HYDRAULIC-DIAMETER-01"],
         "assumptions": [
             "평균속도와 수력직경, 같은 유체 상태의 동점도를 입력합니다. 원형관 내경은 수력직경과 같습니다.",
@@ -140,7 +140,7 @@ register_formula(
         "title": "순수 물질의 평형 포화 증기 부피분율",
         "titleEn": "Equilibrium saturated vapor volume fraction of a pure substance",
         "domain": "유체",
-        "latex": r"y_{sat}=p_{sat}/P",
+        "latex": r"y_{\mathrm{sat}}=p_{\mathrm{sat}}/P",
         "sourceIds": ["SRC-CDC-SATURATED-VAPOR-01"],
         "assumptions": [
             "순수 물질의 증기와 액체가 같은 온도에서 평형이고 기체 혼합물을 이상기체로 근사합니다.",
@@ -908,7 +908,7 @@ register_formula(
         "title": "유체가 얻는 현열 전달률",
         "titleEn": "Sensible heat transfer rate to a fluid",
         "domain": "유체",
-        "latex": r"\dot Q_{fluid}=\dot m\,c_p(T_{out}-T_{in})",
+        "latex": r"\dot Q_{\mathrm{fluid}}=\dot m\,c_p(T_{\mathrm{out}}-T_{\mathrm{in}})",
         "sourceIds": ["SRC-MIT-HEAT-EXCHANGER-01"],
         "assumptions": [
             "단상 정상유동이며 정압 비열은 일정하거나 지정한 온도 범위의 평균값입니다.",
@@ -1074,7 +1074,7 @@ register_formula(
         "title": "유로 단면 평균 유속",
         "titleEn": "Mean flow velocity over a flow cross-section",
         "domain": "유체",
-        "latex": r"v_{avg}=\frac{Q}{A}",
+        "latex": r"v_{\mathrm{avg}}=\frac{Q}{A}",
         "sourceIds": ["SRC-NASA-VOLUME-FLOW-01"],
         "assumptions": [
             "Q는 해당 유로 단면의 실제 상태에서 측정한 체적유량입니다. 표준·기준 상태 체적유량은 변환 후 입력합니다.",

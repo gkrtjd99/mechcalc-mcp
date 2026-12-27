@@ -88,7 +88,7 @@ register_formula(
         "titleEn": "Minimum bolt count to prevent slip at a single friction interface",
         "domain": "체결",
         "summary": "단일 접촉면에서 최소 예압을 이용한 마찰 미끄럼 여유가 0 이상이 되는 볼트 수입니다.",
-        "latex": r"n_{\min}=\left\lceil\frac{FS\,P_{sL}}{\mu P_{p,\min}}\right\rceil",
+        "latex": r"n_{\min}=\left\lceil\frac{FS\,P_{\mathrm{sL}}}{\mu P_{p,\min}}\right\rceil",
         "sourceIds": ["SRC-NASA-FASTENERS-5020A-01"],
         "assumptions": [
             "단일 마찰 접촉면이며 동일한 크기와 공칭 예압을 갖는 체결품의 최소 잔류 예압을 입력합니다. 값은 개별 체결품 하나에 대한 최소 예압입니다.",
@@ -143,7 +143,7 @@ register_formula(
         "titleEn": "Minimum bolt count in single shear with equal load sharing",
         "domain": "체결",
         "summary": "전단 한계하중을 동일 볼트가 균등하게 부담한다고 가정해 필요한 볼트 수를 계산합니다.",
-        "latex": r"n_{\min}=\left\lceil\frac{SF\,V}{F_{su} A_s}\right\rceil",
+        "latex": r"n_{\min}=\left\lceil\frac{SF\,V}{F_{\mathrm{su}} A_s}\right\rceil",
         "sourceIds": ["SRC-NASA-FASTENERS-5020A-01"],
         "assumptions": [
             "각 볼트는 하나의 전단면을 가지며 접합부 전체 하중을 동일한 볼트가 균등하게 분담해야 합니다. 편심, 유격, 접합부 강성이나 재분배로 이 가정이 깨질 수 있습니다.",

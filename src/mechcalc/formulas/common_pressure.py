@@ -47,7 +47,7 @@ register_formula(
         "title": "게이지압과 주변압에서 절대압",
         "titleEn": "Absolute pressure from gauge and ambient pressure",
         "domain": "유체",
-        "latex": r"P_{abs}=P_{gauge}+P_{ambient}",
+        "latex": r"P_{\mathrm{abs}}=P_{\mathrm{gauge}}+P_{\mathrm{ambient}}",
         "sourceIds": ["SRC-DOE-PRESSURE-REFERENCE-01"],
         "assumptions": [
             "게이지압은 입력한 주변 절대압을 기준으로 측정한 값입니다.",

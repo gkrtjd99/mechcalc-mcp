@@ -9,7 +9,7 @@ DOCS = Path(__file__).resolve().parent.parent / "docs" / "formulas"
 
 def test_reference_is_current():
     pages = docs.pages()
-    on_disk = {p.name for p in DOCS.glob("*.md")}
+    on_disk = {p.relative_to(DOCS).as_posix() for p in DOCS.rglob("*.md")}
     assert on_disk == set(pages), "run: uv run python -m mechcalc.docs"
     for name, text in pages.items():
         assert (DOCS / name).read_text(encoding="utf-8") == text, (
@@ -22,3 +22,7 @@ def test_every_runnable_formula_is_documented():
     for formula in engine.formulas():
         if engine.is_runnable(formula):
             assert f"`{formula['id']}`" in text
+
+
+def test_korean_pages_have_no_untranslated_text():
+    assert docs.untranslated() == [], "add these to src/mechcalc/docs_ko.json"
