@@ -1,0 +1,34 @@
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+  :root { --ink: #1d1d1f; --muted: #6b6b70; --rule: #d6d6da; --soft: #f5f5f7;
+          --amber: #a15c00; --amber-bg: #fff3dc; --blue: #1f5fbf; --blue-bg: #e7f0ff;
+          --green: #1d7a3a; --green-bg: #e5f6ea; --red: #b3261e; --red-bg: #fde8e6; }
+  * { box-sizing: border-box; }
+  body { font: 10pt/1.45 "Pretendard", "Noto Sans KR", "Segoe UI", system-ui, sans-serif;
+         color: var(--ink); max-width: 182mm; margin: 0 auto; padding: 8mm 0; }
+  h1 { font-size: 17pt; margin: 0 0 2mm; }
+  h2 { font-size: 12pt; margin: 7mm 0 2mm; padding-bottom: 1mm; border-bottom: 1.5px solid var(--ink); }
+  h3 { font-size: 10.5pt; margin: 5mm 0 1.5mm; }
+  table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 3mm; }
+  th, td { border: 1px solid var(--rule); padding: 1.2mm 2mm; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; font-size: 9pt; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  code, pre { font: 8.5pt/1.4 "JetBrains Mono", "SF Mono", Consolas, monospace; }
+  pre { background: var(--soft); padding: 2mm 3mm; border-radius: 1.5mm; white-space: pre-wrap; }
+  .meta { color: var(--muted); font-size: 8.5pt; }
+  .titleblock { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; border: 1.5px solid var(--ink); margin: 3mm 0; }
+  .titleblock div { border: 1px solid var(--rule); padding: 1.2mm 2mm; min-height: 11mm; }
+  .titleblock b { display: block; font-size: 7.5pt; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .badge { display: inline-block; padding: 0 1.6mm; border-radius: 1mm; font-size: 8pt; font-weight: 600; }
+  .given, .default { background: var(--soft); color: var(--muted); }
+  .assumed { background: var(--amber-bg); color: var(--amber); }
+  .standard { background: var(--blue-bg); color: var(--blue); }
+  .linked { background: var(--green-bg); color: var(--green); }
+  .review_required, .estimate_only, .FAIL { background: var(--red-bg); color: var(--red); }
+  .golden_tested, .source_verified, .PASS { background: var(--green-bg); color: var(--green); }
+  .key td { font-size: 11pt; font-weight: 700; }
+  .eq { margin: 2mm 0; padding: 2mm 3mm; border-left: 3px solid var(--rule); overflow-x: auto; }
+  .step { break-inside: avoid-page; }
+  ul { margin: 1mm 0 2mm; padding-left: 5mm; }
+  .none { color: var(--muted); }
+  footer { margin-top: 8mm; color: var(--muted); font-size: 8pt; border-top: 1px solid var(--rule); padding-top: 2mm; }
+  @media print { body { padding: 0; } h2 { break-after: avoid; } a { color: inherit; text-decoration: none; } }

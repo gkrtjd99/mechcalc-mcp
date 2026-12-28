@@ -1,8 +1,9 @@
 """Calculation sheets that anyone can recompute.
 
-``build`` evaluates a chain and writes it up as a Markdown calculation sheet: each formula with
-its LaTeX, the inputs and where each came from (given, assumed, formula default, earlier
-step), the substituted expression, results, limitations and sources. The sheet ends with a
+``build`` evaluates a chain and writes it up as a calculation sheet (Markdown, HTML, CSV or
+JSON, in English or Korean; the layout is in ``sheet.py`` and ``docs/templates``): each formula
+with its LaTeX, the inputs and where each came from (given, assumed, standard, formula default,
+earlier step), the substituted expression, results, limitations and sources. The sheet ends with a
 replay block: the exact engine inputs, the engine version, the graph id (a hash of the inputs)
 and a fingerprint (a hash of the exact outputs). ``verify`` recomputes a replay block and says
 whether the same engine still gives the same numbers.
@@ -11,166 +12,48 @@ whether the same engine still gives the same numbers.
 from __future__ import annotations
 
 import hashlib
-import json
 from typing import Any
 
-from . import adapter, engine
-from .engine import ENGINE_NAME, ENGINE_VERSION, FORMULA_PACK_VERSION
+from . import adapter, engine, sheet
 
 REPLAY_SCHEMA = "mechcalc.replay.v1"
 _evaluate = engine.evaluate_chain
 
 
-def _cell(text: Any) -> str:
-    return str(text).replace("|", "\\|").replace("\n", " ")
-
-
-def _result_cell(out: Any) -> str | None:
-    """A result for a table cell: verdicts one per line, everything else as ``readable``."""
-    lines = adapter.validation_lines(out)
-    if lines is not None:
-        return "<br>".join(_cell(line) for line in lines) if lines else "no checks"
-    text = adapter.readable(out)
-    return None if text is None else _cell(text)
-
-
-def _section(index: int, node_id: str, artifact: dict[str, Any]) -> list[str]:
-    verification = artifact.get("verification") or {}
-    title = artifact.get("formulaTitleEn") or artifact.get("formulaTitle")
-    lines = [
-        f"## {index}. {title}",
-        "",
-        f"Step `{node_id}` · formula `{artifact.get('formulaId')}` · verification "
-        f"**{verification.get('status')}** ({verification.get('level')})",
-        "",
-    ]
-    if artifact.get("formulaLatex"):
-        lines += ["$$", artifact["formulaLatex"], "$$", ""]
-    lines += ["| input | value | source |", "|---|---|---|"]
-    for name, item in (artifact.get("inputs") or {}).items():
-        value = adapter.input_text(item).rsplit(" [", 1)[0]
-        lines.append(f"| {name} | {_cell(value)} | {_cell(adapter.input_note(item))} |")
-    lines.append("")
-    calculation = artifact.get("calculation") or {}
-    if calculation.get("numericExpression"):
-        lines += ["```text", calculation["numericExpression"]]
-        for step in calculation.get("steps") or []:
-            if isinstance(step, dict) and step.get("label"):
-                value = step.get("value")
-                numeric = isinstance(value, (int, float)) and not isinstance(value, bool)
-                shown = adapter.fmt(value) if numeric else value
-                lines.append(
-                    f"  {step['label']}: {step.get('expression', '')} = {shown} {step.get('unit') or ''}".rstrip()
-                )
-        lines += ["```", ""]
-    lines += ["| result | value |", "|---|---|"]
-    for name, out in (artifact.get("outputs") or {}).items():
-        text = _result_cell(out)
-        if text is not None:
-            lines.append(f"| **{name}** | {text} |")
-    lines.append("")
-    for heading, items in (
-        ("Assumptions", artifact.get("assumptions")),
-        ("Applicability", verification.get("applicability")),
-        ("Limitations", artifact.get("limitations")),
-        (
-            "Sources",
-            [
-                f"{s.get('sourceId')}: {s.get('locator')}"
-                for s in verification.get("sourceLocators") or []
-            ],
-        ),
-    ):
-        if items:
-            lines += [f"**{heading}**", ""] + [f"- {item}" for item in items] + [""]
-    return lines
-
-
-def build(nodes: list[dict[str, Any]], title: str | None = None) -> dict[str, Any]:
+def build(
+    nodes: list[dict[str, Any]],
+    title: str | None = None,
+    *,
+    fmt: str = "markdown",
+    lang: str = "en",
+    header: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Evaluate ``nodes`` and write the sheet in ``fmt`` (markdown, html, csv or json) and
+    ``lang`` (en or ko). The result carries ``text`` in that format, ``markdown`` (the English
+    or Korean Markdown sheet), the sheet ``model`` and the ``replay`` block."""
+    if fmt not in sheet.FORMATS:
+        return {
+            "status": "error",
+            "code": "invalid_input",
+            "message": f"format must be one of {', '.join(sheet.FORMATS)}.",
+        }
+    if lang not in sheet.LABELS:
+        return {"status": "error", "code": "invalid_input", "message": "language must be en or ko."}
     result = _evaluate(nodes)
     if result.get("status") != "ok":
         return adapter.error(result)
-    results = result["results"]
-    graph_id = result["graphId"]
-    fingerprint = adapter.fingerprint(results)
-
-    assumed = [
-        (item["nodeId"], name, value)
-        for item in results
-        for name, value in (item["artifact"].get("inputs") or {}).items()
-        if value.get("source") == "explicit_assumption"
-    ]
-    failed = [
-        (item["nodeId"], line)
-        for item in results
-        for out in (item["artifact"].get("outputs") or {}).values()
-        for line in adapter.validation_lines(out) or []
-        if not line.startswith("PASS")
-    ]
-    weakest = [
-        (item["nodeId"], (item["artifact"].get("verification") or {}).get("status"))
-        for item in results
-        if (item["artifact"].get("verification") or {}).get("status")
-        in ("review_required", "estimate_only")
-    ]
-
-    lines = [
-        f"# {title or 'Calculation sheet'}",
-        "",
-        f"Engine `{ENGINE_NAME} {ENGINE_VERSION}` · formula pack `{FORMULA_PACK_VERSION}` · "
-        f"graph `{graph_id}` · fingerprint `{fingerprint[:19]}…`",
-        "",
-        "## Results",
-        "",
-        "| step | result | value |",
-        "|---|---|---|",
-    ]
-    last = results[-1]
-    for item in results:
-        for name, out in (item["artifact"].get("outputs") or {}).items():
-            text = _result_cell(out)
-            if text is None:
-                continue
-            bold = "**" if item is last else ""
-            lines.append(f"| {item['nodeId']} | {bold}{name}{bold} | {bold}{text}{bold} |")
-    lines.append("")
-    if assumed:
-        lines += ["## Assumed values", "", "These were not given and should be confirmed:", ""]
-        lines += [
-            f"- `{node}.{name}` = {adapter.input_text(v).rsplit(' [', 1)[0]}: {v.get('assumption')}"
-            for node, name, v in assumed
-        ]
-        lines.append("")
-    if weakest or failed:
-        lines += ["## Review notes", ""]
-        lines += [f"- Step `{node}`: {_cell(line)}" for node, line in failed]
-        lines += [
-            f"- Step `{node}` uses a formula marked **{status}**." for node, status in weakest
-        ]
-        lines.append("")
-    for index, item in enumerate(results, 1):
-        lines += _section(index, item["nodeId"], item["artifact"])
-
     replay = {
         "schema": REPLAY_SCHEMA,
         "engine": engine.ENGINE,
-        "graphId": graph_id,
-        "fingerprint": fingerprint,
+        "graphId": result["graphId"],
+        "fingerprint": adapter.fingerprint(result["results"]),
         "nodes": nodes,
         "formulaVersions": _formula_versions(nodes),
     }
-    lines += [
-        "## Reproduce",
-        "",
-        "Recompute this sheet with the `verify_calculation` tool, or with "
-        "`mechcalc.report.verify(replay)`. The same engine gives the same fingerprint.",
-        "",
-        "```json",
-        json.dumps(replay, ensure_ascii=False, indent=1),
-        "```",
-        "",
-    ]
-    return {"status": "ok", "markdown": "\n".join(lines), "replay": replay}
+    model = sheet.model(nodes, result, replay, title, header, lang)
+    markdown = sheet.to_markdown(model)
+    text = markdown if fmt == "markdown" else sheet.render(model, fmt)
+    return {"status": "ok", "text": text, "markdown": markdown, "model": model, "replay": replay}
 
 
 def _formula_versions(nodes: Any) -> dict[str, Any]:

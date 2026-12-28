@@ -1,0 +1,11 @@
+﻿kind,supportSpanA [mm],cs.criticalSpeed [rpm],check cs.criticalSpeed ≥ 3000 rpm
+point,400,11325,PASS
+point,500,7248,PASS
+point,600,5033.33,PASS
+point,700,3697.96,PASS
+point,800,2831.25,FAIL
+point,900,2237.04,FAIL
+point,1000,1812,FAIL
+point,1100,1497.52,FAIL
+point,1200,1258.33,FAIL
+boundary,777.1744,,PASS→FAIL cs.criticalSpeed ≥ 3000 rpm

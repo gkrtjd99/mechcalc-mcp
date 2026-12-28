@@ -1,0 +1,541 @@
+{
+ "schema": "mechcalc.sheet.v1",
+ "language": "en",
+ "header": {
+  "title": "Z-axis drive check",
+  "project": "Gantry line 2",
+  "document": "CALC-Z-001",
+  "revision": "A",
+  "date": "2026-12-28",
+  "prepared": null,
+  "checked": null,
+  "approved": null,
+  "engine": "mechcalc 0.2.0",
+  "formulaPack": "1.8.0",
+  "graphId": "calcgraph_d6ef6d8ab86326655eeb7ecb983bbb20",
+  "fingerprint": "sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176"
+ },
+ "results": [
+  {
+   "step": "current",
+   "name": "current",
+   "value": {
+    "display": "0.2234 A",
+    "exact": 0.22337535872546713,
+    "unit": "A"
+   }
+  }
+ ],
+ "inputs": [
+  {
+   "step": "screw",
+   "name": "resistingForce",
+   "value": {
+    "display": "300 N",
+    "exact": 300.0,
+    "unit": "N"
+   },
+   "provenance": "given",
+   "note": null
+  },
+  {
+   "step": "screw",
+   "name": "accelerationForce",
+   "value": {
+    "display": "0 N",
+    "exact": 0.0,
+    "unit": "N"
+   },
+   "provenance": "default",
+   "note": null
+  },
+  {
+   "step": "screw",
+   "name": "lead",
+   "value": {
+    "display": "10 mm",
+    "exact": 0.01,
+    "unit": "m"
+   },
+   "provenance": "given",
+   "note": null
+  },
+  {
+   "step": "screw",
+   "name": "efficiency",
+   "value": {
+    "display": "0.9",
+    "exact": 0.9,
+    "unit": "1"
+   },
+   "provenance": "assumed",
+   "note": "typical ball screw"
+  },
+  {
+   "step": "screw",
+   "name": "preloadTorque",
+   "value": {
+    "display": "0 N·m",
+    "exact": 0.0,
+    "unit": "N·m"
+   },
+   "provenance": "default",
+   "note": null
+  },
+  {
+   "step": "gear",
+   "name": "loadAngularSpeed",
+   "value": {
+    "display": "300 rpm",
+    "exact": 31.41592653589793,
+    "unit": "rad/s"
+   },
+   "provenance": "given",
+   "note": null
+  },
+  {
+   "step": "gear",
+   "name": "loadTorque",
+   "value": {
+    "display": "0.5305 N·m",
+    "exact": 0.5305164769729844,
+    "unit": "N·m"
+   },
+   "provenance": "linked",
+   "note": "screw.loadTorque"
+  },
+  {
+   "step": "gear",
+   "name": "loadInertia",
+   "value": {
+    "display": "0.0002 kg·m²",
+    "exact": 0.0002,
+    "unit": "kg·m²"
+   },
+   "provenance": "given",
+   "note": null
+  },
+  {
+   "step": "gear",
+   "name": "ratio",
+   "value": {
+    "display": "5",
+    "exact": 5,
+    "unit": "1"
+   },
+   "provenance": "given",
+   "note": null
+  },
+  {
+   "step": "gear",
+   "name": "efficiency",
+   "value": {
+    "display": "0.95",
+    "exact": 0.95,
+    "unit": "1"
+   },
+   "provenance": "given",
+   "note": null
+  },
+  {
+   "step": "current",
+   "name": "torque",
+   "value": {
+    "display": "0.1117 N·m",
+    "exact": 0.11168767936273356,
+    "unit": "N·m"
+   },
+   "provenance": "linked",
+   "note": "gear.motorLoadTorque"
+  },
+  {
+   "step": "current",
+   "name": "torqueConstant",
+   "value": {
+    "display": "0.5 N·m/A",
+    "exact": 0.5,
+    "unit": "N·m/A"
+   },
+   "provenance": "given",
+   "note": null
+  }
+ ],
+ "toConfirm": [
+  {
+   "step": "screw",
+   "name": "efficiency",
+   "value": {
+    "display": "0.9",
+    "exact": 0.9,
+    "unit": "1"
+   },
+   "reason": "typical ball screw"
+  }
+ ],
+ "review": [
+  {
+   "step": "gear",
+   "kind": "verification",
+   "status": "review_required"
+  },
+  {
+   "step": "current",
+   "kind": "verification",
+   "status": "review_required"
+  }
+ ],
+ "steps": [
+  {
+   "index": 1,
+   "id": "screw",
+   "title": "Ball screw resisting load torque",
+   "formulaId": "ballscrew.load-torque.v2",
+   "verification": {
+    "status": "golden_tested",
+    "level": "sizing"
+   },
+   "latex": "T_L=\\frac{(F_r+F_a)P_h}{2\\pi\\eta}+T_p",
+   "substitution": [
+    "T_load = 300×0.01/(2π×0.9) + 0 = 0.5305164769729844 N·m",
+    "  resisting-force torque: F_r P_h / (2 pi eta) = 0.5305 N·m",
+    "  load torque: T_load = T_resist + T_preload = 0.5305 N·m"
+   ],
+   "assumptions": [
+    "resistingForce includes only gravity, friction and external forces.",
+    "accelerationForce defaults to 0, so the existing resisting torque calculation is unchanged.",
+    "When accelerationForce is entered, the acceleration torque of that linear mass is already included. Do not add Jα for the same mass again.",
+    "The linear load transmission efficiency applies to both the resisting and acceleration forces. Rotational inertia torque on the motor shaft side is added separately, outside this efficiency boundary.",
+    "Efficiency is the value for the selected operating direction."
+   ],
+   "applicability": [
+    "Motor drives a screw that converts rotation to translation",
+    "Efficiency is specified for the driven direction"
+   ],
+   "limitations": [
+    "Add preload and seal torque separately when catalog data provides them",
+    "Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy."
+   ],
+   "references": [
+    1,
+    2
+   ],
+   "inputs": [
+    {
+     "step": "screw",
+     "name": "resistingForce",
+     "value": {
+      "display": "300 N",
+      "exact": 300.0,
+      "unit": "N"
+     },
+     "provenance": "given",
+     "note": null
+    },
+    {
+     "step": "screw",
+     "name": "accelerationForce",
+     "value": {
+      "display": "0 N",
+      "exact": 0.0,
+      "unit": "N"
+     },
+     "provenance": "default",
+     "note": null
+    },
+    {
+     "step": "screw",
+     "name": "lead",
+     "value": {
+      "display": "10 mm",
+      "exact": 0.01,
+      "unit": "m"
+     },
+     "provenance": "given",
+     "note": null
+    },
+    {
+     "step": "screw",
+     "name": "efficiency",
+     "value": {
+      "display": "0.9",
+      "exact": 0.9,
+      "unit": "1"
+     },
+     "provenance": "assumed",
+     "note": "typical ball screw"
+    },
+    {
+     "step": "screw",
+     "name": "preloadTorque",
+     "value": {
+      "display": "0 N·m",
+      "exact": 0.0,
+      "unit": "N·m"
+     },
+     "provenance": "default",
+     "note": null
+    }
+   ],
+   "results": [
+    {
+     "name": "loadTorque",
+     "value": {
+      "display": "0.5305 N·m",
+      "exact": 0.5305164769729844,
+      "unit": "N·m"
+     }
+    }
+   ]
+  },
+  {
+   "index": 2,
+   "id": "gear",
+   "title": "Gearbox speed, torque and inertia conversion",
+   "formulaId": "gearbox.kinematics.v1",
+   "verification": {
+    "status": "review_required",
+    "level": "indicative"
+   },
+   "latex": "\\omega_m=i\\omega_L,\\quad T_m=\\frac{T_L}{i\\eta},\\quad J_{\\mathrm{ref}}=\\frac{J_L}{i^2}",
+   "substitution": [],
+   "assumptions": [],
+   "applicability": [],
+   "limitations": [
+    "Do not use this formula for release decisions until an equation-level review is complete.",
+    "Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy."
+   ],
+   "references": [],
+   "inputs": [
+    {
+     "step": "gear",
+     "name": "loadAngularSpeed",
+     "value": {
+      "display": "300 rpm",
+      "exact": 31.41592653589793,
+      "unit": "rad/s"
+     },
+     "provenance": "given",
+     "note": null
+    },
+    {
+     "step": "gear",
+     "name": "loadTorque",
+     "value": {
+      "display": "0.5305 N·m",
+      "exact": 0.5305164769729844,
+      "unit": "N·m"
+     },
+     "provenance": "linked",
+     "note": "screw.loadTorque"
+    },
+    {
+     "step": "gear",
+     "name": "loadInertia",
+     "value": {
+      "display": "0.0002 kg·m²",
+      "exact": 0.0002,
+      "unit": "kg·m²"
+     },
+     "provenance": "given",
+     "note": null
+    },
+    {
+     "step": "gear",
+     "name": "ratio",
+     "value": {
+      "display": "5",
+      "exact": 5,
+      "unit": "1"
+     },
+     "provenance": "given",
+     "note": null
+    },
+    {
+     "step": "gear",
+     "name": "efficiency",
+     "value": {
+      "display": "0.95",
+      "exact": 0.95,
+      "unit": "1"
+     },
+     "provenance": "given",
+     "note": null
+    }
+   ],
+   "results": [
+    {
+     "name": "motorAngularSpeed",
+     "value": {
+      "display": "1500 rpm (157.1 rad/s)",
+      "exact": 157.07963267948966,
+      "unit": "rad/s"
+     }
+    },
+    {
+     "name": "motorLoadTorque",
+     "value": {
+      "display": "0.1117 N·m",
+      "exact": 0.11168767936273356,
+      "unit": "N·m"
+     }
+    },
+    {
+     "name": "reflectedInertia",
+     "value": {
+      "display": "8e-06 kg·m²",
+      "exact": 8e-06,
+      "unit": "kg·m²"
+     }
+    }
+   ]
+  },
+  {
+   "index": 3,
+   "id": "current",
+   "title": "Motor current from torque constant",
+   "formulaId": "servo.current-from-torque.v1",
+   "verification": {
+    "status": "review_required",
+    "level": "indicative"
+   },
+   "latex": "I = \\frac{T}{K_t}",
+   "substitution": [],
+   "assumptions": [],
+   "applicability": [],
+   "limitations": [
+    "Do not use this formula for release decisions until an equation-level review is complete."
+   ],
+   "references": [],
+   "inputs": [
+    {
+     "step": "current",
+     "name": "torque",
+     "value": {
+      "display": "0.1117 N·m",
+      "exact": 0.11168767936273356,
+      "unit": "N·m"
+     },
+     "provenance": "linked",
+     "note": "gear.motorLoadTorque"
+    },
+    {
+     "step": "current",
+     "name": "torqueConstant",
+     "value": {
+      "display": "0.5 N·m/A",
+      "exact": 0.5,
+      "unit": "N·m/A"
+     },
+     "provenance": "given",
+     "note": null
+    }
+   ],
+   "results": [
+    {
+     "name": "current",
+     "value": {
+      "display": "0.2234 A",
+      "exact": 0.22337535872546713,
+      "unit": "A"
+     }
+    }
+   ]
+  }
+ ],
+ "references": [
+  {
+   "n": 1,
+   "id": "SRC-BALLSCREW-03",
+   "locator": "Frictional torque due to an external load and separate torque required for acceleration"
+  },
+  {
+   "n": 2,
+   "id": "SRC-MOTOR-01",
+   "locator": "Ball-screw load torque and separate acceleration torque"
+  }
+ ],
+ "replay": {
+  "schema": "mechcalc.replay.v1",
+  "engine": {
+   "name": "mechcalc",
+   "version": "0.2.0",
+   "formulaPackVersion": "1.8.0"
+  },
+  "graphId": "calcgraph_d6ef6d8ab86326655eeb7ecb983bbb20",
+  "fingerprint": "sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176",
+  "nodes": [
+   {
+    "id": "screw",
+    "formulaId": "ballscrew.load-torque.v2",
+    "inputs": {
+     "resistingForce": {
+      "value": 300,
+      "unit": "N",
+      "source": "user_message"
+     },
+     "lead": {
+      "value": 10,
+      "unit": "mm",
+      "source": "user_message"
+     },
+     "efficiency": {
+      "value": 0.9,
+      "unit": "1",
+      "source": "explicit_assumption",
+      "assumption": "typical ball screw"
+     }
+    }
+   },
+   {
+    "id": "gear",
+    "formulaId": "gearbox.kinematics.v1",
+    "inputs": {
+     "loadAngularSpeed": {
+      "value": 300,
+      "unit": "rpm",
+      "source": "user_message"
+     },
+     "loadTorque": {
+      "fromNode": "screw",
+      "output": "loadTorque"
+     },
+     "loadInertia": {
+      "value": 0.0002,
+      "unit": "kg·m²",
+      "source": "user_message"
+     },
+     "ratio": {
+      "value": 5,
+      "unit": "1",
+      "source": "user_message"
+     },
+     "efficiency": {
+      "value": 0.95,
+      "unit": "1",
+      "source": "user_message"
+     }
+    }
+   },
+   {
+    "id": "current",
+    "formulaId": "servo.current-from-torque.v1",
+    "inputs": {
+     "torque": {
+      "fromNode": "gear",
+      "output": "motorLoadTorque"
+     },
+     "torqueConstant": {
+      "value": 0.5,
+      "unit": "N·m/A",
+      "source": "user_message"
+     }
+    }
+   }
+  ],
+  "formulaVersions": {
+   "screw": null,
+   "gear": null,
+   "current": null
+  }
+ }
+}

@@ -9,13 +9,16 @@ so the model can fix its next call. The engine does all the arithmetic.
 from __future__ import annotations
 
 import argparse
+import json
+import sys
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
 from pydantic import BaseModel, Field
 
-from . import adapter, catalog, engine, report
+from . import adapter, catalog, engine, report, sheet
 from . import sweep as sweeps
 from .engine import ENGINE_VERSION, FORMULA_PACK_VERSION
 
@@ -223,7 +226,13 @@ def sweep(
         list[Check] | None,
         Field(description="Limits to test at every point; boundaries are found by bisection."),
     ] = None,
-) -> dict[str, Any]:
+    format: Annotated[
+        Literal["json", "markdown", "csv"],
+        Field(description="json (default) for you to read; markdown or csv to hand the user."),
+    ] = "json",
+    language: Literal["en", "ko"] = "en",
+    title: str | None = None,
+) -> dict[str, Any] | str:
     """Recompute a chain (one step is fine) over a range of one input. Returns a table and,
     for each check, whether it holds and where it starts or stops holding, located by
     bisection between grid points (the boundary to 7 significant digits plus the numeric
@@ -234,18 +243,42 @@ def sweep(
         nodes = _nodes(steps)
     except adapter.InputError as exc:
         return adapter.input_error(exc)
-    return adapter.json_safe(
-        sweeps.run(
-            nodes,
-            vary,
-            start,
-            stop,
-            points=points,
-            scale=scale,
-            track=track,
-            checks=[c.model_dump() for c in checks] if checks else None,
-        )
+    result = sweeps.run(
+        nodes,
+        vary,
+        start,
+        stop,
+        points=points,
+        scale=scale,
+        track=track,
+        checks=[c.model_dump() for c in checks] if checks else None,
     )
+    if format == "json" or result.get("status") != "ok":
+        return adapter.json_safe(result)
+    evaluated = engine.evaluate_chain(nodes)
+    assumed = [
+        {
+            "step": item["nodeId"],
+            "name": name,
+            "value": adapter.input_text(value).rsplit(" [", 1)[0],
+            "reason": value.get("assumption"),
+        }
+        for item in evaluated.get("results") or []
+        for name, value in (item["artifact"].get("inputs") or {}).items()
+        if value.get("source") == "explicit_assumption"
+    ]
+    model = sheet.sweep_model(result, start, stop, points, scale, assumed, title, language)
+    return sheet.sweep_render(model, format)
+
+
+class SheetHeader(BaseModel):
+    project: str | None = None
+    document: str | None = Field(default=None, description="Document number, e.g. 'CALC-Z-001'.")
+    revision: str | None = None
+    date: str | None = None
+    prepared: str | None = None
+    checked: str | None = None
+    approved: str | None = None
 
 
 @server.tool(annotations=READ_ONLY)
@@ -254,19 +287,36 @@ def calculation_report(
     title: Annotated[
         str | None, Field(description="Sheet title, e.g. 'Z-axis drive sizing'.")
     ] = None,
+    format: Annotated[
+        Literal["markdown", "html", "csv", "json"],
+        Field(
+            description="markdown to show in chat; html for a printable sheet (A4, prints to "
+            "PDF); csv for a spreadsheet; json for other programs. Same sections in every format."
+        ),
+    ] = "markdown",
+    language: Annotated[
+        Literal["en", "ko"], Field(description="Labels and formula text in English or Korean.")
+    ] = "en",
+    header: Annotated[
+        SheetHeader | None,
+        Field(description="Title block fields; left empty when not given (sign-off boxes)."),
+    ] = None,
 ) -> str:
-    """A Markdown calculation sheet for a chain (one step is fine): results, the values that
-    were assumed, and per formula the LaTeX, inputs with their source, substituted expression,
-    limitations and sources. It ends with a replay block anyone can recompute with
-    verify_calculation. Show the sheet to the user as it is."""
+    """A calculation sheet for a chain (one step is fine), in a fixed layout: title block, key
+    results, input register (each input given, assumed, standard, default or linked), values to
+    confirm, review notes, then per formula the LaTeX, inputs, substituted expression, results,
+    assumptions, applicability and limitations, numbered references, and a replay block anyone
+    can recompute with verify_calculation. Show a markdown sheet to the user as it is; offer
+    html/csv/json as a file to save."""
     try:
         nodes = _nodes(steps)
     except adapter.InputError as exc:
         return f"Error: {exc}"
-    result = report.build(nodes, title)
+    fields = header.model_dump() if header else None
+    result = report.build(nodes, title, fmt=format, lang=language, header=fields)
     if result.get("status") != "ok":
         return adapter.error_text(result)
-    return result["markdown"]
+    return result["text"]
 
 
 @server.tool(annotations=READ_ONLY)
@@ -342,14 +392,66 @@ def formula_index() -> str:
     return header + "# '?' optional input, '*' conditional input\n" + "\n".join(lines)
 
 
-def main() -> None:
+def _report_command(args: argparse.Namespace) -> int:
+    """``mechcalc-mcp report chain.json``: a sheet without a model in the loop."""
+    data = json.loads(Path(args.chain).read_text(encoding="utf-8"))
+    spec = data if isinstance(data, dict) else {"steps": data}
+    try:
+        nodes = adapter.build_nodes(spec.get("steps") or [])
+    except adapter.InputError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    built = report.build(
+        nodes,
+        args.title or spec.get("title"),
+        fmt=args.format,
+        lang=args.lang,
+        header=spec.get("header"),
+    )
+    if built.get("status") != "ok":
+        print(adapter.error_text(built), file=sys.stderr)
+        return 1
+    if args.output:
+        Path(args.output).write_text(built["text"], encoding="utf-8", newline="")
+        print(f"wrote {args.output}", file=sys.stderr)
+    else:
+        sys.stdout.write(built["text"])
+    return 0
+
+
+def _verify_command(args: argparse.Namespace) -> int:
+    """``mechcalc-mcp verify sheet.json``: recompute a replay block (or a JSON sheet)."""
+    data = json.loads(Path(args.replay).read_text(encoding="utf-8-sig"))
+    verdict = report.verify(data.get("replay", data) if isinstance(data, dict) else data)
+    print(json.dumps(adapter.json_safe(verdict), ensure_ascii=False, indent=1))
+    return 0 if verdict.get("match") else 1
+
+
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="mechcalc-mcp", description=__doc__.splitlines()[0])
     parser.add_argument(
         "--http", action="store_true", help="serve streamable HTTP instead of stdio"
     )
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
-    args = parser.parse_args()
+    commands = parser.add_subparsers(dest="command")
+    sheet_cmd = commands.add_parser(
+        "report", help="write a calculation sheet for a chain JSON file (no model needed)"
+    )
+    sheet_cmd.add_argument(
+        "chain", help="a JSON list of steps, or {title?, header?, steps} with the same steps"
+    )
+    sheet_cmd.add_argument("--format", choices=sheet.FORMATS, default="markdown")
+    sheet_cmd.add_argument("--lang", choices=tuple(sheet.LABELS), default="en")
+    sheet_cmd.add_argument("--title")
+    sheet_cmd.add_argument("-o", "--output", help="file to write; standard output otherwise")
+    verify_cmd = commands.add_parser("verify", help="recompute a replay block or a JSON sheet")
+    verify_cmd.add_argument("replay")
+    args = parser.parse_args(argv)
+    if args.command == "report":
+        raise SystemExit(_report_command(args))
+    if args.command == "verify":
+        raise SystemExit(_verify_command(args))
     if args.http:
         server.run("streamable-http", host=args.host, port=args.port)
     else:

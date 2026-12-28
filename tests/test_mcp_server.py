@@ -150,9 +150,9 @@ def test_sweep_finds_the_span_where_critical_speed_is_crossed():
 def test_report_and_replay():
     sheet = call("calculation_report", {"steps": CHAIN, "title": "Z-axis drive check"})
     assert sheet.startswith("# Z-axis drive check")
-    assert "| current | **current** | **0.2234 A** |" in sheet
-    assert "`screw.efficiency` = 0.9: typical ball screw" in sheet
-    assert "| loadTorque | 0.5305 N·m | from screw |" in sheet
+    assert "| current | **current** | **0.2234 A** | – |" in sheet
+    assert "`screw.efficiency` = 0.9 — assumed: typical ball screw" in sheet
+    assert "| loadTorque | 0.5305 N·m | linked: screw.loadTorque |" in sheet
     replay = json.loads(sheet.split("```json\n")[1].split("\n```")[0])
 
     assert call("verify_calculation", {"replay": replay})["match"] is True
@@ -265,7 +265,7 @@ def test_verdicts_and_object_outputs_are_shown():
     assert spans["spanResults"].startswith("[{id: A, spanMm: 800")
     step = {"id": "b", "formula_id": "bearing.static-safety.v1", "inputs": STATIC_SAFETY}
     sheet = m.calculation_report(steps(step))
-    assert "| b | **validation** | **FAIL: " in sheet and "- Step `b`: FAIL: " in sheet
+    assert "| b | **validation** | **FAIL: " in sheet and "- `b`: FAIL: " in sheet
     replay = json.loads(sheet.split("```json\n")[1].split("\n```")[0])
     assert m.verify_calculation(replay)["results"]["b"]["validation"][0].startswith("FAIL: ")
 

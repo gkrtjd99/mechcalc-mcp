@@ -102,8 +102,8 @@ uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp --http --ho
 | `describe_formula(formula_id)` | 공식의 모든 정보: 입력 종류, 허용값, 조건, LaTeX, 가정, 적용 조건, 출처 |
 | `calculate(formula_id, inputs)` | 공식 하나 계산 |
 | `calculate_chain(steps)` | 앞 단계 출력이 다음 입력으로 이어지는 공식 최대 32개 계산. 단위는 정확히 이어짐 |
-| `sweep(steps, vary, start, stop, points?, scale?, track?, checks?)` | 입력 하나의 범위에 걸쳐 체인을 다시 계산하고 표로 정리. 검사마다 성립이 바뀌는 지점을 찾음 |
-| `calculation_report(steps, title?)` | 재현 블록이 붙은 Markdown 계산서 |
+| `sweep(steps, vary, start, stop, points?, scale?, track?, checks?, format?)` | 입력 하나의 범위에 걸쳐 체인을 다시 계산하고 표로 정리. 검사마다 성립이 바뀌는 지점을 찾음. `format`은 json·markdown·csv |
+| `calculation_report(steps, title?, format?, language?, header?)` | 재현 블록이 붙은 계산서. Markdown, HTML(PDF로 인쇄), CSV, JSON 중 선택, 영어 또는 한국어 |
 | `verify_calculation(replay)` | 계산서의 재현 블록을 다시 계산해 입력과 정확한 출력이 그대로인지 확인 |
 | `convert_unit(value, to_unit)` | `"10 kgf*cm"` → `N·m`. 게이지압과 절대압은 따로 다룸 |
 
@@ -151,6 +151,26 @@ Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
 | 1200 | 1258 | ✗ |
 
 `boundaries: ["777.1744 mm"]`, `brackets: [[777.17436…, 777.17436…]]`. 격자에서 어림한 값이 아니라 엔진이 이분법으로 찾은 경계입니다.
+
+### 예시: 계산서를 파일로 넘기기
+
+어느 형식이든 섹션이 같습니다. 표제란(빈 서명 칸), 주요 결과, 입력 목록(제공값·가정값·규격값·
+기본값·연결값), 확인 필요, 검토 메모, 공식별 계산, 참고문헌, 재현.
+[템플릿과 샘플](docs/templates/README.md)
+
+```text
+calculation_report(steps, format="html", language="ko", header={"document": "CALC-Z-001"})
+sweep(steps, …, format="csv")
+```
+
+```csv
+section,step,item,value,unit,si_value,si_unit,provenance,note
+input,screw,efficiency,0.9,,0.9,1,assumed,일반적인 볼스크류 효율
+input,gear,loadTorque,0.5305,N·m,0.5305164769729844,N·m,linked,screw.loadTorque
+```
+
+모델 없이도 됩니다. `mechcalc-mcp report chain.json --format html --lang ko -o sheet.html`로
+파일을 만들고, `mechcalc-mcp verify sheet.json`으로 JSON 계산서를 다시 계산합니다.
 
 ## 엔진이 보장하는 것
 
@@ -232,6 +252,7 @@ mechcalc-mcp/
 │   ├── adapter.py          모델이 다루는 형식: "10 mm" 입력, "=step.output" 참조,
 │   │                       빈칸 템플릿, ASCII 단위 표기, 읽기 쉬운 결과
 │   ├── report.py           계산서, 재현 블록과 그 검증
+│   ├── sheet.py, sheet.css 계산서 양식과 Markdown·HTML·CSV·JSON 출력
 │   ├── sweep.py            범위 탐색, 판정 조건, 경계 이분법
 │   ├── engine.py           입력 검사와 출처 기록, 단일 공식, 체인, 단위 환산
 │   ├── catalog.py          키워드 검색과 한 줄짜리 공식 목록
@@ -252,6 +273,7 @@ mechcalc-mcp/
     ├── test_golden.py      모든 공식과 보조 함수 호출 약 10,800건 재생
     ├── test_engine.py      기본값, 조건부 입력, 허용값, 단위 접두어, 한계 처리
     ├── test_design_formulas.py  기계설계 공식의 손계산·공개 예제 대조
+    ├── test_sheet.py       모든 내보내기 형식의 섹션이 같은지, 샘플이 최신인지 확인
     ├── test_*_formulas.py  기어, 벨트·체인, 체결, 스프링·끼워맞춤, 마찰 전동 공식의 같은 대조
     ├── test_docs.py        docs/formulas가 카탈로그 생성 결과와 같은지 확인
     ├── test_baseline.py    단일 계산, 체인, 검색, 단위 환산 약 4,600건 재생
@@ -277,7 +299,7 @@ NPTEL, KHK, Gates 등. 공식 60개가 인쇄된 예제를 재현)를 모델이 
 
 ```bash
 uv sync
-uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(236개)
+uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(247개)
 uv run ruff check .
 ```
 

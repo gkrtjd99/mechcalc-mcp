@@ -1,0 +1,36 @@
+﻿section,step,item,value,unit,si_value,si_unit,provenance,note
+header,,title,Z-axis drive check,,,,,
+header,,project,Gantry line 2,,,,,
+header,,document,CALC-Z-001,,,,,
+header,,revision,A,,,,,
+header,,date,2026-12-28,,,,,
+header,,prepared,,,,,,
+header,,checked,,,,,,
+header,,approved,,,,,,
+header,,engine,mechcalc 0.2.0,,,,,
+header,,formulaPack,1.8.0,,,,,
+header,,graphId,calcgraph_d6ef6d8ab86326655eeb7ecb983bbb20,,,,,
+header,,fingerprint,sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176,,,,,
+result,current,current,0.2234,A,0.22337535872546713,A,,
+input,screw,resistingForce,300,N,300,N,given,
+input,screw,accelerationForce,0,N,0,N,default,
+input,screw,lead,10,mm,0.01,m,given,
+input,screw,efficiency,0.9,,0.9,1,assumed,typical ball screw
+input,screw,preloadTorque,0,N·m,0,N·m,default,
+input,gear,loadAngularSpeed,300,rpm,31.41592653589793,rad/s,given,
+input,gear,loadTorque,0.5305,N·m,0.5305164769729844,N·m,linked,screw.loadTorque
+input,gear,loadInertia,0.0002,kg·m²,0.0002,kg·m²,given,
+input,gear,ratio,5,,5,1,given,
+input,gear,efficiency,0.95,,0.95,1,given,
+input,current,torque,0.1117,N·m,0.11168767936273356,N·m,linked,gear.motorLoadTorque
+input,current,torqueConstant,0.5,N·m/A,0.5,N·m/A,given,
+confirm,screw,efficiency,0.9,,0.9,1,assumed,typical ball screw
+review,gear,,,,,,review_required,gearbox.kinematics.v1
+review,current,,,,,,review_required,servo.current-from-torque.v1
+step,screw,loadTorque,0.5305,N·m,0.5305164769729844,N·m,golden_tested,ballscrew.load-torque.v2
+step,gear,motorAngularSpeed,1500,rpm,157.07963267948966,rad/s,review_required,gearbox.kinematics.v1
+step,gear,motorLoadTorque,0.1117,N·m,0.11168767936273356,N·m,review_required,gearbox.kinematics.v1
+step,gear,reflectedInertia,8e-06,kg·m²,8e-06,kg·m²,review_required,gearbox.kinematics.v1
+step,current,current,0.2234,A,0.22337535872546713,A,review_required,servo.current-from-torque.v1
+reference,screw,1,,,,,,SRC-BALLSCREW-03: Frictional torque due to an external load and separate torque required for acceleration
+reference,screw,2,,,,,,SRC-MOTOR-01: Ball-screw load torque and separate acceleration torque

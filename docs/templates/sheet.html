@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Z-axis drive check · CALC-Z-001 · A</title>
+<meta name="generator" content="mechcalc 0.2.0">
+<script>window.MathJax = {tex: {inlineMath: [['\\(', '\\)']]}, svg: {fontCache: 'global'}};</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+  :root { --ink: #1d1d1f; --muted: #6b6b70; --rule: #d6d6da; --soft: #f5f5f7;
+          --amber: #a15c00; --amber-bg: #fff3dc; --blue: #1f5fbf; --blue-bg: #e7f0ff;
+          --green: #1d7a3a; --green-bg: #e5f6ea; --red: #b3261e; --red-bg: #fde8e6; }
+  * { box-sizing: border-box; }
+  body { font: 10pt/1.45 "Pretendard", "Noto Sans KR", "Segoe UI", system-ui, sans-serif;
+         color: var(--ink); max-width: 182mm; margin: 0 auto; padding: 8mm 0; }
+  h1 { font-size: 17pt; margin: 0 0 2mm; }
+  h2 { font-size: 12pt; margin: 7mm 0 2mm; padding-bottom: 1mm; border-bottom: 1.5px solid var(--ink); }
+  h3 { font-size: 10.5pt; margin: 5mm 0 1.5mm; }
+  table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 3mm; }
+  th, td { border: 1px solid var(--rule); padding: 1.2mm 2mm; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; font-size: 9pt; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  code, pre { font: 8.5pt/1.4 "JetBrains Mono", "SF Mono", Consolas, monospace; }
+  pre { background: var(--soft); padding: 2mm 3mm; border-radius: 1.5mm; white-space: pre-wrap; }
+  .meta { color: var(--muted); font-size: 8.5pt; }
+  .titleblock { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; border: 1.5px solid var(--ink); margin: 3mm 0; }
+  .titleblock div { border: 1px solid var(--rule); padding: 1.2mm 2mm; min-height: 11mm; }
+  .titleblock b { display: block; font-size: 7.5pt; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .badge { display: inline-block; padding: 0 1.6mm; border-radius: 1mm; font-size: 8pt; font-weight: 600; }
+  .given, .default { background: var(--soft); color: var(--muted); }
+  .assumed { background: var(--amber-bg); color: var(--amber); }
+  .standard { background: var(--blue-bg); color: var(--blue); }
+  .linked { background: var(--green-bg); color: var(--green); }
+  .review_required, .estimate_only, .FAIL { background: var(--red-bg); color: var(--red); }
+  .golden_tested, .source_verified, .PASS { background: var(--green-bg); color: var(--green); }
+  .key td { font-size: 11pt; font-weight: 700; }
+  .eq { margin: 2mm 0; padding: 2mm 3mm; border-left: 3px solid var(--rule); overflow-x: auto; }
+  .step { break-inside: avoid-page; }
+  ul { margin: 1mm 0 2mm; padding-left: 5mm; }
+  .none { color: var(--muted); }
+  footer { margin-top: 8mm; color: var(--muted); font-size: 8pt; border-top: 1px solid var(--rule); padding-top: 2mm; }
+  @media print { body { padding: 0; } h2 { break-after: avoid; } a { color: inherit; text-decoration: none; } }
+</style>
+</head>
+<body>
+<h1>Z-axis drive check</h1>
+<div class="titleblock"><div><b>Project</b>Gantry line 2</div><div><b>Document</b>CALC-Z-001</div><div><b>Revision</b>A</div><div><b>Date</b>2026-12-28</div><div><b>Prepared</b></div><div><b>Checked</b></div><div><b>Approved</b></div><div><b>Engine</b>mechcalc 0.2.0 · pack 1.8.0</div></div>
+<p class="meta">graph <code>calcgraph_d6ef6d8ab86326655eeb7ecb983bbb20</code> · fingerprint <code>sha256:67fdf4c24c6a…</code></p>
+<h2>1. Key results</h2>
+<table class="key">
+<tr><th>step</th><th>result</th><th>value</th><th>check</th></tr>
+<tr><td>current</td><td>current</td><td class="num">0.2234 A</td><td><span class="none">–</span></td></tr>
+</table>
+<h2>2. Input register</h2>
+<table>
+<tr><th>step</th><th>input</th><th>value</th><th>provenance</th><th>note</th></tr>
+<tr><td>screw</td><td>resistingForce</td><td class="num">300 N</td><td><span class="badge given">given</span></td><td></td></tr><tr><td>screw</td><td>accelerationForce</td><td class="num">0 N</td><td><span class="badge default">default</span></td><td></td></tr><tr><td>screw</td><td>lead</td><td class="num">10 mm</td><td><span class="badge given">given</span></td><td></td></tr><tr><td>screw</td><td>efficiency</td><td class="num">0.9</td><td><span class="badge assumed">assumed</span></td><td>typical ball screw</td></tr><tr><td>screw</td><td>preloadTorque</td><td class="num">0 N·m</td><td><span class="badge default">default</span></td><td></td></tr><tr><td>gear</td><td>loadAngularSpeed</td><td class="num">300 rpm</td><td><span class="badge given">given</span></td><td></td></tr><tr><td>gear</td><td>loadTorque</td><td class="num">0.5305 N·m</td><td><span class="badge linked">linked</span></td><td>screw.loadTorque</td></tr><tr><td>gear</td><td>loadInertia</td><td class="num">0.0002 kg·m²</td><td><span class="badge given">given</span></td><td></td></tr><tr><td>gear</td><td>ratio</td><td class="num">5</td><td><span class="badge given">given</span></td><td></td></tr><tr><td>gear</td><td>efficiency</td><td class="num">0.95</td><td><span class="badge given">given</span></td><td></td></tr><tr><td>current</td><td>torque</td><td class="num">0.1117 N·m</td><td><span class="badge linked">linked</span></td><td>gear.motorLoadTorque</td></tr><tr><td>current</td><td>torqueConstant</td><td class="num">0.5 N·m/A</td><td><span class="badge given">given</span></td><td></td></tr>
+</table>
+<h2>3. To confirm</h2>
+<ul><li><code>screw.efficiency</code> = 0.9 <span class="badge assumed">assumed</span> typical ball screw</li></ul>
+<h2>4. Review notes</h2>
+<ul><li><code>gear</code> uses a formula marked <span class="badge review_required">review_required</span></li><li><code>current</code> uses a formula marked <span class="badge review_required">review_required</span></li></ul>
+<h2>5. Calculation</h2>
+<section class="step">
+<h3>5.1 Ball screw resisting load torque <span class="meta">(screw)</span></h3>
+<p class="meta">formula <code>ballscrew.load-torque.v2</code> · <span class="badge golden_tested">golden_tested</span> sizing · references [1] [2]</p>
+<div class="eq">$$T_L=\frac{(F_r+F_a)P_h}{2\pi\eta}+T_p$$</div>
+<table>
+<tr><th>input</th><th>value</th><th>provenance</th></tr>
+<tr><td>resistingForce</td><td class="num">300 N</td><td><span class="badge given">given</span></td></tr><tr><td>accelerationForce</td><td class="num">0 N</td><td><span class="badge default">default</span></td></tr><tr><td>lead</td><td class="num">10 mm</td><td><span class="badge given">given</span></td></tr><tr><td>efficiency</td><td class="num">0.9</td><td><span class="badge assumed">assumed</span></td></tr><tr><td>preloadTorque</td><td class="num">0 N·m</td><td><span class="badge default">default</span></td></tr>
+</table>
+<pre>T_load = 300×0.01/(2π×0.9) + 0 = 0.5305164769729844 N·m
+  resisting-force torque: F_r P_h / (2 pi eta) = 0.5305 N·m
+  load torque: T_load = T_resist + T_preload = 0.5305 N·m</pre>
+<table>
+<tr><th>result</th><th>value</th></tr>
+<tr><td>loadTorque</td><td class="num">0.5305 N·m</td></tr>
+</table>
+<b>Assumptions</b><ul><li>resistingForce includes only gravity, friction and external forces.</li><li>accelerationForce defaults to 0, so the existing resisting torque calculation is unchanged.</li><li>When accelerationForce is entered, the acceleration torque of that linear mass is already included. Do not add Jα for the same mass again.</li><li>The linear load transmission efficiency applies to both the resisting and acceleration forces. Rotational inertia torque on the motor shaft side is added separately, outside this efficiency boundary.</li><li>Efficiency is the value for the selected operating direction.</li></ul>
+<b>Applicability</b><ul><li>Motor drives a screw that converts rotation to translation</li><li>Efficiency is specified for the driven direction</li></ul>
+<b>Limitations</b><ul><li>Add preload and seal torque separately when catalog data provides them</li><li>Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy.</li></ul>
+</section>
+<section class="step">
+<h3>5.2 Gearbox speed, torque and inertia conversion <span class="meta">(gear)</span></h3>
+<p class="meta">formula <code>gearbox.kinematics.v1</code> · <span class="badge review_required">review_required</span> indicative · references –</p>
+<div class="eq">$$\omega_m=i\omega_L,\quad T_m=\frac{T_L}{i\eta},\quad J_{\mathrm{ref}}=\frac{J_L}{i^2}$$</div>
+<table>
+<tr><th>input</th><th>value</th><th>provenance</th></tr>
+<tr><td>loadAngularSpeed</td><td class="num">300 rpm</td><td><span class="badge given">given</span></td></tr><tr><td>loadTorque</td><td class="num">0.5305 N·m</td><td><span class="badge linked">linked</span> screw.loadTorque</td></tr><tr><td>loadInertia</td><td class="num">0.0002 kg·m²</td><td><span class="badge given">given</span></td></tr><tr><td>ratio</td><td class="num">5</td><td><span class="badge given">given</span></td></tr><tr><td>efficiency</td><td class="num">0.95</td><td><span class="badge given">given</span></td></tr>
+</table>
+<table>
+<tr><th>result</th><th>value</th></tr>
+<tr><td>motorAngularSpeed</td><td class="num">1500 rpm (157.1 rad/s)</td></tr><tr><td>motorLoadTorque</td><td class="num">0.1117 N·m</td></tr><tr><td>reflectedInertia</td><td class="num">8e-06 kg·m²</td></tr>
+</table>
+<b>Assumptions</b><ul><li class="none">None.</li></ul>
+<b>Applicability</b><ul><li class="none">None.</li></ul>
+<b>Limitations</b><ul><li>Do not use this formula for release decisions until an equation-level review is complete.</li><li>Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy.</li></ul>
+</section>
+<section class="step">
+<h3>5.3 Motor current from torque constant <span class="meta">(current)</span></h3>
+<p class="meta">formula <code>servo.current-from-torque.v1</code> · <span class="badge review_required">review_required</span> indicative · references –</p>
+<div class="eq">$$I = \frac{T}{K_t}$$</div>
+<table>
+<tr><th>input</th><th>value</th><th>provenance</th></tr>
+<tr><td>torque</td><td class="num">0.1117 N·m</td><td><span class="badge linked">linked</span> gear.motorLoadTorque</td></tr><tr><td>torqueConstant</td><td class="num">0.5 N·m/A</td><td><span class="badge given">given</span></td></tr>
+</table>
+<table>
+<tr><th>result</th><th>value</th></tr>
+<tr><td>current</td><td class="num">0.2234 A</td></tr>
+</table>
+<b>Assumptions</b><ul><li class="none">None.</li></ul>
+<b>Applicability</b><ul><li class="none">None.</li></ul>
+<b>Limitations</b><ul><li>Do not use this formula for release decisions until an equation-level review is complete.</li></ul>
+</section>
+<h2>6. References</h2>
+<ol><li>SRC-BALLSCREW-03 — Frictional torque due to an external load and separate torque required for acceleration</li><li>SRC-MOTOR-01 — Ball-screw load torque and separate acceleration torque</li></ol>
+<h2>7. Reproduce</h2>
+<p>Recompute with the verify_calculation tool or mechcalc.report.verify(replay); the same engine gives the same fingerprint.</p>
+<pre>{
+ &quot;schema&quot;: &quot;mechcalc.replay.v1&quot;,
+ &quot;engine&quot;: {
+  &quot;name&quot;: &quot;mechcalc&quot;,
+  &quot;version&quot;: &quot;0.2.0&quot;,
+  &quot;formulaPackVersion&quot;: &quot;1.8.0&quot;
+ },
+ &quot;graphId&quot;: &quot;calcgraph_d6ef6d8ab86326655eeb7ecb983bbb20&quot;,
+ &quot;fingerprint&quot;: &quot;sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176&quot;,
+ &quot;nodes&quot;: [
+  {
+   &quot;id&quot;: &quot;screw&quot;,
+   &quot;formulaId&quot;: &quot;ballscrew.load-torque.v2&quot;,
+   &quot;inputs&quot;: {
+    &quot;resistingForce&quot;: {
+     &quot;value&quot;: 300,
+     &quot;unit&quot;: &quot;N&quot;,
+     &quot;source&quot;: &quot;user_message&quot;
+    },
+    &quot;lead&quot;: {
+     &quot;value&quot;: 10,
+     &quot;unit&quot;: &quot;mm&quot;,
+     &quot;source&quot;: &quot;user_message&quot;
+    },
+    &quot;efficiency&quot;: {
+     &quot;value&quot;: 0.9,
+     &quot;unit&quot;: &quot;1&quot;,
+     &quot;source&quot;: &quot;explicit_assumption&quot;,
+     &quot;assumption&quot;: &quot;typical ball screw&quot;
+    }
+   }
+  },
+  {
+   &quot;id&quot;: &quot;gear&quot;,
+   &quot;formulaId&quot;: &quot;gearbox.kinematics.v1&quot;,
+   &quot;inputs&quot;: {
+    &quot;loadAngularSpeed&quot;: {
+     &quot;value&quot;: 300,
+     &quot;unit&quot;: &quot;rpm&quot;,
+     &quot;source&quot;: &quot;user_message&quot;
+    },
+    &quot;loadTorque&quot;: {
+     &quot;fromNode&quot;: &quot;screw&quot;,
+     &quot;output&quot;: &quot;loadTorque&quot;
+    },
+    &quot;loadInertia&quot;: {
+     &quot;value&quot;: 0.0002,
+     &quot;unit&quot;: &quot;kg·m²&quot;,
+     &quot;source&quot;: &quot;user_message&quot;
+    },
+    &quot;ratio&quot;: {
+     &quot;value&quot;: 5,
+     &quot;unit&quot;: &quot;1&quot;,
+     &quot;source&quot;: &quot;user_message&quot;
+    },
+    &quot;efficiency&quot;: {
+     &quot;value&quot;: 0.95,
+     &quot;unit&quot;: &quot;1&quot;,
+     &quot;source&quot;: &quot;user_message&quot;
+    }
+   }
+  },
+  {
+   &quot;id&quot;: &quot;current&quot;,
+   &quot;formulaId&quot;: &quot;servo.current-from-torque.v1&quot;,
+   &quot;inputs&quot;: {
+    &quot;torque&quot;: {
+     &quot;fromNode&quot;: &quot;gear&quot;,
+     &quot;output&quot;: &quot;motorLoadTorque&quot;
+    },
+    &quot;torqueConstant&quot;: {
+     &quot;value&quot;: 0.5,
+     &quot;unit&quot;: &quot;N·m/A&quot;,
+     &quot;source&quot;: &quot;user_message&quot;
+    }
+   }
+  }
+ ],
+ &quot;formulaVersions&quot;: {
+  &quot;screw&quot;: null,
+  &quot;gear&quot;: null,
+  &quot;current&quot;: null
+ }
+}</pre>
+<footer>mechcalc 0.2.0 · a sizing aid, not a certified design tool · fingerprint sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176</footer>
+</body>
+</html>

@@ -506,6 +506,15 @@ def main(argv: list[str] | None = None) -> None:
     directory = Path(args[0]) if args else Path("docs/formulas")
     written = write(directory)
     print(f"wrote {len(written)} pages to {directory}")
+    if not args:
+        from . import sheet
+
+        root = directory.parent
+        for name, text in sheet.samples().items():
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8", newline="")
+        print(f"wrote the sample sheets to {root / 'templates'}")
 
 
 if __name__ == "__main__":

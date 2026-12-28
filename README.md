@@ -106,8 +106,8 @@ Inputs are written the way an engineer writes them on paper, not as nested JSON:
 | `describe_formula(formula_id)` | everything about a formula: input kinds, allowed values, conditions, LaTeX, assumptions, applicability, sources |
 | `calculate(formula_id, inputs)` | evaluate one formula |
 | `calculate_chain(steps)` | evaluate up to 32 formulas whose outputs feed later inputs; units carry through exactly |
-| `sweep(steps, vary, start, stop, points?, scale?, track?, checks?)` | recompute a chain over a range of one input; tabulate outputs; find where each check starts or stops holding |
-| `calculation_report(steps, title?)` | Markdown calculation sheet with a replay block |
+| `sweep(steps, vary, start, stop, points?, scale?, track?, checks?, format?)` | recompute a chain over a range of one input; tabulate outputs; find where each check starts or stops holding; `format` json, markdown or csv |
+| `calculation_report(steps, title?, format?, language?, header?)` | calculation sheet with a replay block, as Markdown, HTML (prints to PDF), CSV or JSON, in English or Korean |
 | `verify_calculation(replay)` | recompute a sheet's replay block; report whether inputs and exact outputs still match |
 | `convert_unit(value, to_unit)` | `"10 kgf*cm"` → `N·m`; gauge and absolute pressure kept apart |
 
@@ -156,6 +156,27 @@ Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
 | 1200 | 1258 | ✗ |
 
 `boundaries: ["777.1744 mm"]`, `brackets: [[777.17436…, 777.17436…]]`. The engine located the crossing by bisection; it was not read off the grid.
+
+### Example: hand over the sheet as a file
+
+Every sheet has the same sections in every format: title block (with empty sign-off boxes),
+key results, input register (given / assumed / standard / default / linked), values to
+confirm, review notes, one block per formula, references, replay.
+[Templates and samples](docs/templates/README.md)
+
+```text
+calculation_report(steps, format="html", language="ko", header={"document": "CALC-Z-001"})
+sweep(steps, …, format="csv")
+```
+
+```csv
+section,step,item,value,unit,si_value,si_unit,provenance,note
+input,screw,efficiency,0.9,,0.9,1,assumed,typical ball screw
+input,gear,loadTorque,0.5305,N·m,0.5305164769729844,N·m,linked,screw.loadTorque
+```
+
+The same works without a model: `mechcalc-mcp report chain.json --format html -o sheet.html`,
+and `mechcalc-mcp verify sheet.json` recomputes a JSON sheet.
 
 ## What the engine guarantees
 
@@ -241,6 +262,7 @@ mechcalc-mcp/
 │   ├── adapter.py          model-facing formats: "10 mm" inputs, "=step.output" references,
 │   │                       fill-in templates, ASCII unit spellings, readable results
 │   ├── report.py           calculation sheets, replay blocks and their verification
+│   ├── sheet.py, sheet.css the sheet layout and its Markdown, HTML, CSV and JSON renderers
 │   ├── sweep.py            parameter sweeps, checks and boundary bisection
 │   ├── engine.py           input checks and provenance, one formula, chains, unit conversion
 │   ├── catalog.py          keyword search and the one-line formula index
@@ -263,6 +285,7 @@ mechcalc-mcp/
     ├── test_golden.py      replays ~10,800 recorded calls to every formula and helper
     ├── test_engine.py      defaults, conditional inputs, allowed values, unit prefixes, limits
     ├── test_design_formulas.py  hand-worked and published examples for the machine-design formulas
+    ├── test_sheet.py       every export format has the same sections; samples are current
     ├── test_*_formulas.py  the same for gears, belt_chain, fastening, spring_fit, friction_drive
     ├── test_docs.py        docs/formulas matches what the catalog generates
     ├── test_baseline.py    replays ~4,600 recorded evaluations, chains, searches, conversions
@@ -291,7 +314,7 @@ the hash of its exact outputs, so a recomputed sheet either matches or shows wha
 
 ```bash
 uv sync
-uv run pytest -q        # recorded calls + MCP end to end over stdio (236 tests)
+uv run pytest -q        # recorded calls + MCP end to end over stdio (247 tests)
 uv run ruff check .
 ```
 

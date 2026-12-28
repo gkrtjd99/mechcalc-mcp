@@ -1,43 +1,64 @@
 # Z-axis drive check
 
+| Project | Document | Revision | Date |
+|---|---|---|---|
+|  |  |  |  |
+
+| Prepared | Checked | Approved |
+|---|---|---|
+|  |  |  |
+
 Engine `mechcalc 0.2.0` · formula pack `1.8.0` · graph `calcgraph_d6ef6d8ab86326655eeb7ecb983bbb20` · fingerprint `sha256:67fdf4c24c6a…`
 
-## Results
+## 1. Key results
 
-| step | result | value |
-|---|---|---|
-| screw | loadTorque | 0.5305 N·m |
-| gear | motorAngularSpeed | 1500 rpm (157.1 rad/s) |
-| gear | motorLoadTorque | 0.1117 N·m |
-| gear | reflectedInertia | 8e-06 kg·m² |
-| current | **current** | **0.2234 A** |
+| step | result | value | check |
+|---|---|---|---|
+| current | **current** | **0.2234 A** | – |
 
-## Assumed values
+## 2. Input register
 
-These were not given and should be confirmed:
+| step | input | value | provenance | note |
+|---|---|---|---|---|
+| screw | resistingForce | 300 N | given |  |
+| screw | accelerationForce | 0 N | default |  |
+| screw | lead | 10 mm | given |  |
+| screw | efficiency | 0.9 | **assumed** | typical ball screw |
+| screw | preloadTorque | 0 N·m | default |  |
+| gear | loadAngularSpeed | 300 rpm | given |  |
+| gear | loadTorque | 0.5305 N·m | linked | screw.loadTorque |
+| gear | loadInertia | 0.0002 kg·m² | given |  |
+| gear | ratio | 5 | given |  |
+| gear | efficiency | 0.95 | given |  |
+| current | torque | 0.1117 N·m | linked | gear.motorLoadTorque |
+| current | torqueConstant | 0.5 N·m/A | given |  |
 
-- `screw.efficiency` = 0.9: typical ball screw
+## 3. To confirm
 
-## Review notes
+- `screw.efficiency` = 0.9 — assumed: typical ball screw
 
-- Step `gear` uses a formula marked **review_required**.
-- Step `current` uses a formula marked **review_required**.
+## 4. Review notes
 
-## 1. Ball screw resisting load torque
+- `gear` uses a formula marked **review_required**.
+- `current` uses a formula marked **review_required**.
 
-Step `screw` · formula `ballscrew.load-torque.v2` · verification **golden_tested** (sizing)
+## 5. Calculation
+
+### 5.1 Ball screw resisting load torque (screw)
+
+formula `ballscrew.load-torque.v2` · verification **golden_tested** (sizing) · references [1] [2]
 
 $$
 T_L=\frac{(F_r+F_a)P_h}{2\pi\eta}+T_p
 $$
 
-| input | value | source |
+| input | value | provenance |
 |---|---|---|
 | resistingForce | 300 N | given |
-| accelerationForce | 0 N | formula default |
+| accelerationForce | 0 N | default |
 | lead | 10 mm | given |
-| efficiency | 0.9 | assumed: typical ball screw |
-| preloadTorque | 0 N·m | formula default |
+| efficiency | 0.9 | **assumed** |
+| preloadTorque | 0 N·m | default |
 
 ```text
 T_load = 300×0.01/(2π×0.9) + 0 = 0.5305164769729844 N·m
@@ -47,82 +68,89 @@ T_load = 300×0.01/(2π×0.9) + 0 = 0.5305164769729844 N·m
 
 | result | value |
 |---|---|
-| **loadTorque** | 0.5305 N·m |
+| loadTorque | 0.5305 N·m |
 
 **Assumptions**
-
-- resistingForce에는 중력, 마찰, 외력만 포함합니다.
-- accelerationForce 기본값은 0이므로 기존 저항 토크 계산은 유지됩니다.
-- accelerationForce를 입력하면 해당 직선 질량의 가속 토크가 이미 포함됩니다. 같은 질량의 Jα를 다시 더하지 않습니다.
-- 직선 하중 전달효율은 저항력과 가속력 모두에 적용합니다. 모터축 측 회전 관성 토크는 이 효율 경계 밖에서 별도로 더합니다.
-- 효율은 선택한 운전 방향의 값입니다.
+- resistingForce includes only gravity, friction and external forces.
+- accelerationForce defaults to 0, so the existing resisting torque calculation is unchanged.
+- When accelerationForce is entered, the acceleration torque of that linear mass is already included. Do not add Jα for the same mass again.
+- The linear load transmission efficiency applies to both the resisting and acceleration forces. Rotational inertia torque on the motor shaft side is added separately, outside this efficiency boundary.
+- Efficiency is the value for the selected operating direction.
 
 **Applicability**
-
 - Motor drives a screw that converts rotation to translation
 - Efficiency is specified for the driven direction
 
 **Limitations**
-
 - Add preload and seal torque separately when catalog data provides them
 - Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy.
 
-**Sources**
+### 5.2 Gearbox speed, torque and inertia conversion (gear)
 
-- SRC-BALLSCREW-03: Frictional torque due to an external load and separate torque required for acceleration
-- SRC-MOTOR-01: Ball-screw load torque and separate acceleration torque
-
-## 2. Gearbox speed, torque and inertia conversion
-
-Step `gear` · formula `gearbox.kinematics.v1` · verification **review_required** (indicative)
+formula `gearbox.kinematics.v1` · verification **review_required** (indicative) · references –
 
 $$
 \omega_m=i\omega_L,\quad T_m=\frac{T_L}{i\eta},\quad J_{\mathrm{ref}}=\frac{J_L}{i^2}
 $$
 
-| input | value | source |
+| input | value | provenance |
 |---|---|---|
 | loadAngularSpeed | 300 rpm | given |
-| loadTorque | 0.5305 N·m | from screw |
+| loadTorque | 0.5305 N·m | linked: screw.loadTorque |
 | loadInertia | 0.0002 kg·m² | given |
 | ratio | 5 | given |
 | efficiency | 0.95 | given |
 
 | result | value |
 |---|---|
-| **motorAngularSpeed** | 1500 rpm (157.1 rad/s) |
-| **motorLoadTorque** | 0.1117 N·m |
-| **reflectedInertia** | 8e-06 kg·m² |
+| motorAngularSpeed | 1500 rpm (157.1 rad/s) |
+| motorLoadTorque | 0.1117 N·m |
+| reflectedInertia | 8e-06 kg·m² |
+
+**Assumptions**
+- None.
+
+**Applicability**
+- None.
 
 **Limitations**
-
 - Do not use this formula for release decisions until an equation-level review is complete.
 - Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy.
 
-## 3. Motor current from torque constant
+### 5.3 Motor current from torque constant (current)
 
-Step `current` · formula `servo.current-from-torque.v1` · verification **review_required** (indicative)
+formula `servo.current-from-torque.v1` · verification **review_required** (indicative) · references –
 
 $$
 I = \frac{T}{K_t}
 $$
 
-| input | value | source |
+| input | value | provenance |
 |---|---|---|
-| torque | 0.1117 N·m | from gear |
+| torque | 0.1117 N·m | linked: gear.motorLoadTorque |
 | torqueConstant | 0.5 N·m/A | given |
 
 | result | value |
 |---|---|
-| **current** | 0.2234 A |
+| current | 0.2234 A |
+
+**Assumptions**
+- None.
+
+**Applicability**
+- None.
 
 **Limitations**
-
 - Do not use this formula for release decisions until an equation-level review is complete.
 
-## Reproduce
+## 6. References
 
-Recompute this sheet with the `verify_calculation` tool, or with `mechcalc.report.verify(replay)`. The same engine gives the same fingerprint.
+1. SRC-BALLSCREW-03 — Frictional torque due to an external load and separate torque required for acceleration
+2. SRC-MOTOR-01 — Ball-screw load torque and separate acceleration torque
+
+## 7. Reproduce
+
+Recompute with the `verify_calculation` tool or `mechcalc.report.verify(replay)`; the same engine gives the same fingerprint.
 
 ```json
 {
