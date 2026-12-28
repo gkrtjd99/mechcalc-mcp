@@ -18,7 +18,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
 from pydantic import BaseModel, Field
 
-from . import adapter, catalog, engine, report, sheet, standards
+from . import adapter, catalog, engine, materials, report, sheet, standards
 from . import solve as solver
 from . import sweep as sweeps
 from .engine import ENGINE_VERSION, FORMULA_PACK_VERSION
@@ -38,7 +38,9 @@ Do not work out engineering numbers yourself; use these tools and quote their re
    "=step.output" for that input.
 4. sweep to see how results change over a range of one input and where a limit is crossed;
    solve for the input value that meets a target; sweep_grid over two inputs.
-5. calculation_report for a calculation sheet the user can keep; verify_calculation
+5. lookup_material("S45C") for sourced E, yield strength, density and more: pass its values
+   to calculate as they are instead of choosing your own.
+6. calculation_report for a calculation sheet the user can keep; verify_calculation
    recomputes a sheet's replay block.
 Tell the user which values were assumed, the limitations, and the verification status.
 """
@@ -494,6 +496,25 @@ def convert_unit(
         "code": "invalid_units",
         "message": f"Cannot convert {source} to {target}: unknown units or different quantities.",
     }
+
+
+@server.tool(annotations=READ_ONLY)
+def lookup_material(
+    name: Annotated[
+        str | None,
+        Field(description="Material, e.g. 'S45C', '1045', 'A6061-T6', 'SUS304', 'POM'."),
+    ] = None,
+    property: Annotated[
+        str | None,
+        Field(description="One property, e.g. 'elasticModulus', 'yieldStrength', 'density'."),
+    ] = None,
+) -> dict[str, Any]:
+    """Sourced material properties (E, G, Poisson's ratio, density, yield and tensile strength,
+    elongation, hardness, thermal expansion and conductivity). Without arguments: the list of
+    materials. Each value is input-ready for calculate and says whether it is a typical value
+    or a specified minimum, its condition (temper, heat treatment, size) and the page it came
+    from. Prefer 'minimum' strengths for safety checks."""
+    return materials.lookup(name, property)
 
 
 @server.resource(

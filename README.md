@@ -113,6 +113,9 @@ Inputs are written the way an engineer writes them on paper, not as nested JSON:
 | `verify_calculation(replay)` | recompute a sheet's replay block; report whether inputs and exact outputs still match |
 | `convert_unit(value, to_unit)` | `"10 kgf*cm"` → `N·m`; gauge and absolute pressure kept apart |
 | `lookup_standard(table?, key?)` | standard-part rows with their source: metric threads, parallel keys, roller chains, timing belts, V-belts |
+| `lookup_material(name?, property?)` | sourced E, yield/tensile strength, density and more for common steels, stainless, aluminium, brass, cast iron and plastics, as input-ready values |
+
+`lookup_material("S45C", "yieldStrength")` returns values like `"… MPa (assumed: S45C-N minimum, …)"`: each says whether it is a data-sheet typical or a specified minimum, its condition and the page it came from. KS/JIS and AISI/AA grades are only approximately equivalent.
 
 Resource `mechcalc://formulas` lists every formula on one line each: `id | title | inputs[unit] -> outputs`.
 
