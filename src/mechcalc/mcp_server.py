@@ -18,7 +18,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
 from pydantic import BaseModel, Field
 
-from . import adapter, catalog, engine, materials, report, sheet, standards
+from . import adapter, catalog, dimensions, engine, materials, report, sheet, standards
 from . import solve as solver
 from . import sweep as sweeps
 from .engine import ENGINE_VERSION, FORMULA_PACK_VERSION
@@ -453,8 +453,9 @@ def convert_unit(
     value: Annotated[str, Field(description="Value with unit, e.g. '10 kgf*cm' or '6 bar(g)'.")],
     to_unit: str,
 ) -> dict[str, Any]:
-    """Convert a value to another unit of the same quantity. Gauge and absolute pressure are
-    kept apart."""
+    """Convert a value to another unit of the same quantity: '20 °C' to 'K', '1 ksi' to
+    'MPa', or a compound unit such as 'N*m*s' to 'kg*m^2/s'. Gauge and absolute pressure are
+    kept apart; rpm never becomes Hz."""
     try:
         parts = adapter.split_number(value, "value")
     except adapter.InputError as exc:
@@ -481,21 +482,18 @@ def convert_unit(
             problems.append(result["message"].split(" Supported")[0])
         elif result.get("reason") == "pressure_reference":
             problems.append(result["message"])
-    converted = adapter.convert("time", number, source, target)
-    if converted is not None:
-        return {
-            "result": f"{adapter.fmt(converted)} {target}",
-            "value": converted,
-            "unit": target,
-            "quantity": "time",
-        }
     if problems:
         return {"status": "error", "code": "invalid_units", "message": problems[0]}
-    return {
-        "status": "error",
-        "code": "invalid_units",
-        "message": f"Cannot convert {source} to {target}: unknown units or different quantities.",
-    }
+    # Not in the unit table as one quantity: read both sides as products of units.
+    derived = dimensions.convert(number, source, target)
+    if derived["status"] == "ok":
+        return {
+            "result": f"{adapter.fmt(derived['value'])} {target}",
+            "value": derived["value"],
+            "unit": target,
+            "quantity": f"derived ({derived['dimension']})",
+        }
+    return derived
 
 
 @server.tool(annotations=READ_ONLY)

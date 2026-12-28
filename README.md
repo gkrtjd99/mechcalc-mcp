@@ -111,7 +111,7 @@ Inputs are written the way an engineer writes them on paper, not as nested JSON:
 | `sweep_grid(steps, vary_x, x_range, vary_y, y_range, track, checks?)` | recompute a chain on a 2-D grid of two inputs (≤ 400 points); a table per output (rows y, columns x) and a ✓/✗ map per check |
 | `calculation_report(steps, title?, format?, language?, header?)` | calculation sheet with a replay block, as Markdown, HTML (prints to PDF), CSV or JSON, in English or Korean |
 | `verify_calculation(replay)` | recompute a sheet's replay block; report whether inputs and exact outputs still match |
-| `convert_unit(value, to_unit)` | `"10 kgf*cm"` → `N·m`; gauge and absolute pressure kept apart |
+| `convert_unit(value, to_unit)` | any unit of the same quantity: `"10 kgf*cm"` → `N·m`, `"20 °C"` → `K`, `"29000 ksi"` → `GPa`; compound units by their dimensions (`"1 N*m*s"` → `kg*m^2/s`); gauge and absolute pressure kept apart, rpm never turned into Hz |
 | `lookup_standard(table?, key?)` | standard-part rows with their source: metric threads, parallel keys, roller chains, timing belts, V-belts |
 | `lookup_material(name?, property?)` | sourced E, yield/tensile strength, density and more for common steels, stainless, aluminium, brass, cast iron and plastics, as input-ready values |
 
@@ -291,6 +291,7 @@ mechcalc-mcp/
 │   │                       motion, pneumatic, vacuum, structure, transmission, common_fluid,
 │   │                       handbook_* ... (helpers.py reads typed inputs for all of them)
 │   ├── units.py            quantity kinds, unit spellings, conversion to and from SI
+│   ├── dimensions.py       unit algebra for compound units the table does not list
 │   ├── values.py           typed result values and how they print
 │   ├── checks.py           pass/fail check values
 │   ├── registry.py         formula registration and lookup
@@ -306,6 +307,7 @@ mechcalc-mcp/
     ├── test_engine.py      defaults, conditional inputs, allowed values, unit prefixes, limits
     ├── test_design_formulas.py  hand-worked and published examples for the machine-design formulas
     ├── test_sheet.py       every export format has the same sections; samples are current
+    ├── test_units_coverage.py  every unit converts to every other of its quantity; compound units
     ├── test_*_formulas.py  the same for gears, belt_chain, fastening, spring_fit, friction_drive
     ├── test_docs.py        docs/formulas matches what the catalog generates
     ├── test_baseline.py    replays ~4,600 recorded evaluations, chains, searches, conversions
@@ -334,7 +336,7 @@ the hash of its exact outputs, so a recomputed sheet either matches or shows wha
 
 ```bash
 uv sync
-uv run pytest -q        # recorded calls + MCP end to end over stdio (405 tests)
+uv run pytest -q        # recorded calls + MCP end to end over stdio (438 tests)
 uv run ruff check .
 ```
 

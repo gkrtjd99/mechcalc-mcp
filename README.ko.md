@@ -107,7 +107,7 @@ uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp --http --ho
 | `sweep_grid(steps, vary_x, x_range, vary_y, y_range, track, checks?)` | 입력 두 개의 2차원 격자(최대 400점)로 체인을 다시 계산. 출력마다 표(행 y, 열 x), 검사마다 ✓/✗ 지도 |
 | `calculation_report(steps, title?, format?, language?, header?)` | 재현 블록이 붙은 계산서. Markdown, HTML(PDF로 인쇄), CSV, JSON 중 선택, 영어 또는 한국어 |
 | `verify_calculation(replay)` | 계산서의 재현 블록을 다시 계산해 입력과 정확한 출력이 그대로인지 확인 |
-| `convert_unit(value, to_unit)` | `"10 kgf*cm"` → `N·m`. 게이지압과 절대압은 따로 다룸 |
+| `convert_unit(value, to_unit)` | 같은 물리량이면 어떤 단위든 변환: `"10 kgf*cm"` → `N·m`, `"20 °C"` → `K`, `"29000 ksi"` → `GPa`. 표에 없는 조합 단위는 차원으로 변환(`"1 N*m*s"` → `kg*m^2/s`). 게이지압과 절대압은 따로 다루고, rpm을 Hz로 바꾸지 않음 |
 | `lookup_standard(table?, key?)` | 규격 부품 표(미터나사, 평행키, 롤러체인, 타이밍벨트, V벨트)를 출처와 함께 조회 |
 | `lookup_material(name?, property?)` | 탄소강, 스테인리스, 알루미늄, 황동, 주철, 플라스틱의 E, 항복·인장강도, 밀도 등을 출처와 함께 입력 그대로 쓸 수 있는 값으로 |
 
@@ -281,6 +281,7 @@ mechcalc-mcp/
 │   │                       pneumatic, vacuum, structure, transmission, common_fluid,
 │   │                       handbook_* ... (helpers.py가 모든 공식의 입력을 읽음)
 │   ├── units.py            물리량 종류, 단위 표기, SI 환산
+│   ├── dimensions.py       표에 없는 조합 단위를 차원으로 읽는 단위 대수
 │   ├── values.py           결과 값의 타입과 표시 방식
 │   ├── checks.py           통과/실패 판정 값
 │   ├── registry.py         공식 등록과 조회
@@ -294,6 +295,7 @@ mechcalc-mcp/
     ├── test_engine.py      기본값, 조건부 입력, 허용값, 단위 접두어, 한계 처리
     ├── test_design_formulas.py  기계설계 공식의 손계산·공개 예제 대조
     ├── test_sheet.py       모든 내보내기 형식의 섹션이 같은지, 샘플이 최신인지 확인
+    ├── test_units_coverage.py  같은 물리량의 모든 단위 쌍 변환, 조합 단위 변환과 거부 사유
     ├── test_*_formulas.py  기어, 벨트·체인, 체결, 스프링·끼워맞춤, 마찰 전동 공식의 같은 대조
     ├── test_docs.py        docs/formulas가 카탈로그 생성 결과와 같은지 확인
     ├── test_baseline.py    단일 계산, 체인, 검색, 단위 환산 약 4,600건 재생
@@ -319,7 +321,7 @@ NPTEL, KHK, Gates 등. 공식 60개가 인쇄된 예제를 재현)를 모델이 
 
 ```bash
 uv sync
-uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(405개)
+uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(438개)
 uv run ruff check .
 ```
 

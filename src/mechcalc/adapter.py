@@ -69,7 +69,7 @@ def normalize_unit(text: str, kind: str | None = None) -> str:
     unit = re.sub(
         r"(?<=[A-Za-z])([23])(?=$|[/)·*. ])", lambda m: m.group(1).translate(_SUPERSCRIPTS), unit
     )
-    unit = re.sub(r"(?<=[A-Za-z²³)])\s*[*.]\s*(?=[A-Za-z])", "·", unit)
+    unit = re.sub(r"(?<=[A-Za-z²³⁴)°])\s*[*.]\s*(?=[A-Za-z°Δµ(])", "·", unit)
     if "×" not in unit and not unit.startswith("x10"):
         unit = re.sub(r"(?<=[A-Za-z²³])\s+(?=[A-Za-z])", "·", unit)
     unit = re.sub(r"^x10(?=⁻)", "×10", unit)

@@ -62,8 +62,14 @@ CONVERTIBLE_KINDS = (
     "length", "acceleration", "speed", "angle", "angularSpeed", "mass", "density", "force",
     "torque", "pressure", "stress", "power", "energy", "area", "volume", "flow", "inertia",
     "secondMoment", "sectionModulus", "linearStiffness", "torsionalStiffness", "frequency",
+    "temperature", "temperatureDifference", "time", "angularAcceleration", "massFlow",
+    "molarMass", "dynamicViscosity", "kinematicViscosity", "specificHeat",
+    "thermalConductivity", "heatTransferCoefficient", "linearThermalExpansion", "current",
+    "voltage", "resistance", "inductance", "torqueConstant", "backEmfConstant",
+    "apparentPower", "illuminance", "luminousFlux", "standardVolume", "standardFlow",
 )  # fmt: skip
-"""Linear quantities ``convert`` handles. Temperature needs offsets and is left out."""
+"""Quantities ``convert`` handles. A temperature converts with its offset (20 °C -> 293.15 K);
+a temperature difference does not (10 K -> 10 Δ°C)."""
 
 
 def error(code: str, message: str, **extra: Any) -> dict[str, Any]:
