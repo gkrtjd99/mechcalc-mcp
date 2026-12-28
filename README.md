@@ -1,48 +1,42 @@
-# mechcalc-mcp
+<h1 align="center">mechcalc-mcp</h1>
 
-**Mechanical-design calculations your LLM can cite, sweep and hand over as a calculation
-sheet. An MCP server.**
+<p align="center">
+  <strong>212 mechanical-design formulas as tools for Claude, ChatGPT and other LLMs.</strong><br>
+  Results come back as calculation sheets with sources, assumptions and a replay block.
+</p>
 
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)](pyproject.toml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![MCP server](https://img.shields.io/badge/MCP-server-6E56CF)](https://modelcontextprotocol.io)
-![formulas](https://img.shields.io/badge/formulas-212-orange)
-![dependencies](https://img.shields.io/badge/runtime%20deps-mcp%20only-lightgrey)
+<p align="center">
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="Python 3.11+"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
+  <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-server-6E56CF" alt="MCP server"></a>
+  <img src="https://img.shields.io/badge/formulas-212-orange" alt="212 formulas">
+  <img src="https://img.shields.io/badge/runtime%20deps-mcp%20only-lightgrey" alt="Only dependency: mcp">
+</p>
 
-[한국어](README.ko.md)
+<p align="center"><a href="README.ko.md">한국어</a> · <a href="docs/formulas/README.md">Formula reference</a> · <a href="docs/how-it-works.md">How it works</a></p>
 
-Ask a chat model to size a ball screw and it will write some Python and give you a number.
-The number may well be right. What you don't get is what a design review asks for: which
-formula and under which conditions, which inputs were given and which the model chose itself,
-where the formula comes from, how far the result can be trusted, and a way to get the same
-answer next week.
+<p align="center">
+  <img src="docs/assets/sheet-en.png" width="640" alt="A calculation sheet: key results, every input with its provenance, and the values to confirm">
+</p>
 
-`mechcalc` gives the model 212 machine-design and factory-automation formulas (ball screws,
-servo sizing, bearings, linear guides, gearboxes, pneumatics, vacuum, fluids, pressure vessels,
-beams, sections, columns, shafts, fatigue, frame vibration, bracing, gears, belts and chains,
-power screws, bolted joints, keys, welds, springs, fits, clutches, brakes, flywheels, plain bearings),
-each with a declared contract, and three things a chat answer cannot provide:
+## Features
 
-- **Calculation sheets you can recompute.** One call turns a chain of formulas into a
-  Markdown calculation sheet. Every input is labelled given, assumed, formula default or taken
-  from an earlier step, and every formula comes with its LaTeX, substituted expression,
-  limitations and sources. The sheet ends with a replay block. Anyone can recompute it and
-  check that the same engine gives exactly the same numbers. [Example sheet](docs/examples/calculation-sheet.md)
-- **Sweeps with exact limits.** Vary one input over a range, recompute the whole chain at
-  every point, and find where a limit is crossed by bisection. You get "the span may be up to
-  777.17 mm", not "somewhere between 700 and 800".
-- **Assumptions kept apart from facts.** A value the model chose is written
-  `"0.9 (assumed: typical ball screw efficiency)"`, and it stays marked in every result and on
-  the sheet. The sheet lists those values under "Assumed values" for someone to confirm.
-
-It works with Claude (Desktop, Code, claude.ai connectors), ChatGPT connectors and any other
-MCP client.
-
-**Contents:** [Install](#install) · [Made to be easy for a model to use](#made-to-be-easy-for-a-model-to-use) · [Tools](#tools) · [What the engine guarantees](#what-the-engine-guarantees) · [Formula reference](#formula-reference) · [Repository layout](#repository-layout) · [How it was verified](#how-it-was-verified) · [Contributing](#contributing)
+- **212 formulas**: ball screws, servo sizing, bearings, linear guides, gearboxes, pneumatics,
+  fluids, beams, shafts, fatigue, gears, belts and chains, bolts, springs, fits, brakes and more.
+- **Calculation sheets**: Markdown, HTML (prints to PDF), CSV or JSON, in English or Korean.
+- **Every input labelled**: given, assumed, standard, default or linked. Assumed values are
+  collected under "To confirm".
+- **Sweeps and solving**: find where a limit is crossed, solve for a target, sweep a 2-D grid.
+- **Standard and material tables**: threads, keys, chains, belts, and 19 materials, each value
+  with its source.
+- **Units**: any unit of a quantity, compound units by their dimensions. Gauge and absolute
+  pressure are never mixed.
+- **Offline and deterministic**: pure Python, no network calls, no API keys. The same input
+  always gives the same sheet.
 
 ## Install
 
-Requires [uv](https://docs.astral.sh/uv/). Python 3.11+.
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.11+.
 
 **Claude Code**
 
@@ -63,40 +57,71 @@ claude mcp add mechcalc -- uvx --from git+https://github.com/gkrtjd99/mechcalc-m
 }
 ```
 
-**ChatGPT and other remote clients**: run the streamable HTTP transport and expose it over HTTPS
-(behind a reverse proxy or a tunnel), then add `https://<host>/mcp` as a connector.
+**ChatGPT and other remote clients**: run the HTTP transport behind HTTPS (a reverse proxy or a
+tunnel) and add `https://<host>/mcp` as a connector.
 
 ```bash
 uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp --http --host 0.0.0.0 --port 8000
 ```
 
-## Made to be easy for a model to use
+## Usage
 
-Inputs are written the way an engineer writes them on paper, not as nested JSON:
+### Chain formulas into a sheet
 
-```json
-{
-  "formula_id": "ballscrew.critical-speed-envelope.v2",
-  "inputs": {
-    "rootDiameter": "12 mm",
-    "supportSpanA": "800 mm",
-    "supportType": "fixed-supported",
-    "supportCoefficient": "15.1 (assumed: catalog coefficient)"
-  }
-}
+```text
+You:     A 10 mm lead ball screw pushes 300 N through a 5:1 gearbox into a motor with
+         Kt = 0.5 N·m/A. What current does it draw? Give me the calculation sheet.
+
+Claude:  → calculation_report
+           screw   ballscrew.load-torque.v2      300 N, 10 mm, "0.9 (assumed: typical ball screw)"
+           gear    gearbox.kinematics.v1         loadTorque "=screw.loadTorque", ratio 5, η 0.95
+           current servo.current-from-torque.v1  torque "=gear.motorLoadTorque", Kt "0.5 N*m/A"
 ```
 
-- `search_formulas` returns a **fill-in template** with each hit, for example
-  `{"rootDiameter": "? mm", "supportType": "fixed-free | supported-supported | …",
-  "supportSpanB": "? mm (only when supportType = fixed-fixed)"}`. The model only replaces the `?`.
-- Any unit of the right kind works (`0.47 in`, `1500 rpm`, `6 bar(g)`), and ASCII spellings
-  such as `N*m`, `kg*m^2`, `N/mm2`, `um` and `degC` are accepted.
-- In a chain, `"=screw.loadTorque"` feeds an earlier step's output into an input, like a
-  spreadsheet reference.
-- Results come back readable (`"criticalSpeed": "2831 rpm (296.5 rad/s)"`), with the exact SI
-  values next to them.
-- When a call is wrong, the error says how to write it correctly (`lead: could not read 'ten mm';
-  write it like '? mm'`), so the model can fix the call on its next try.
+| step | result | value |
+|---|---|---|
+| screw | loadTorque | 0.5305 N·m |
+| gear | motorLoadTorque | 0.1117 N·m |
+| current | **current** | **0.2234 A** |
+
+The sheet lists `screw.efficiency = 0.9` to confirm and notes which formulas still need review.
+[Full sheet](docs/examples/calculation-sheet.md)
+
+### Find where a limit fails
+
+```text
+You:     12 mm root diameter, fixed-supported. How long can the span be if the critical
+         speed must stay above 3000 rpm?
+
+Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
+                  check cs.criticalSpeed at_least "3000 rpm"
+```
+
+| supportSpanA [mm] | 400 | 600 | 700 | 800 | 1000 | 1200 |
+|---|---|---|---|---|---|---|
+| criticalSpeed [rpm] | 11325 | 5033 | 3698 | 2831 | 1812 | 1258 |
+| ≥ 3000 rpm | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ |
+
+Boundary: **777.17 mm**, found by bisection rather than read off the grid.
+
+### Hand over a file
+
+```text
+calculation_report(steps, format="html", language="ko", header={"document": "CALC-Z-001"})
+```
+
+Every format has the same sections: title block, key results, input register, to confirm,
+review notes, one block per formula, references, replay.
+[Templates and samples](docs/templates/README.md)
+
+Without a model:
+
+```bash
+mechcalc-mcp report chain.json --format html -o sheet.html
+mechcalc-mcp verify sheet.json
+```
+
+More examples (solve, 2-D grids, a frame vibration chain) are in [How it works](docs/how-it-works.md#more-examples).
 
 ## Tools
 
@@ -115,118 +140,23 @@ Inputs are written the way an engineer writes them on paper, not as nested JSON:
 | `lookup_standard(table?, key?)` | standard-part rows with their source: metric threads, parallel keys, roller chains, timing belts, V-belts |
 | `lookup_material(name?, property?)` | sourced E, yield/tensile strength, density and more for common steels, stainless, aluminium, brass, cast iron and plastics, as input-ready values |
 
-Resource `mechcalc://formulas` lists every formula on one line each: `id | title | inputs[unit] -> outputs`.
+Inputs are written the way an engineer writes them: `"12 mm"`, `"6 bar(g)"`,
+`"0.9 (assumed: typical efficiency)"`, `"=screw.loadTorque"`. See
+[Inputs a model can write](docs/how-it-works.md#inputs-a-model-can-write).
 
-`lookup_standard("metric-thread", "M10")` returns `"1.5 mm (standard: ISO 261/262 coarse pitch, M10)"`;
-paste it into `calculate` and the sheet lists it as a standard value, not an assumption. Each row
-cites the openly accessible document and page or table it was read from.
+## Formulas
 
-`lookup_material("S45C", "yieldStrength")` returns values like `"… MPa (standard: S45C-N minimum, …)"`: each says whether it is a data-sheet typical or a specified minimum, its condition and the page it came from. KS/JIS and AISI/AA grades are only approximately equivalent.
+Each formula states its applicability, limitations, sources and a verification level:
 
-### Example: a chain and its sheet
-
-```text
-You:     A ball screw with a 10 mm lead pushes against 300 N. With a 5:1 gearbox
-         and a motor with Kt = 0.5 N·m/A, what current does the motor draw?
-         Give me the calculation sheet.
-
-Claude:  → calculation_report
-           screw   ballscrew.load-torque.v2      300 N, 10 mm, "0.9 (assumed: typical ball screw)"
-           gear    gearbox.kinematics.v1         loadTorque "=screw.loadTorque", ratio 5, η 0.95
-           current servo.current-from-torque.v1  torque "=gear.motorLoadTorque", Kt "0.5 N*m/A"
-```
-
-| step | result | value |
+| status | formulas | meaning |
 |---|---|---|
-| screw | loadTorque | 0.5305 N·m |
-| gear | motorLoadTorque | 0.1117 N·m |
-| current | **current** | **0.2234 A** |
+| `source_verified` | 60 | equation checked against its cited source |
+| `golden_tested` | 120 | tested against worked reference cases |
+| `review_required` | 24 | implemented, equation-level review pending |
+| `estimate_only` | 8 | rough sizing estimate only |
 
-The sheet then lists `screw.efficiency = 0.9` under assumed values. It notes that the gearbox
-and current formulas are marked `review_required`, and walks through each formula.
-[Full sheet](docs/examples/calculation-sheet.md)
-
-### Example: where does a limit fail?
-
-```text
-You:     For a 12 mm root diameter, fixed-supported, how long can the span be if the
-         screw must stay above 3000 rpm critical speed?
-
-Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
-                  check cs.criticalSpeed at_least "3000 rpm"
-```
-
-| supportSpanA [mm] | cs.criticalSpeed [rpm] | checks ok |
-|---|---|---|
-| 400 | 11325 | ✓ |
-| 600 | 5033 | ✓ |
-| 700 | 3698 | ✓ |
-| 800 | 2831 | ✗ |
-| 1000 | 1812 | ✗ |
-| 1200 | 1258 | ✗ |
-
-`boundaries: ["777.1744 mm"]`, `brackets: [[777.17436…, 777.17436…]]`. The engine located the crossing by bisection; it was not read off the grid.
-
-### Example: solve and a 2-D grid
-
-```text
-→ solve  vary "b.loadPosition", output "b.maximumBendingMoment", target "160 N*m", 10..990 mm
-  roots: 200 mm, 800 mm (each with its bracket and ready-to-report steps)
-→ sweep_grid  x cs.supportSpanA 400..1200 mm (5), y cs.rootDiameter 10..16 mm (4),
-              check cs.criticalSpeed at_least "3000 rpm"
-  map: ["✓✓✗✗✗", "✓✓✗✗✗", "✓✓✓✗✗", "✓✓✓✗✗"]   (rows y, columns x)
-```
-
-### Example: hand over the sheet as a file
-
-Every sheet has the same sections in every format: title block (with empty sign-off boxes),
-key results, input register (given / assumed / standard / default / linked), values to
-confirm, review notes, one block per formula, references, replay.
-[Templates and samples](docs/templates/README.md)
-
-```text
-calculation_report(steps, format="html", language="ko", header={"document": "CALC-Z-001"})
-sweep(steps, …, format="csv")
-```
-
-```csv
-section,step,item,value,unit,si_value,si_unit,provenance,note
-input,screw,efficiency,0.9,,0.9,1,assumed,typical ball screw
-input,gear,loadTorque,0.5305,N·m,0.5305164769729844,N·m,linked,screw.loadTorque
-```
-
-The same works without a model: `mechcalc-mcp report chain.json --format html -o sheet.html`,
-and `mechcalc-mcp verify sheet.json` recomputes a JSON sheet.
-
-## What the engine guarantees
-
-- **The model does no arithmetic.** Every number comes from a formula in this package, along with the
-  substituted expression and its intermediate steps.
-- **Units are part of the value.** Inputs are converted to SI exactly once. Gauge and absolute
-  pressure are never converted into each other without the information that would take.
-- **Each formula states its limits.** Applicability, limitations, source locators
-  (manufacturer technical documents, NASA, OpenStax, ASME section references…) and a
-  verification level:
-
-  | status | formulas | meaning |
-  |---|---|---|
-  | `source_verified` | 60 | equation checked against its cited source |
-  | `golden_tested` | 120 | tested against worked reference cases |
-  | `review_required` | 24 | implemented, equation-level review pending |
-  | `estimate_only` | 8 | rough sizing estimate only |
-
-- **Deterministic and offline.** Pure Python with no dependencies apart from the MCP SDK. It
-  makes no network calls, reads no files and needs no API keys. The same input always gives
-  the same output, which is what makes the replay block work.
-
-## Formula reference
-
-[docs/formulas](docs/formulas/README.md) documents every formula: what it computes, the
-equation, each input with its unit and whether it is required (with defaults and allowed
-values), the outputs, assumptions, applicability, limitations, the source it was checked
-against, and a fill-in template for `calculate`. The pages are generated from the catalog
-(`uv run python -m mechcalc.docs`) and a test fails if they fall behind the code.
-A Korean edition is in [docs/formulas/ko](docs/formulas/ko/README.md).
+<details>
+<summary>All 42 families</summary>
 
 | family | formulas | family | formulas |
 |---|---|---|---|
@@ -252,106 +182,34 @@ A Korean edition is in [docs/formulas/ko](docs/formulas/ko/README.md).
 | [fits and tolerances](docs/formulas/fit.md) | 3 | [rotary shafts](docs/formulas/rotary.md) | 1 |
 | [linear guides](docs/formulas/linear-guide.md) | 3 | [shock absorbers](docs/formulas/shock.md) | 1 |
 
-The machine-design families (beams to vibration) chain into questions a chat answer usually
-only guesses at, such as *"will this gantry frame shake when the axis stops?"*:
+</details>
 
-```text
-section.rectangular-tube   130×130×4 mm aluminium tube      → I = 5.34×10⁶ mm⁴
-beam.cantilever-end-load   two 2 m posts                    → k = 276 N/mm
-structure.single-dof-frequency  80 kg on the frame          → fn = 9.35 Hz
-vibration.residual-after-pulse  150 N for a 0.2 s ramp      → 0.43 mm ringing
-                                (a 0.214 s ramp            → about 0)
-vibration.settling-time   3 % damping (assumed), 0.05 mm   → 1.2 s to settle
-```
+The [formula reference](docs/formulas/README.md) ([한국어](docs/formulas/ko/README.md)) gives each
+formula's equation, inputs with units and defaults, outputs, assumptions, limits, sources and a
+fill-in template. It is generated from the code, and a test fails if it falls behind.
 
-Titles, summaries and assumptions are in English, with Korean titles alongside; search
-matches English or Korean words. The catalog holds 21 more formulas whose input contract is
-not complete yet; they are not offered to the model.
-
-## Repository layout
-
-```text
-mechcalc-mcp/
-├── pyproject.toml          package metadata, `mechcalc-mcp` entry point, ruff/pytest settings
-├── uv.lock
-├── docs/
-│   ├── formulas/           the formula reference, one page per family (generated)
-│   └── examples/calculation-sheet.md    a sheet produced by calculation_report
-├── src/mechcalc/
-│   ├── mcp_server.py       the MCP tools and resource, stdio/HTTP entry point
-│   ├── adapter.py          model-facing formats: "10 mm" inputs, "=step.output" references,
-│   │                       fill-in templates, ASCII unit spellings, readable results
-│   ├── report.py           calculation sheets, replay blocks and their verification
-│   ├── sheet.py, sheet.css the sheet layout and its Markdown, HTML, CSV and JSON renderers
-│   ├── sweep.py            parameter sweeps, checks and boundary bisection
-│   ├── engine.py           input checks and provenance, one formula, chains, unit conversion
-│   ├── catalog.py          keyword search and the one-line formula index
-│   ├── docs.py             generates docs/formulas from the catalog
-│   ├── formulas/           the formulas, one module per domain: ballscrew, bearing, servo,
-│   │                       motion, pneumatic, vacuum, structure, transmission, common_fluid,
-│   │                       handbook_* ... (helpers.py reads typed inputs for all of them)
-│   ├── units.py            quantity kinds, unit spellings, conversion to and from SI
-│   ├── dimensions.py       unit algebra for compound units the table does not list
-│   ├── values.py           typed result values and how they print
-│   ├── checks.py           pass/fail check values
-│   ├── registry.py         formula registration and lookup
-│   ├── verification.py     per-formula verification status, sources, applicability, limits
-│   ├── verification_design.py   the same records for beams, sections, columns, shafts,
-│   │                       fatigue, vibration and bracing, with page-level locators
-│   ├── verification_*.py   records for gears, belts and chains, fastening, springs and fits,
-│   │                       clutches, brakes, flywheels and plain bearings
-│   └── numeric.py          total arithmetic (no exceptions) and exact number printing
-└── tests/
-    ├── test_mcp_server.py  end to end over stdio: every tool, input parsing, unit spellings
-    ├── test_golden.py      replays ~10,800 recorded calls to every formula and helper
-    ├── test_engine.py      defaults, conditional inputs, allowed values, unit prefixes, limits
-    ├── test_design_formulas.py  hand-worked and published examples for the machine-design formulas
-    ├── test_sheet.py       every export format has the same sections; samples are current
-    ├── test_units_coverage.py  every unit converts to every other of its quantity; compound units
-    ├── test_*_formulas.py  the same for gears, belt_chain, fastening, spring_fit, friction_drive
-    ├── test_docs.py        docs/formulas matches what the catalog generates
-    ├── test_baseline.py    replays ~4,600 recorded evaluations, chains, searches, conversions
-    └── fixtures/           the recordings, gzip JSON
-```
-
-A request goes `MCP client → mcp_server.py → adapter / report / sweep → engine → formulas`
-and back. The layers above `engine.py` never compute an engineering number. They parse
-inputs, choose the points of a sweep and format results; every value comes from a formula.
-
-## How it was verified
-
-Every formula was first checked against worked reference cases, and those calls were
-recorded. `tests/test_golden.py` replays about 10,800 of them (each formula and the unit,
-value and check helpers, including the inputs that must be rejected) and compares results
-to 1e-11 relative. `tests/test_baseline.py` replays about 4,600 full evaluations, chains,
-searches and unit conversions, down to the input provenance and the substituted expression
-of each step. The machine-design formulas are checked by `tests/test_design_formulas.py` and
-`tests/test_*_formulas.py` against hand-worked cases and published worked examples (Shigley,
-NPTEL, KHK, Gates and others: 60 formulas reproduce a printed example), through the same MCP
-tools a model calls. Where a source's printed number disagrees with its own equation, the
-record's method says so.
-
-Chain ids are sha256 hashes of the canonical JSON of the inputs, and a sheet's fingerprint is
-the hash of its exact outputs, so a recomputed sheet either matches or shows what changed.
+## Development
 
 ```bash
 uv sync
-uv run pytest -q        # recorded calls + MCP end to end over stdio (438 tests)
+uv run pytest -q        # 438 tests: recorded calls, MCP end to end over stdio
 uv run ruff check .
+uv run python -m mechcalc.docs   # regenerate docs/formulas and the sample sheets
 ```
+
+Code layout and how the formulas were verified: [How it works](docs/how-it-works.md#repository-layout).
 
 ## Contributing
 
-Issues and pull requests are welcome: a wrong result, a unit that is not accepted, a formula
-you need. Please include the call that went wrong. A new formula needs a verification record
-with page-level sources in `verification_design.py` and a hand-worked test; run
-`uv run pytest -q`, `uv run ruff check .` and `uv run python -m mechcalc.docs` before sending it.
+Issues and pull requests are welcome: a wrong result, a unit that is not accepted, a formula you
+need. Please include the call that went wrong. A new formula needs a verification record with
+page-level sources and a hand-worked test.
 
 ## Disclaimer
 
-This is a sizing aid, not a certified design tool. Check the results, and the
-manufacturer's ratings for the parts you select, before you build anything. Pay particular
-attention to results marked `review_required` or `estimate_only`.
+This is a sizing aid, not a certified design tool. Check the results, and the manufacturer's
+ratings for the parts you select, before you build anything. Take particular care with results
+marked `review_required` or `estimate_only`.
 
 ## License
 
