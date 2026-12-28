@@ -6,6 +6,7 @@
 </p>
 
 <p align="center">
+  <a href="https://pypi.org/project/mechcalc-mcp/"><img src="https://img.shields.io/pypi/v/mechcalc-mcp" alt="PyPI"></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="Python 3.11+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-server-6E56CF" alt="MCP server"></a>
@@ -41,7 +42,7 @@ Requires [uv](https://docs.astral.sh/uv/) and Python 3.11+.
 **Claude Code**
 
 ```bash
-claude mcp add mechcalc -- uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp
+claude mcp add mechcalc -- uvx mechcalc-mcp
 ```
 
 **Claude Desktop** (`claude_desktop_config.json`)
@@ -51,17 +52,20 @@ claude mcp add mechcalc -- uvx --from git+https://github.com/gkrtjd99/mechcalc-m
   "mcpServers": {
     "mechcalc": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/gkrtjd99/mechcalc-mcp", "mechcalc-mcp"]
+      "args": ["mechcalc-mcp"]
     }
   }
 }
 ```
 
+uvx caches the package; run `uvx mechcalc-mcp@latest` once to pick up a new release, or
+use `uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp` for the current `main`.
+
 **ChatGPT and other remote clients**: run the HTTP transport behind HTTPS (a reverse proxy or a
 tunnel) and add `https://<host>/mcp` as a connector.
 
 ```bash
-uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp --http --host 0.0.0.0 --port 8000
+uvx mechcalc-mcp --http --host 0.0.0.0 --port 8000
 ```
 
 ## Usage

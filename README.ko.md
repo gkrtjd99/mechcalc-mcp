@@ -6,6 +6,7 @@
 </p>
 
 <p align="center">
+  <a href="https://pypi.org/project/mechcalc-mcp/"><img src="https://img.shields.io/pypi/v/mechcalc-mcp" alt="PyPI"></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="Python 3.11+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-server-6E56CF" alt="MCP server"></a>
@@ -39,7 +40,7 @@
 **Claude Code**
 
 ```bash
-claude mcp add mechcalc -- uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp
+claude mcp add mechcalc -- uvx mechcalc-mcp
 ```
 
 **Claude Desktop** (`claude_desktop_config.json`)
@@ -49,17 +50,20 @@ claude mcp add mechcalc -- uvx --from git+https://github.com/gkrtjd99/mechcalc-m
   "mcpServers": {
     "mechcalc": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/gkrtjd99/mechcalc-mcp", "mechcalc-mcp"]
+      "args": ["mechcalc-mcp"]
     }
   }
 }
 ```
 
+uvx는 받은 패키지를 캐시합니다. 새 릴리스를 받으려면 `uvx mechcalc-mcp@latest`를 한 번 실행하고,
+`main` 최신본은 `uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp`로 씁니다.
+
 **ChatGPT 등 원격 클라이언트:** HTTP로 띄우고 HTTPS로 노출한 뒤(리버스 프록시나 터널),
 `https://<host>/mcp`를 커넥터로 추가합니다.
 
 ```bash
-uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp --http --host 0.0.0.0 --port 8000
+uvx mechcalc-mcp --http --host 0.0.0.0 --port 8000
 ```
 
 ## 사용 예

@@ -1,11 +1,11 @@
 [project]
 name = "mechcalc-mcp"
-version = "0.2.0"
+version = "0.2.0.post1"
 description = "212 deterministic mechanical-design formulas (ball screws, servo sizing, bearings, pneumatics, fluids, beams, shafts, fatigue, gears, belts, chains, springs, fits, brakes...) with calculation sheets and sweeps, as an MCP server for Claude, ChatGPT and other LLM clients."
-readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
+dynamic = ["readme"]
 keywords = ["mcp", "engineering", "mechanical-design", "calculation", "llm-tools", "servo-sizing", "ball-screw"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -28,8 +28,27 @@ mechcalc-mcp = "mechcalc.mcp_server:main"
 dev = ["pytest>=8", "ruff>=0.8"]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "hatch-fancy-pypi-readme>=24"]
 build-backend = "hatchling.build"
+
+# PyPI does not resolve relative links: point them at GitHub when building.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'src="(?!https?://)([^"]+)"'
+replacement = 'src="https://raw.githubusercontent.com/gkrtjd99/mechcalc-mcp/main/\g<1>"'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'href="(?!https?://|#)([^"]+)"'
+replacement = 'href="https://github.com/gkrtjd99/mechcalc-mcp/blob/main/\g<1>"'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?://|#)([^)]+)\)'
+replacement = '](https://github.com/gkrtjd99/mechcalc-mcp/blob/main/\g<1>)'
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mechcalc"]
