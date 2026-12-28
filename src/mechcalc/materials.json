@@ -1,0 +1,2590 @@
+{
+ "about": "Material properties read from openly accessible data sheets. 'typical' = data-sheet typical or mean value; 'minimum'/'maximum' = specified limit. 'locator' is the page/table the value was read from. Values converted from US units say so in 'note'.",
+ "sources": {
+  "AA-ASD-T11.1": {
+   "short": "Aluminum Association Table 11.1",
+   "title": "Aluminum Standards and Data, Table 11.1 Mechanical Property Limits - Extruded Wire, Rod, Bar and Profiles (May 2009)",
+   "publisher": "The Aluminum Association",
+   "url": "https://www.aluminum.org/sites/default/files/2022-12/Table_11.1.pdf"
+  },
+  "AALCO-5052H32": {
+   "short": "Aalco 5052-H32",
+   "title": "Aluminium Alloy - Commercial Alloy - 5052 - H32 Sheet and Treadplate",
+   "publisher": "Aalco Metals Ltd (distributor, UK)",
+   "url": "https://www.aalco.co.uk/datasheets/Aluminium-Alloy-5052-H32-Sheet-and-Treadplate_138.ashx"
+  },
+  "AALCO-6061T6": {
+   "short": "Aalco 6061-T6",
+   "title": "Aluminium Alloy - Commercial Alloy - 6061 - T6 Extrusions",
+   "publisher": "Aalco Metals Ltd (distributor, UK)",
+   "url": "https://www.aalco.co.uk/datasheets/Aluminium-Alloy-6061-T6-Extrusions_145.ashx"
+  },
+  "ABRAMS-4140": {
+   "short": "Abrams 4140 page",
+   "title": "4140 / 4142 Heat-Treatable Steel - 1.7225 - 42CrMo4 - ~SCM 440",
+   "publisher": "Abrams Industries (steel supplier)",
+   "url": "https://us.abrams-industries.com/steel/heat-treatable-steel/4140-4142"
+  },
+  "AISC-EJ-2003-MTR": {
+   "short": "AISC Eng. J. 2003 MTR survey",
+   "title": "MTR Survey of Plate Material Used in Structural Fabrication (R. L. Brockenbrough), Engineering Journal, First Quarter 2003",
+   "publisher": "AISC",
+   "url": "https://ej.aisc.org/index.php/engj/article/download/797/796"
+  },
+  "ALRO": {
+   "short": "Alro Metals Guide",
+   "title": "Alro Steel Metals Guide - Aluminum section (006-Aluminum)",
+   "publisher": "Alro Steel (distributor, USA)",
+   "url": "https://www.alro.com/Resources/WebResources/AlroCom/MetalsGuideCatalog/PDFs/006-Aluminum.pdf"
+  },
+  "ASMAERO-5052H32": {
+   "short": "ASM Aerospace 5052-H32",
+   "title": "Aluminum 5052-H32 (data points marked 'AA' provided by the Aluminum Association, NOT FOR DESIGN)",
+   "publisher": "Aerospace Specification Metals Inc. (ASM, aerospacemetals.com)",
+   "url": "https://www.aerospacemetals.com/wp-content/uploads/2023/06/Aluminum-5052-H32.pdf"
+  },
+  "ASMAERO-6063T5": {
+   "short": "ASM Aerospace 6063-T5",
+   "title": "Aluminum 6063-T5 (data points marked 'AA' provided by the Aluminum Association, NOT FOR DESIGN)",
+   "publisher": "Aerospace Specification Metals Inc. (ASM, aerospacemetals.com)",
+   "url": "https://www.aerospacemetals.com/wp-content/uploads/2023/06/Aluminum-6063-T5.pdf"
+  },
+  "ATI-304": {
+   "short": "ATI 304 data sheet",
+   "title": "ATI 302/ATI 304/ATI 304L/ATI 305 Technical Data Sheet, Version 1 (2/17/2014)",
+   "publisher": "ATI (Allegheny Technologies)",
+   "url": "https://www.atimaterials.com/Products/Documents/datasheets/stainless-specialty-steel/austenitic/ati_302_304_304l_305_tds_en1_v1.pdf"
+  },
+  "ATLAS-1045": {
+   "short": "Atlas Steels 1045 data sheet",
+   "title": "Medium Tensile Carbon Steel Bar 1045 Grade Data Sheet (rev. 10/09/2021)",
+   "publisher": "Atlas Steels (Australia)",
+   "url": "https://atlassteels.com.au/wp-content/uploads/2021/09/Medium-Tensile-Carbon-Steel-Bar-1045-Grade-Data-Sheet-10-09-21-2.pdf"
+  },
+  "ATLAS-4140": {
+   "short": "Atlas Steels 4140 data sheet",
+   "title": "Through-Hardening Low Alloy Steel Bar 4140 Grade Data Sheet (rev. 10/09/2021)",
+   "publisher": "Atlas Steels (Australia)",
+   "url": "https://atlassteels.com.au/wp-content/uploads/2021/09/Through-Hardening-Low-Alloy-Steel-Bar-4140-Grade-Data-Sheet-10-09-21-1.pdf"
+  },
+  "CDA-C36000": {
+   "short": "copper.org C36000",
+   "title": "C36000 Free-Cutting Brass (alloy data page)",
+   "publisher": "Copper Development Association (copper.org)",
+   "url": "https://alloys.copper.org/alloy/C36000"
+  },
+  "CHUBU-PLATE": {
+   "short": "Chubu Steel Plate catalogue",
+   "title": "Heavy Plates catalogue (English)",
+   "publisher": "Chubu Steel Plate Co., Ltd.",
+   "url": "https://chubukohan.co.jp/ckCMS/wp-content/uploads/2020/04/catalog01_en.pdf"
+  },
+  "CLF-304": {
+   "short": "Cleveland-Cliffs 304 bulletin",
+   "title": "304/304L Stainless Steel Product Data Bulletin (May 2021)",
+   "publisher": "Cleveland-Cliffs Inc. (formerly AK Steel)",
+   "url": "https://d1io3yog0oux5.cloudfront.net/_7ce3a04c09e74bf31ff5f89fc888db25/clevelandcliffs/db/1190/10510/file/CLF_ProductData_304-304LSS_052021.pdf"
+  },
+  "CLF-316": {
+   "short": "Cleveland-Cliffs 316 bulletin",
+   "title": "316/316L Stainless Steel Product Data Bulletin (May 2021)",
+   "publisher": "Cleveland-Cliffs Inc. (formerly AK Steel)",
+   "url": "https://d1io3yog0oux5.cloudfront.net/_464c1f648dd1e0c96c45d68cdce1cf31/clevelandcliffs/db/1190/10513/file/CLF_ProductData_316-316LSS_052021.pdf"
+  },
+  "CONT-2017T4": {
+   "short": "Continental Steel 2017-T4",
+   "title": "Aluminum Rounds Series 2017, 2017-T4 0.500 in round",
+   "publisher": "Continental Steel & Tube Co. (distributor, USA)",
+   "url": "https://continentalsteel.com/item/aluminum-rounds/aluminum-rounds-series-2017/2017-t4-500"
+  },
+  "CRS-440C": {
+   "short": "Carpenter 440C data sheet",
+   "title": "440C Data Sheet (v 10-26)",
+   "publisher": "Carpenter Technology (CRS Holdings LLC)",
+   "url": "https://carpentertechnology.com/hubfs/7407324/Material%20Saftey%20Data%20Sheets/440C.pdf"
+  },
+  "ENS-TECAFORM-AH": {
+   "short": "Ensinger TECAFORM AH",
+   "title": "TECAFORM AH natural - Stock Shapes (rods, plates, tubes), data sheet Date 2023/07/19, Version AF",
+   "publisher": "Ensinger GmbH",
+   "url": "https://www.ensinger-online.com/modules/public/sheet/createsheet.php?SID=1344&FL=0&FILENAME=TECAFORM_AH_natural_0.PDF&ZOOM=1.2"
+  },
+  "ENS-TECAST-T": {
+   "short": "Ensinger TECAST T",
+   "title": "TECAST T natural - Stock Shapes (rods, plates, tubes), data sheet Date 2023/07/19, Version AE (Ensinger GmbH, ISO values)",
+   "publisher": "Ensinger GmbH",
+   "url": "https://www.ensinger-online.com/modules/public/sheet/createsheet.php?SID=706&FL=0&FILENAME=TECAST_T_natural_0.PDF&ZOOM=1.2"
+  },
+  "HINODE-FCFCD": {
+   "short": "Hinode FC vs FCD article",
+   "title": "Differences between FC and FCD for the semiconductor industry. Key points for selecting equipment components",
+   "publisher": "Hinode Holdings (日之出水道機器), on IPROS",
+   "url": "https://pr.mono.ipros.com/en/hinodeholdings/product/detail/2001643639/"
+  },
+  "HYDRO-6063": {
+   "short": "Hydro EN AW-6063 data sheet",
+   "title": "Technical datasheet - Extruded products, Alloy EN AW-6063 [AlMg0.7Si], Rev.4 03/2023",
+   "publisher": "Hydro (Hydro Innovation & Technology, Finspång)",
+   "url": "https://hydro.com/globalassets/08-about-hydro/hydro-worldwide/austria/nenzing/alloy-data-sheets/hydro-en-aw-6063.pdf"
+  },
+  "MCAM-ACETRON-GP": {
+   "short": "Mitsubishi Acetron GP",
+   "title": "Acetron GP / Ertacetal C POM-C - Product Datasheet (date of issue/revision 07/03/2023, 2 pp.)",
+   "publisher": "Mitsubishi Chemical Advanced Materials",
+   "url": "https://www.mcam.com/mam/datasheets/GEP-Ertacetal%C2%AE%20C%20POM-C_en_US.pdf"
+  },
+  "MCAM-ACETRON-H": {
+   "short": "Mitsubishi Acetron H",
+   "title": "Acetron / Ertacetal H POM-H - Product Datasheet (date of issue/revision 07/03/2023, 2 pp.)",
+   "publisher": "Mitsubishi Chemical Advanced Materials",
+   "url": "https://www.mcam.com/mam/datasheets/GEP-Ertacetal%C2%AE%20H%20POM-H_en_US.pdf"
+  },
+  "MCAM-NYLATRON-MC901": {
+   "short": "Mitsubishi Nylatron MC901",
+   "title": "Nylatron MC 901 PA6 - Product Datasheet (date of issue/revision 07/03/2023, 2 pp.)",
+   "publisher": "Mitsubishi Chemical Advanced Materials",
+   "url": "https://www.mcam.com/mam/datasheets/GEP-Nylatron%C2%AE%20MC%20901%20PA6_en_US.pdf"
+  },
+  "MCAM-TIVAR1000": {
+   "short": "Mitsubishi TIVAR 1000",
+   "title": "TIVAR 1000 Virgin UHMW-PE - Product Datasheet (date of issue 02/12/2026, 2 pp.)",
+   "publisher": "Mitsubishi Chemical Advanced Materials",
+   "url": "https://www.mcam.com/mam/54452/PE-TIVAR%E2%84%A2%201000%20Virgin%20UHMW-PE_en_US.pdf"
+  },
+  "NASA-6061": {
+   "short": "NASA 6061 handbook",
+   "title": "Materials Data Handbook: Aluminum Alloy 6061 (2nd Edition), revised by R. F. Muraca and J. S. Whittick, May 1972",
+   "publisher": "NASA Marshall Space Flight Center (prepared by Western Applied Research & Development, Inc.), NTRS 19720022808",
+   "url": "https://ntrs.nasa.gov/api/citations/19720022808/downloads/19720022808.pdf"
+  },
+  "NASA-7075": {
+   "short": "NASA 7075 handbook",
+   "title": "Materials Data Handbook: Aluminum Alloy 7075 (2nd Edition), revised by R. F. Muraca and J. S. Whittick, April 1972",
+   "publisher": "NASA Marshall Space Flight Center (prepared by Western Applied Research & Development, Inc.), NTRS 19720022809",
+   "url": "https://ntrs.nasa.gov/api/citations/19720022809/downloads/19720022809.pdf"
+  },
+  "ORNL-6005": {
+   "short": "ORNL-6005",
+   "title": "ORNL-6005: Optimized Specifications for Types 304 and 316 Stainless Steel in Long-Term High-Temperature Service Applications (Brinkman, Sikka, Booker; June 1984)",
+   "publisher": "Oak Ridge National Laboratory (US DOE)",
+   "url": "https://info.ornl.gov/sites/publications/Files/Pub204593.pdf"
+  },
+  "OTK-CORE": {
+   "short": "Outokumpu Core datasheet",
+   "title": "Outokumpu Core range datasheet",
+   "publisher": "Outokumpu Oyj",
+   "url": "https://www.outokumpu.com/-/media/files/products/core/outokumpu-core-range-datasheet.pdf"
+  },
+  "OTK-GS": {
+   "short": "Outokumpu grades and standards",
+   "title": "Steel Grades, Properties and Global Standards",
+   "publisher": "Outokumpu Oyj",
+   "url": "https://www.outokumpu.com/-/media/from-sharepoint/documents/product/outokumpu-steel-grades-properties-global-standards.pdf"
+  },
+  "OTK-SUPRA": {
+   "short": "Outokumpu Supra datasheet",
+   "title": "Outokumpu Supra range datasheet",
+   "publisher": "Outokumpu Oyj",
+   "url": "https://www.outokumpu.com/-/media/files/products/supra/outokumpu-supra-range-datasheet.pdf"
+  },
+  "OVAKO-42CRMO4": {
+   "short": "Ovako 42CrMo4 data sheet",
+   "title": "42CrMo4 Material Data Sheet (last revised 03 Feb 2026)",
+   "publisher": "Ovako",
+   "url": "https://www.ovako.com/media/165/42crmo4.pdf"
+  },
+  "OVAKO-C45": {
+   "short": "Ovako C45 data sheet",
+   "title": "C45 Material Data Sheet (last revised 30 Jan 2025)",
+   "publisher": "Ovako",
+   "url": "https://www.ovako.com/media/199/c45.pdf"
+  },
+  "ROE-POLYSTONE-M": {
+   "short": "Roechling Polystone M",
+   "title": "Technical Data Sheet Polystone M natural pressed, PE-UHMW / PE 1000, PIM-ID 591002, Release 13/01/2025, Version 6.0",
+   "publisher": "Röchling Industrial",
+   "url": "https://www.roechling.com/fileadmin/assets/02/10/Polystone%C2%AE%20M%20natural%20pressed%20%E2%80%93%20Technical%20Data%20Sheet%20(EN)%20[591002].pdf"
+  },
+  "SSAB-A36": {
+   "short": "SSAB ASTM A36 page",
+   "title": "ASTM A36 (commercial steel, structural plate) product page",
+   "publisher": "SSAB",
+   "url": "https://www.ssab.com/en-us/brands-and-products/commercial-steel/structural-steel/astm-a36"
+  },
+  "STEELMAX-FC250": {
+   "short": "Steelmax FC250 page",
+   "title": "사각 주철, FC250 JIS G 5501, Gray Cast Iron (2024-04-18)",
+   "publisher": "Steelmax (Korean steel supplier blog)",
+   "url": "https://steelmax.co.kr/?p=70976"
+  },
+  "VAHPM-1045": {
+   "short": "voestalpine 1045 data sheet",
+   "title": "AISI 1045 / 1.1191 / G10430 datasheet (2026 v2)",
+   "publisher": "voestalpine High Performance Metals Australia",
+   "url": "https://www.voestalpine.com/highperformancemetals/australia/app/uploads/sites/265/2024/08/Datasheet-1045-2026-v2-1.pdf"
+  },
+  "VAHPM-4140": {
+   "short": "voestalpine 4140 data sheet",
+   "title": "AISI 4140 / 1.7225 / G41400 datasheet (2026 v2)",
+   "publisher": "voestalpine High Performance Metals Australia",
+   "url": "https://www.voestalpine.com/highperformancemetals/australia/app/uploads/sites/265/2024/08/Datasheet-4140-2026-v2.pdf"
+  },
+  "JAA": {
+   "short": "Japan Aluminium Association",
+   "title": "アルミニウムとは (About Aluminum)",
+   "url": "https://www.aluminum.or.jp/aluminumtoha/pdf/AboutAluminum.pdf",
+   "publisher": "一般社団法人 日本アルミニウム協会 (Japan Aluminium Association)"
+  }
+ },
+ "materials": [
+  {
+   "id": "S45C-N",
+   "name": "Carbon steel S45C / AISI 1045, normalised or as-rolled",
+   "family": "carbon steel",
+   "condition": "normalised (+N) or as-rolled bar",
+   "aliases": [
+    "S45C",
+    "SM45C",
+    "1045",
+    "AISI 1045",
+    "SAE 1045",
+    "C45",
+    "S45C normalised",
+    "1045 normalized"
+   ],
+   "equivalence": "S45C (JIS G4051) and SM45C (KS D3752) are only approximately equivalent to AISI 1045 and EN C45; Ovako, voestalpine and Atlas list them as similar or nearest grades.",
+   "properties": {
+    "yieldStrength": [
+     {
+      "value": 300,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "C45 +N round bar, 10-50 mm",
+      "source": "OVAKO-C45",
+      "locator": "p. 2, 'Mechanical Properties' table, variant 047A +N"
+     },
+     {
+      "value": 320,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "C45 +N round bar, under 10 mm",
+      "source": "OVAKO-C45",
+      "locator": "p. 2, 'Mechanical Properties' table, variant 047A +N"
+     },
+     {
+      "value": 300,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "AISI 1045 rolled, under 250 mm",
+      "source": "VAHPM-1045",
+      "locator": "p. 1, 'Mechanical Properties (Reference)', column 'Rolled'"
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 630,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "C45 +N round bar, 10-50 mm",
+      "source": "OVAKO-C45",
+      "locator": "p. 2, 'Mechanical Properties' table, variant 047A +N"
+     },
+     {
+      "value": 660,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "C45 +N round bar, under 10 mm",
+      "source": "OVAKO-C45",
+      "locator": "p. 2, 'Mechanical Properties' table, variant 047A +N"
+     }
+    ],
+    "elongation": [
+     {
+      "value": 14,
+      "unit": "%",
+      "basis": "minimum",
+      "condition": "AISI 1045 rolled, under 250 mm, A5",
+      "source": "VAHPM-1045",
+      "locator": "p. 1, 'Mechanical Properties (Reference)', column 'Rolled'"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 190,
+      "unit": "HB",
+      "basis": "typical",
+      "condition": "C45 +N round bar",
+      "source": "OVAKO-C45",
+      "locator": "p. 2, 'Mechanical Properties' table, variant 047A +N"
+     }
+    ],
+    "elasticModulus": [
+     {
+      "value": 210,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "C45 (EN), heat treatment not stated",
+      "source": "OVAKO-C45",
+      "locator": "p. last, 'Other properties (typical values)'"
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 80,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "C45 (EN), heat treatment not stated",
+      "source": "OVAKO-C45",
+      "locator": "p. last, 'Other properties (typical values)'"
+     }
+    ],
+    "poissonRatio": [
+     {
+      "value": 0.3,
+      "basis": "typical",
+      "condition": "C45 (EN), heat treatment not stated",
+      "source": "OVAKO-C45",
+      "locator": "p. last, 'Other properties (typical values)'"
+     }
+    ],
+    "density": [
+     {
+      "value": 7800,
+      "unit": "kg/m³",
+      "basis": "typical",
+      "condition": "C45 (EN)",
+      "source": "OVAKO-C45",
+      "locator": "p. last, 'Other properties (typical values)'"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 12,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "C45 (EN), mean 20-300 °C",
+      "source": "OVAKO-C45",
+      "locator": "p. last, 'Other properties (typical values)'"
+     }
+    ]
+   }
+  },
+  {
+   "id": "S45C-QT",
+   "name": "Carbon steel S45C / AISI 1045, quenched and tempered",
+   "family": "carbon steel",
+   "condition": "quenched and tempered (+QT) bar",
+   "aliases": [
+    "S45C",
+    "SM45C",
+    "1045",
+    "AISI 1045",
+    "C45",
+    "S45C QT",
+    "S45C H&T",
+    "1045 QT"
+   ],
+   "equivalence": "S45C (JIS G4051) and SM45C (KS D3752) are only approximately equivalent to AISI 1045 and EN C45; Ovako, voestalpine and Atlas list them as similar or nearest grades.",
+   "properties": {
+    "yieldStrength": [
+     {
+      "value": 430,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "C45 +QT round bar, 20-40 mm",
+      "source": "OVAKO-C45",
+      "locator": "p. 2, 'Mechanical Properties' table, variants 5081/5155 +QT"
+     },
+     {
+      "value": 370,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "C45 +QT round bar, 40-100 mm",
+      "source": "OVAKO-C45",
+      "locator": "p. 2, 'Mechanical Properties' table, variants 5081/5155 +QT"
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 650,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "1045 Q&T bar, up to 40 mm",
+      "source": "ATLAS-1045",
+      "locator": "p. 3 of 4, 'Typical Mechanical Properties in Heat Treated Condition'",
+      "valueMax": 800,
+      "note": "Printed as a typical range; the value given is its lower end."
+     },
+     {
+      "value": 630,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "1045 Q&T bar, 40-100 mm",
+      "source": "ATLAS-1045",
+      "locator": "p. 3 of 4, 'Typical Mechanical Properties in Heat Treated Condition'",
+      "valueMax": 780,
+      "note": "Printed as a typical range; the value given is its lower end."
+     }
+    ],
+    "elongation": [
+     {
+      "value": 16,
+      "unit": "%",
+      "basis": "minimum",
+      "condition": "C45 +QT round bar, 20-40 mm, A5",
+      "source": "OVAKO-C45",
+      "locator": "p. 2, 'Mechanical Properties' table, variants 5081/5155 +QT"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 190,
+      "unit": "HB",
+      "basis": "typical",
+      "condition": "C45 +QT round bar, 20-40 mm",
+      "source": "OVAKO-C45",
+      "locator": "p. 2, 'Mechanical Properties' table, variants 5081/5155 +QT",
+      "valueMax": 240,
+      "note": "Printed as a range without a basis label."
+     }
+    ],
+    "elasticModulus": [
+     {
+      "value": 210,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "C45 (EN), heat treatment not stated",
+      "source": "OVAKO-C45",
+      "locator": "p. last, 'Other properties (typical values)'"
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 80,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "C45 (EN), heat treatment not stated",
+      "source": "OVAKO-C45",
+      "locator": "p. last, 'Other properties (typical values)'"
+     }
+    ],
+    "poissonRatio": [
+     {
+      "value": 0.3,
+      "basis": "typical",
+      "condition": "C45 (EN), heat treatment not stated",
+      "source": "OVAKO-C45",
+      "locator": "p. last, 'Other properties (typical values)'"
+     }
+    ],
+    "density": [
+     {
+      "value": 7800,
+      "unit": "kg/m³",
+      "basis": "typical",
+      "condition": "C45 (EN)",
+      "source": "OVAKO-C45",
+      "locator": "p. last, 'Other properties (typical values)'"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 12,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "C45 (EN), mean 20-300 °C",
+      "source": "OVAKO-C45",
+      "locator": "p. last, 'Other properties (typical values)'"
+     }
+    ]
+   }
+  },
+  {
+   "id": "SCM440-QT",
+   "name": "Alloy steel SCM440 / AISI 4140, quenched and tempered",
+   "family": "alloy steel",
+   "condition": "hardened and tempered bar (AS1444 condition U/T)",
+   "aliases": [
+    "SCM440",
+    "4140",
+    "AISI 4140",
+    "SAE 4140",
+    "42CrMo4",
+    "SCM4",
+    "SCM440 QT",
+    "4140 QT",
+    "SCM440H"
+   ],
+   "equivalence": "Abrams lists 4140 as approximately SCM 440; 42CrMo4 (EN) is a similar grade. KS/JIS SCM440 and AISI 4140 are only approximately equivalent.",
+   "properties": {
+    "yieldStrength": [
+     {
+      "value": 740,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "Q&T bar, 10-100 mm, Rp0.2",
+      "source": "VAHPM-4140",
+      "locator": "p. 1, 'Mechanical Properties (Heat Treated)'"
+     },
+     {
+      "value": 665,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "Q&T bar, 101-250 mm, Rp0.2",
+      "source": "VAHPM-4140",
+      "locator": "p. 1, 'Mechanical Properties (Heat Treated)'"
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 930,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "AS1444 condition U, up to 180 mm; specified range 930-1080 MPa",
+      "source": "ATLAS-4140",
+      "locator": "p. 1 of 4, 'Conditions of Supply – Mechanical Properties'",
+      "valueMax": 1080
+     },
+     {
+      "value": 850,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "AS1444 condition T, 180-450 mm; specified range 850-1000 MPa",
+      "source": "ATLAS-4140",
+      "locator": "p. 1 of 4, 'Conditions of Supply – Mechanical Properties'",
+      "valueMax": 1000
+     }
+    ],
+    "elongation": [
+     {
+      "value": 12,
+      "unit": "%",
+      "basis": "minimum",
+      "condition": "AS1444 condition U, up to 180 mm, in 50 mm",
+      "source": "ATLAS-4140",
+      "locator": "p. 1 of 4, 'Conditions of Supply – Mechanical Properties'"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 269,
+      "unit": "HB",
+      "basis": "minimum",
+      "condition": "AS1444 condition U, up to 180 mm; specified range",
+      "source": "ATLAS-4140",
+      "locator": "p. 1 of 4, 'Conditions of Supply – Mechanical Properties'",
+      "valueMax": 331
+     }
+    ],
+    "elasticModulus": [
+     {
+      "value": 210,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "42CrMo4, heat treatment not stated",
+      "source": "OVAKO-42CRMO4",
+      "locator": "p. last, 'Other properties (typical values)'"
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 80,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "42CrMo4, heat treatment not stated",
+      "source": "OVAKO-42CRMO4",
+      "locator": "p. last, 'Other properties (typical values)'"
+     }
+    ],
+    "poissonRatio": [
+     {
+      "value": 0.3,
+      "basis": "typical",
+      "condition": "42CrMo4, heat treatment not stated",
+      "source": "OVAKO-42CRMO4",
+      "locator": "p. last, 'Other properties (typical values)'"
+     }
+    ],
+    "density": [
+     {
+      "value": 7800,
+      "unit": "kg/m³",
+      "basis": "typical",
+      "condition": "42CrMo4",
+      "source": "OVAKO-42CRMO4",
+      "locator": "p. last, 'Other properties (typical values)'"
+     },
+     {
+      "value": 7.85,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "4140, room temperature",
+      "source": "ABRAMS-4140",
+      "locator": "'Physical properties' / density statement"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 11.1,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "4140, mean 20-100 °C",
+      "source": "ABRAMS-4140",
+      "locator": "'Medium thermal expansion coefficient' table"
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 42.6,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "4140, room temperature",
+      "source": "ABRAMS-4140",
+      "locator": "heat conductivity statement"
+     }
+    ]
+   }
+  },
+  {
+   "id": "SS400",
+   "name": "Structural steel JIS G3101 SS400",
+   "family": "structural steel",
+   "condition": "hot-rolled plate, sheet and coil",
+   "aliases": [
+    "SS41",
+    "JIS SS400",
+    "KS SS400",
+    "SS 400"
+   ],
+   "equivalence": "Nippon Steel lists SS400 in the same row as ASTM A36 and EN S275JR; the grades are similar, not identical.",
+   "properties": {
+    "yieldStrength": [
+     {
+      "value": 245,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "plate, t ≤ 16 mm",
+      "source": "CHUBU-PLATE",
+      "locator": "p. 14, 'Japanese Industrial Standard (JIS) Products' – 'Rolled Steel Plates for general Structure' (SS400 row)"
+     },
+     {
+      "value": 235,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "plate, 16 < t ≤ 40 mm",
+      "source": "CHUBU-PLATE",
+      "locator": "p. 14, 'Japanese Industrial Standard (JIS) Products' – 'Rolled Steel Plates for general Structure' (SS400 row)"
+     },
+     {
+      "value": 215,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "plate, 40 < t ≤ 100 mm",
+      "source": "CHUBU-PLATE",
+      "locator": "p. 14, 'Japanese Industrial Standard (JIS) Products' – 'Rolled Steel Plates for general Structure' (SS400 row)"
+     },
+     {
+      "value": 205,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "plate, t > 100 mm",
+      "source": "CHUBU-PLATE",
+      "locator": "p. 14, 'Japanese Industrial Standard (JIS) Products' – 'Rolled Steel Plates for general Structure' (SS400 row)"
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 400,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "plate, all thicknesses; specified range 400-510 MPa",
+      "source": "CHUBU-PLATE",
+      "locator": "p. 14, 'Japanese Industrial Standard (JIS) Products' – 'Rolled Steel Plates for general Structure' (SS400 row)",
+      "valueMax": 510
+     }
+    ],
+    "elongation": [
+     {
+      "value": 17,
+      "unit": "%",
+      "basis": "minimum",
+      "condition": "plate, 5 < t ≤ 16 mm, No. 1A test piece",
+      "source": "CHUBU-PLATE",
+      "locator": "p. 14, 'Japanese Industrial Standard (JIS) Products' – 'Rolled Steel Plates for general Structure' (SS400 row)"
+     }
+    ]
+   }
+  },
+  {
+   "id": "A36",
+   "name": "Structural steel ASTM A36",
+   "family": "structural steel",
+   "condition": "plate",
+   "aliases": [
+    "ASTM A36",
+    "A 36"
+   ],
+   "equivalence": "Nippon Steel lists SS400 in the same row as ASTM A36 and EN S275JR; the grades are similar, not identical.",
+   "properties": {
+    "yieldStrength": [
+     {
+      "value": 248.2,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "plate, 0.100-6.00 in (2.5-152 mm)",
+      "source": "SSAB-A36",
+      "locator": "'Mechanical properties' table",
+      "note": "Converted from the printed 36 ksi."
+     },
+     {
+      "value": 323.4,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "plate 0.188-0.75 in, mean of mill test reports",
+      "source": "AISC-EJ-2003-MTR",
+      "locator": "EJ 1Q2003 pp. 42-43, Table 2",
+      "note": "Converted from the printed 46.9 ksi."
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 399.9,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "plate, 0.100-6.00 in; specified range 58-80 ksi",
+      "source": "SSAB-A36",
+      "locator": "'Mechanical properties' table",
+      "valueMax": 551.6,
+      "note": "Converted from the printed 58 ksi-80 ksi."
+     }
+    ],
+    "elongation": [
+     {
+      "value": 21,
+      "unit": "%",
+      "basis": "minimum",
+      "condition": "plate, 0.100-6.00 in, in 2 in",
+      "source": "SSAB-A36",
+      "locator": "'Mechanical properties' table, footnote 1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "FC250",
+   "name": "Grey cast iron JIS G5501 FC250",
+   "family": "cast iron",
+   "condition": "as cast (test-bar condition not stated by the source)",
+   "aliases": [
+    "GC250",
+    "KS GC250",
+    "FC 25",
+    "FC25",
+    "grey iron FC250",
+    "gray cast iron"
+   ],
+   "equivalence": "KS GC250 is the KS counterpart; ASTM A48 class 35 is a similar class but no opened source pairs them.",
+   "properties": {
+    "ultimateStrength": [
+     {
+      "value": 250,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "FC250, JIS G5501",
+      "source": "STEELMAX-FC250",
+      "locator": "FC250 properties paragraph ('인장강도 250 MPa minimum')"
+     }
+    ],
+    "elasticModulus": [
+     {
+      "value": 90,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "FC250, approximate",
+      "source": "HINODE-FCFCD",
+      "locator": "FC vs FCD comparison text",
+      "note": "Printed as 'about 90 GPa'. Grey iron has no single modulus; it falls as stress rises."
+     }
+    ]
+   }
+  },
+  {
+   "id": "SUS304",
+   "name": "Austenitic stainless steel SUS304 / AISI 304 / EN 1.4301, annealed",
+   "family": "stainless steel",
+   "condition": "annealed (solution annealed) plate, sheet and strip",
+   "aliases": [
+    "304",
+    "AISI 304",
+    "STS304",
+    "STS 304",
+    "SUS 304",
+    "1.4301",
+    "S30400",
+    "UNS S30400",
+    "18-8"
+   ],
+   "equivalence": "Outokumpu maps EN 1.4301 to ASTM 304 and JIS SUS304; STS304 (KS) is the Korean name. The specified limits differ slightly between standards.",
+   "properties": {
+    "elasticModulus": [
+     {
+      "value": 200,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "EN 1.4301 at 20 °C, EN 10088-1 reference value",
+      "source": "OTK-CORE",
+      "locator": "p. 9, Table 7"
+     },
+     {
+      "value": 193,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "304/304L sheet and strip",
+      "source": "CLF-304",
+      "locator": "p. 4, 'Physical Properties': Modulus of Elasticity in tension 28.0 x 10^3 ksi (193 x 10^3 MPa)"
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 78,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "304/304L sheet and strip",
+      "source": "CLF-304",
+      "locator": "p. 4, 'Physical Properties': Modulus of Elasticity in torsion 11.2 x 10^3 ksi (78 x 10^3 MPa)",
+      "note": "The same 11.2×10³ ksi is printed as 77 GPa in the 316 bulletin."
+     }
+    ],
+    "poissonRatio": [
+     {
+      "value": 0.286,
+      "basis": "typical",
+      "condition": "type 304 plate, reannealed, 25 °C; mean of heats (0.282-0.291)",
+      "source": "ORNL-6005",
+      "locator": "Table 1 'Range of measured or calculated representative mechanical property variations in unaged types 304 and 316 stainless steel', 'Tensile, 25 C, reannealed'",
+      "valueMax": 0.291
+     }
+    ],
+    "density": [
+     {
+      "value": 7.9,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "EN 1.4301, EN 10088-1 reference value",
+      "source": "OTK-CORE",
+      "locator": "p. 9, Table 7 'Physical properties, metric values according to EN 10088-1': 7.9 kg/dm3"
+     },
+     {
+      "value": 8.03,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "304/304L sheet and strip",
+      "source": "CLF-304",
+      "locator": "p. 4, 'Physical Properties': 0.29 lb/in3 (8.03 g/cm3)"
+     }
+    ],
+    "yieldStrength": [
+     {
+      "value": 205,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "annealed plate, sheet and strip, ASTM A240",
+      "source": "ATI-304",
+      "locator": "p. 4, 'Minimum Mechanical Properties Required by ASTM A 240, and ASME SA-240': 30,000 psi (205 MPa)"
+     },
+     {
+      "value": 210,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "EN 1.4301 hot-rolled sheet and plate, EN 10088-2",
+      "source": "OTK-CORE",
+      "locator": "p. 7, Table 5: Rp0.2"
+     },
+     {
+      "value": 230,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "EN 1.4301 cold-rolled sheet, EN 10088-2",
+      "source": "OTK-CORE",
+      "locator": "p. 7, Table 5 'Mechanical properties at 20 C, values according to EN 10088-2': Rp0.2"
+     },
+     {
+      "value": 245,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "type 304, mill annealed, 25 °C; mean of heats (202-290 MPa)",
+      "source": "ORNL-6005",
+      "locator": "Table 1, 'Tensile, 25 C, mill annealed'",
+      "valueMax": 290
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 515,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "annealed plate, sheet and strip, ASTM A240",
+      "source": "ATI-304",
+      "locator": "p. 4, same table: 75,000 psi (515 MPa)"
+     },
+     {
+      "value": 520,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "EN 1.4301 hot-rolled sheet and plate, EN 10088-2; range 520-720 MPa",
+      "source": "OTK-CORE",
+      "locator": "p. 7, Table 5: Rm 520-720",
+      "valueMax": 720
+     },
+     {
+      "value": 600,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "type 304, mill annealed, 25 °C; mean of heats (550-650 MPa)",
+      "source": "ORNL-6005",
+      "locator": "Table 1, 'Tensile, 25 C, mill annealed'",
+      "valueMax": 650
+     }
+    ],
+    "elongation": [
+     {
+      "value": 40.0,
+      "unit": "%",
+      "basis": "minimum",
+      "condition": "annealed, ASTM A240, in 2 in",
+      "source": "ATI-304",
+      "locator": "p. 4, same table"
+     },
+     {
+      "value": 55,
+      "unit": "%",
+      "basis": "typical",
+      "condition": "4301 hot-rolled plate, A5",
+      "source": "OTK-GS",
+      "locator": "p. 7, Table 7, Outokumpu typical values"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 150,
+      "unit": "HB",
+      "basis": "typical",
+      "condition": "annealed",
+      "source": "CLF-304",
+      "locator": "p. 3, 'Table 4 - Fatigue Strength': 'Annealed - 150 BHN'"
+     },
+     {
+      "value": 201,
+      "unit": "HB",
+      "basis": "maximum",
+      "condition": "annealed plate, sheet and strip, ASTM A240",
+      "source": "ATI-304",
+      "locator": "p. 4, same table: Hardness, Max., Brinell 201"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 16.0,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "EN 1.4301, mean 20-100 °C",
+      "source": "OTK-CORE",
+      "locator": "p. 9, Table 7"
+     },
+     {
+      "value": 17.5,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "EN 1.4301, mean 20-400 °C",
+      "source": "OTK-GS",
+      "locator": "p. 13, Table 13 'Physical properties' (data from EN 10088 or typical values)"
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 15,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "EN 1.4301 at 20 °C",
+      "source": "OTK-CORE",
+      "locator": "p. 9, Table 7"
+     },
+     {
+      "value": 16.2,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "304/304L at 100 °C",
+      "source": "CLF-304",
+      "locator": "p. 4, 'Physical Properties': 9.4 BTU/hr/ft/F (16.2 W/m-K)"
+     }
+    ]
+   }
+  },
+  {
+   "id": "SUS316",
+   "name": "Austenitic stainless steel SUS316 / AISI 316 / EN 1.4401, annealed",
+   "family": "stainless steel",
+   "condition": "annealed (solution annealed) plate, sheet and strip",
+   "aliases": [
+    "316",
+    "AISI 316",
+    "STS316",
+    "STS 316",
+    "SUS 316",
+    "1.4401",
+    "S31600",
+    "UNS S31600"
+   ],
+   "equivalence": "Outokumpu maps EN 1.4401 to ASTM 316 and JIS SUS316; STS316 (KS) is the Korean name. The specified limits differ slightly between standards.",
+   "properties": {
+    "elasticModulus": [
+     {
+      "value": 200,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "EN 1.4401 at 20 °C, EN 10088-1 reference value",
+      "source": "OTK-SUPRA",
+      "locator": "p. 7, Table 7"
+     },
+     {
+      "value": 193,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "316/316L sheet and strip",
+      "source": "CLF-316",
+      "locator": "p. 4, 'Physical Properties': in tension 28.0 x 10^3 ksi (193 x 10^3 MPa)"
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 77,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "316/316L sheet and strip",
+      "source": "CLF-316",
+      "locator": "p. 4, 'Physical Properties': in torsion 11.2 x 10^3 ksi (77 x 10^3 MPa)"
+     }
+    ],
+    "poissonRatio": [
+     {
+      "value": 0.293,
+      "basis": "typical",
+      "condition": "type 316 plate, reannealed, 25 °C; mean of heats (0.290-0.297)",
+      "source": "ORNL-6005",
+      "locator": "Table 1, 'Tensile, 25 C, reannealed'",
+      "valueMax": 0.297
+     }
+    ],
+    "density": [
+     {
+      "value": 8.0,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "EN 1.4401, EN 10088-1 reference value",
+      "source": "OTK-SUPRA",
+      "locator": "p. 7, Table 7 'Physical properties, metric values according to EN 10088-1': 8.0 kg/dm3"
+     },
+     {
+      "value": 8.03,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "316/316L sheet and strip",
+      "source": "CLF-316",
+      "locator": "p. 4, 'Physical Properties': 0.29 lb/in3 (8.03 g/cm3)"
+     }
+    ],
+    "yieldStrength": [
+     {
+      "value": 205,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "UNS S31600, ASTM A240",
+      "source": "OTK-SUPRA",
+      "locator": "p. 6, Table 6 'Mechanical properties, values according to ASTM A240' (316L/S31603 row: 170 MPa)"
+     },
+     {
+      "value": 220,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "EN 1.4401 hot-rolled sheet and plate, EN 10088-2",
+      "source": "OTK-SUPRA",
+      "locator": "p. 5, Table 5"
+     },
+     {
+      "value": 240,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "EN 1.4401 cold-rolled sheet, EN 10088-2",
+      "source": "OTK-SUPRA",
+      "locator": "p. 5, Table 5 'Mechanical properties at 20 C, values according to EN 10088-2': Rp0.2 (Rp1.0 270)"
+     },
+     {
+      "value": 248,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "type 316, mill annealed, 25 °C; mean of heats (200-295 MPa)",
+      "source": "ORNL-6005",
+      "locator": "Table 1, 'Tensile, 25 C, mill annealed'",
+      "valueMax": 295
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 515,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "UNS S31600, ASTM A240",
+      "source": "OTK-SUPRA",
+      "locator": "p. 6, Table 6 (316L row: 485 MPa)"
+     },
+     {
+      "value": 520,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "EN 1.4401 plate, EN 10088-2; range 520-670 MPa",
+      "source": "OTK-SUPRA",
+      "locator": "p. 5, Table 5: Rm 520-670",
+      "valueMax": 670
+     },
+     {
+      "value": 570,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "type 316, mill annealed, 25 °C; mean of heats (515-630 MPa)",
+      "source": "ORNL-6005",
+      "locator": "Table 1, 'Tensile, 25 C, mill annealed'",
+      "valueMax": 630
+     }
+    ],
+    "elongation": [
+     {
+      "value": 40,
+      "unit": "%",
+      "basis": "minimum",
+      "condition": "UNS S31600, ASTM A240, A50",
+      "source": "OTK-SUPRA",
+      "locator": "p. 6, Table 6"
+     },
+     {
+      "value": 55,
+      "unit": "%",
+      "basis": "typical",
+      "condition": "4401 hot-rolled plate, A5",
+      "source": "OTK-GS",
+      "locator": "p. 7, Table 7, Outokumpu typical values"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 79,
+      "unit": "HRB",
+      "basis": "typical",
+      "condition": "316/316L sheet and strip, room temperature",
+      "source": "CLF-316",
+      "locator": "p. 3, Table 1: Rockwell Hardness B 79"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 16.0,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "EN 1.4401, mean 20-100 °C",
+      "source": "OTK-SUPRA",
+      "locator": "p. 7, Table 7"
+     },
+     {
+      "value": 17.5,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "EN 1.4401, mean 20-400 °C",
+      "source": "OTK-GS",
+      "locator": "p. 13, Table 13 'Physical properties'"
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 15,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "EN 1.4401 at 20 °C",
+      "source": "OTK-SUPRA",
+      "locator": "p. 7, Table 7"
+     }
+    ]
+   }
+  },
+  {
+   "id": "SUS440C-QT",
+   "name": "Martensitic stainless steel 440C, hardened and tempered",
+   "family": "stainless steel",
+   "condition": "hardened 1038 °C, oil quench, tempered 316 °C",
+   "aliases": [
+    "440C",
+    "SUS440C",
+    "AISI 440C",
+    "STS440C",
+    "S44004",
+    "UNS S44004",
+    "1.4125"
+   ],
+   "equivalence": "Rolled Alloys maps 440C to UNS S44004 and EN 1.4125. JIS SUS440C is the usual counterpart, but no opened source states it.",
+   "properties": {
+    "yieldStrength": [
+     {
+      "value": 1896,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "hardened 1038 °C, oil quench, tempered 316 °C",
+      "source": "CRS-440C",
+      "locator": "p. 3, 'Typical Room Temperature Mechanical Properties': 0.2% yield 275 ksi (1896 MPa)"
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 1965,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "hardened 1038 °C, oil quench, tempered 316 °C",
+      "source": "CRS-440C",
+      "locator": "p. 3, same table: 285 ksi (1965 MPa)"
+     }
+    ],
+    "elongation": [
+     {
+      "value": 2,
+      "unit": "%",
+      "basis": "typical",
+      "condition": "hardened 1038 °C, oil quench, tempered 316 °C, in 2 in",
+      "source": "CRS-440C",
+      "locator": "p. 3, same table"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 580,
+      "unit": "HB",
+      "basis": "typical",
+      "condition": "hardened 1038 °C, oil quench, tempered 316 °C",
+      "source": "CRS-440C",
+      "locator": "p. 3, same table: Brinell 580"
+     },
+     {
+      "value": 56,
+      "unit": "HRC",
+      "basis": "typical",
+      "condition": "1 in round, hardened 1038 °C, oil quench, tempered 1 h at 316 °C",
+      "source": "CRS-440C",
+      "locator": "p. 4, 'Typical Hardness' table"
+     }
+    ],
+    "elasticModulus": [
+     {
+      "value": 199.9,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "440C, condition not stated",
+      "source": "CRS-440C",
+      "locator": "p. 2, 'Physical properties': Modulus of elasticity 29.0 x 10^3 ksi",
+      "note": "Converted from the printed 29.0×10³ ksi."
+     }
+    ],
+    "density": [
+     {
+      "value": 7.62,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "440C, from the printed specific gravity 7.62",
+      "source": "CRS-440C",
+      "locator": "p. 2, 'Physical properties': Specific gravity 7.62; density 0.2750 lb/in3"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 10.08,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "440C, mean 0-100 °C",
+      "source": "CRS-440C",
+      "locator": "p. 2, 'Physical properties': Mean CTE 5.60 x 10^-6 in/in/F",
+      "note": "Converted from the printed 5.60×10⁻⁶/°F."
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 24.2,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "440C at 100 °C",
+      "source": "CRS-440C",
+      "locator": "p. 2, 'Physical properties'",
+      "note": "Converted from the printed 168 Btu·in/(h·ft²·°F)."
+     }
+    ]
+   }
+  },
+  {
+   "id": "A6061-T6",
+   "name": "Aluminium alloy A6061-T6 / AA 6061-T6",
+   "family": "aluminium alloy",
+   "condition": "T6 (solution treated and artificially aged)",
+   "aliases": [
+    "A6061",
+    "6061",
+    "6061-T6",
+    "6061T6",
+    "AL6061",
+    "AL6061-T6",
+    "AA6061",
+    "6061-T651",
+    "A6061-T651",
+    "EN AW-6061"
+   ],
+   "equivalence": "Japan Aluminium Association: JIS and AA/EN AW alloys with the same four digits have the same composition (AboutAluminum.pdf p. 20); JIS A6061 = AA 6061.",
+   "properties": {
+    "elasticModulus": [
+     {
+      "value": 68.9,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "tension, all tempers",
+      "source": "NASA-6061",
+      "locator": "§7.222 Typical value of E (printed p. 39, PDF p. 47)",
+      "note": "Converted from the printed 10.0×10³ ksi."
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 26.2,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "all products and tempers",
+      "source": "NASA-6061",
+      "locator": "§7.241 Design value of G (printed p. 39, PDF p. 47)",
+      "note": "MIL-HDBK-5A design value, quoted by the NASA handbook; no typical value found. Converted from the printed 3.8×10³ ksi."
+     }
+    ],
+    "poissonRatio": [
+     {
+      "value": 0.33,
+      "basis": "typical",
+      "condition": "6061",
+      "source": "NASA-6061",
+      "locator": "§7.21 Poisson's ratio (printed p. 39, PDF p. 47)",
+      "note": "Single value given, not labelled typical."
+     }
+    ],
+    "density": [
+     {
+      "value": 2.7,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "at 20 °C, all tempers",
+      "source": "NASA-6061",
+      "locator": "PDF p. 5, summary 'TYPICAL PHYSICAL PROPERTIES'; also §9.1 (PDF p. 82)"
+     }
+    ],
+    "yieldStrength": [
+     {
+      "value": 241.3,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "T6/T6510/T6511 extrusions, all thicknesses, ANSI H35.2",
+      "source": "AA-ASD-T11.1",
+      "locator": "p. 11-3, Table 11.1",
+      "note": "Converted from the printed 35.0 ksi."
+     },
+     {
+      "value": 240,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "T6 extrusions up to 200 mm, EN 755-2",
+      "source": "AALCO-6061T6",
+      "locator": "web page, 'Mechanical Properties' table (Proof Stress, Min)"
+     },
+     {
+      "value": 275.8,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "T6",
+      "source": "NASA-6061",
+      "locator": "PDF p. 5 'TYPICAL MECHANICAL PROPERTIES' (Fty)",
+      "note": "Converted from the printed 40.0 ksi."
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 262.0,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "T6/T6510/T6511 extrusions, all thicknesses",
+      "source": "AA-ASD-T11.1",
+      "locator": "p. 11-3, Table 11.1",
+      "note": "Converted from the printed 38.0 ksi."
+     },
+     {
+      "value": 260,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "T6 extrusions up to 200 mm, EN 755-2",
+      "source": "AALCO-6061T6",
+      "locator": "web page, 'Mechanical Properties' table (Tensile Strength, Min)"
+     },
+     {
+      "value": 310.3,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "T6",
+      "source": "NASA-6061",
+      "locator": "PDF p. 5 'TYPICAL MECHANICAL PROPERTIES' (Ftu)",
+      "note": "Converted from the printed 45.0 ksi."
+     }
+    ],
+    "elongation": [
+     {
+      "value": 10,
+      "unit": "%",
+      "basis": "minimum",
+      "condition": "T6 extrusions 0.250 in and over, in 2 in or 4D",
+      "source": "AA-ASD-T11.1",
+      "locator": "p. 11-3, Table 11.1"
+     },
+     {
+      "value": 17,
+      "unit": "%",
+      "basis": "typical",
+      "condition": "T6, in 2 in",
+      "source": "NASA-6061",
+      "locator": "PDF p. 5 'TYPICAL MECHANICAL PROPERTIES'"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 95,
+      "unit": "HB",
+      "basis": "typical",
+      "condition": "T6/T651, Brinell 500 kg, 10 mm ball",
+      "source": "NASA-6061",
+      "locator": "§7.31 Brinell scale (printed p. 39, PDF p. 47)"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 23.4,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "mean 20-100 °C",
+      "source": "NASA-6061",
+      "locator": "PDF p. 5 'TYPICAL PHYSICAL PROPERTIES' and §9.22 (PDF p. 82)"
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 167.4,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "T6 at 25 °C",
+      "source": "NASA-6061",
+      "locator": "PDF p. 5 'TYPICAL PHYSICAL PROPERTIES' and §9.21 Thermal conductivity (PDF p. 82; 1160 Btu·in/(ft²·°F·h) also given)",
+      "note": "Converted from the printed 0.40 cal/(cm·s·°C)."
+     }
+    ]
+   }
+  },
+  {
+   "id": "A6063-T5",
+   "name": "Aluminium alloy A6063-T5 / AA 6063-T5",
+   "family": "aluminium alloy",
+   "condition": "T5 (cooled from extrusion and artificially aged)",
+   "aliases": [
+    "A6063",
+    "6063",
+    "6063-T5",
+    "6063T5",
+    "AL6063",
+    "AA6063",
+    "EN AW-6063"
+   ],
+   "equivalence": "Japan Aluminium Association: JIS and AA/EN AW alloys with the same four digits have the same composition (AboutAluminum.pdf p. 20); JIS A6063 = AA 6063.",
+   "properties": {
+    "elasticModulus": [
+     {
+      "value": 68.9,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "T5, average of tension and compression; Aluminum Association typical",
+      "source": "ASMAERO-6063T5",
+      "locator": "p. 1, 'Mechanical Properties'"
+     }
+    ],
+    "poissonRatio": [
+     {
+      "value": 0.33,
+      "basis": "typical",
+      "condition": "6063-T5",
+      "source": "ASMAERO-6063T5",
+      "locator": "p. 1, 'Mechanical Properties'",
+      "note": "Single value given, not labelled typical."
+     }
+    ],
+    "density": [
+     {
+      "value": 2.7,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "T5; Aluminum Association typical",
+      "source": "ASMAERO-6063T5",
+      "locator": "p. 1, 'Physical Properties'"
+     }
+    ],
+    "yieldStrength": [
+     {
+      "value": 110.3,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "T5 extrusions up to 0.500 in (12.7 mm)",
+      "source": "AA-ASD-T11.1",
+      "locator": "p. 11-3, Table 11.1",
+      "note": "Converted from the printed 16.0 ksi."
+     },
+     {
+      "value": 130,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "T5 extruded profile, wall up to 10 mm, EN 755-2",
+      "source": "HYDRO-6063",
+      "locator": "p. 1/4, 'Mechanical Properties' (Rp0,2)"
+     },
+     {
+      "value": 145,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "T5; Aluminum Association typical",
+      "source": "ASMAERO-6063T5",
+      "locator": "p. 1, 'Mechanical Properties'"
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 151.7,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "T5 extrusions up to 0.500 in (12.7 mm)",
+      "source": "AA-ASD-T11.1",
+      "locator": "p. 11-3, Table 11.1",
+      "note": "Converted from the printed 22.0 ksi."
+     },
+     {
+      "value": 175,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "T5 extruded profile, wall up to 10 mm, EN 755-2",
+      "source": "HYDRO-6063",
+      "locator": "p. 1/4, 'Mechanical Properties' (Rm)"
+     },
+     {
+      "value": 186,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "T5; Aluminum Association typical",
+      "source": "ASMAERO-6063T5",
+      "locator": "p. 1, 'Mechanical Properties'"
+     }
+    ],
+    "elongation": [
+     {
+      "value": 8,
+      "unit": "%",
+      "basis": "minimum",
+      "condition": "T5 extrusions up to 1.000 in, in 2 in or 4D",
+      "source": "AA-ASD-T11.1",
+      "locator": "p. 11-3, Table 11.1"
+     },
+     {
+      "value": 12,
+      "unit": "%",
+      "basis": "typical",
+      "condition": "T5, 1.6 mm thick specimen",
+      "source": "ASMAERO-6063T5",
+      "locator": "p. 1, 'Mechanical Properties' (Elongation at Break)"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 60,
+      "unit": "HB",
+      "basis": "typical",
+      "condition": "T5, Brinell",
+      "source": "ASMAERO-6063T5",
+      "locator": "p. 1, 'Mechanical Properties' (Hardness, Brinell)"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 23.4,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "mean 20-100 °C",
+      "source": "ASMAERO-6063T5",
+      "locator": "p. 1, 'Thermal Properties' (CTE, linear 68°F)"
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 209,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "T5 at 25 °C",
+      "source": "ASMAERO-6063T5",
+      "locator": "p. 1, 'Thermal Properties'"
+     }
+    ]
+   }
+  },
+  {
+   "id": "A5052-H32",
+   "name": "Aluminium alloy A5052-H32 / AA 5052-H32",
+   "family": "aluminium alloy",
+   "condition": "H32 (strain hardened and stabilised, quarter hard) sheet",
+   "aliases": [
+    "A5052",
+    "5052",
+    "5052-H32",
+    "5052H32",
+    "AL5052",
+    "AA5052",
+    "A5052P-H32",
+    "EN AW-5052"
+   ],
+   "equivalence": "Japan Aluminium Association: JIS and AA/EN AW alloys with the same four digits have the same composition (AboutAluminum.pdf p. 20); JIS A5052 = AA 5052.",
+   "properties": {
+    "elasticModulus": [
+     {
+      "value": 70.3,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "H32, average of tension and compression; Aluminum Association typical",
+      "source": "ASMAERO-5052H32",
+      "locator": "p. 1, 'Mechanical Properties'"
+     }
+    ],
+    "poissonRatio": [
+     {
+      "value": 0.33,
+      "basis": "typical",
+      "condition": "5052-H32",
+      "source": "ASMAERO-5052H32",
+      "locator": "p. 1, 'Mechanical Properties'",
+      "note": "Single value given, not labelled typical."
+     }
+    ],
+    "density": [
+     {
+      "value": 2.68,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "H32; Aluminum Association typical",
+      "source": "ASMAERO-5052H32",
+      "locator": "p. 1, 'Physical Properties'"
+     }
+    ],
+    "yieldStrength": [
+     {
+      "value": 130,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "H32 sheet 0.2-6 mm, EN 485-2",
+      "source": "AALCO-5052H32",
+      "locator": "web page, 'Mechanical Properties' (Proof Stress, Min)"
+     },
+     {
+      "value": 193,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "H32; Aluminum Association typical",
+      "source": "ASMAERO-5052H32",
+      "locator": "p. 1, 'Mechanical Properties'"
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 210,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "H32 sheet 0.2-6 mm, EN 485-2; printed as 210 to 260 MPa",
+      "source": "AALCO-5052H32",
+      "locator": "web page, 'Mechanical Properties' (Tensile Strength)",
+      "valueMax": 260
+     },
+     {
+      "value": 228,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "H32; Aluminum Association typical",
+      "source": "ASMAERO-5052H32",
+      "locator": "p. 1, 'Mechanical Properties'"
+     }
+    ],
+    "elongation": [
+     {
+      "value": 12,
+      "unit": "%",
+      "basis": "typical",
+      "condition": "H32, 1.6 mm thick specimen",
+      "source": "ASMAERO-5052H32",
+      "locator": "p. 1, 'Mechanical Properties' (Elongation at Break)"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 60,
+      "unit": "HB",
+      "basis": "typical",
+      "condition": "H32, Brinell",
+      "source": "ASMAERO-5052H32",
+      "locator": "p. 1, 'Mechanical Properties' (Hardness, Brinell)"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 23.8,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "mean 20-100 °C",
+      "source": "ASMAERO-5052H32",
+      "locator": "p. 1, 'Thermal Properties' (CTE, linear 68°F)"
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 138,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "H32, near room temperature",
+      "source": "ASMAERO-5052H32",
+      "locator": "p. 1, 'Thermal Properties'"
+     }
+    ]
+   }
+  },
+  {
+   "id": "A7075-T6",
+   "name": "Aluminium alloy A7075-T6 / AA 7075-T6",
+   "family": "aluminium alloy",
+   "condition": "T6/T651 (solution treated and artificially aged)",
+   "aliases": [
+    "A7075",
+    "7075",
+    "7075-T6",
+    "7075T6",
+    "7075-T651",
+    "A7075-T651",
+    "AL7075",
+    "AA7075",
+    "EN AW-7075",
+    "super duralumin",
+    "extra super duralumin"
+   ],
+   "equivalence": "Japan Aluminium Association: JIS and AA/EN AW alloys with the same four digits have the same composition (AboutAluminum.pdf p. 20); JIS A7075 = AA 7075.",
+   "properties": {
+    "elasticModulus": [
+     {
+      "value": 71.7,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "tension",
+      "source": "NASA-7075",
+      "locator": "§7.222 Typical value of E (printed p. 45, PDF p. 54)",
+      "note": "Converted from the printed 10.4×10³ ksi."
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 26.9,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "all products and tempers",
+      "source": "NASA-7075",
+      "locator": "§7.241 Design value of G (printed p. 45, PDF p. 54)",
+      "note": "MIL-HDBK-5A design value, quoted by the NASA handbook; no typical value found. Converted from the printed 3.9×10³ ksi."
+     }
+    ],
+    "poissonRatio": [
+     {
+      "value": 0.33,
+      "basis": "typical",
+      "condition": "7075",
+      "source": "NASA-7075",
+      "locator": "§7.21 Poisson's ratio (printed p. 45, PDF p. 54)",
+      "note": "Single value given, not labelled typical."
+     }
+    ],
+    "density": [
+     {
+      "value": 2.8,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "at 20 °C",
+      "source": "NASA-7075",
+      "locator": "PDF p. 5 'TYPICAL PHYSICAL PROPERTIES'; §9.11 Specific gravity (PDF p. 114)"
+     }
+    ],
+    "yieldStrength": [
+     {
+      "value": 482.6,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "T6/T6510/T6511 extrusions up to 0.249 in (6.3 mm)",
+      "source": "AA-ASD-T11.1",
+      "locator": "p. 11-4, Table 11.1",
+      "note": "Converted from the printed 70.0 ksi."
+     },
+     {
+      "value": 496.4,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "T6/T6510/T6511 extrusions 0.500-1.499 in (12.7-38 mm)",
+      "source": "AA-ASD-T11.1",
+      "locator": "p. 11-4, Table 11.1",
+      "note": "Converted from the printed 72.0 ksi."
+     },
+     {
+      "value": 503.3,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "T6, T651",
+      "source": "NASA-7075",
+      "locator": "PDF p. 5 'TYPICAL MECHANICAL PROPERTIES' (Fty)",
+      "note": "Converted from the printed 73.0 ksi."
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 537.8,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "T6/T6510/T6511 extrusions up to 0.249 in (6.3 mm)",
+      "source": "AA-ASD-T11.1",
+      "locator": "p. 11-4, Table 11.1",
+      "note": "Converted from the printed 78.0 ksi."
+     },
+     {
+      "value": 558.5,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "T6/T6510/T6511 extrusions 0.500-1.499 in (12.7-38 mm)",
+      "source": "AA-ASD-T11.1",
+      "locator": "p. 11-4, Table 11.1",
+      "note": "Converted from the printed 81.0 ksi."
+     },
+     {
+      "value": 572.3,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "T6, T651",
+      "source": "NASA-7075",
+      "locator": "PDF p. 5 'TYPICAL MECHANICAL PROPERTIES' (Ftu)",
+      "note": "Converted from the printed 83.0 ksi."
+     }
+    ],
+    "elongation": [
+     {
+      "value": 7,
+      "unit": "%",
+      "basis": "minimum",
+      "condition": "T6 extrusions up to 0.249 in, in 2 in or 4D",
+      "source": "AA-ASD-T11.1",
+      "locator": "p. 11-4, Table 11.1"
+     },
+     {
+      "value": 11,
+      "unit": "%",
+      "basis": "typical",
+      "condition": "T6, T651, in 2 in",
+      "source": "NASA-7075",
+      "locator": "PDF p. 5 'TYPICAL MECHANICAL PROPERTIES'"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 150,
+      "unit": "HB",
+      "basis": "typical",
+      "condition": "T6/T651, Brinell 500 kg, 10 mm ball",
+      "source": "ALRO",
+      "locator": "p. 6-5, 'Typical Mechanical Properties' (continued)"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 23.6,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "mean 20-100 °C",
+      "source": "NASA-7075",
+      "locator": "PDF p. 5 'TYPICAL PHYSICAL PROPERTIES'; §9.22 (PDF p. 114)"
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 129.7,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "T6 at 25 °C",
+      "source": "NASA-7075",
+      "locator": "PDF p. 5 'TYPICAL PHYSICAL PROPERTIES'; §9.21 (PDF p. 114)",
+      "note": "Converted from the printed 0.31 cal/(cm·s·°C)."
+     }
+    ]
+   }
+  },
+  {
+   "id": "A2017-T4",
+   "name": "Aluminium alloy A2017-T4 / AA 2017-T4 (duralumin)",
+   "family": "aluminium alloy",
+   "condition": "T4/T451 (solution treated and naturally aged) cold-finished rod and bar",
+   "aliases": [
+    "A2017",
+    "2017",
+    "2017-T4",
+    "2017T4",
+    "AL2017",
+    "AA2017",
+    "A2017-T451",
+    "duralumin",
+    "A2017BE-T4",
+    "A2017BD-T4"
+   ],
+   "equivalence": "Japan Aluminium Association: JIS and AA/EN AW alloys with the same four digits have the same composition (AboutAluminum.pdf p. 20); JIS A2017 = AA 2017.",
+   "properties": {
+    "elasticModulus": [
+     {
+      "value": 72.4,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "T4/T451, average of tension and compression",
+      "source": "ALRO",
+      "locator": "p. 6-5, 'Typical Mechanical Properties' footnote (3)",
+      "note": "Converted from the printed 10.5×10³ ksi."
+     }
+    ],
+    "density": [
+     {
+      "value": 2.79,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "T4 round bar, from the printed specific gravity 2.79",
+      "source": "CONT-2017T4",
+      "locator": "web page, 'Specifications' (Density, Specific Gravity)",
+      "note": "Distributor page; not labelled typical."
+     }
+    ],
+    "yieldStrength": [
+     {
+      "value": 275.8,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "T4/T451 cold-finished rod and bar",
+      "source": "ALRO",
+      "locator": "p. 6-4, 'Typical Mechanical Properties'",
+      "note": "Converted from the printed 40 ksi."
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 427.5,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "T4/T451 cold-finished rod and bar",
+      "source": "ALRO",
+      "locator": "p. 6-4, 'Typical Mechanical Properties'",
+      "note": "Converted from the printed 62 ksi."
+     }
+    ],
+    "elongation": [
+     {
+      "value": 22,
+      "unit": "%",
+      "basis": "typical",
+      "condition": "T4/T451, 12.7 mm diameter specimen, in 2 in",
+      "source": "ALRO",
+      "locator": "p. 6-4, 'Typical Mechanical Properties'"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 105,
+      "unit": "HB",
+      "basis": "typical",
+      "condition": "T4/T451, Brinell 500 kg, 10 mm ball",
+      "source": "ALRO",
+      "locator": "p. 6-5, 'Typical Mechanical Properties' (continued)"
+     }
+    ]
+   }
+  },
+  {
+   "id": "C36000-H02",
+   "name": "Free-cutting brass C36000, half hard rod",
+   "family": "copper alloy",
+   "condition": "rod, 1/2 hard (H02)",
+   "aliases": [
+    "C36000",
+    "C3604",
+    "C3604BD",
+    "free-cutting brass",
+    "free cutting brass",
+    "brass",
+    "CZ121",
+    "CW614N"
+   ],
+   "equivalence": "JIS C3604 is a similar free-cutting brass (its composition limits differ); the copper.org page does not pair them. CZ121/CW614N are listed here as aliases by name only.",
+   "properties": {
+    "ultimateStrength": [
+     {
+      "value": 344.7,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "rod H02, 1.5 in section; minimum for the standard (ASTM B16 listed)",
+      "source": "CDA-C36000",
+      "locator": "'Mechanical Properties' table, Rod / H02 / 1.5 in row",
+      "note": "Converted from the printed 50 ksi."
+     },
+     {
+      "value": 399.9,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "rod H02, 1 in section, 20 % cold work",
+      "source": "CDA-C36000",
+      "locator": "'Mechanical Properties' table, Rod / H02 / 1 in row",
+      "note": "Converted from the printed 58 ksi."
+     }
+    ],
+    "yieldStrength": [
+     {
+      "value": 310.3,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "rod H02, 1 in section, 20 % cold work",
+      "source": "CDA-C36000",
+      "locator": "'Mechanical Properties' table, Rod / H02 / 1 in row",
+      "note": "Yield at 0.5 % extension under load, not 0.2 % offset. Converted from the printed 45 ksi."
+     }
+    ],
+    "elongation": [
+     {
+      "value": 15,
+      "unit": "%",
+      "basis": "minimum",
+      "condition": "rod H02, 1.5 in section",
+      "source": "CDA-C36000",
+      "locator": "'Mechanical Properties' table, Rod / H02 / 1.5 in row"
+     },
+     {
+      "value": 25,
+      "unit": "%",
+      "basis": "typical",
+      "condition": "rod H02, 1 in section",
+      "source": "CDA-C36000",
+      "locator": "'Mechanical Properties' table, Rod / H02 / 1 in row"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 65,
+      "unit": "HRB",
+      "basis": "typical",
+      "condition": "rod H02, 1.5 in section",
+      "source": "CDA-C36000",
+      "locator": "'Mechanical Properties' table, Rod / H02 / 1.5 in row"
+     }
+    ],
+    "elasticModulus": [
+     {
+      "value": 96.53,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "temper not stated",
+      "source": "CDA-C36000",
+      "locator": "'Physical Properties': Modulus of Elasticity in Tension 14000 ksi",
+      "note": "Converted from the printed 14000 ksi."
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 36.54,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "temper not stated",
+      "source": "CDA-C36000",
+      "locator": "'Physical Properties': Modulus of Rigidity 5300 ksi",
+      "note": "Converted from the printed 5300 ksi."
+     }
+    ],
+    "density": [
+     {
+      "value": 8.5,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "at 20 °C, from the printed specific gravity 8.5",
+      "source": "CDA-C36000",
+      "locator": "'Physical Properties': Specific Gravity 8.5; Density 0.307 lb/cu in at 68 F"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 20.52,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "mean 20-300 °C",
+      "source": "CDA-C36000",
+      "locator": "'Physical Properties': Coefficient of Thermal Expansion 11.4 x 10^-6 per F (68-572 F)",
+      "note": "Converted from the printed 11.4×10⁻⁶/°F."
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 116,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "at 20 °C",
+      "source": "CDA-C36000",
+      "locator": "'Physical Properties': Thermal Conductivity 67 Btu/sq ft/ft hr/F at 68 F",
+      "note": "Converted from the printed 67 Btu·ft/(ft²·h·°F)."
+     }
+    ]
+   }
+  },
+  {
+   "id": "POM-C",
+   "name": "Acetal copolymer POM-C (Acetron GP / Ertacetal C)",
+   "family": "plastic",
+   "condition": "extruded stock shapes, 23 °C",
+   "aliases": [
+    "POM",
+    "acetal",
+    "polyacetal",
+    "POM copolymer",
+    "Acetron GP",
+    "Ertacetal C",
+    "TECAFORM AH",
+    "Duracon",
+    "폴리아세탈"
+   ],
+   "properties": {
+    "elasticModulus": [
+     {
+      "value": 3.0,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "Acetron GP, ISO 527, 1 mm/min, 23 °C",
+      "source": "MCAM-ACETRON-GP",
+      "locator": "p. 1, Mechanical, row 'Tensile modulus of elasticity' (ISO column: 3,000 MPa)"
+     }
+    ],
+    "density": [
+     {
+      "value": 1.41,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "Acetron GP, ISO 1183-1",
+      "source": "MCAM-ACETRON-GP",
+      "locator": "p. 1, Miscellaneous, row 'Density' (ISO column); ASTM D792 specific gravity also 1.41"
+     }
+    ],
+    "yieldStrength": [
+     {
+      "value": 67,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "TECAFORM AH, tensile strength at yield, ISO 527-2, 50 mm/min",
+      "source": "ENS-TECAFORM-AH",
+      "locator": "p. 1, Mechanical, row 'Tensile strength at yield'"
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 66,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "Acetron GP, ISO 527, 23 °C; row labelled 'tensile strength'",
+      "source": "MCAM-ACETRON-GP",
+      "locator": "p. 1, Mechanical, row 'Tensile strength' (ISO column)"
+     }
+    ],
+    "elongation": [
+     {
+      "value": 40,
+      "unit": "%",
+      "basis": "typical",
+      "condition": "Acetron GP, at break, ISO 527",
+      "source": "MCAM-ACETRON-GP",
+      "locator": "p. 1, Mechanical, row 'Tensile strain (elongation) at break'"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 79,
+      "unit": "Shore D",
+      "basis": "typical",
+      "condition": "Acetron GP, ISO 868",
+      "source": "MCAM-ACETRON-GP",
+      "locator": "p. 1, Mechanical, row 'Shore Hardness D'"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 125,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "Acetron GP, mean 23-100 °C",
+      "source": "MCAM-ACETRON-GP",
+      "locator": "p. 1, Thermal, row 'Coefficient of linear thermal expansion (23 to 100°C)'"
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 0.31,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "Acetron GP at 23 °C",
+      "source": "MCAM-ACETRON-GP",
+      "locator": "p. 1, Thermal, row 'Thermal conductivity at 23°C'"
+     }
+    ],
+    "maxServiceTemperature": [
+     {
+      "value": 100,
+      "unit": "°C",
+      "basis": "typical",
+      "condition": "Acetron GP, continuous in air, 20 000 h",
+      "source": "MCAM-ACETRON-GP",
+      "locator": "p. 1, Thermal, row 'Continuous allowable service temperature in air (20.000 hrs)'",
+      "note": "The sheet's °F column reads 180 °F (about 82 °C); the °C column is used here."
+     },
+     {
+      "value": 140,
+      "unit": "°C",
+      "basis": "typical",
+      "condition": "TECAFORM AH, short term",
+      "source": "ENS-TECAFORM-AH",
+      "locator": "p. 1, Thermal, row 'Service temperature, short term'"
+     }
+    ]
+   }
+  },
+  {
+   "id": "POM-H",
+   "name": "Acetal homopolymer POM-H (Acetron / Ertacetal H)",
+   "family": "plastic",
+   "condition": "extruded stock shapes, 23 °C",
+   "aliases": [
+    "POM homopolymer",
+    "Delrin",
+    "acetal homopolymer",
+    "Ertacetal H",
+    "Acetron"
+   ],
+   "properties": {
+    "elasticModulus": [
+     {
+      "value": 3.7,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "Acetron H, ISO 527, 1 mm/min, 23 °C",
+      "source": "MCAM-ACETRON-H",
+      "locator": "p. 1, Mechanical, row 'Tensile modulus of elasticity' (ISO column: 3,700 MPa)"
+     }
+    ],
+    "density": [
+     {
+      "value": 1.43,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "Acetron H, ISO 1183-1",
+      "source": "MCAM-ACETRON-H",
+      "locator": "p. 1, Miscellaneous, rows 'Density' (ISO) / 'Specific Gravity' (ASTM)"
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 78,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "Acetron H, ISO 527, 23 °C; row labelled 'tensile strength'",
+      "source": "MCAM-ACETRON-H",
+      "locator": "p. 1, Mechanical, row 'Tensile strength' (ISO column)"
+     }
+    ],
+    "elongation": [
+     {
+      "value": 25,
+      "unit": "%",
+      "basis": "typical",
+      "condition": "Acetron H, at break, ISO 527",
+      "source": "MCAM-ACETRON-H",
+      "locator": "p. 1, Mechanical, row 'Tensile strain (elongation) at break'"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 81,
+      "unit": "Shore D",
+      "basis": "typical",
+      "condition": "Acetron H, ISO 868",
+      "source": "MCAM-ACETRON-H",
+      "locator": "p. 1, Mechanical, row 'Shore Hardness D'"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 110,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "Acetron H, mean 23-100 °C",
+      "source": "MCAM-ACETRON-H",
+      "locator": "p. 1, Thermal, row 'Coefficient of linear thermal expansion (23 to 100°C)'"
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 0.31,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "Acetron H at 23 °C",
+      "source": "MCAM-ACETRON-H",
+      "locator": "p. 1, Thermal, row 'Thermal conductivity at 23°C'"
+     }
+    ],
+    "maxServiceTemperature": [
+     {
+      "value": 90,
+      "unit": "°C",
+      "basis": "typical",
+      "condition": "Acetron H, continuous in air, 20 000 h",
+      "source": "MCAM-ACETRON-H",
+      "locator": "p. 1, Thermal, row 'Continuous allowable service temperature in air (20.000 hrs)'"
+     }
+    ]
+   },
+   "equivalence": "Delrin is DuPont's POM-H resin; values here are for the Acetron H stock shape, not a Delrin data sheet."
+  },
+  {
+   "id": "PA6-C",
+   "name": "Cast nylon PA6 (MC nylon, Nylatron MC 901)",
+   "family": "plastic",
+   "condition": "cast stock shapes, dry, 23 °C",
+   "aliases": [
+    "MC nylon",
+    "MC901",
+    "MC 901",
+    "Nylatron MC901",
+    "cast nylon",
+    "PA6",
+    "nylon 6",
+    "nylon",
+    "TECAST T",
+    "MC나일론"
+   ],
+   "properties": {
+    "elasticModulus": [
+     {
+      "value": 3.3,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "Nylatron MC 901, ISO 527, 1 mm/min, 23 °C, dry",
+      "source": "MCAM-NYLATRON-MC901",
+      "locator": "p. 1, Mechanical, row 'Tensile modulus of elasticity' (3,300 MPa)",
+      "note": "Dry as supplied; nylon absorbs moisture, which lowers stiffness and strength."
+     }
+    ],
+    "density": [
+     {
+      "value": 1.15,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "Nylatron MC 901, ISO 1183-1",
+      "source": "MCAM-NYLATRON-MC901",
+      "locator": "p. 1, Miscellaneous, row 'Density'"
+     }
+    ],
+    "yieldStrength": [
+     {
+      "value": 80,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "TECAST T, tensile strength at yield, ISO 527-2; tested directly after machining",
+      "source": "ENS-TECAST-T",
+      "locator": "p. 1, Mechanical, row 'Tensile strength at yield'",
+      "note": "Dry as supplied; nylon absorbs moisture, which lowers stiffness and strength."
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 84,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "Nylatron MC 901, ISO 527, 23 °C, dry; row labelled 'tensile strength'",
+      "source": "MCAM-NYLATRON-MC901",
+      "locator": "p. 1, Mechanical, row 'Tensile strength'",
+      "note": "Dry as supplied; nylon absorbs moisture, which lowers stiffness and strength."
+     }
+    ],
+    "elongation": [
+     {
+      "value": 35,
+      "unit": "%",
+      "basis": "typical",
+      "condition": "Nylatron MC 901, at break, ISO 527, dry",
+      "source": "MCAM-NYLATRON-MC901",
+      "locator": "p. 1, Mechanical, row 'Tensile strain (elongation) at break'"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 80,
+      "unit": "Shore D",
+      "basis": "typical",
+      "condition": "Nylatron MC 901, ISO 868, dry",
+      "source": "MCAM-NYLATRON-MC901",
+      "locator": "p. 1, Mechanical, row 'Shore Hardness D'"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 90,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "Nylatron MC 901, mean 23-100 °C",
+      "source": "MCAM-NYLATRON-MC901",
+      "locator": "p. 1, Thermal, row 'Coefficient of linear thermal expansion (23 to 100°C)'"
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 0.29,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "Nylatron MC 901 at 23 °C",
+      "source": "MCAM-NYLATRON-MC901",
+      "locator": "p. 1, Thermal, row 'Thermal conductivity at 23°C'"
+     }
+    ],
+    "maxServiceTemperature": [
+     {
+      "value": 90,
+      "unit": "°C",
+      "basis": "typical",
+      "condition": "Nylatron MC 901, continuous in air, 20 000 h",
+      "source": "MCAM-NYLATRON-MC901",
+      "locator": "p. 1, Thermal, row 'Continuous allowable service temperature in air (20.000 hrs)'"
+     },
+     {
+      "value": 170,
+      "unit": "°C",
+      "basis": "typical",
+      "condition": "TECAST T, short term",
+      "source": "ENS-TECAST-T",
+      "locator": "p. 1, Thermal, row 'Service temperature, short term'"
+     }
+    ]
+   }
+  },
+  {
+   "id": "UHMW-PE",
+   "name": "Ultra-high-molecular-weight polyethylene (TIVAR 1000)",
+   "family": "plastic",
+   "condition": "pressed stock shapes, 23 °C",
+   "aliases": [
+    "UHMWPE",
+    "UHMW",
+    "PE-UHMW",
+    "PE1000",
+    "PE 1000",
+    "TIVAR 1000",
+    "Polystone M",
+    "초고분자량 폴리에틸렌"
+   ],
+   "properties": {
+    "elasticModulus": [
+     {
+      "value": 0.75,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "TIVAR 1000, ISO 527, 1 mm/min, 23 °C",
+      "source": "MCAM-TIVAR1000",
+      "locator": "p. 1, Mechanical, row 'Tensile modulus of elasticity' (ISO column: 750 MPa)"
+     }
+    ],
+    "density": [
+     {
+      "value": 0.93,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "TIVAR 1000, ISO 1183-1",
+      "source": "MCAM-TIVAR1000",
+      "locator": "p. 1, Miscellaneous, row 'Density'"
+     }
+    ],
+    "yieldStrength": [
+     {
+      "value": 19,
+      "unit": "MPa",
+      "basis": "typical",
+      "condition": "TIVAR 1000, ISO 527, 23 °C; the sheet's note says the value is at yield",
+      "source": "MCAM-TIVAR1000",
+      "locator": "p. 1, Mechanical, row 'Tensile strength' (ISO column) + p. 2 note 7"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 60,
+      "unit": "Shore D",
+      "basis": "typical",
+      "condition": "TIVAR 1000, ISO 868",
+      "source": "MCAM-TIVAR1000",
+      "locator": "p. 1, Mechanical, row 'Shore Hardness D'"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 200,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "TIVAR 1000, mean 23-100 °C",
+      "source": "MCAM-TIVAR1000",
+      "locator": "p. 1, Thermal, row 'Coefficient of linear thermal expansion (23 to 100°C)'"
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 0.4,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "TIVAR 1000 at 23 °C",
+      "source": "MCAM-TIVAR1000",
+      "locator": "p. 1, Thermal, row 'Thermal conductivity at 23°C'"
+     }
+    ],
+    "maxServiceTemperature": [
+     {
+      "value": 80,
+      "unit": "°C",
+      "basis": "typical",
+      "condition": "TIVAR 1000, continuous in air, 20 000 h",
+      "source": "MCAM-TIVAR1000",
+      "locator": "p. 1, Thermal, row 'Continuous allowable service temperature in air (20.000 hrs)'"
+     },
+     {
+      "value": 130,
+      "unit": "°C",
+      "basis": "typical",
+      "condition": "Polystone M, short term",
+      "source": "ROE-POLYSTONE-M",
+      "locator": "p. 1, Thermal, row 'Service temperature, short term (max.)'"
+     }
+    ]
+   }
+  }
+ ]
+}

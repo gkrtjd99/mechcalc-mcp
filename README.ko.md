@@ -106,6 +106,9 @@ uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp --http --ho
 | `calculation_report(steps, title?)` | 재현 블록이 붙은 Markdown 계산서 |
 | `verify_calculation(replay)` | 계산서의 재현 블록을 다시 계산해 입력과 정확한 출력이 그대로인지 확인 |
 | `convert_unit(value, to_unit)` | `"10 kgf*cm"` → `N·m`. 게이지압과 절대압은 따로 다룸 |
+| `lookup_material(name?, property?)` | 탄소강, 스테인리스, 알루미늄, 황동, 주철, 플라스틱의 E, 항복·인장강도, 밀도 등을 출처와 함께 입력 그대로 쓸 수 있는 값으로 |
+
+`lookup_material("S45C", "yieldStrength")`는 `"… MPa (assumed: S45C-N minimum, …)"` 같은 값을 돌려줍니다. 값마다 데이터시트 대표값(typical)인지 규격 최솟값(minimum)인지, 조건, 출처 페이지가 붙습니다. KS/JIS와 AISI/AA 강종의 대응은 근사입니다.
 
 리소스 `mechcalc://formulas`는 모든 공식을 한 줄씩 보여줍니다: `id | 제목 | 입력[단위] -> 출력`.
 

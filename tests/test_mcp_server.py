@@ -83,8 +83,26 @@ def test_lists_tools_and_index_resource():
         "calculation_report",
         "verify_calculation",
         "convert_unit",
+        "lookup_material",
     }
     assert "ballscrew.load-torque.v2 |" in index
+
+
+def test_lookup_material_values_go_straight_into_calculate():
+    found = call("lookup_material", {"name": "6061-T6", "property": "E"})
+    modulus = found["values"][0]["value"]
+    assert found["material"] == "A6061-T6" and "(assumed: A6061-T6 typical" in modulus
+    inputs = {
+        "elasticModulus": modulus,
+        "secondMoment": "1000 mm^4",
+        "length": "500 mm",
+        "effectiveLengthFactor": "1",
+    }
+    result = call("calculate", {"formula_id": "column.euler-critical-load.v1", "inputs": inputs})
+    assert result["inputs"]["elasticModulus"].endswith("]")
+    assert "[assumed: A6061-T6 typical" in result["inputs"]["elasticModulus"]
+    refused = call("lookup_material", {"name": "A6016"})
+    assert refused["code"] == "unknown_material" and "A6061-T6" in refused["suggestions"]
 
 
 def test_search_returns_fill_in_templates():
