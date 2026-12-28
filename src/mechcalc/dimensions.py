@@ -188,7 +188,8 @@ def _parse(tokens: list[tuple[str, str]]) -> tuple[float, list[int]]:
         return value
 
     def expression():
-        value = factor()
+        # '/min' is '1/min': a leading '/' divides one.
+        value = (1.0, [0] * 7) if peek() == ("op", "/") else factor()
         while peek() in (("op", "*"), ("op", "/")):
             sign = 1 if take()[1] == "*" else -1
             value = _multiply(value, factor(), sign)

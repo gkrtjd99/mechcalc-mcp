@@ -10,9 +10,9 @@
   "prepared": null,
   "checked": null,
   "approved": null,
-  "engine": "mechcalc 0.3.0",
-  "formulaPack": "1.9.0",
-  "graphId": "calcgraph_1d909479950c3a439ecc40bdf8494cef",
+  "engine": "mechcalc 0.3.1",
+  "formulaPack": "1.10.0",
+  "graphId": "calcgraph_47307345b7273d48798a7ff5275bd826",
   "fingerprint": "sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176"
  },
  "results": [
@@ -461,10 +461,10 @@
   "schema": "mechcalc.replay.v1",
   "engine": {
    "name": "mechcalc",
-   "version": "0.3.0",
-   "formulaPackVersion": "1.9.0"
+   "version": "0.3.1",
+   "formulaPackVersion": "1.10.0"
   },
-  "graphId": "calcgraph_1d909479950c3a439ecc40bdf8494cef",
+  "graphId": "calcgraph_47307345b7273d48798a7ff5275bd826",
   "fingerprint": "sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176",
   "nodes": [
    {

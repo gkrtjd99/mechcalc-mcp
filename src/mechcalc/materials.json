@@ -330,6 +330,48 @@
    "title": "Brass 360 Product Guide",
    "publisher": "OnlineMetals.com (distributor)",
    "url": "https://www.onlinemetals.com/en/product-guide/alloy/360"
+  },
+  "SHIGLEY-CH10-SLIDES": {
+   "short": "Shigley Ch. 10 slides",
+   "title": "Shigley's Mechanical Engineering Design, Chapter 10 Mechanical Springs, lecture slides: Table 10-4 (tensile strength constants) and Table 10-5 (E and G of spring wires)",
+   "publisher": "Philadelphia University, Jordan (course material)",
+   "url": "https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf"
+  },
+  "MISUMI-JP-SPRING-G": {
+   "short": "Misumi JP spring shear modulus table",
+   "title": "ばねの設計: 横弾性係数（主な材料）, excerpt of JIS B 2701-1:2018",
+   "publisher": "MISUMI Group Inc. (technical data, Japan)",
+   "url": "https://jp.misumi-ec.com/tech-info/categories/technical_data/td03/a0074.html"
+  },
+  "LEE-SPRING-MATERIALS": {
+   "short": "Lee Spring materials table",
+   "title": "Spring Materials: typical properties of common spring materials",
+   "publisher": "Lee Spring (spring maker, US)",
+   "url": "https://leespring.com/spring-materials"
+  },
+  "SGW-CATALOG": {
+   "short": "Nippon Steel SG Wire catalog",
+   "title": "Nippon Steel SG Wire product catalogue: JIS G 3522 piano wire and JIS G 3521 hard-drawn steel wire tensile strength tables",
+   "publisher": "Nippon Steel SG Wire Co., Ltd. (wire maker, Japan)",
+   "url": "https://www.sgw.nipponsteel.com/company/pdf/catalog_1.pdf"
+  },
+  "HIRANO-G3560": {
+   "short": "Hirano JIS G 3560 table",
+   "title": "JIS G 3560 oil-tempered wire for mechanical springs: tensile strength table",
+   "publisher": "Hirano Steel (steel wire distributor, Japan)",
+   "url": "https://www.hirano-steel.com/wp/wp-content/uploads/2023/11/JIS-G-3560.pdf"
+  },
+  "SHINKO-SUS-WIRE": {
+   "short": "Shinko Wire stainless catalog",
+   "title": "Stainless steel wire catalogue: mechanical properties of spring wire",
+   "publisher": "Shinko Wire Company, Ltd. (wire maker, Japan)",
+   "url": "https://www.shinko-wire.co.jp/products/pdf/stainlesssteelwire.pdf"
+  },
+  "ALLEIMA-12R10": {
+   "short": "Alleima 12R10 datasheet",
+   "title": "Alleima 12R10 / 12R10 HV medical wire datasheet (product standard ASTM A313; JIS SUS 302/304-WPB)",
+   "publisher": "Alleima (wire maker, Sweden)",
+   "url": "https://www.alleima.com/de/technical-center/material-datasheets/wire/alleima-12r10--12r10-hv-medical-wire/"
   }
  },
  "materials": [
@@ -3037,6 +3079,599 @@
       "condition": "Polystone M, short term",
       "source": "ROE-POLYSTONE-M",
       "locator": "p. 1, Thermal, row 'Service temperature, short term (max.)'"
+     }
+    ]
+   }
+  },
+  {
+   "id": "SWP",
+   "name": "Music (piano) wire SWP-A / SWP-B, JIS G 3522; ASTM A228",
+   "family": "spring steel wire",
+   "condition": "cold-drawn high-carbon spring wire as supplied",
+   "aliases": [
+    "SWP-A",
+    "SWP-B",
+    "A228",
+    "ASTM A228",
+    "music wire",
+    "piano wire",
+    "피아노선",
+    "ピアノ線"
+   ],
+   "equivalence": "JIS G 3522 SWP-A/SWP-B and ASTM A228 are similar cold-drawn high-carbon music wires; SWP-B has the higher tensile range, and the JIS and ASTM tensile tables differ slightly.",
+   "properties": {
+    "elasticModulus": [
+     {
+      "value": 203.4,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A228 music wire, d < 0.81 mm (< 0.032 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'Music wire A228', < 0.032 in"
+     },
+     {
+      "value": 200.0,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A228 music wire, d 0.84-1.60 mm (0.033-0.063 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'Music wire A228', 0.033-0.063 in"
+     },
+     {
+      "value": 196.5,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A228 music wire, d 1.63-3.18 mm (0.064-0.125 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'Music wire A228', 0.064-0.125 in"
+     },
+     {
+      "value": 193.0,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A228 music wire, d > 3.18 mm (> 0.125 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'Music wire A228', > 0.125 in"
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 78.5,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "JIS spring design value for piano wire SWP",
+      "source": "MISUMI-JP-SPRING-G",
+      "locator": "table '横弾性係数（主な材料）', row 'ばね鋼鋼材 硬鋼線 ピアノ線 オイルテンパー線': 7.85×10⁴ N/mm²",
+      "note": "Design value of JIS B 2701-1:2018; the older JIS B 2704:2000 gave 78×10³ N/mm²."
+     },
+     {
+      "value": 82.7,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A228 music wire, d < 0.81 mm (< 0.032 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'Music wire A228', < 0.032 in"
+     },
+     {
+      "value": 81.7,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A228 music wire, d 0.84-1.60 mm (0.033-0.063 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'Music wire A228', 0.033-0.063 in"
+     },
+     {
+      "value": 81.0,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A228 music wire, d 1.63-3.18 mm (0.064-0.125 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'Music wire A228', 0.064-0.125 in"
+     },
+     {
+      "value": 80.0,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A228 music wire, d > 3.18 mm (> 0.125 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'Music wire A228', > 0.125 in"
+     }
+    ],
+    "density": [
+     {
+      "value": 7.75,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "Music Wire ASTM A228, typical",
+      "source": "LEE-SPRING-MATERIALS",
+      "locator": "table row 'Music Wire', ASTM A228: density 0.28 lb/in³",
+      "note": "Converted from 0.28 lb/in³ (1 lb/in³ = 27.68 g/cm³)."
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 2211,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "d = 1 mm, from Sut = A/d^m (music wire, A228)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 18, Table 10-4 'Constants for Estimating Tensile Strength', SI columns, row 'Music wire', A228: A = 2211 MPa·mm^m, m = 0.145, 0.1-6.5 mm",
+      "note": "Minimum tensile strength falls with wire diameter: Sut = A/d^m with A = 2211 MPa·mm^m and m = 0.145 (d in mm), valid for 0.1-6.5 mm. At d = 1 mm Sut = A. spring.wire-strength.v1 (material 'music-wire') evaluates it for any diameter in range."
+     },
+     {
+      "value": 2060,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SWP-A, d = 1.00 mm, JIS G 3522",
+      "source": "SGW-CATALOG",
+      "locator": "PDF p. 4, JIS G 3522 (2014) piano wire table, SWP-A at 1.00 mm: 2060〜2260 N/mm² (for a diameter between rows the catalogue uses the next larger diameter's values)",
+      "valueMax": 2260
+     },
+     {
+      "value": 1810,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SWP-A, d = 2.00 mm, JIS G 3522",
+      "source": "SGW-CATALOG",
+      "locator": "PDF p. 4, JIS G 3522 (2014) piano wire table, SWP-A at 2.00 mm: 1810〜2010 N/mm²",
+      "valueMax": 2010
+     },
+     {
+      "value": 1670,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SWP-A, d = 3.20 mm, JIS G 3522",
+      "source": "SGW-CATALOG",
+      "locator": "PDF p. 4, JIS G 3522 (2014) piano wire table, SWP-A at 3.20 mm: 1670〜1860 N/mm²",
+      "valueMax": 1860
+     },
+     {
+      "value": 2260,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SWP-B, d = 1.00 mm, JIS G 3522",
+      "source": "SGW-CATALOG",
+      "locator": "PDF p. 4, JIS G 3522 (2014) piano wire table, SWP-B at 1.00 mm: 2260〜2450 N/mm²",
+      "valueMax": 2450
+     },
+     {
+      "value": 2010,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SWP-B, d = 2.00 mm, JIS G 3522",
+      "source": "SGW-CATALOG",
+      "locator": "PDF p. 4, JIS G 3522 (2014) piano wire table, SWP-B at 2.00 mm: 2010〜2210 N/mm²",
+      "valueMax": 2210
+     },
+     {
+      "value": 1860,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SWP-B, d = 3.20 mm, JIS G 3522",
+      "source": "SGW-CATALOG",
+      "locator": "PDF p. 4, JIS G 3522 (2014) piano wire table, SWP-B at 3.20 mm: 1860〜2060 N/mm²",
+      "valueMax": 2060
+     }
+    ]
+   }
+  },
+  {
+   "id": "SW",
+   "name": "Hard-drawn spring steel wire SW-B / SW-C, JIS G 3521; ASTM A227",
+   "family": "spring steel wire",
+   "condition": "cold-drawn carbon spring wire as supplied",
+   "aliases": [
+    "SW-B",
+    "SW-C",
+    "A227",
+    "ASTM A227",
+    "hard-drawn spring wire",
+    "hard drawn wire",
+    "경강선",
+    "硬鋼線"
+   ],
+   "equivalence": "JIS G 3521 SW-B/SW-C and ASTM A227 are similar hard-drawn carbon spring wires; SW-C has the higher tensile range.",
+   "properties": {
+    "elasticModulus": [
+     {
+      "value": 198.6,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A227 hard-drawn wire, d < 0.81 mm (< 0.032 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'HD spring A227', < 0.032 in"
+     },
+     {
+      "value": 197.9,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A227 hard-drawn wire, d 0.84-1.60 mm (0.033-0.063 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'HD spring A227', 0.033-0.063 in"
+     },
+     {
+      "value": 197.2,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A227 hard-drawn wire, d 1.63-3.18 mm (0.064-0.125 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'HD spring A227', 0.064-0.125 in"
+     },
+     {
+      "value": 196.5,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A227 hard-drawn wire, d > 3.18 mm (> 0.125 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'HD spring A227', > 0.125 in"
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 78.5,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "JIS spring design value for hard-drawn wire SW",
+      "source": "MISUMI-JP-SPRING-G",
+      "locator": "table '横弾性係数（主な材料）', row 'ばね鋼鋼材 硬鋼線 ピアノ線 オイルテンパー線': 7.85×10⁴ N/mm²",
+      "note": "Design value of JIS B 2701-1:2018; the older JIS B 2704:2000 gave 78×10³ N/mm²."
+     },
+     {
+      "value": 80.7,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A227 hard-drawn wire, d < 0.81 mm (< 0.032 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'HD spring A227', < 0.032 in"
+     },
+     {
+      "value": 80.0,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A227 hard-drawn wire, d 0.84-1.60 mm (0.033-0.063 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'HD spring A227', 0.033-0.063 in"
+     },
+     {
+      "value": 79.3,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A227 hard-drawn wire, d 1.63-3.18 mm (0.064-0.125 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'HD spring A227', 0.064-0.125 in"
+     },
+     {
+      "value": 78.6,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A227 hard-drawn wire, d > 3.18 mm (> 0.125 in)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'HD spring A227', > 0.125 in"
+     }
+    ],
+    "density": [
+     {
+      "value": 7.75,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "Hard Drawn ASTM A227, typical",
+      "source": "LEE-SPRING-MATERIALS",
+      "locator": "table row 'Hard Drawn MB', ASTM A227: density 0.28 lb/in³",
+      "note": "Converted from 0.28 lb/in³ (1 lb/in³ = 27.68 g/cm³)."
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 1783,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "d = 1 mm, from Sut = A/d^m (hard-drawn wire, A227)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 18, Table 10-4 'Constants for Estimating Tensile Strength', SI columns, row 'Hard-drawn wire', A227: A = 1783 MPa·mm^m, m = 0.19, 0.7-12.7 mm",
+      "note": "Minimum tensile strength falls with wire diameter: Sut = A/d^m with A = 1783 MPa·mm^m and m = 0.19 (d in mm), valid for 0.7-12.7 mm. At d = 1 mm Sut = A. spring.wire-strength.v1 (material 'hard-drawn') evaluates it for any diameter in range."
+     },
+     {
+      "value": 1720,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SW-B, d = 1.00 mm, JIS G 3521",
+      "source": "SGW-CATALOG",
+      "locator": "PDF p. 6, JIS G 3521 (2018) hard-drawn steel wire table, SW-B at 1.00 mm: 1720〜1960 N/mm² (for a diameter between rows the catalogue uses the next larger diameter's values)",
+      "valueMax": 1960
+     },
+     {
+      "value": 1470,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SW-B, d = 2.00 mm, JIS G 3521",
+      "source": "SGW-CATALOG",
+      "locator": "PDF p. 6, JIS G 3521 (2018) hard-drawn steel wire table, SW-B at 2.00 mm: 1470〜1720 N/mm²",
+      "valueMax": 1720
+     },
+     {
+      "value": 1370,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SW-B, d = 3.20 mm, JIS G 3521",
+      "source": "SGW-CATALOG",
+      "locator": "PDF p. 6, JIS G 3521 (2018) hard-drawn steel wire table, SW-B at 3.20 mm: 1370〜1570 N/mm²",
+      "valueMax": 1570
+     },
+     {
+      "value": 1960,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SW-C, d = 1.00 mm, JIS G 3521",
+      "source": "SGW-CATALOG",
+      "locator": "PDF p. 6, JIS G 3521 (2018) hard-drawn steel wire table, SW-C at 1.00 mm: 1960〜2210 N/mm²",
+      "valueMax": 2210
+     },
+     {
+      "value": 1720,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SW-C, d = 2.00 mm, JIS G 3521",
+      "source": "SGW-CATALOG",
+      "locator": "PDF p. 6, JIS G 3521 (2018) hard-drawn steel wire table, SW-C at 2.00 mm: 1720〜1960 N/mm²",
+      "valueMax": 1960
+     },
+     {
+      "value": 1570,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SW-C, d = 3.20 mm, JIS G 3521",
+      "source": "SGW-CATALOG",
+      "locator": "PDF p. 6, JIS G 3521 (2018) hard-drawn steel wire table, SW-C at 3.20 mm: 1570〜1810 N/mm²",
+      "valueMax": 1810
+     }
+    ]
+   }
+  },
+  {
+   "id": "SWO",
+   "name": "Oil-tempered spring steel wire SWO-A / SWO-B, JIS G 3560; ASTM A229",
+   "family": "spring steel wire",
+   "condition": "oil-quenched and tempered carbon spring wire as supplied",
+   "aliases": [
+    "SWO-A",
+    "SWO-B",
+    "A229",
+    "ASTM A229",
+    "oil-tempered wire",
+    "oil tempered spring wire",
+    "오일템퍼선",
+    "オイルテンパー線"
+   ],
+   "equivalence": "JIS G 3560 SWO-A/SWO-B and ASTM A229 are similar oil-tempered carbon spring wires; SWO-B has the higher tensile range.",
+   "properties": {
+    "elasticModulus": [
+     {
+      "value": 196.5,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A229 oil-tempered wire, all diameters",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'Oil tempered A239'",
+      "note": "The table prints the specification as A239; the row is the oil-tempered wire, ASTM A229."
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 78.5,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "JIS spring design value for oil-tempered wire SWO",
+      "source": "MISUMI-JP-SPRING-G",
+      "locator": "table '横弾性係数（主な材料）', row 'ばね鋼鋼材 硬鋼線 ピアノ線 オイルテンパー線': 7.85×10⁴ N/mm²",
+      "note": "Design value of JIS B 2701-1:2018; the older JIS B 2704:2000 gave 78×10³ N/mm²."
+     },
+     {
+      "value": 77.2,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A229 oil-tempered wire, all diameters",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'Oil tempered A239'",
+      "note": "The table prints the specification as A239; the row is the oil-tempered wire, ASTM A229."
+     }
+    ],
+    "density": [
+     {
+      "value": 7.75,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "Oil Tempered ASTM A229, typical",
+      "source": "LEE-SPRING-MATERIALS",
+      "locator": "table row 'Oil Tempered MB', ASTM A229: density 0.28 lb/in³",
+      "note": "Converted from 0.28 lb/in³ (1 lb/in³ = 27.68 g/cm³)."
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 1855,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "d = 1 mm, from Sut = A/d^m (oil-quenched and tempered wire, A229)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 18, Table 10-4 'Constants for Estimating Tensile Strength', SI columns, row 'OQ&T wire', A229: A = 1855 MPa·mm^m, m = 0.187, 0.5-12.7 mm",
+      "note": "Minimum tensile strength falls with wire diameter: Sut = A/d^m with A = 1855 MPa·mm^m and m = 0.187 (d in mm), valid for 0.5-12.7 mm. At d = 1 mm Sut = A. spring.wire-strength.v1 (material 'oil-tempered') evaluates it for any diameter in range."
+     },
+     {
+      "value": 1570,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SWO-A, d = 2.00 mm, JIS G 3560",
+      "source": "HIRANO-G3560",
+      "locator": "tensile strength table, SWO-A at 2 mm: 1570～1720 N/mm²",
+      "valueMax": 1720
+     },
+     {
+      "value": 1470,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SWO-A, d = 3.00 mm, JIS G 3560",
+      "source": "HIRANO-G3560",
+      "locator": "tensile strength table, SWO-A at 3 mm: 1470～1620 N/mm²",
+      "valueMax": 1620
+     },
+     {
+      "value": 1420,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SWO-A, d = 4.00 mm, JIS G 3560",
+      "source": "HIRANO-G3560",
+      "locator": "tensile strength table, SWO-A at 4 mm: 1420～1570 N/mm²",
+      "valueMax": 1570
+     },
+     {
+      "value": 1320,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SWO-A, d = 6.00 mm, JIS G 3560",
+      "source": "HIRANO-G3560",
+      "locator": "tensile strength table, SWO-A at 6 mm: 1320～1470 N/mm²",
+      "valueMax": 1470
+     },
+     {
+      "value": 1620,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SWO-B, d = 3.00 mm, JIS G 3560",
+      "source": "HIRANO-G3560",
+      "locator": "tensile strength table, SWO-B at 3 mm: 1620～1770 N/mm²",
+      "valueMax": 1770
+     },
+     {
+      "value": 1570,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SWO-B, d = 4.00 mm, JIS G 3560",
+      "source": "HIRANO-G3560",
+      "locator": "tensile strength table, SWO-B at 4 mm: 1570～1720 N/mm²",
+      "valueMax": 1720
+     },
+     {
+      "value": 1470,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SWO-B, d = 6.00 mm, JIS G 3560",
+      "source": "HIRANO-G3560",
+      "locator": "tensile strength table, SWO-B at 6 mm: 1470～1620 N/mm²",
+      "valueMax": 1620
+     }
+    ]
+   }
+  },
+  {
+   "id": "SUS304-WPB",
+   "name": "Stainless spring wire SUS304-WPB, JIS G 4314; ASTM A313 type 302/304",
+   "family": "stainless spring wire",
+   "condition": "cold-drawn austenitic stainless spring wire as supplied (not low-temperature annealed unless stated)",
+   "aliases": [
+    "SUS304WPB",
+    "SUS304-WPB wire",
+    "A313",
+    "ASTM A313",
+    "302 stainless spring wire",
+    "stainless spring wire",
+    "스테인리스 스프링선",
+    "ステンレスばね線"
+   ],
+   "equivalence": "JIS G 4314 SUS304-WPB and ASTM A313 types 302 and 304 are similar cold-drawn austenitic spring wires; the tensile tables differ slightly. Annealed sheet and bar properties are under SUS304.",
+   "properties": {
+    "elasticModulus": [
+     {
+      "value": 193,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A313 type 302 stainless wire",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'Stainless steel A313'"
+     },
+     {
+      "value": 185,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A313 / SUS 302/304-WPB wire, as delivered",
+      "source": "ALLEIMA-12R10",
+      "locator": "section 'Physical properties', 'Modulus of elasticity, MPa': as delivered approx 185 000",
+      "note": "The same datasheet gives approx. 190 000 MPa after tempering (stress relieving)."
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 68.5,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "JIS spring design value for SUS302, SUS304, SUS304N1 and SUS316 wire",
+      "source": "MISUMI-JP-SPRING-G",
+      "locator": "table '横弾性係数（主な材料）', row 'SUS302 SUS304 SUS304N1 SUS316': 6.85×10⁴ N/mm²",
+      "note": "Design value of JIS B 2701-1:2018; the older JIS B 2704:2000 gave 69×10³ N/mm²."
+     },
+     {
+      "value": 69.0,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A313 type 302 stainless wire",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 20, Table 10-5 'Mechanical Properties of Some Spring Wires', row 'Stainless steel A313'"
+     },
+     {
+      "value": 71,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "ASTM A313 / SUS 302/304-WPB wire, as delivered",
+      "source": "ALLEIMA-12R10",
+      "locator": "section 'Physical properties', 'Shear modulus, MPa': as delivered approx 71 000",
+      "note": "The same datasheet gives approx. 73 000 MPa after tempering (stress relieving)."
+     }
+    ],
+    "density": [
+     {
+      "value": 7.9,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "ASTM A313 / SUS 302/304-WPB wire",
+      "source": "ALLEIMA-12R10",
+      "locator": "section 'Physical properties': density 7.9 g/cm3, 0.29 lb/in3"
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 1867,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "d = 1 mm, from Sut = A/d^m (302 stainless wire, A313)",
+      "source": "SHIGLEY-CH10-SLIDES",
+      "locator": "PDF p. 18, Table 10-4 'Constants for Estimating Tensile Strength', SI columns, row '302 Stainless wire', A313: A = 1867 MPa·mm^m, m = 0.146, 0.3-2.5 mm",
+      "note": "Minimum tensile strength falls with wire diameter: Sut = A/d^m with A = 1867 MPa·mm^m and m = 0.146 (d in mm), valid for 0.3-2.5 mm; for 2.5-5 mm A = 2065, m = 0.263 and for 5-10 mm A = 2911, m = 0.478. At d = 1 mm Sut = A. spring.wire-strength.v1 (material 'stainless-302') evaluates it for any diameter in range."
+     },
+     {
+      "value": 1850,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SUS304-WPB, d 0.65-1.00 mm, maker's specification",
+      "source": "SHINKO-SUS-WIRE",
+      "locator": "printed p. 3 (PDF p. 4), table '機械的性質', SUS304-WPB 0.65-1.00 mm: 1850～2100 N/mm²",
+      "valueMax": 2100
+     },
+     {
+      "value": 1650,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SUS304-WPB, d 1.60-2.00 mm, maker's specification",
+      "source": "SHINKO-SUS-WIRE",
+      "locator": "printed p. 3 (PDF p. 4), table '機械的性質', SUS304-WPB 1.60-2.00 mm: 1650～1900 N/mm²",
+      "valueMax": 1900
+     },
+     {
+      "value": 1450,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "SUS304-WPB, d 2.90-4.00 mm, maker's specification",
+      "source": "SHINKO-SUS-WIRE",
+      "locator": "printed p. 3 (PDF p. 4), table '機械的性質', SUS304-WPB 2.90-4.00 mm: 1450～1700 N/mm²",
+      "valueMax": 1700
      }
     ]
    }

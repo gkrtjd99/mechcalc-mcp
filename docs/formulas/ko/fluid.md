@@ -391,11 +391,12 @@ Nu_D=0.023Re_D^{0.8}Pr^{0.4}
 | `tubeInnerDiameter` | 길이 | m | 필수 |  |
 | `wallTemperature` | 온도 | K | 필수 |  |
 | `meanBulkTemperature` | 온도 | K | 필수 |  |
-| `conditionsConfirmed` | 참/거짓 | – | 필수 | `true` |
+| `conditionsConfirmed` | 참/거짓 | – | 선택; 기본값 false |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `nusseltNumber` | 비율 | – |
+| `conditionsCheck` | 판정 목록 | – |
 
 **가정**
 
@@ -403,6 +404,7 @@ Nu_D=0.023Re_D^{0.8}Pr^{0.4}
 - 유체가 가열될 때의 지수 0.4만 지원하며 벽면의 대표 온도는 평균 벌크 유체 온도보다 높아야 합니다. 유체 냉각에 적용하지 않습니다.
 - Re와 Pr은 내경과 평균 벌크 온도에서의 유체 물성으로 계산합니다. 물성의 큰 변화 또는 상변화는 이 식으로 평가하지 않습니다.
 - Argonne 표 6.1의 10000<Re<120000, 0.7<Pr<100, L/D>60 범위를 엄격히 적용합니다. 경험적 근사이며 실제 완전 발달을 숫자 조건만으로 보장하지 않습니다.
+- conditionsConfirmed는 선택 입력이며 기본값은 false입니다. 결과는 어느 경우에도 계산되며, conditionsConfirmed가 true가 될 때까지 conditionsCheck가 다음 조건이 확인되지 않았다고 경고합니다: 원형관 안의 단상 유동이고 수력학적·열적으로 완전 발달했으며, 벽면 조건이 상관식의 가정과 같습니다.
 
 **적용 조건**
 
@@ -433,7 +435,7 @@ Nu_D=0.023Re_D^{0.8}Pr^{0.4}
     "tubeInnerDiameter": "? mm",
     "wallTemperature": "? K",
     "meanBulkTemperature": "? K",
-    "conditionsConfirmed": "true | false"
+    "conditionsConfirmed": "false  (optional; default false)"
   }
 }
 ```
@@ -510,11 +512,12 @@ Nu_D=3.66
 |---|---|---|---|---|
 | `reynoldsNumber` | 비율 | – | 필수 |  |
 | `prandtlNumber` | 비율 | – | 필수 |  |
-| `conditionsConfirmed` | 참/거짓 | – | 필수 | `true` |
+| `conditionsConfirmed` | 참/거짓 | – | 선택; 기본값 false |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `nusseltNumber` | 비율 | – |
+| `conditionsCheck` | 판정 목록 | – |
 
 **가정**
 
@@ -522,6 +525,7 @@ Nu_D=3.66
 - 관 벽 온도는 축 방향 일정하고 유체 물성은 일정합니다. 일정 열유속 벽면의 값 4.36과 혼동하지 않습니다.
 - 축방향 열전도 및 점성 발열은 무시하며, 이를 포함해 입력자가 조건 확인을 명시해야 합니다.
 - 보수적으로 0<Re<2000만 허용하며 Pr>0입니다. 입구 영역과 천이는 계산하지 않습니다.
+- conditionsConfirmed는 선택 입력이며 기본값은 false입니다. 결과는 어느 경우에도 계산되며, conditionsConfirmed가 true가 될 때까지 conditionsCheck가 다음 조건이 확인되지 않았다고 경고합니다: 원형관 안의 단상 유동이고 수력학적·열적으로 완전 발달했으며, 벽면 조건이 상관식의 가정과 같습니다.
 
 **적용 조건**
 
@@ -547,7 +551,7 @@ Nu_D=3.66
   "inputs": {
     "reynoldsNumber": "?",
     "prandtlNumber": "?",
-    "conditionsConfirmed": "true | false"
+    "conditionsConfirmed": "false  (optional; default false)"
   }
 }
 ```

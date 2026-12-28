@@ -100,7 +100,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
 | `load` | 힘 | N | 필수 |  |
 | `pinDiameter` | 길이 | m | 필수 |  |
 | `shearPlanes` | 텍스트 | – | 필수 | `single`, `double` |
-| `bearingThickness` | 길이 | m | 필수 |  |
+| `bearingThickness` | 길이 | m | 선택 |  |
 | `pinYieldStrength` | 응력 | Pa | 필수 |  |
 | `bearingYieldStrength` | 응력 | Pa | 선택; 기본값은 `pinYieldStrength`과 같음 |  |
 
@@ -120,6 +120,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
 - bearingYieldStrength는 핀과 판 중 면압에 약한 쪽의 항복강도이며 기본값은 pinYieldStrength이다. 핀의 전단강도는 0.577·Sy이다.
 - 전단을 받는 볼트는 원통부가 전단면에 있으면 원통부 지름을, 아니면 나사 골지름 단면적(joint.metric-thread-stress-area.v1)을 쓴다. 가장자리 찢김은 구멍을 가장자리에서 1.5·d 이상 떼어 피하며, 여기서는 검토하지 않는다.
 - 여러 핀이 하중을 나누면 joint.single-shear-minimum-fasteners.v1을, 예압에 의한 마찰 체결은 joint.friction-slip-minimum-fasteners.v1을 본다.
+- bearingThickness는 선택 입력이다. 없으면 핀 전단응력과 shearSafetyFactor만 돌려주고 bearingStress, bearingSafetyFactor, governingSafetyFactor는 뺀다. 같은 볼트 여러 개가 전단 하중을 나누어 받으면 joint.bolt-group-direct-shear.v1을 쓴다.
 
 **적용 조건**
 
@@ -138,7 +139,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
 - `SRC-SHIGLEY-CH8-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_8_slides_m.pdf, PDF 85-86쪽, 면압과 가장자리 거리
 - `SRC-UFL-FASTENER-GUIDE-01`: https://web.mae.ufl.edu/designlab/Lab%20Assignments/Fastener%20Design%20Guide.pdf, 2쪽(PDF 4쪽), 단일 전단과 이중 전단
 - `SRC-SHIGLEY8-CH7-01`: https://highered.mheducation.com/sites/dl/free/0070668612/365766/chapter07.pdf, 382쪽, 예제 7-6, Ssy = 0.577·Sy
-- 기준 테스트: `test_pin_double_shear_by_hand`
+- 기준 테스트: `test_pin_double_shear_by_hand`, `test_pin_without_bearing_thickness`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -149,7 +150,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
     "load": "? N",
     "pinDiameter": "? mm",
     "shearPlanes": "single | double",
-    "bearingThickness": "? mm",
+    "bearingThickness": "? mm  (optional)",
     "pinYieldStrength": "? MPa",
     "bearingYieldStrength": "? MPa  (optional; defaults to pinYieldStrength)"
   }

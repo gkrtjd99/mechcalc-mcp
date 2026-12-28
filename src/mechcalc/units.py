@@ -708,10 +708,38 @@ _BASE_ALIASES = {
     "1/°c": "1/K",
     "/k": "1/K",
     "1/degc": "1/K",
+    # Expansion coefficients as data sheets print them: per kelvin or per degree Celsius
+    # (the same step), in ppm, µm/(m·K) or ×10⁻⁶.
+    "1/℃": "1/K",
+    "/°c": "1/K",
+    "/℃": "1/K",
+    "/degc": "1/K",
+    "k⁻¹": "1/K",
+    "°c⁻¹": "1/K",
+    "℃⁻¹": "1/K",
     "ppm/°c": "ppm/K",
+    "ppm/℃": "ppm/K",
+    "ppm/degc": "ppm/K",
     "µm/(m·k)": "ppm/K",
     "um/(m*k)": "ppm/K",
     "µm/(m*k)": "ppm/K",
+    "um/(m·k)": "ppm/K",
+    "µm/(m·°c)": "ppm/K",
+    "µm/(m*°c)": "ppm/K",
+    "um/(m·°c)": "ppm/K",
+    "um/(m*°c)": "ppm/K",
+    "µm/m/k": "ppm/K",
+    "um/m/k": "ppm/K",
+    "µm/m/°c": "ppm/K",
+    "um/m/°c": "ppm/K",
+    "µm/m·k": "ppm/K",
+    "µm/(m·℃)": "ppm/K",
+    "*10⁻⁶/k": "ppm/K",
+    "*10⁻⁶/°c": "ppm/K",
+    "x10⁻⁶/k": "ppm/K",
+    "x10⁻⁶/°c": "ppm/K",
+    "10⁻⁶/k": "ppm/K",
+    "10⁻⁶/°c": "ppm/K",
     "1/degf": "1/°F",
     "ua": "µA",
     "μa": "µA",
@@ -897,6 +925,15 @@ def _prefix_case_conflict(raw: str, normalized: str) -> bool:
     return raw[0] in "mM" and normalized[0] in "mM" and raw[0] != normalized[0]
 
 
+# Spellings of "per minute" and "per second" (alias keys: case-folded), read by the kind.
+_PER_MINUTE = (
+    "1/min", "/min", "min⁻¹", "min^-1", "min-1", "1/minute", "/minute", "per min",
+    "per·min", "per minute", "per·minute", "1/분", "/분",
+)  # fmt: skip
+_PER_SECOND = ("/s", "s⁻¹", "s^-1", "s-1", "/sec", "per second", "per·second")
+_RATE_PER_MINUTE = ("cpm", "cycles/min", "cycle/min", "times/min", "strokes/min", "회/분")
+
+
 def normalize_unit_token(kind: Any, token: Any) -> dict[str, Any]:
     if not _is_kind(kind):
         raise num.InputRangeError(f"알 수 없는 물리량 종류입니다: {num.to_text(kind)}")
@@ -917,8 +954,17 @@ def normalize_unit_token(kind: Any, token: Any) -> dict[str, Any]:
         normalized = "g0"
     # "1/min" 은 frequency(1/60 Hz)와 angularSpeed(1회전/분 = 2π/60 rad/s)에서 배율이 다릅니다.
     # 물리량 종류가 angularSpeed 이면 회전수 표기로 해석합니다(카탈로그 r/min·min⁻¹ 과 동일).
-    if kind == "angularSpeed" and key in ("1/min", "1/분"):
+    if kind == "angularSpeed" and key in _PER_MINUTE:
         normalized = "rpm"
+    # A rate (cycles, strokes, reciprocations) per minute or per second: '15 /min',
+    # '15 min⁻¹'. As a frequency, min⁻¹ is 1/60 Hz; only an angular speed reads it as rpm.
+    if kind == "frequency" and (key in _PER_MINUTE or key in _RATE_PER_MINUTE):
+        normalized = "1/min"
+    if kind == "frequency" and key in _PER_SECOND:
+        normalized = "1/s"
+    # A temperature difference written with an explicit Δ on the kelvin.
+    if kind == "temperatureDifference" and key in ("δk", "delta k", "delta·k", "deltak"):
+        normalized = "K"
     if kind == "standardFlow" and key in ("lpm", "l/min"):
         normalized = "L(std)/min"
     if kind == "flow" and key in ("nl/min", "nlpm"):
@@ -1228,9 +1274,70 @@ def example_units(kind: Any, pressure_reference: Any = None) -> list[str]:
     return [unit + suffix if suffix else unit for unit in examples][:2]
 
 
-def unit_mismatch_message(name: str, kind: Any, unit: Any, pressure_reference: Any = None) -> str:
+_WEIGHT_OF = {"kg": "kgf", "t": "tf", "lb": "lbf", "oz": "ozf"}
+_MASS_OF = {weight: mass for mass, weight in _WEIGHT_OF.items()}
+_STANDARD_GRAVITY = 9.80665
+
+
+def _fits(kind: Any, unit: str) -> bool:
+    try:
+        normalize_unit_token(kind, unit)
+    except num.KernelError:
+        return False
+    return True
+
+
+def weight_hint(kind: Any, unit: Any, value: Any = None) -> str | None:
+    """A mass unit given for a force (or a torque, pressure or stress built on one), or a force
+    unit given for a mass: how to write what was probably meant. '15 kg' for a force ->
+    '15 kgf' (147.1 N); '147 N' for a mass -> 147 N ÷ g = 14.99 kg."""
+    if not isinstance(unit, str):
+        return None
+    number = value if num.is_finite(value) else None
+    shown = "" if number is None else f"{num.number_text(number)} "
+    g = num.number_text(_STANDARD_GRAVITY)
+    if kind in ("force", "torque", "pressure", "stress"):
+        swapped = re.sub(
+            r"(?<![A-Za-z])(kg|lb|oz|t)(?![A-Za-z])", lambda m: _WEIGHT_OF[m.group(1)], unit
+        )
+        if swapped == unit or not _fits(kind, swapped):
+            return None
+        if unit in _WEIGHT_OF:
+            hint = (
+                f"A mass is not a force: for the weight of a {shown}{unit} mass write "
+                f"'{shown}{swapped}' (mass × g, g = {g} m/s²)"
+            )
+            if kind == "force" and number is not None:
+                hint += f", which is {to_canonical('force', number, swapped):.4g} N"
+            return hint + "."
+        return (
+            f"The {unit!r} here is built on a mass unit; for the force-based unit write "
+            f"'{shown}{swapped}' (1 kgf = {g} N)."
+        )
+    if kind == "mass":
+        swapped = re.sub(
+            r"(?<![A-Za-z])(kgf|lbf|ozf|tf)(?![A-Za-z])", lambda m: _MASS_OF[m.group(1)], unit
+        )
+        if swapped != unit and _fits("mass", swapped):
+            return (
+                f"{unit} is a weight, not a mass: a {shown}{unit} weight is the weight of a "
+                f"{shown}{swapped} mass, so write '{shown}{swapped}'."
+            )
+        if _fits("force", unit):
+            hint = f"{unit} is a force, not a mass: a mass is its weight divided by g ({g} m/s²)"
+            if number is not None:
+                kilograms = to_canonical("force", number, unit) / _STANDARD_GRAVITY
+                hint += f", {shown}{unit} ÷ g = {kilograms:.4g} kg"
+            return hint + "."
+    return None
+
+
+def unit_mismatch_message(
+    name: str, kind: Any, unit: Any, pressure_reference: Any = None, value: Any = None
+) -> str:
     """Why ``unit`` does not fit an input: the input, the unit given, the quantity it needs,
-    what the unit is instead, and units that would work."""
+    what the unit is instead, and units that would work. ``value``, when given, makes a hint
+    concrete ('write 15 kgf')."""
     given = num.to_text(unit)
     message = f"{name}: unit {given!r} does not fit; {name} needs a {kind_label(kind)} unit"
     suffix = _REFERENCE_SUFFIXES.get(pressure_reference) if kind == "pressure" else None
@@ -1247,6 +1354,9 @@ def unit_mismatch_message(name: str, kind: Any, unit: Any, pressure_reference: A
             message += f" {given!r} is a unit of {' or '.join(kind_label(k) for k in other)}."
         else:
             message += f" {given!r} is not a known unit."
+    hint = weight_hint(kind, unit, value)
+    if hint:
+        message += f" {hint}"
     examples = example_units(kind, pressure_reference)
     if examples:
         message += f" Use e.g. {' or '.join(repr(u) for u in examples)}."

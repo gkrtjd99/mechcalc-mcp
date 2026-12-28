@@ -81,11 +81,12 @@ P_c=\frac{SEt}{R+0.6t}
 | `jointOrLigamentEfficiency` | 비율 | – | 필수 |  |
 | `insideRadius` | 길이 | m | 필수 |  |
 | `effectiveThickness` | 길이 | m | 필수 |  |
-| `conditionsConfirmed` | 참/거짓 | – | 필수 | `true` |
+| `conditionsConfirmed` | 참/거짓 | – | 선택; 기본값 false |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `pressureTerm` | 압력 | Pa (differential) |
+| `conditionsCheck` | 판정 목록 | – |
 
 **가정**
 
@@ -94,6 +95,7 @@ P_c=\frac{SEt}{R+0.6t}
 - 유효두께는 압력 저항에 사용할 두께로 부식·가공 등 적용 여유를 반영했습니다. 반경은 해당 부위의 내측 반경입니다.
 - 전단, 노즐·개구, 외력, 외압, 접합부 상세, 다른 형상 및 해당 코드의 나머지 요건은 별도 검토합니다. 입력자는 적용 조건을 확인해야 합니다.
 - 원통 쉘의 원주응력과 관련된 세로 이음 또는 개구 리가먼트의 효율을 사용합니다.
+- conditionsConfirmed는 선택 입력이며 기본값은 false입니다. 결과는 어느 경우에도 계산되며, conditionsConfirmed가 true가 될 때까지 conditionsCheck가 다음 조건이 확인되지 않았다고 경고합니다: 형상·재질·설계 온도·유효 두께가 사용한 코드 조항의 대상이고, 그 조항의 다른 적용 조건도 충족합니다.
 
 **적용 조건**
 
@@ -121,7 +123,7 @@ P_c=\frac{SEt}{R+0.6t}
     "jointOrLigamentEfficiency": "?",
     "insideRadius": "? mm",
     "effectiveThickness": "? mm",
-    "conditionsConfirmed": "true | false"
+    "conditionsConfirmed": "false  (optional; default false)"
   }
 }
 ```
@@ -145,11 +147,12 @@ P_l=\frac{2SEt}{R-0.4t}
 | `jointOrLigamentEfficiency` | 비율 | – | 필수 |  |
 | `insideRadius` | 길이 | m | 필수 |  |
 | `effectiveThickness` | 길이 | m | 필수 |  |
-| `conditionsConfirmed` | 참/거짓 | – | 필수 | `true` |
+| `conditionsConfirmed` | 참/거짓 | – | 선택; 기본값 false |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `pressureTerm` | 압력 | Pa (differential) |
+| `conditionsCheck` | 판정 목록 | – |
 
 **가정**
 
@@ -158,6 +161,7 @@ P_l=\frac{2SEt}{R-0.4t}
 - 유효두께는 압력 저항에 사용할 두께로 부식·가공 등 적용 여유를 반영했습니다. 반경은 해당 부위의 내측 반경입니다.
 - 전단, 노즐·개구, 외력, 외압, 접합부 상세, 다른 형상 및 해당 코드의 나머지 요건은 별도 검토합니다. 입력자는 적용 조건을 확인해야 합니다.
 - 원통 쉘의 길이응력과 관련된 원주 이음 또는 개구 리가먼트의 효율을 사용합니다. 원주응력 항도 별도 평가합니다.
+- conditionsConfirmed는 선택 입력이며 기본값은 false입니다. 결과는 어느 경우에도 계산되며, conditionsConfirmed가 true가 될 때까지 conditionsCheck가 다음 조건이 확인되지 않았다고 경고합니다: 형상·재질·설계 온도·유효 두께가 사용한 코드 조항의 대상이고, 그 조항의 다른 적용 조건도 충족합니다.
 
 **적용 조건**
 
@@ -185,7 +189,7 @@ P_l=\frac{2SEt}{R-0.4t}
     "jointOrLigamentEfficiency": "?",
     "insideRadius": "? mm",
     "effectiveThickness": "? mm",
-    "conditionsConfirmed": "true | false"
+    "conditionsConfirmed": "false  (optional; default false)"
   }
 }
 ```
@@ -209,11 +213,12 @@ t=\frac{PR}{2SE-0.2P}
 | `insideCrownRadius` | 길이 | m | 필수 |  |
 | `allowableStress` | 응력 | Pa | 필수 |  |
 | `jointOrLigamentEfficiency` | 비율 | – | 필수 |  |
-| `conditionsConfirmed` | 참/거짓 | – | 필수 | `true` |
+| `conditionsConfirmed` | 참/거짓 | – | 선택; 기본값 false |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `effectiveThicknessTerm` | 길이 | m |
+| `conditionsCheck` | 판정 목록 | – |
 
 **가정**
 
@@ -222,6 +227,7 @@ t=\frac{PR}{2SE-0.2P}
 - 허용응력은 설계온도와 재질에 해당하며 효율은 해당 이음 또는 개구 리가먼트 중 적용되는 작은 값입니다.
 - 결과는 압력에 대한 최소 유효 두께 항입니다. 부식·마모 여유, 제조 최소두께, 기타 하중, 개구·접합·전단 및 다른 규정은 별도입니다.
 - 두께 또는 압력의 조항별 적용 범위, 입력값의 의미와 판본, 해당 헤드의 조건을 확인해야 합니다. 전체 용기 설계·검사·운전의 승인을 뜻하지 않습니다.
+- conditionsConfirmed는 선택 입력이며 기본값은 false입니다. 결과는 어느 경우에도 계산되며, conditionsConfirmed가 true가 될 때까지 conditionsCheck가 다음 조건이 확인되지 않았다고 경고합니다: 내압을 받는 반구형 헤드이고, 재료·허용응력·코드 판본·이음 효율·내압이 UG-32(e) 적용 대상입니다.
 
 **적용 조건**
 
@@ -249,7 +255,7 @@ t=\frac{PR}{2SE-0.2P}
     "insideCrownRadius": "? mm",
     "allowableStress": "? MPa",
     "jointOrLigamentEfficiency": "?",
-    "conditionsConfirmed": "true | false"
+    "conditionsConfirmed": "false  (optional; default false)"
   }
 }
 ```
@@ -273,12 +279,13 @@ P_s=\frac{2SEt}{R+0.2t}
 | `jointOrLigamentEfficiency` | 비율 | – | 필수 |  |
 | `insideRadius` | 길이 | m | 필수 |  |
 | `effectiveThickness` | 길이 | m | 필수 |  |
-| `conditionsConfirmed` | 참/거짓 | – | 필수 | `true` |
 | `componentShape` | 텍스트 | – | 필수 | `spherical_shell`, `hemispherical_head` |
+| `conditionsConfirmed` | 참/거짓 | – | 선택; 기본값 false |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `pressureTerm` | 압력 | Pa (differential) |
+| `conditionsCheck` | 판정 목록 | – |
 
 **가정**
 
@@ -287,6 +294,7 @@ P_s=\frac{2SEt}{R+0.2t}
 - 유효두께는 압력 저항에 사용할 두께로 부식·가공 등 적용 여유를 반영했습니다. 반경은 해당 부위의 내측 반경입니다.
 - 전단, 노즐·개구, 외력, 외압, 접합부 상세, 다른 형상 및 해당 코드의 나머지 요건은 별도 검토합니다. 입력자는 적용 조건을 확인해야 합니다.
 - 형상은 전체 구형 쉘 또는 압력에 대해 오목한 반구형 헤드만 지원합니다. 반구형 헤드의 반경은 내측 크라운 반경입니다.
+- conditionsConfirmed는 선택 입력이며 기본값은 false입니다. 결과는 어느 경우에도 계산되며, conditionsConfirmed가 true가 될 때까지 conditionsCheck가 다음 조건이 확인되지 않았다고 경고합니다: 형상·재질·설계 온도·유효 두께가 사용한 코드 조항의 대상이고, 그 조항의 다른 적용 조건도 충족합니다.
 
 **적용 조건**
 
@@ -315,8 +323,8 @@ P_s=\frac{2SEt}{R+0.2t}
     "jointOrLigamentEfficiency": "?",
     "insideRadius": "? mm",
     "effectiveThickness": "? mm",
-    "conditionsConfirmed": "true | false",
-    "componentShape": "spherical_shell | hemispherical_head"
+    "componentShape": "spherical_shell | hemispherical_head",
+    "conditionsConfirmed": "false  (optional; default false)"
   }
 }
 ```

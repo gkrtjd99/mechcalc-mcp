@@ -84,34 +84,55 @@ L_{10}=\left(\frac{C}{f_wP}\right)^p10^6,\quad L_{10h}=\frac{L_{10}}{60n}
 <a id="bearingequivalent-dynamic-loadv1"></a>
 ### 베어링 등가 동하중 (Bearing equivalent dynamic load)
 
-`bearing.equivalent-dynamic-load.v1` · 참고용 · **review_required** (구현됨, 식 단위 검토 대기)
+`bearing.equivalent-dynamic-load.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+구름 베어링의 등가 동하중 P = X·Fr + Y·Fa. X와 Y는 제조사 표에서 읽어 입력하거나, 단열 깊은 홈 볼 베어링이면 기본 정정격하중 C0로 표준 표에서 e, X, Y를 보간해 쓴다.
 
 ```math
-P = XF_r + YF_a
+P = XF_r + YF_a,\quad \frac{F_a}{F_r}\le e:\ X=1,\ Y=0,\quad \frac{F_a}{F_r}>e:\ X=0.56,\ Y=Y\!\left(\frac{F_a}{C_0}\right)
 ```
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `radialLoad` | 힘 | N | 필수 |  |
 | `axialLoad` | 힘 | N | 필수 |  |
-| `radialFactor` | 수 | – | 필수 |  |
-| `axialFactor` | 수 | – | 필수 |  |
+| `radialFactor` | 수 | – | 선택 |  |
+| `axialFactor` | 수 | – | 선택 |  |
+| `staticLoadRating` | 힘 | N | 선택 |  |
+| `staticFactorF0` | 수 | – | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `equivalentLoad` | 힘 | N |
+| `relativeAxialLoad` | 비율 | – |
+| `eFactor` | 비율 | – |
+| `radialFactorX` | 비율 | – |
+| `axialFactorY` | 비율 | – |
 
 **가정**
 
 - X, Y 계수는 베어링 형식과 하중비에 맞는 표에서 입력합니다.
+- 단열 깊은 홈 볼 베어링이면 radialFactor와 axialFactor를 빼고 staticLoadRating C0를 입력해도 된다. 그러면 Fa/C0 표(0.014~0.56, 0.014 미만은 첫 행 사용)에서 e와 Y를 선형 보간하고, Fa/Fr ≤ e이면 X = 1, Y = 0, 그 밖에는 X = 0.56으로 둔다.
+- 카탈로그에 베어링 계수 f0가 있으면 staticFactorF0로 입력해 f0·Fa/C0r 기준 ISO 281 표(0.172~6.89)를 대신 쓴다. 두 표 모두 보통 내부 틈새 기준이며, 상대 축하중이 마지막 행보다 크면 계산하지 않는다.
+
+**적용 조건**
+
+- 해당 표에서 X와 Y를 읽은 레이디얼 하중
+- 표 사용 옵션: 단열 깊은 홈 볼 베어링
 
 **한계**
 
-- 식 단위 검토가 끝나기 전에는 이 식을 설계 확정 판단에 사용하지 않음.
+- 보통 틈새가 아닌 틈새 등급에서는 e, X, Y가 달라진다
+- Fa/C0가 표의 마지막 행보다 크면 계산하지 않는다
 
 **근거**
 
-- 출처는 기재되어 있으나, 이 식의 식 단위 검증은 완료되지 않음.
+- 입력한 X, Y로 P = X·Fr + Y·Fa를 구하거나, 단열 깊은 홈 볼 베어링이면 Fa/C0 표(f0를 주면 ISO 281의 f0·Fa/C0 표)에서 e와 Y를 선형 보간하고 Fa/Fr ≤ e이면 X = 1, Y = 0, 그보다 크면 X = 0.56으로 둔다. NTN의 6208 계산 예(e = 0.30, P ≈ 4.38 kN)를 재현한다.
+- `SRC-DODGE-MOUNTED-METRIC-01`: https://tanriverdirulman.com/pdf/DODGE-YATAKLI-RULMAN-KATALOGU.pdf, PDF 9쪽, 표 1 'Radial/Thrust factors', Fa/C0 0.014~0.560
+- `SRC-NTN-CAT2203-01`: https://ntnamericas.com/wp-content/uploads/2020/12/2203E_Web.pdf, B-27쪽, 깊은 홈 볼 베어링 f0·Fa/C0r 표, 0.172~6.89
+- `SRC-NTN-CAT2203-01`: https://ntnamericas.com/wp-content/uploads/2020/12/2203E_Web.pdf, A-41쪽, Fa = 1.8 kN인 6208 계산 예, 비례 보간, e = 0.30, Pr = 4.38 kN
+- `SRC-KOYO-BS004-01`: https://koyo.jtekt.co.jp/en/support/catalog-download/uploads/catbs004en_b.pdf, B7쪽, f0·Fa/C0r 표와 베어링 치수표의 f0
+- 기준 테스트: `test_bearing_xy_from_fa_c0_table`, `test_bearing_xy_ntn_example_with_f0`, `test_bearing_xy_small_axial_load`, `test_bearing_xy_table_errors`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -121,8 +142,10 @@ P = XF_r + YF_a
   "inputs": {
     "radialLoad": "? N",
     "axialLoad": "? N",
-    "radialFactor": "?",
-    "axialFactor": "?"
+    "radialFactor": "?  (optional)",
+    "axialFactor": "?  (optional)",
+    "staticLoadRating": "? N  (optional)",
+    "staticFactorF0": "?  (optional)"
   }
 }
 ```

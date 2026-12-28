@@ -8,7 +8,7 @@
 |---|---|---|
 |  |  |  |
 
-엔진 `mechcalc 0.3.0` · formula pack `1.9.0` · graph `calcgraph_6136e51a526f42392e856141a6fc76b0` · fingerprint `sha256:67fdf4c24c6a…`
+엔진 `mechcalc 0.3.1` · formula pack `1.10.0` · graph `calcgraph_52dc55843babd771c9615ed17f3a473f` · fingerprint `sha256:67fdf4c24c6a…`
 
 ## 1. 주요 결과
 
@@ -158,10 +158,10 @@ $$
  "schema": "mechcalc.replay.v1",
  "engine": {
   "name": "mechcalc",
-  "version": "0.3.0",
-  "formulaPackVersion": "1.9.0"
+  "version": "0.3.1",
+  "formulaPackVersion": "1.10.0"
  },
- "graphId": "calcgraph_6136e51a526f42392e856141a6fc76b0",
+ "graphId": "calcgraph_52dc55843babd771c9615ed17f3a473f",
  "fingerprint": "sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176",
  "nodes": [
   {

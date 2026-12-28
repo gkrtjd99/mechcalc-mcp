@@ -391,11 +391,12 @@ Nu_D=0.023Re_D^{0.8}Pr^{0.4}
 | `tubeInnerDiameter` | length | m | required |  |
 | `wallTemperature` | temperature | K | required |  |
 | `meanBulkTemperature` | temperature | K | required |  |
-| `conditionsConfirmed` | boolean | – | required | `true` |
+| `conditionsConfirmed` | boolean | – | optional; default false |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `nusseltNumber` | ratio | – |
+| `conditionsCheck` | validationList | – |
 
 **Assumptions**
 
@@ -403,6 +404,7 @@ Nu_D=0.023Re_D^{0.8}Pr^{0.4}
 - Only the exponent 0.4 for fluid heating is supported, and the representative wall temperature must be higher than the mean bulk fluid temperature. Not applicable to fluid cooling.
 - Re and Pr are calculated from the inner diameter and the fluid properties at the mean bulk temperature. Large property variations or phase change are not assessed with this equation.
 - Strictly applies the ranges 10000<Re<120000, 0.7<Pr<100 and L/D>60 from Argonne Table 6.1. This is an empirical approximation, and the numeric conditions alone do not guarantee that the flow is actually fully developed.
+- conditionsConfirmed is optional and defaults to false. The results are calculated either way; until conditionsConfirmed is true, conditionsCheck warns that these conditions were not confirmed: The flow is single-phase in a circular tube, hydrodynamically and thermally fully developed, with the wall condition the correlation assumes.
 
 **Applies when**
 
@@ -433,7 +435,7 @@ Nu_D=0.023Re_D^{0.8}Pr^{0.4}
     "tubeInnerDiameter": "? mm",
     "wallTemperature": "? K",
     "meanBulkTemperature": "? K",
-    "conditionsConfirmed": "true | false"
+    "conditionsConfirmed": "false  (optional; default false)"
   }
 }
 ```
@@ -510,11 +512,12 @@ Nu_D=3.66
 |---|---|---|---|---|
 | `reynoldsNumber` | ratio | – | required |  |
 | `prandtlNumber` | ratio | – | required |  |
-| `conditionsConfirmed` | boolean | – | required | `true` |
+| `conditionsConfirmed` | boolean | – | optional; default false |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `nusseltNumber` | ratio | – |
+| `conditionsCheck` | validationList | – |
 
 **Assumptions**
 
@@ -522,6 +525,7 @@ Nu_D=3.66
 - The tube wall temperature is uniform along the axis and the fluid properties are constant. Do not confuse this with the value 4.36 for a uniform heat flux wall.
 - Axial heat conduction and viscous heating are neglected, and the user must explicitly confirm the conditions, including these.
 - Conservatively, only 0<Re<2000 is accepted, with Pr>0. The entrance region and transition are not calculated.
+- conditionsConfirmed is optional and defaults to false. The results are calculated either way; until conditionsConfirmed is true, conditionsCheck warns that these conditions were not confirmed: The flow is single-phase in a circular tube, hydrodynamically and thermally fully developed, with the wall condition the correlation assumes.
 
 **Applies when**
 
@@ -547,7 +551,7 @@ Nu_D=3.66
   "inputs": {
     "reynoldsNumber": "?",
     "prandtlNumber": "?",
-    "conditionsConfirmed": "true | false"
+    "conditionsConfirmed": "false  (optional; default false)"
   }
 }
 ```

@@ -11,6 +11,7 @@ from .verification_drives import RECORDS as _DRIVES
 from .verification_fastening import RECORDS as _FASTENING
 from .verification_friction_drive import RECORDS as _FRICTION_DRIVE
 from .verification_gear import RECORDS as _GEAR
+from .verification_motion import RECORDS as _MOTION
 from .verification_spring_fit import RECORDS as _SPRING_FIT
 from .verification_tables import RECORDS as _TABLES
 
@@ -288,7 +289,11 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
         "limitations": [
             "The fraction f must be read from the source's chart for the material's strength"
         ],
-        "goldenTests": ["test_sn_line_round_trip_and_infinite_life", "test_sn_example_1045_cd"],
+        "goldenTests": [
+            "test_sn_line_round_trip_and_infinite_life",
+            "test_sn_example_1045_cd",
+            "test_sn_cycles_refuses_aluminium",
+        ],
     },
     "fatigue.sn-strength-at-life.v1": {
         "status": "source_verified",
@@ -301,7 +306,11 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
         "limitations": [
             "The fraction f must be read from the source's chart for the material's strength"
         ],
-        "goldenTests": ["test_sn_line_round_trip_and_infinite_life", "test_sn_example_1045_cd"],
+        "goldenTests": [
+            "test_sn_line_round_trip_and_infinite_life",
+            "test_sn_example_1045_cd",
+            "test_sn_line_is_steel_only",
+        ],
     },
     "brace.diagonal-lateral-stiffness.v1": {
         "status": "golden_tested",
@@ -436,6 +445,7 @@ DESIGN_RECORDS.update(_SPRING_FIT)
 DESIGN_RECORDS.update(_FRICTION_DRIVE)
 DESIGN_RECORDS.update(_DRIVES)
 DESIGN_RECORDS.update(_TABLES)
+DESIGN_RECORDS.update(_MOTION)
 
 
 def sources(formula_id: str) -> list[str]:

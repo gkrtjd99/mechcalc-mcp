@@ -7,6 +7,7 @@ A model writes an input as one string, the way an engineer would write it on pap
     "0.9"                           a dimensionless or plain number
     "0.9 (assumed: typical ball screw efficiency)"   a value the model chose itself
     "1.5 mm (standard: ISO 261 coarse pitch, M10)"   a value read from a standard table
+    "50 mm (bore)"                  any other bracketed text is a note kept on the sheet
     "fixed-free"                    an option of a choice input
     "=screw.loadTorque"             in a chain: the output of an earlier step
 
@@ -53,6 +54,8 @@ _KIND_ALIASES = {
     ("temperatureDifference", "°C"): "Δ°C",
     ("temperatureDifference", "C"): "Δ°C",
     ("temperatureDifference", "degC"): "Δ°C",
+    ("temperatureDifference", "°F"): "Δ°F",
+    ("temperatureDifference", "degF"): "Δ°F",
 }
 
 
@@ -64,7 +67,9 @@ def normalize_unit(text: str, kind: str | None = None) -> str:
     if (kind, unit) in _KIND_ALIASES:
         return _KIND_ALIASES[(kind, unit)]
     if unit in _WHOLE_UNIT_ALIASES:
-        return _WHOLE_UNIT_ALIASES[unit]
+        # '℃' or 'deg C' for a temperature difference is a difference too: Δ°C.
+        unit = _WHOLE_UNIT_ALIASES[unit]
+        return _KIND_ALIASES.get((kind, unit), unit)
     unit = re.sub(r"\^(-?\d+)", lambda m: m.group(1).translate(_SUPERSCRIPTS), unit)
     unit = re.sub(
         r"(?<=[A-Za-z])([23])(?=$|[/)·*. ])", lambda m: m.group(1).translate(_SUPERSCRIPTS), unit
@@ -171,7 +176,8 @@ def template(formula_id: str) -> dict[str, str]:
 
 TEMPLATE_HINT = (
     "Fill in each '?'. Any unit of the same kind works ('10 mm', '0.4 in'). Append "
-    "'(assumed: why)' to a value you chose rather than one the user gave. Leave out optional "
+    "'(assumed: why)' to a value you chose rather than one the user gave; other bracketed "
+    "text ('50 mm (bore)') is kept as a note. Leave out optional "
     "inputs you do not need. In a chain, '=step.output' takes an earlier step's output."
 )
 
@@ -180,12 +186,27 @@ TEMPLATE_HINT = (
 
 NUMBER = re.compile(r"^([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)\s*(.*)$")
 _THOUSANDS = re.compile(r"^([-+]?\d{1,3}(?:,\d{3})+)(?![\d,])")
+# The text inside an annotation: anything but brackets, or one level of nested brackets
+# ('(assumed: typical (catalog) value)').
+_ANNOTATION_TEXT = r"((?:[^()\[\]]|\([^()\[\]]*\)|\[[^()\[\]]*\])*?)"
 _ASSUMED = re.compile(
-    r"\s*[(\[]\s*(?:assumed|assumption|assume|가정)\s*[:：]?\s*(.*?)\s*[)\]]\s*$", re.IGNORECASE
+    r"\s*[(\[]\s*(?:assumed|assumption|assume|가정)\s*[:：]?\s*"
+    + _ANNOTATION_TEXT
+    + r"\s*[)\]]\s*$",
+    re.IGNORECASE,
 )
 _STANDARD = re.compile(
-    r"\s*[(\[]\s*(?:standard|std|규격|표준)\s*[:：]\s*(.*?)\s*[)\]]\s*$", re.IGNORECASE
+    r"\s*[(\[]\s*(?:standard|std|규격|표준)\s*[:：]\s*" + _ANNOTATION_TEXT + r"\s*[)\]]\s*$",
+    re.IGNORECASE,
 )
+# A trailing note in brackets: '50 mm (bore)', '0.3 (from catalog)'.
+_NOTE = re.compile(r"\s*[(\[]\s*([^()\[\]]*?)\s*[)\]]\s*$")
+# Bracketed suffixes that belong to a unit, not a note: pressure references (g), (a), (d),
+# standard volumes (std), horsepower (I), (M), section modulus (section).
+_UNIT_SUFFIXES = {
+    "g", "a", "d", "abs", "gauge", "absolute", "diff", "differential", "std", "n", "normal",
+    "i", "m", "mech", "metric", "section",
+}  # fmt: skip
 STEP_ID = re.compile(r"^[\w-]{1,64}$")
 _REFERENCE = re.compile(r"^=\s*([\w-]{1,64})\.([A-Za-z0-9_]{1,128})\s*$")
 
@@ -259,6 +280,7 @@ def parse_input(formula_id: str, name: str, raw: Any, *, allow_reference: bool) 
     unit = None
 
     written = None
+    note_text = None
     if isinstance(raw, dict) and ("from_step" in raw or "fromNode" in raw):
         if not allow_reference:
             raise InputError(f"{name}: references to other steps work only in a chain.")
@@ -275,6 +297,7 @@ def parse_input(formula_id: str, name: str, raw: Any, *, allow_reference: bool) 
         unit = raw.get("unit")
         assumption = raw.get("assumption")
         standard = raw.get("standard")
+        note_text = raw.get("note") if isinstance(raw.get("note"), str) else None
         if assumption and standard:
             raise InputError(
                 f"{name}: a value is either assumed or read from a standard, not both."
@@ -284,7 +307,7 @@ def parse_input(formula_id: str, name: str, raw: Any, *, allow_reference: bool) 
         if unit is not None and not unit.strip():
             unit = None
         if isinstance(value, str) and unit is None:
-            return parse_input(
+            parsed = parse_input(
                 formula_id,
                 name,
                 value
@@ -292,6 +315,10 @@ def parse_input(formula_id: str, name: str, raw: Any, *, allow_reference: bool) 
                 + (f" (standard: {standard})" if standard else ""),
                 allow_reference=allow_reference,
             )
+            if note_text and note_text.strip():
+                joined = "; ".join(t for t in (parsed.get("note"), note_text.strip()) if t)
+                parsed["note"] = joined[:1000]
+            return parsed
     elif isinstance(raw, str):
         text = raw.strip()
         reference = _REFERENCE.match(text)
@@ -299,19 +326,30 @@ def parse_input(formula_id: str, name: str, raw: Any, *, allow_reference: bool) 
             if not allow_reference:
                 raise InputError(f"{name}: '=step.output' works only in calculate_chain.")
             return {"fromNode": reference.group(1), "output": reference.group(2)}
-        assumed = _ASSUMED.search(text)
-        if assumed:
-            assumption = assumed.group(1) or "assumed"
-            text = text[: assumed.start()].strip()
-        else:
-            from_table = _STANDARD.search(text)
-            if from_table:
+        notes: list[str] = []
+        for _ in range(4):  # '(assumed: …)', '(standard: …)' and notes, in any order
+            assumed = _ASSUMED.search(text)
+            from_table = None if assumed else _STANDARD.search(text)
+            if assumed and assumption is None:
+                assumption = assumed.group(1) or "assumed"
+                text = text[: assumed.start()].strip()
+            elif from_table and standard is None:
                 standard = from_table.group(1)
                 if not standard:
                     raise InputError(
                         f"{name}: say which standard, e.g. '1.5 mm (standard: ISO 261, M10)'."
                     )
                 text = text[: from_table.start()].strip()
+            elif (note := _note(text, descriptor)) is not None:
+                notes.insert(0, note[1])
+                text = text[: note[0]].strip()
+            else:
+                break
+        if assumption and standard:
+            raise InputError(
+                f"{name}: a value is either assumed or read from a standard, not both."
+            )
+        note_text = "; ".join(notes) or None
         if kind == "text":
             value = text
         elif kind == "boolean":
@@ -360,7 +398,47 @@ def parse_input(formula_id: str, name: str, raw: Any, *, allow_reference: bool) 
         out["sourceId"] = str(standard)[:256]
     else:
         out["source"] = "user_message"
+    if note_text and str(note_text).strip():
+        out["note"] = str(note_text).strip()[:1000]
     return out
+
+
+def _note(text: str, descriptor: dict[str, Any]) -> tuple[int, str] | None:
+    """``(start, note)`` when ``text`` ends in a bracketed free-text note, such as '50 mm
+    (bore)' or 'true (checked on the drawing)'; None when there is none or the brackets are
+    part of the unit ('6 bar(g)', '1 m³(std)', 'J/(kg·K)'). Free-text inputs keep their text."""
+    kind = descriptor.get("type")
+    if kind == "text" and not descriptor.get("allowedValues"):
+        return None
+    match = _NOTE.search(text)
+    if not match or not match.group(1):
+        return None
+    content, before = match.group(1), text[: match.start()]
+    if content.lower().replace(" ", "") in _UNIT_SUFFIXES:
+        return None
+    if kind == "quantity":
+        unit = (split_number(before, "value") or ("", before))[1]
+        attached = before and not before[-1].isspace() and not text[match.start()].isspace()
+        whole = (split_number(text, "value") or ("", ""))[1]
+        if (
+            attached
+            and unit
+            and (unit[-1] in "/·*.^-" or _unit_fits(whole, descriptor.get("kind")))
+        ):
+            return None  # 'J/(kg·K)', 'µm/(m·K)': the brackets close the unit
+        if not unit and not attached and _unit_fits(content, descriptor.get("kind")):
+            return None  # '50 (mm)': the unit in brackets
+    return match.start(), content
+
+
+def _unit_fits(unit: str, kind: Any) -> bool:
+    if not unit or not isinstance(kind, str):
+        return False
+    try:
+        normalize_unit_token(kind, normalize_unit(unit, kind))
+    except Exception:  # noqa: BLE001 - any unit the table cannot read does not fit
+        return False
+    return True
 
 
 def check_input_names(formula_id: str, inputs: dict[str, Any], step: str | None = None) -> None:
@@ -573,8 +651,9 @@ def input_text(item: dict[str, Any]) -> str:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         text = fmt(value) + (f" {unit}" if unit and unit != "1" else "")
     else:
-        text = str(value)
-    return f"{text} [{input_note(item)}]"
+        text = str(value).lower() if isinstance(value, bool) else str(value)
+    note = f"; note: {item['note']}" if item.get("note") else ""
+    return f"{text} [{input_note(item)}{note}]"
 
 
 def summarize(artifact: dict[str, Any]) -> dict[str, Any]:
@@ -634,7 +713,7 @@ def compact(value: Any) -> Any:
 def error(result: dict[str, Any]) -> dict[str, Any]:
     keys = (
         "status", "code", "message", "detail", "nodeId", "missing", "suggestions", "input",
-        "unit", "expected", "examples",
+        "unit", "expected", "examples", "nonFinite",
     )  # fmt: skip
     return json_safe({key: result[key] for key in keys if key in result})
 

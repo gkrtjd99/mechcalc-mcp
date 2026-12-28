@@ -128,7 +128,14 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Fatigue under fluctuating load is not checked",
             "Preload scatter, embedding and thermal effects are not included",
         ],
-        "goldenTests": ["test_preloaded_tension_joint_by_hand", "test_tension_joint_separation"],
+        "goldenTests": [
+            "test_preloaded_tension_joint_by_hand",
+            "test_tension_joint_separation",
+            "test_tension_joint_proof_load_alone",
+            "test_tension_joint_preload_fraction",
+            "test_tension_joint_without_external_load_is_infinite",
+            "test_tension_joint_optional_input_errors",
+        ],
     },
     "key.parallel-key-stress.v1": {
         "status": "source_verified",
@@ -164,7 +171,7 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Pin bending and edge tear-out are not checked",
             "Equal load sharing between shear planes is assumed",
         ],
-        "goldenTests": ["test_pin_double_shear_by_hand"],
+        "goldenTests": ["test_pin_double_shear_by_hand", "test_pin_without_bearing_thickness"],
     },
     "weld.fillet-direct-shear.v1": {
         "status": "source_verified",

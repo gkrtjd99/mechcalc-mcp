@@ -67,17 +67,19 @@ F_{\mathrm{TH}}=m\left(g+\frac{a_t}{\mu}+a_n\right)S
 | `tangentialAcceleration` | acceleration | m/s² | required |  |
 | `frictionCoefficient` | ratio | – | required |  |
 | `safetyFactor` | ratio | – | required |  |
-| `horizontalSuctionConfirmed` | boolean | – | required | `true` |
+| `horizontalSuctionConfirmed` | boolean | – | optional; default false |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `requiredHoldingForce` | force | N |
+| `conditionsCheck` | validationList | – |
 
 **Assumptions**
 
 - The suction surface is horizontal, and gravity acts normal to the suction surface. Do not apply this equation to vertical or inclined suction surfaces.
 - Acceleration components are split into the pad-normal and shear directions.
 - Confirm the friction coefficient with the actual workpiece and pad combination.
+- horizontalSuctionConfirmed is optional and defaults to false. The results are calculated either way; until horizontalSuctionConfirmed is true, conditionsCheck warns that these conditions were not confirmed: The suction surface is horizontal and gravity acts normal to it (not a vertical or inclined pad).
 
 **Applies when**
 
@@ -106,7 +108,7 @@ F_{\mathrm{TH}}=m\left(g+\frac{a_t}{\mu}+a_n\right)S
     "tangentialAcceleration": "? m/s²",
     "frictionCoefficient": "?",
     "safetyFactor": "?",
-    "horizontalSuctionConfirmed": "true | false"
+    "horizontalSuctionConfirmed": "false  (optional; default false)"
   }
 }
 ```

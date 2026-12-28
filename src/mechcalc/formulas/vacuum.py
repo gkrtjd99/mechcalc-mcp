@@ -8,7 +8,7 @@ from typing import Any
 from .. import numeric as num
 from ..registry import register_formula
 from ..values import validation_list_value, validation_result
-from .confirmed_scalar import is_explicitly_confirmed
+from .confirmed_scalar import confirmation_gate
 from .helpers import G0, positive, pressure_qv, q, qv
 
 CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
@@ -63,9 +63,13 @@ def _contract(base: dict[str, Any]) -> dict[str, Any]:
 # --- vacuum.required-holding-force.v1 ----------------------------------------------------
 
 
+_HORIZONTAL_SUCTION = (
+    "The suction surface is horizontal and gravity acts normal to it (not a vertical or "
+    "inclined pad)."
+)
+
+
 def _required_holding_force(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
-    if not is_explicitly_confirmed(inputs.get("horizontalSuctionConfirmed")):
-        raise num.InputRangeError("흡착면이 수평이고 중력이 법선 방향임을 확인해야 합니다.")
     mass = positive(qv(inputs, "mass", "mass"), "mass", True)
     normal_acceleration = abs(qv(inputs, "normalAcceleration", "acceleration"))
     tangential_acceleration = abs(qv(inputs, "tangentialAcceleration", "acceleration"))
@@ -78,30 +82,33 @@ def _required_holding_force(inputs: dict[str, Any], context: Any = None) -> dict
 
 
 register_formula(
-    {
-        "id": "vacuum.required-holding-force.v1",
-        "title": "진공 흡착 필요 유지력",
-        "titleEn": "Required holding force for vacuum gripping",
-        "domain": "진공",
-        "latex": r"F_{\mathrm{TH}}=m\left(g+\frac{a_t}{\mu}+a_n\right)S",
-        "sourceIds": ["SRC-VACUUM-01", "SRC-VACUUM-03"],
-        "assumptions": [
-            "The suction surface is horizontal, and gravity acts normal to the suction surface. Do not apply this equation to vertical or inclined suction surfaces.",
-            "Acceleration components are split into the pad-normal and shear directions.",
-            "Confirm the friction coefficient with the actual workpiece and pad combination.",
-        ],  # noqa: E501
-        "contract": _contract(CONTRACT_COMPLETE),
-        "inputs": {
-            "mass": quantity_descriptor("mass", "kg"),
-            "normalAcceleration": quantity_descriptor("acceleration", "m/s²"),
-            "tangentialAcceleration": quantity_descriptor("acceleration", "m/s²"),
-            "frictionCoefficient": quantity_descriptor("ratio", "1"),
-            "safetyFactor": quantity_descriptor("ratio", "1"),
-            "horizontalSuctionConfirmed": descriptor("boolean", {"allowedValues": [True]}),
+    confirmation_gate(
+        {
+            "id": "vacuum.required-holding-force.v1",
+            "title": "진공 흡착 필요 유지력",
+            "titleEn": "Required holding force for vacuum gripping",
+            "domain": "진공",
+            "latex": r"F_{\mathrm{TH}}=m\left(g+\frac{a_t}{\mu}+a_n\right)S",
+            "sourceIds": ["SRC-VACUUM-01", "SRC-VACUUM-03"],
+            "assumptions": [
+                "The suction surface is horizontal, and gravity acts normal to the suction surface. Do not apply this equation to vertical or inclined suction surfaces.",
+                "Acceleration components are split into the pad-normal and shear directions.",
+                "Confirm the friction coefficient with the actual workpiece and pad combination.",
+            ],  # noqa: E501
+            "contract": _contract(CONTRACT_COMPLETE),
+            "inputs": {
+                "mass": quantity_descriptor("mass", "kg"),
+                "normalAcceleration": quantity_descriptor("acceleration", "m/s²"),
+                "tangentialAcceleration": quantity_descriptor("acceleration", "m/s²"),
+                "frictionCoefficient": quantity_descriptor("ratio", "1"),
+                "safetyFactor": quantity_descriptor("ratio", "1"),
+            },
+            "outputs": {"requiredHoldingForce": quantity_descriptor("force", "N")},
+            "calculate": _required_holding_force,
         },
-        "outputs": {"requiredHoldingForce": quantity_descriptor("force", "N")},
-        "calculate": _required_holding_force,
-    }
+        "horizontalSuctionConfirmed",
+        _HORIZONTAL_SUCTION,
+    )
 )
 
 

@@ -563,6 +563,11 @@ def convert_unit(
             "unit": target,
             "quantity": f"derived ({derived['dimension']})",
         }
+    # A mass converted to a force (or back): say how to write the weight.
+    for kind in units.kinds_of_unit(target):
+        hint = units.weight_hint(kind, source, number)
+        if hint:
+            return {**derived, "message": f"{derived['message']} {hint}"}
     return derived
 
 

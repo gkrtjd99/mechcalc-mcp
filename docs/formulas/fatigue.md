@@ -166,6 +166,7 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
 | `enduranceLimit` | stress | Pa | required |  |
 | `fatigueStrengthFraction` | ratio | – | required |  |
 | `reversedStress` | stress | Pa | required |  |
+| `materialFamily` | text | – | optional; default steel | `steel`, `aluminium`, `copper-alloy`, `titanium`, `cast-iron`, `other` |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -179,6 +180,7 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
 - The line runs from f·Sut at 10³ cycles to Se at 10⁶ cycles on log–log axes. Below 10³ cycles use low-cycle (strain-life) methods.
 - fatigueStrengthFraction f is about 0.9 for Sut up to about 490 MPa and falls to about 0.77 at 1400 MPa.
 - Fully reversed stress (zero mean). For a mean stress, first convert to an equivalent reversed stress.
+- materialFamily defaults to steel, the only family the line holds for; any other family (aluminium, copper alloy, titanium, cast iron, other) is refused with the reason, because those need measured S–N data.
 
 **Applies when**
 
@@ -192,7 +194,7 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
 
 - Straight log-log S-N line through f·Sut at 10³ cycles and Se at 10⁶ cycles; reproduces the source's worked example.
 - `SRC-HU-SHIGLEY10-CH6-01`: https://eis.hu.edu.jo/ACUploads/10526/CH%206.pdf, pp. 8-10, Eqs. for a and b and the 1045 CD example
-- Golden tests: `test_sn_line_round_trip_and_infinite_life`, `test_sn_example_1045_cd`
+- Golden tests: `test_sn_line_round_trip_and_infinite_life`, `test_sn_example_1045_cd`, `test_sn_cycles_refuses_aluminium`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -203,7 +205,8 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
     "ultimateStrength": "? MPa",
     "enduranceLimit": "? MPa",
     "fatigueStrengthFraction": "?",
-    "reversedStress": "? MPa"
+    "reversedStress": "? MPa",
+    "materialFamily": "steel  (optional; default steel)"
   }
 }
 ```
@@ -227,6 +230,7 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
 | `enduranceLimit` | stress | Pa | required |  |
 | `fatigueStrengthFraction` | ratio | – | required |  |
 | `cycles` | count | – | required |  |
+| `materialFamily` | text | – | optional; default steel | `steel`, `aluminium`, `copper-alloy`, `titanium`, `cast-iron`, `other` |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -238,6 +242,7 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
 - The line runs from f·Sut at 10³ cycles to Se at 10⁶ cycles on log–log axes. Below 10³ cycles use low-cycle (strain-life) methods.
 - fatigueStrengthFraction f is about 0.9 for Sut up to about 490 MPa and falls to about 0.77 at 1400 MPa.
 - Fully reversed stress (zero mean). For a mean stress, first convert to an equivalent reversed stress.
+- materialFamily defaults to steel, the only family the line holds for; any other family (aluminium, copper alloy, titanium, cast iron, other) is refused with the reason, because those need measured S–N data.
 
 **Applies when**
 
@@ -251,7 +256,7 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
 
 - Straight log-log S-N line through f·Sut at 10³ cycles and Se at 10⁶ cycles; reproduces the source's worked example.
 - `SRC-HU-SHIGLEY10-CH6-01`: https://eis.hu.edu.jo/ACUploads/10526/CH%206.pdf, pp. 8-10, Eqs. for a and b and the 1045 CD example
-- Golden tests: `test_sn_line_round_trip_and_infinite_life`, `test_sn_example_1045_cd`
+- Golden tests: `test_sn_line_round_trip_and_infinite_life`, `test_sn_example_1045_cd`, `test_sn_line_is_steel_only`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -262,7 +267,8 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
     "ultimateStrength": "? MPa",
     "enduranceLimit": "? MPa",
     "fatigueStrengthFraction": "?",
-    "cycles": "?"
+    "cycles": "?",
+    "materialFamily": "steel  (optional; default steel)"
   }
 }
 ```

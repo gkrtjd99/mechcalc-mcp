@@ -9,7 +9,7 @@ from typing import Any
 from .. import numeric as num
 from ..registry import register_formula
 from ..values import number_value, text_value
-from .confirmed_scalar import is_explicitly_confirmed
+from .confirmed_scalar import confirmation_gate
 from .helpers import G0, positive, q, qv, text
 
 CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
@@ -212,6 +212,12 @@ register_formula(
 
 # --- ballscrew.speed-envelope.v1 ---------------------------------------------------------
 
+SCREW_SPEED_LIMITS = (
+    ("ball-screw-critical-speed", "criticalSpeed"),
+    ("ball-screw-dn-limit", "dnLimitedSpeed"),
+    ("ball-screw-catalog-limit", "catalogMaximumSpeed"),
+)
+
 
 def _speed_envelope(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     lead = positive(qv(inputs, "lead", "length"), "lead")
@@ -221,13 +227,15 @@ def _speed_envelope(inputs: dict[str, Any], context: Any = None) -> dict[str, An
             "id": "motor-maximum-speed",
             "value": qv(inputs, "motorMaximumSpeed", "angularSpeed") / ratio,
         },
-        {"id": "ball-screw-critical-speed", "value": qv(inputs, "criticalSpeed", "angularSpeed")},
-        {"id": "ball-screw-dn-limit", "value": qv(inputs, "dnLimitedSpeed", "angularSpeed")},
-        {
-            "id": "ball-screw-catalog-limit",
-            "value": qv(inputs, "catalogMaximumSpeed", "angularSpeed"),
-        },
     ]
+    # The screw's own limits are optional: a limit not given is not checked, and is named
+    # in limitsNotChecked so the result is not read as checked against it.
+    not_checked = []
+    for limit_id, name in SCREW_SPEED_LIMITS:
+        if inputs.get(name) is None:
+            not_checked.append(limit_id)
+        else:
+            limits.append({"id": limit_id, "value": qv(inputs, name, "angularSpeed")})
     if num.truthy(inputs.get("couplingMaximumSpeed")):
         limits.append(
             {
@@ -249,13 +257,16 @@ def _speed_envelope(inputs: dict[str, Any], context: Any = None) -> dict[str, An
     motor_speed = screw_speed * ratio
     linear_speed = lead * screw_speed / (2 * math.pi)
     limit_text = ", ".join(f"{item['id']}:{_s(speed_rpm(item['value']))} rpm" for item in limits)
+    outputs = {
+        "maximumScrewSpeed": q("angularSpeed", screw_speed, "r/min"),
+        "maximumMotorSpeed": q("angularSpeed", motor_speed, "r/min"),
+        "maximumLinearSpeed": q("speed", linear_speed, "mm/s"),
+        "limitingSource": text_value(limiting["id"]),
+    }
+    if not_checked:
+        outputs["limitsNotChecked"] = text_value(", ".join(not_checked))
     return {
-        "outputs": {
-            "maximumScrewSpeed": q("angularSpeed", screw_speed, "r/min"),
-            "maximumMotorSpeed": q("angularSpeed", motor_speed, "r/min"),
-            "maximumLinearSpeed": q("speed", linear_speed, "mm/s"),
-            "limitingSource": text_value(limiting["id"]),
-        },
+        "outputs": outputs,
         "calculation": {
             "numericExpression": (
                 f"n_s,max=min({limit_text})={_s(speed_rpm(screw_speed))} rpm; "
@@ -291,15 +302,18 @@ register_formula(
         "assumptions": [
             "The reduction ratio i is motor rotational speed / screw rotational speed.",
             "The coupling is assumed to be located on the screw shaft.",
+            "criticalSpeed, dnLimitedSpeed and catalogMaximumSpeed are optional: a screw limit left out is not checked, the maximum speeds then follow from the limits given (at least the motor), and limitsNotChecked names the limits left out.",  # noqa: E501
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
             "lead": quantity_descriptor("length", "m"),
             "gearRatio": quantity_descriptor("ratio", "1"),
             "motorMaximumSpeed": quantity_descriptor("angularSpeed", "rad/s"),
-            "criticalSpeed": quantity_descriptor("angularSpeed", "rad/s"),
-            "dnLimitedSpeed": quantity_descriptor("angularSpeed", "rad/s"),
-            "catalogMaximumSpeed": quantity_descriptor("angularSpeed", "rad/s"),
+            "criticalSpeed": quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
+            "dnLimitedSpeed": quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
+            "catalogMaximumSpeed": quantity_descriptor(
+                "angularSpeed", "rad/s", {"required": False}
+            ),
             "couplingMaximumSpeed": quantity_descriptor(
                 "angularSpeed", "rad/s", {"required": False}
             ),
@@ -314,6 +328,7 @@ register_formula(
             "limitingSource": text_descriptor(
                 {"allowedValues": list(SPEED_LIMITING_SOURCE_VALUES)}
             ),
+            "limitsNotChecked": text_descriptor({"required": False}),
         },
         "calculate": _speed_envelope,
     }
@@ -321,6 +336,13 @@ register_formula(
 
 
 # --- ballscrew.allowable-axial-load-envelope.v1 ------------------------------------------
+
+
+_CONSTANT_AXIAL_LOAD = (
+    "The axial load and speed are constant over the required life, so one load can be "
+    "compared with allowableAxialLoad; for a varying load compare the cycle-equivalent mean "
+    "load with lifeAllowableLoad instead."
+)
 
 
 def _allowable_axial_load_envelope(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
@@ -336,10 +358,6 @@ def _allowable_axial_load_envelope(inputs: dict[str, Any], context: Any = None) 
     life_seconds = positive(qv(inputs, "requiredLife", "time"), "requiredLife")
     buckling = positive(qv(inputs, "allowableBucklingLoad", "force"), "allowableBucklingLoad")
     material = positive(qv(inputs, "allowableMaterialLoad", "force"), "allowableMaterialLoad")
-    if not is_explicitly_confirmed(inputs.get("constantAxialLoadConfirmed")):
-        raise num.InputRangeError(
-            "constantAxialLoadConfirmed는 일정한 축하중에 대해 true로 명시 확인해야 합니다."
-        )
     static_allowable = static_rating / static_safety
     total_revolutions = speed / (2 * math.pi) * life_seconds
     life_allowable = (
@@ -398,45 +416,48 @@ def _allowable_axial_load_envelope(inputs: dict[str, Any], context: Any = None) 
 
 
 register_formula(
-    {
-        "id": "ballscrew.allowable-axial-load-envelope.v1",
-        "title": "볼스크류 허용 축하중 운전영역",
-        "titleEn": "Ball screw allowable axial load envelope",
-        "domain": "볼스크류",
-        "summary": "Calculates the smallest axial load among the static safety factor, rated life, buckling and material allowable load limits.",
-        "latex": r"F_{\mathrm{life}}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_{\mathrm{allow}}=\min\left(\frac{C_{0a}}{f_s},F_{\mathrm{life}},P_1,P_2\right)",  # noqa: E501
-        "sourceIds": ["SRC-BALLSCREW-01", "SRC-BALLSCREW-04", "SRC-BALLSCREW-05"],
-        "assumptions": [
-            "Speed and axial load are equivalent values that are constant over the required life.",
-            "The life equation is on an L10 basis.",
-            "F_life here means the required life is met 'when this value is the cycle-equivalent mean axial load (Fam)'. For real cycles in which the load varies by segment or changes sign on reciprocation, first obtain Fam with ballscrew.equivalent-mean-load.v2 and compare it with this upper limit (the denominator is the total cycle travel distance).",  # noqa: E501
-            "Comparing a single load value against allowableAxialLoad checks all the limits together only when that value is a constant axial load. For varying loads, compare Fam with lifeAllowableLoad, and compare the maximum static load and maximum compressive load separately against the static rating and the buckling and material limits.",  # noqa: E501
-            "loadFactor(f_w) is at least 1 and follows the same convention as the ball screw life equation. A value of 1 adds no correction for operating loads.",
-        ],
-        "contract": _contract(CONTRACT_COMPLETE),
-        "inputs": {
-            "dynamicLoadRating": quantity_descriptor("force", "N"),
-            "staticLoadRating": quantity_descriptor("force", "N"),
-            "requiredStaticSafetyFactor": quantity_descriptor("ratio", "1"),
-            "loadFactor": quantity_descriptor("ratio", "1"),
-            "operatingSpeed": quantity_descriptor("angularSpeed", "rad/s"),
-            "requiredLife": quantity_descriptor("time", "s"),
-            "allowableBucklingLoad": quantity_descriptor("force", "N"),
-            "allowableMaterialLoad": quantity_descriptor("force", "N"),
-            "constantAxialLoadConfirmed": descriptor("boolean", {"allowedValues": [True]}),
+    confirmation_gate(
+        {
+            "id": "ballscrew.allowable-axial-load-envelope.v1",
+            "title": "볼스크류 허용 축하중 운전영역",
+            "titleEn": "Ball screw allowable axial load envelope",
+            "domain": "볼스크류",
+            "summary": "Calculates the smallest axial load among the static safety factor, rated life, buckling and material allowable load limits.",
+            "latex": r"F_{\mathrm{life}}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_{\mathrm{allow}}=\min\left(\frac{C_{0a}}{f_s},F_{\mathrm{life}},P_1,P_2\right)",  # noqa: E501
+            "sourceIds": ["SRC-BALLSCREW-01", "SRC-BALLSCREW-04", "SRC-BALLSCREW-05"],
+            "assumptions": [
+                "Speed and axial load are equivalent values that are constant over the required life.",
+                "The life equation is on an L10 basis.",
+                "F_life here means the required life is met 'when this value is the cycle-equivalent mean axial load (Fam)'. For real cycles in which the load varies by segment or changes sign on reciprocation, first obtain Fam with ballscrew.equivalent-mean-load.v2 and compare it with this upper limit (the denominator is the total cycle travel distance).",  # noqa: E501
+                "Comparing a single load value against allowableAxialLoad checks all the limits together only when that value is a constant axial load. For varying loads, compare Fam with lifeAllowableLoad, and compare the maximum static load and maximum compressive load separately against the static rating and the buckling and material limits.",  # noqa: E501
+                "loadFactor(f_w) is at least 1 and follows the same convention as the ball screw life equation. A value of 1 adds no correction for operating loads.",
+            ],
+            "contract": _contract(CONTRACT_COMPLETE),
+            "inputs": {
+                "dynamicLoadRating": quantity_descriptor("force", "N"),
+                "staticLoadRating": quantity_descriptor("force", "N"),
+                "requiredStaticSafetyFactor": quantity_descriptor("ratio", "1"),
+                "loadFactor": quantity_descriptor("ratio", "1"),
+                "operatingSpeed": quantity_descriptor("angularSpeed", "rad/s"),
+                "requiredLife": quantity_descriptor("time", "s"),
+                "allowableBucklingLoad": quantity_descriptor("force", "N"),
+                "allowableMaterialLoad": quantity_descriptor("force", "N"),
+            },
+            "outputs": {
+                "staticAllowableLoad": quantity_descriptor("force", "N"),
+                "lifeAllowableLoad": quantity_descriptor(
+                    "force", "N", {"numericDomain": "finiteOrInfinity"}
+                ),
+                "allowableAxialLoad": quantity_descriptor("force", "N"),
+                "limitingSource": text_descriptor(
+                    {"allowedValues": list(AXIAL_LOAD_LIMITING_SOURCE_VALUES)}
+                ),
+            },
+            "calculate": _allowable_axial_load_envelope,
         },
-        "outputs": {
-            "staticAllowableLoad": quantity_descriptor("force", "N"),
-            "lifeAllowableLoad": quantity_descriptor(
-                "force", "N", {"numericDomain": "finiteOrInfinity"}
-            ),
-            "allowableAxialLoad": quantity_descriptor("force", "N"),
-            "limitingSource": text_descriptor(
-                {"allowedValues": list(AXIAL_LOAD_LIMITING_SOURCE_VALUES)}
-            ),
-        },
-        "calculate": _allowable_axial_load_envelope,
-    }
+        "constantAxialLoadConfirmed",
+        _CONSTANT_AXIAL_LOAD,
+    )
 )
 
 

@@ -4,6 +4,7 @@
 [전체 공식](README.md) · [English](../ballscrew.md)
 
 - [볼스크류 허용 축하중 운전영역](#ballscrewallowable-axial-load-envelopev1)
+- [볼스크류축 가속 토크·모터 토크 (부하·관성 토크 한 번에)](#ballscrewaxis-acceleration-torquev1)
 - [볼스크류 좌굴 허용하중 경간 운전영역](#ballscrewbuckling-load-envelopev2)
 - [볼스크류 좌굴 허용하중 (완전형 오일러식)](#ballscrewbuckling-load-fullv1)
 - [볼스크류 위험속도 경간 운전영역](#ballscrewcritical-speed-envelopev2)
@@ -44,7 +45,7 @@ F_{\mathrm{life}}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_
 | `requiredLife` | 시간 | s | 필수 |  |
 | `allowableBucklingLoad` | 힘 | N | 필수 |  |
 | `allowableMaterialLoad` | 힘 | N | 필수 |  |
-| `constantAxialLoadConfirmed` | 참/거짓 | – | 필수 | `true` |
+| `constantAxialLoadConfirmed` | 참/거짓 | – | 선택; 기본값 false |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -52,6 +53,7 @@ F_{\mathrm{life}}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_
 | `lifeAllowableLoad` | 힘 | N |
 | `allowableAxialLoad` | 힘 | N |
 | `limitingSource` | 텍스트 | – |
+| `conditionsCheck` | 판정 목록 | – |
 
 **가정**
 
@@ -60,6 +62,7 @@ F_{\mathrm{life}}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_
 - 여기서 나오는 F_life 는 '이 값이 사이클 등가 평균 축하중(Fam)일 때' 요구 수명을 만족한다는 뜻입니다. 구간별로 하중이 변하거나 왕복으로 부호가 바뀌는 실제 사이클은 ballscrew.equivalent-mean-load.v2 로 Fam 을 먼저 구해 이 상한과 비교하십시오(분모는 사이클 전체 주행거리).
 - allowableAxialLoad에 하나의 하중값을 비교하는 방식은 해당 값이 일정한 축하중일 때만 각 한계를 함께 확인합니다. 변동 하중에서는 Fam을 lifeAllowableLoad와 비교하고, 최대 정적하중·최대 압축하중을 각각 정적 정격 및 좌굴·재료 한계와 별도로 비교해야 합니다.
 - loadFactor(f_w)는 1 이상이며 볼나사 수명식과 같은 규약입니다. 1은 운전 하중 보정을 더하지 않습니다.
+- constantAxialLoadConfirmed는 선택 입력이며 기본값은 false입니다. 결과는 어느 경우에도 계산되며, constantAxialLoadConfirmed가 true가 될 때까지 conditionsCheck가 다음 조건이 확인되지 않았다고 경고합니다: 축하중과 회전수가 요구 수명 동안 일정하므로 하나의 하중을 allowableAxialLoad와 비교할 수 있습니다. 하중이 변하면 사이클 등가 평균 하중을 lifeAllowableLoad와 비교합니다.
 
 **적용 조건**
 
@@ -94,7 +97,102 @@ F_{\mathrm{life}}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_
     "requiredLife": "? s",
     "allowableBucklingLoad": "? N",
     "allowableMaterialLoad": "? N",
-    "constantAxialLoadConfirmed": "true | false"
+    "constantAxialLoadConfirmed": "false  (optional; default false)"
+  }
+}
+```
+
+</details>
+
+<a id="ballscrewaxis-acceleration-torquev1"></a>
+### 볼스크류축 가속 토크·모터 토크 (부하·관성 토크 한 번에) (Ball screw axis motor torque during acceleration (load and inertia torque in one step))
+
+`ballscrew.axis-acceleration-torque.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+직결 볼스크류축이 가속할 때의 모터 토크. 각가속도 2π·a/Ph, 스크류 효율을 거친 마찰·외력의 부하 토크, 이동 질량과 스크류·커플링·모터의 관성 토크, 그 합계, 그리고 감속 중 토크를 구한다.
+
+```math
+\dot\omega=\frac{2\pi a}{P_h},\quad T_1=\frac{(\mu mg+F_{\mathrm{ext}})P_h}{2\pi\eta}+T_p,\quad J=m\left(\frac{P_h}{2\pi}\right)^2+J_s+J_c+J_m,\quad J_s=\frac{\pi\rho D^4L}{32},\quad T_k=T_1+J\dot\omega,\quad T_g=T_1-J\dot\omega
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `movingMass` | 질량 | kg | 필수 |  |
+| `lead` | 길이 | m | 필수 |  |
+| `efficiency` | 비율 | – | 필수 |  |
+| `linearAcceleration` | 가속도 | m/s² | 필수 |  |
+| `frictionCoefficient` | 비율 | – | 선택 |  |
+| `frictionForce` | 힘 | N | 선택 |  |
+| `externalForce` | 힘 | N | 선택; 기본값 0 N |  |
+| `preloadTorque` | 토크 | N·m | 선택; 기본값 0 N·m |  |
+| `screwInertia` | 관성 모멘트 | kg·m² | 선택 |  |
+| `screwDiameter` | 길이 | m | 선택 |  |
+| `screwLength` | 길이 | m | 선택 |  |
+| `screwDensity` | 밀도 | kg/m³ | 선택; 기본값 7850 kg/m³ |  |
+| `couplingInertia` | 관성 모멘트 | kg·m² | 선택; 기본값 0 kg·m² |  |
+| `motorInertia` | 관성 모멘트 | kg·m² | 선택; 기본값 0 kg·m² |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `angularAcceleration` | 각가속도 | rad/s² |
+| `frictionForce` | 힘 | N |
+| `axialForce` | 힘 | N |
+| `loadTorque` | 토크 | N·m |
+| `screwInertia` | 관성 모멘트 | kg·m² |
+| `linearMassInertia` | 관성 모멘트 | kg·m² |
+| `totalInertia` | 관성 모멘트 | kg·m² |
+| `linearInertiaTorque` | 토크 | N·m |
+| `rotaryInertiaTorque` | 토크 | N·m |
+| `inertiaTorque` | 토크 | N·m |
+| `accelerationTorque` | 토크 | N·m |
+| `decelerationTorque` | 토크 | N·m |
+
+**가정**
+
+- 스크류를 직결하거나 강성 커플링으로 구동한다(기어단 없음). 감속기가 있으면 먼저 부하를 모터축으로 환산한다(servo.inertia-ratio.v1, gearbox.kinematics.v1).
+- frictionCoefficient μ(가이드 마찰, Ff = μ·m·g)와 frictionForce 중 하나까지만 입력한다. 둘 다 없으면 가이드 마찰은 0이다. externalForce(기본값 0)는 절삭력이나 가압력 같은 그 밖의 축방향 힘이다. 수직축이면 무게 m·g를 여기에 넣고 마찰은 빼둔다.
+- THK·NSK 카탈로그처럼 부하 토크만 스크류 효율 η(볼스크류 0.9~0.95)로 나누고 이동 질량의 관성 토크는 나누지 않는다. 따라서 결과는 accelerationForce를 넣은 ballscrew.load-torque.v2가 아니라 두 카탈로그 식과 같다.
+- screwInertia Js와, screwDiameter·screwLength 쌍 중 정확히 하나만 입력한다. 후자는 축을 호칭 지름의 속이 찬 원기둥으로 보고 π·ρ·D⁴·L/32로 계산하며, screwDensity는 강의 7850 kg/m³가 기본값이다. couplingInertia와 motorInertia는 기본값 0이며, 모터 자체 몫까지 넣으려면 모터 로터 관성을 더한다.
+- preloadTorque(기본값 0)는 너트 예압 토크에 서포트 베어링·실 마찰을 더한 값으로, 부하 토크에 더한다. 구동계가 제동해야 하면 decelerationTorque는 음수가 된다.
+
+**적용 조건**
+
+- 볼스크류를 직결하거나 강성 커플링으로 구동하는 경우
+- 강체 이동 질량의 일정한 직선 가속
+
+**한계**
+
+- 모터와 스크류 사이의 기어단은 모델링하지 않는다. 직결 구동으로 보거나 먼저 환산한다
+- 서포트 베어링과 실의 마찰은 사용자가 preloadTorque에 포함해야 한다
+
+**근거**
+
+- 직결 볼스크류축의 모터 토크: 마찰과 외력에 의한 부하 토크 Fa·Ph/(2π·η)(THK 식 48, NSK 식 26)에 J·ω′를 더한다. ω′ = 2π·a/Ph, J = m(Ph/2π)² + Js + 커플링 + 모터(THK 식 49, NSK 식 30; 직선 질량 항은 η로 나누지 않는다). 지름과 길이로 구하는 스크류 관성은 π·ρ·D⁴·L/32(NSK 식 31)이다. THK 계산 예(Tk ≈ 4.73 N·m, Tg ≈ −4.49 N·m)를 재현한다.
+- `SRC-THK-BALLSCREW-CAT-01`: https://www.acorn-ind.co.uk/_assets/THK-Ball-Screw.pdf, A15-61쪽과 A15-63쪽, 식 (45)~(49), 회전 토크와 가속 토크
+- `SRC-THK-BALLSCREW-CAT-01`: https://www.acorn-ind.co.uk/_assets/THK-Ball-Screw.pdf, B15-80쪽, 계산 예: T1 = 120 N·mm, J = 3.39×10⁻³ kg·m², Tk = 4730 N·mm
+- `SRC-NSK-PRECISION-CAT-01`: https://www.nsk.com/content/dam/nsk/common/catalogs/ctrgPdf/precision/e3162.pdf, B63~B64쪽, 식 26, 28~31, 구동 토크와 원기둥의 관성 모멘트
+- 기준 테스트: `test_ballscrew_acceleration_torque_thk_example`, `test_ballscrew_acceleration_torque_from_screw_size`, `test_ballscrew_acceleration_torque_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "ballscrew.axis-acceleration-torque.v1",
+  "inputs": {
+    "movingMass": "? kg",
+    "lead": "? mm",
+    "efficiency": "?",
+    "linearAcceleration": "? m/s²",
+    "frictionCoefficient": "?  (optional)",
+    "frictionForce": "? N  (optional)",
+    "externalForce": "0 N  (optional; default 0 N)",
+    "preloadTorque": "0 N·m  (optional; default 0 N·m)",
+    "screwInertia": "? kg·m²  (optional)",
+    "screwDiameter": "? mm  (optional)",
+    "screwLength": "? mm  (optional)",
+    "screwDensity": "7850 kg/m³  (optional; default 7850 kg/m³)",
+    "couplingInertia": "0 kg·m²  (optional; default 0 kg·m²)",
+    "motorInertia": "0 kg·m²  (optional; default 0 kg·m²)"
   }
 }
 ```
@@ -1069,9 +1167,9 @@ n_{s,\mathrm{max}}=\min\left(\frac{n_{m,\mathrm{max}}}{i},n_{\mathrm{cr}},n_{\ma
 | `lead` | 길이 | m | 필수 |  |
 | `gearRatio` | 비율 | – | 필수 |  |
 | `motorMaximumSpeed` | 각속도 | rad/s | 필수 |  |
-| `criticalSpeed` | 각속도 | rad/s | 필수 |  |
-| `dnLimitedSpeed` | 각속도 | rad/s | 필수 |  |
-| `catalogMaximumSpeed` | 각속도 | rad/s | 필수 |  |
+| `criticalSpeed` | 각속도 | rad/s | 선택 |  |
+| `dnLimitedSpeed` | 각속도 | rad/s | 선택 |  |
+| `catalogMaximumSpeed` | 각속도 | rad/s | 선택 |  |
 | `couplingMaximumSpeed` | 각속도 | rad/s | 선택 |  |
 | `gearboxMaximumInputSpeed` | 각속도 | rad/s | 선택 |  |
 
@@ -1081,11 +1179,13 @@ n_{s,\mathrm{max}}=\min\left(\frac{n_{m,\mathrm{max}}}{i},n_{\mathrm{cr}},n_{\ma
 | `maximumMotorSpeed` | 각속도 | rad/s |
 | `maximumLinearSpeed` | 속도 | m/s |
 | `limitingSource` | 텍스트 | – |
+| `limitsNotChecked` | 텍스트 | – |
 
 **가정**
 
 - 감속비 i는 모터 회전수/스크류 회전수입니다.
 - 커플링은 스크류축에 위치한다고 가정합니다.
+- criticalSpeed, dnLimitedSpeed, catalogMaximumSpeed는 선택 입력입니다. 빠진 스크류 한계는 검토하지 않으며, 최대 속도는 주어진 한계(최소한 모터)로 정하고, limitsNotChecked에 빠진 한계를 적습니다.
 
 **적용 조건**
 
@@ -1112,9 +1212,9 @@ n_{s,\mathrm{max}}=\min\left(\frac{n_{m,\mathrm{max}}}{i},n_{\mathrm{cr}},n_{\ma
     "lead": "? mm",
     "gearRatio": "?",
     "motorMaximumSpeed": "? rpm",
-    "criticalSpeed": "? rpm",
-    "dnLimitedSpeed": "? rpm",
-    "catalogMaximumSpeed": "? rpm",
+    "criticalSpeed": "? rpm  (optional)",
+    "dnLimitedSpeed": "? rpm  (optional)",
+    "catalogMaximumSpeed": "? rpm  (optional)",
     "couplingMaximumSpeed": "? rpm  (optional)",
     "gearboxMaximumInputSpeed": "? rpm  (optional)"
   }

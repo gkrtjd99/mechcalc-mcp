@@ -5,6 +5,7 @@
 
 - [회전 부하 출력과 가속 종료 시 부하 관성 출력](#mechanicsacceleration-end-load-powerv1)
 - [세 구간 추력의 실효값](#mechanicscycle-rms-forcev1)
+- [GD²와 관성 모멘트 J 환산 (J = GD²/4)](#mechanicsgd2-inertiav1)
 - [균일 중공 원통 중심축 질량관성](#mechanicshollow-cylinder-axial-inertiav1)
 - [선형 스프링 힘](#mechanicshooke-lawv1)
 - [수평 리니어모터 안내면 마찰력](#mechanicshorizontal-linear-motor-guide-frictionv1)
@@ -44,13 +45,14 @@ P_L=T_L\omega,\qquad P_{a,\mathrm{end}}=J_L\omega^2/t_a
 | `loadInertiaAtMotorAxis` | 관성 모멘트 | kg·m² | 필수 |  |
 | `targetAngularSpeed` | 각속도 | rad/s | 필수 |  |
 | `accelerationTime` | 시간 | s | 필수 |  |
-| `conditionsConfirmed` | 참/거짓 | – | 필수 | `true` |
 | `loadTorqueMagnitude` | 토크 | N·m | 필수 |  |
+| `conditionsConfirmed` | 참/거짓 | – | 선택; 기본값 false |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `loadPower` | 동력 | W |
 | `accelerationEndLoadInertialPower` | 동력 | W |
+| `conditionsCheck` | 판정 목록 | – |
 
 **가정**
 
@@ -61,6 +63,7 @@ P_L=T_L\omega,\qquad P_{a,\mathrm{end}}=J_L\omega^2/t_a
 - 부하 토크는 회전에 저항하는 음이 아닌 크기이며 목표 속도에서의 기계 출력으로 계산합니다.
 - 관성 출력은 가속이 끝나는 순간의 부하 관성 성분입니다. 가속 구간 평균 출력이 아닙니다.
 - 부하 관성 출력에는 모터 로터 관성, 저항 부하 출력 및 손실이 포함되지 않으며 장치의 총 정격 출력을 의미하지 않습니다.
+- conditionsConfirmed는 선택 입력이며 기본값은 false입니다. 결과는 어느 경우에도 계산되며, conditionsConfirmed가 true가 될 때까지 conditionsCheck가 다음 조건이 확인되지 않았다고 경고합니다: 축이 정지 상태에서 출발해 일정한 각가속도로 목표 속도까지 가속하고, 부하 관성은 속도와 같은 축으로 환산되어 있습니다.
 
 **적용 조건**
 
@@ -88,8 +91,8 @@ P_L=T_L\omega,\qquad P_{a,\mathrm{end}}=J_L\omega^2/t_a
     "loadInertiaAtMotorAxis": "? kg·m²",
     "targetAngularSpeed": "? rpm",
     "accelerationTime": "? s",
-    "conditionsConfirmed": "true | false",
-    "loadTorqueMagnitude": "? N·m"
+    "loadTorqueMagnitude": "? N·m",
+    "conditionsConfirmed": "false  (optional; default false)"
   }
 }
 ```
@@ -158,6 +161,63 @@ F_{\mathrm{rms}}=\sqrt{\frac{F_a^2t_a+F_c^2t_c+F_d^2t_d}{T}}
     "constantTime": "? s",
     "decelerationTime": "? s",
     "cycleTime": "? s"
+  }
+}
+```
+
+</details>
+
+<a id="mechanicsgd2-inertiav1"></a>
+### GD²와 관성 모멘트 J 환산 (J = GD²/4) (GD² (flywheel effect) to moment of inertia and back)
+
+`mechanics.gd2-inertia.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+한국·일본 모터와 감속기 카탈로그에 적힌 GD²(플라이휠 효과)를 관성 모멘트 J = GD²/4 (kg·m²)로 바꾸거나, 관성 모멘트를 GD²로 되돌린다.
+
+```math
+J=\frac{GD^2}{4},\quad GD^2=4J
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `gd2` | 관성 모멘트 | kg·m² | 선택 |  |
+| `momentOfInertia` | 관성 모멘트 | kg·m² | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `momentOfInertia` | 관성 모멘트 | kg·m² |
+| `gd2` | 관성 모멘트 | kg·m² |
+
+**가정**
+
+- GD²는 중력 단위계에서 무게와 회전 지름 제곱의 곱(kgf·m²)이다. 그 수치는 kg·m² 단위의 질량 × 지름²과 같으므로 단위를 kg·m²로 입력한다(예: 카탈로그의 0.12 kgf·m²는 0.12 kg·m²). 그러면 J = GD²/4가 kg·m²로 나온다.
+- gd2와 momentOfInertia 중 정확히 하나만 입력한다. N·m²로 적힌 GD²는 먼저 g = 9.80665 m/s²로 나눈다.
+- 여기서 J는 회전축에 대한 질량 관성 모멘트로, 서보·감속기 공식(예: servo.inertia-ratio.v1)이 쓰는 값이다.
+
+**적용 조건**
+
+- 모터·감속기·플라이휠·로터 카탈로그의 GD²
+
+**한계**
+
+- N·m²로 적힌 GD²(일부 오래된 카탈로그)는 먼저 g로 나누어야 한다
+
+**근거**
+
+- J = GD²/4: GD²는 중력 단위계에서 무게와 지름 제곱의 곱(kgf·m²)이므로, kgf 무게를 kg 질량으로 보고 D = 2R로 두면 kg·m² 단위 질량 관성 모멘트 J = M·R²의 4배가 된다. 출처의 GD² = 1230 → 307.5 kg·m² 환산을 재현한다.
+- `SRC-ORIENTAL-TECH-REF-01`: https://www.orientalmotor.com/products/pdfs/2018-2019/technical-reference/Technical_Reference_Overview.pdf, H-4쪽, J와 GD²의 관계식, J = GD²/4
+- `SRC-MIKI-TECH24-01`: https://www.mikipulley.co.jp/EN/Services/Tech_data/tech24.html, 관성의 SI 단위와 중력 단위, GD² = W·D²
+- `SRC-KYPIPE-APPENDIX-G-01`: https://kypipe.com/?p=9602, 부록 G, G.27 풀이, WR² = GD²/4
+- 기준 테스트: `test_gd2_to_inertia_and_back`, `test_gd2_needs_exactly_one_input`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "mechanics.gd2-inertia.v1",
+  "inputs": {
+    "gd2": "? kg·m²  (optional)",
+    "momentOfInertia": "? kg·m²  (optional)"
   }
 }
 ```
@@ -849,14 +909,15 @@ T_{a,L}=J_L\frac{\omega}{t_a},\qquad T_{a,\mathrm{total}}=(J_L+J_M)\frac{\omega}
 | `loadInertiaAtMotorAxis` | 관성 모멘트 | kg·m² | 필수 |  |
 | `targetAngularSpeed` | 각속도 | rad/s | 필수 |  |
 | `accelerationTime` | 시간 | s | 필수 |  |
-| `conditionsConfirmed` | 참/거짓 | – | 필수 | `true` |
 | `motorRotorInertia` | 관성 모멘트 | kg·m² | 선택 |  |
+| `conditionsConfirmed` | 참/거짓 | – | 선택; 기본값 false |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `angularAcceleration` | 각가속도 | rad/s² |
 | `loadInertialTorque` | 토크 | N·m |
 | `totalInertialTorque` | 토크 | N·m |
+| `conditionsCheck` | 판정 목록 | – |
 
 **가정**
 
@@ -866,6 +927,7 @@ T_{a,L}=J_L\frac{\omega}{t_a},\qquad T_{a,\mathrm{total}}=(J_L+J_M)\frac{\omega}
 - 회전 방향이나 구동기의 정격·피크 제한을 판정하지 않습니다. 적용 조건을 입력자가 확인해야 합니다.
 - 모터 관성 및 부하 관성은 중복 없이 각각 모터축 기준입니다. 산출 토크는 관성 성분만이며 저항 부하 토크가 아닙니다.
 - motorRotorInertia는 선택 입력입니다. 없으면 loadInertiaAtMotorAxis를 전체 관성으로 보고 totalInertialTorque는 내지 않습니다.
+- conditionsConfirmed는 선택 입력이며 기본값은 false입니다. 결과는 어느 경우에도 계산되며, conditionsConfirmed가 true가 될 때까지 conditionsCheck가 다음 조건이 확인되지 않았다고 경고합니다: 축이 정지 상태에서 출발해 일정한 각가속도로 목표 속도까지 가속하고, 부하 관성은 속도와 같은 축으로 환산되어 있습니다.
 
 **적용 조건**
 
@@ -893,8 +955,8 @@ T_{a,L}=J_L\frac{\omega}{t_a},\qquad T_{a,\mathrm{total}}=(J_L+J_M)\frac{\omega}
     "loadInertiaAtMotorAxis": "? kg·m²",
     "targetAngularSpeed": "? rpm",
     "accelerationTime": "? s",
-    "conditionsConfirmed": "true | false",
-    "motorRotorInertia": "? kg·m²  (optional)"
+    "motorRotorInertia": "? kg·m²  (optional)",
+    "conditionsConfirmed": "false  (optional; default false)"
   }
 }
 ```

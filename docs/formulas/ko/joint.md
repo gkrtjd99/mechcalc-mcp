@@ -4,6 +4,7 @@
 [전체 공식](README.md) · [English](../joint.md)
 
 - [볼트의 단순 축 인장 허용하중](#jointbolt-axial-tensile-allowable-loadv1)
+- [볼트 그룹의 직접 전단 (볼트당 하중·전단응력·안전율)](#jointbolt-group-direct-shearv1)
 - [볼트·피체결물 강성과 결합 상수](#jointbolt-member-stiffnessv1)
 - [볼트 공칭 평균 예압의 유효 조임 토크 추정](#jointfastener-nominal-effective-torquev1)
 - [단일 접촉면 미끄럼 방지를 위한 최소 볼트 수](#jointfriction-slip-minimum-fastenersv1)
@@ -65,6 +66,82 @@
     "referenceStrength": "? MPa",
     "safetyFactor": "?",
     "effectiveTensileArea": "? m²"
+  }
+}
+```
+
+</details>
+
+<a id="jointbolt-group-direct-shearv1"></a>
+### 볼트 그룹의 직접 전단 (볼트당 하중·전단응력·안전율) (Bolt group in direct shear: load per bolt, shear stress and safety factor)
+
+`joint.bolt-group-direct-shear.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+볼트군 도심을 지나는 전단 하중을 같은 볼트들이 나누어 받을 때, 볼트당 하중, 단일 또는 이중 전단에서 몸통부나 나사부 단면의 평균 전단응력, 전단강도 0.577·Sy(또는 입력한 전단강도)에 대한 안전율을 구한다.
+
+```math
+F_1=\frac{V}{n},\quad \tau=\frac{F_1}{m\,A},\quad S_{sy}=0.577S_y,\quad n_s=\frac{S_{sy}}{\tau}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `boltCount` | 개수 | – | 필수 |  |
+| `shearLoad` | 힘 | N | 필수 |  |
+| `shankDiameter` | 길이 | m | 선택 |  |
+| `tensileStressArea` | 면적 | m² | 선택 |  |
+| `minorDiameterExternal` | 길이 | m | 선택 |  |
+| `shearPlanes` | 텍스트 | – | 선택; 기본값 single | `single`, `double` |
+| `yieldStrength` | 응력 | Pa | 선택 |  |
+| `shearStrength` | 응력 | Pa | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `loadPerBolt` | 힘 | N |
+| `shearAreaPerPlane` | 면적 | m² |
+| `shearStress` | 응력 | Pa |
+| `shearStrength` | 응력 | Pa |
+| `safetyFactor` | 비율 | – |
+
+**가정**
+
+- 하중은 같은 볼트 n개의 도심을 지나며 고르게 나뉜다. 편심 하중이면 2차 전단을 더하고, 예압된 마찰 접합이면 joint.friction-slip-minimum-fasteners.v1을 쓴다.
+- 단면은 정확히 하나만 입력한다. 전단면에 원통 몸통부가 있으면 shankDiameter, 나사부가 있으면 tensileStressArea나 minorDiameterExternal(골지름 d3)을 쓴다. 두 나사 값은 lookup_standard('M10')에서 얻는다. shearPlanes는 single(기본값) 또는 double이다.
+- 강도는 하나까지만 입력한다. yieldStrength(예: lookup_standard('8.8') → 640 MPa)는 최대 전단 변형 에너지설에 따라 Ssy = 0.577·Sy로 쓰고, shearStrength는 그대로 쓴다. 둘 다 없으면 하중과 응력만 돌려준다.
+- 판의 면압, 가장자리 찢어짐, 긴 볼트의 굽힘은 검토하지 않는다. 판 두께에 대한 면압은 key.pin-shear-bearing.v1을 쓴다.
+
+**적용 조건**
+
+- 전단을 받는 지압형(미끄럼 한계가 아닌) 볼트 체결부
+- 같은 볼트들의 도심을 지나는 하중
+
+**한계**
+
+- 편심 하중(2차 전단)과 판의 면압은 검토하지 않는다
+- 마찰 접합은 대신 미끄럼 공식으로 설계한다
+
+**근거**
+
+- 같은 볼트들이 볼트군 도심을 지나는 하중을 나누어 받는다. 볼트 하나가 V/n을 받고(Shigley 1차 전단), 평균 전단응력은 그 하중을 전단면의 볼트 단면적과 전단면 수의 곱으로 나눈 값이다(Shigley 식 8-53, 단일·이중 전단). 전단강도는 최대 전단 변형 에너지설에 따라 0.577·Sy로 둔다. 손계산으로 확인했다.
+- `SRC-SHIGLEY-CH8-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_8_slides_m.pdf, PDF 83쪽, 식 8-53, 볼트의 전단 파손
+- `SRC-SHIGLEY-CH8-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_8_slides_m.pdf, PDF 89쪽, 1차 전단 F′ = V/n
+- `SRC-UFL-FASTENER-GUIDE-01`: https://web.mae.ufl.edu/designlab/Lab%20Assignments/Fastener%20Design%20Guide.pdf, 2쪽(PDF 4쪽), 단일 전단과 이중 전단
+- `SRC-WPI-ME3320-LECT09-01`: https://users.wpi.edu/~cfurlong/me3320/lect09-10/Lect09-10.pdf, 13쪽, Ssy = 0.577·Sy
+- 기준 테스트: `test_bolt_group_shear_thread_area_by_hand`, `test_bolt_group_shear_shank_double_shear`, `test_bolt_group_shear_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "joint.bolt-group-direct-shear.v1",
+  "inputs": {
+    "boltCount": "?",
+    "shearLoad": "? N",
+    "shankDiameter": "? mm  (optional)",
+    "tensileStressArea": "? m²  (optional)",
+    "minorDiameterExternal": "? mm  (optional)",
+    "shearPlanes": "single  (optional; default single)",
+    "yieldStrength": "? MPa  (optional)",
+    "shearStrength": "? MPa  (optional)"
   }
 }
 ```
@@ -349,9 +426,10 @@ F_b=C P+F_i,\quad F_{\mathrm{clamp}}=F_i-(1-C)P,\quad n_p=\frac{S_p A_t}{C P+F_i
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `preload` | 힘 | N | 필수 |  |
-| `externalLoad` | 힘 | N | 필수 |  |
-| `jointConstant` | 비율 | – | 필수 |  |
+| `preload` | 힘 | N | 선택 |  |
+| `preloadFraction` | 비율 | – | 선택 |  |
+| `externalLoad` | 힘 | N | 선택 |  |
+| `jointConstant` | 비율 | – | 선택 |  |
 | `tensileStressArea` | 면적 | m² | 필수 |  |
 | `proofStrength` | 응력 | Pa | 필수 |  |
 
@@ -367,6 +445,7 @@ F_b=C P+F_i,\quad F_{\mathrm{clamp}}=F_i-(1-C)P,\quad n_p=\frac{S_p A_t}{C P+F_i
 | `recommendedPreloadReused` | 힘 | N |
 | `recommendedPreloadPermanent` | 힘 | N |
 | `jointState` | 텍스트 | – |
+| `preloadForce` | 힘 | N |
 
 **가정**
 
@@ -375,6 +454,7 @@ F_b=C P+F_i,\quad F_{\mathrm{clamp}}=F_i-(1-C)P,\quad n_p=\frac{S_p A_t}{C P+F_i
 - proofStrength Sp는 볼트의 최소 보증응력이다(예: 강도 구분 8.8은 M16 이하 580 MPa, M16 초과 600 MPa, 10.9는 830 MPa이며 lookup_standard('8.8')로 확인). tensileStressArea는 joint.metric-thread-stress-area.v1에서 구한다.
 - 권장 예압은 재사용하는 체결이면 0.75·Fp, 영구 체결이면 0.90·Fp이며 Fp = Sp·At이다. 정한 예압을 내는 조임 토크는 joint.fastener-nominal-effective-torque.v1로 구한다.
 - 변동 하중에 의한 피로, 토크 조임의 예압 산포, 초기 마모(안착)와 열에 의한 예압 손실은 포함하지 않는다. 체결부의 하중계수는 loadFactor와 separationFactor 중 작은 값으로 본다.
+- 필수 입력은 tensileStressArea와 proofStrength뿐이며, 이 둘만 주면 보증하중과 권장 예압을 구한다. 볼트 하중·응력·안전율이 필요하면 예압 preload Fi 또는 preloadFraction(Sp·At에 대한 Fi의 비율, 예: 재사용 0.75, 영구 0.90)을 입력한다. externalLoad(생략하면 0)를 주면 jointConstant도 필요하다. 외력이 없으면 loadFactor와 separationFactor는 무한대다.
 
 **적용 조건**
 
@@ -392,7 +472,7 @@ F_b=C P+F_i,\quad F_{\mathrm{clamp}}=F_i-(1-C)P,\quad n_p=\frac{S_p A_t}{C P+F_i
 - `SRC-SHIGLEY-CH8-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_8_slides_m.pdf, PDF 68쪽, 식 8-28~8-30
 - `SRC-SHIGLEY-CH8-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_8_slides_m.pdf, PDF 69쪽, 식 8-31, 8-32
 - `SRC-HU-SHIGLEY-CH8-NOTES-01`: https://eis.hu.edu.jo/acuploads/10526/CH%208.pdf, 10-12쪽, 외부 하중, 하중계수와 권장 예압
-- 기준 테스트: `test_preloaded_tension_joint_by_hand`, `test_tension_joint_separation`
+- 기준 테스트: `test_preloaded_tension_joint_by_hand`, `test_tension_joint_separation`, `test_tension_joint_proof_load_alone`, `test_tension_joint_preload_fraction`, `test_tension_joint_without_external_load_is_infinite`, `test_tension_joint_optional_input_errors`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -400,9 +480,10 @@ F_b=C P+F_i,\quad F_{\mathrm{clamp}}=F_i-(1-C)P,\quad n_p=\frac{S_p A_t}{C P+F_i
 {
   "formula_id": "joint.preloaded-tension-joint.v1",
   "inputs": {
-    "preload": "? N",
-    "externalLoad": "? N",
-    "jointConstant": "?",
+    "preload": "? N  (optional)",
+    "preloadFraction": "?  (optional)",
+    "externalLoad": "? N  (optional)",
+    "jointConstant": "?  (optional)",
     "tensileStressArea": "? m²",
     "proofStrength": "? MPa"
   }

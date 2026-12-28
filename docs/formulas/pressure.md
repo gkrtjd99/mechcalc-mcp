@@ -81,11 +81,12 @@ P_c=\frac{SEt}{R+0.6t}
 | `jointOrLigamentEfficiency` | ratio | – | required |  |
 | `insideRadius` | length | m | required |  |
 | `effectiveThickness` | length | m | required |  |
-| `conditionsConfirmed` | boolean | – | required | `true` |
+| `conditionsConfirmed` | boolean | – | optional; default false |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `pressureTerm` | pressure | Pa (differential) |
+| `conditionsCheck` | validationList | – |
 
 **Assumptions**
 
@@ -94,6 +95,7 @@ P_c=\frac{SEt}{R+0.6t}
 - The effective thickness is the thickness used for pressure resistance, with applicable allowances such as corrosion and machining accounted for. The radius is the inside radius of the part concerned.
 - Shear, nozzles and openings, external forces, external pressure, joint details, other geometries and the remaining requirements of the applicable code are reviewed separately. The user must confirm the conditions of application.
 - Uses the efficiency of the longitudinal joint or opening ligament associated with the circumferential stress of a cylindrical shell.
+- conditionsConfirmed is optional and defaults to false. The results are calculated either way; until conditionsConfirmed is true, conditionsCheck warns that these conditions were not confirmed: The shape, material, design temperature and effective thickness are those of the code clause used, and the clause's other conditions of application hold.
 
 **Applies when**
 
@@ -121,7 +123,7 @@ P_c=\frac{SEt}{R+0.6t}
     "jointOrLigamentEfficiency": "?",
     "insideRadius": "? mm",
     "effectiveThickness": "? mm",
-    "conditionsConfirmed": "true | false"
+    "conditionsConfirmed": "false  (optional; default false)"
   }
 }
 ```
@@ -145,11 +147,12 @@ P_l=\frac{2SEt}{R-0.4t}
 | `jointOrLigamentEfficiency` | ratio | – | required |  |
 | `insideRadius` | length | m | required |  |
 | `effectiveThickness` | length | m | required |  |
-| `conditionsConfirmed` | boolean | – | required | `true` |
+| `conditionsConfirmed` | boolean | – | optional; default false |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `pressureTerm` | pressure | Pa (differential) |
+| `conditionsCheck` | validationList | – |
 
 **Assumptions**
 
@@ -158,6 +161,7 @@ P_l=\frac{2SEt}{R-0.4t}
 - The effective thickness is the thickness used for pressure resistance, with applicable allowances such as corrosion and machining accounted for. The radius is the inside radius of the part concerned.
 - Shear, nozzles and openings, external forces, external pressure, joint details, other geometries and the remaining requirements of the applicable code are reviewed separately. The user must confirm the conditions of application.
 - Uses the efficiency of the circumferential joint or opening ligament associated with the longitudinal stress of a cylindrical shell. The circumferential stress term is also evaluated separately.
+- conditionsConfirmed is optional and defaults to false. The results are calculated either way; until conditionsConfirmed is true, conditionsCheck warns that these conditions were not confirmed: The shape, material, design temperature and effective thickness are those of the code clause used, and the clause's other conditions of application hold.
 
 **Applies when**
 
@@ -185,7 +189,7 @@ P_l=\frac{2SEt}{R-0.4t}
     "jointOrLigamentEfficiency": "?",
     "insideRadius": "? mm",
     "effectiveThickness": "? mm",
-    "conditionsConfirmed": "true | false"
+    "conditionsConfirmed": "false  (optional; default false)"
   }
 }
 ```
@@ -209,11 +213,12 @@ t=\frac{PR}{2SE-0.2P}
 | `insideCrownRadius` | length | m | required |  |
 | `allowableStress` | stress | Pa | required |  |
 | `jointOrLigamentEfficiency` | ratio | – | required |  |
-| `conditionsConfirmed` | boolean | – | required | `true` |
+| `conditionsConfirmed` | boolean | – | optional; default false |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `effectiveThicknessTerm` | length | m |
+| `conditionsCheck` | validationList | – |
 
 **Assumptions**
 
@@ -222,6 +227,7 @@ t=\frac{PR}{2SE-0.2P}
 - Allowable stress corresponds to the design temperature and material, and efficiency is the smaller applicable value for the joint or opening ligament concerned.
 - The result is the minimum effective thickness term for pressure. Corrosion and wear allowances, manufacturing minimum thickness, other loads, openings, joints, shear and other rules are dealt with separately.
 - Check the clause-specific applicability for thickness or pressure, the meaning and edition of the input values, and the conditions of the head. This does not imply approval of the design, inspection or operation of the whole vessel.
+- conditionsConfirmed is optional and defaults to false. The results are calculated either way; until conditionsConfirmed is true, conditionsCheck warns that these conditions were not confirmed: The part is a hemispherical head under internal pressure, and the material, allowable stress, code edition, joint efficiency and internal pressure are those UG-32(e) applies to.
 
 **Applies when**
 
@@ -249,7 +255,7 @@ t=\frac{PR}{2SE-0.2P}
     "insideCrownRadius": "? mm",
     "allowableStress": "? MPa",
     "jointOrLigamentEfficiency": "?",
-    "conditionsConfirmed": "true | false"
+    "conditionsConfirmed": "false  (optional; default false)"
   }
 }
 ```
@@ -273,12 +279,13 @@ P_s=\frac{2SEt}{R+0.2t}
 | `jointOrLigamentEfficiency` | ratio | – | required |  |
 | `insideRadius` | length | m | required |  |
 | `effectiveThickness` | length | m | required |  |
-| `conditionsConfirmed` | boolean | – | required | `true` |
 | `componentShape` | text | – | required | `spherical_shell`, `hemispherical_head` |
+| `conditionsConfirmed` | boolean | – | optional; default false |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `pressureTerm` | pressure | Pa (differential) |
+| `conditionsCheck` | validationList | – |
 
 **Assumptions**
 
@@ -287,6 +294,7 @@ P_s=\frac{2SEt}{R+0.2t}
 - The effective thickness is the thickness used for pressure resistance, with applicable allowances such as corrosion and machining accounted for. The radius is the inside radius of the part concerned.
 - Shear, nozzles and openings, external forces, external pressure, joint details, other geometries and the remaining requirements of the applicable code are reviewed separately. The user must confirm the conditions of application.
 - Only complete spherical shells or hemispherical heads concave to pressure are supported. The radius of a hemispherical head is the inside crown radius.
+- conditionsConfirmed is optional and defaults to false. The results are calculated either way; until conditionsConfirmed is true, conditionsCheck warns that these conditions were not confirmed: The shape, material, design temperature and effective thickness are those of the code clause used, and the clause's other conditions of application hold.
 
 **Applies when**
 
@@ -315,8 +323,8 @@ P_s=\frac{2SEt}{R+0.2t}
     "jointOrLigamentEfficiency": "?",
     "insideRadius": "? mm",
     "effectiveThickness": "? mm",
-    "conditionsConfirmed": "true | false",
-    "componentShape": "spherical_shell | hemispherical_head"
+    "componentShape": "spherical_shell | hemispherical_head",
+    "conditionsConfirmed": "false  (optional; default false)"
   }
 }
 ```

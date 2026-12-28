@@ -1,7 +1,7 @@
 <h1 align="center">mechcalc-mcp</h1>
 
 <p align="center">
-  <strong>기계설계 공식 221개를 Claude·ChatGPT 같은 LLM이 도구로 쓰게 해 주는 MCP 서버입니다.</strong><br>
+  <strong>기계설계 공식 226개를 Claude·ChatGPT 같은 LLM이 도구로 쓰게 해 주는 MCP 서버입니다.</strong><br>
   결과는 출처·가정값·재현 블록이 붙은 계산서로 나옵니다.
 </p>
 
@@ -10,7 +10,7 @@
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="Python 3.11+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-server-6E56CF" alt="MCP server"></a>
-  <img src="https://img.shields.io/badge/formulas-221-orange" alt="공식 221개">
+  <img src="https://img.shields.io/badge/formulas-226-orange" alt="공식 226개">
   <img src="https://img.shields.io/badge/runtime%20deps-mcp%20only-lightgrey" alt="의존성: mcp만">
 </p>
 
@@ -22,7 +22,7 @@
 
 ## 기능
 
-- **공식 221개:** 볼스크류, 서보 선정, 베어링, LM 가이드, 감속기, 공압, 유체, 보, 축, 피로,
+- **공식 226개:** 볼스크류, 서보 선정, 베어링, LM 가이드, 감속기, 공압, 유체, 보, 축, 피로,
   기어, 벨트·체인, 볼트, 스프링, 끼워맞춤, 브레이크 등.
 - **계산서 내보내기:** Markdown, HTML(PDF로 인쇄), CSV, JSON. 한국어·영어.
 - **입력마다 구분 표시:** 제공값·가정값·규격값·기본값·연결값. 가정값은 "확인 필요"에 모입니다.
@@ -151,27 +151,27 @@ mechcalc-mcp verify sheet.json
 
 | 등급 | 공식 수 | 뜻 |
 |---|---|---|
-| `source_verified` | 68 | 인용한 출처와 식을 대조함 |
+| `source_verified` | 74 | 인용한 출처와 식을 대조함 |
 | `golden_tested` | 121 | 기준 예제로 시험함 |
-| `review_required` | 24 | 구현됨, 식 단위 검토 대기 |
+| `review_required` | 23 | 구현됨, 식 단위 검토 대기 |
 | `estimate_only` | 8 | 대략적인 선정용 추정 |
 
 <details>
-<summary>분야 42개 전체</summary>
+<summary>분야 43개 전체</summary>
 
 | 분야 | 공식 수 | 분야 | 공식 수 |
 |---|---|---|---|
 | [유체·배관](docs/formulas/ko/fluid.md) | 26 | [롤러 체인](docs/formulas/ko/chain.md) | 3 |
-| [일반 역학](docs/formulas/ko/mechanics.md) | 24 | [진동](docs/formulas/ko/vibration.md) | 3 |
-| [볼스크류](docs/formulas/ko/ballscrew.md) | 19 | [클러치](docs/formulas/ko/clutch.md) | 2 |
+| [일반 역학](docs/formulas/ko/mechanics.md) | 25 | [진동](docs/formulas/ko/vibration.md) | 3 |
+| [볼스크류](docs/formulas/ko/ballscrew.md) | 20 | [클러치](docs/formulas/ko/clutch.md) | 2 |
 | [기어](docs/formulas/ko/gear.md) | 9 | [기둥·좌굴](docs/formulas/ko/column.md) | 2 |
 | [공압](docs/formulas/ko/pneumatic.md) | 9 | [플라이휠](docs/formulas/ko/flywheel.md) | 2 |
 | [보](docs/formulas/ko/beam.md) | 9 | [감속기](docs/formulas/ko/gearbox.md) | 3 |
 | [벨트·풀리](docs/formulas/ko/belt.md) | 8 | [키·핀](docs/formulas/ko/key.md) | 2 |
-| [운동 프로파일](docs/formulas/ko/motion.md) | 8 | [미끄럼 베어링](docs/formulas/ko/plain-bearing.md) | 2 |
+| [운동 프로파일](docs/formulas/ko/motion.md) | 9 | [미끄럼 베어링](docs/formulas/ko/plain-bearing.md) | 2 |
 | [서보 모터·드라이버](docs/formulas/ko/servo.md) | 9 | [이송 나사](docs/formulas/ko/screw.md) | 2 |
 | [스프링](docs/formulas/ko/spring.md) | 8 | [진공](docs/formulas/ko/vacuum.md) | 3 |
-| [볼트 체결](docs/formulas/ko/joint.md) | 7 | [용접](docs/formulas/ko/weld.md) | 2 |
+| [볼트 체결](docs/formulas/ko/joint.md) | 8 | [용접](docs/formulas/ko/weld.md) | 2 |
 | [구조·진동](docs/formulas/ko/structure.md) | 7 | [브레이스 보강](docs/formulas/ko/brace.md) | 1 |
 | [압력용기](docs/formulas/ko/pressure.md) | 7 | [컨베이어](docs/formulas/ko/conveyor.md) | 1 |
 | [피로](docs/formulas/ko/fatigue.md) | 5 | [커플링](docs/formulas/ko/coupling.md) | 1 |
@@ -182,6 +182,7 @@ mechcalc-mcp verify sheet.json
 | [단면 성질](docs/formulas/ko/section.md) | 4 | [랙·피니언](docs/formulas/ko/rack-pinion.md) | 1 |
 | [끼워맞춤·공차](docs/formulas/ko/fit.md) | 4 | [회전축](docs/formulas/ko/rotary.md) | 1 |
 | [LM 가이드](docs/formulas/ko/linear-guide.md) | 4 | [완충기](docs/formulas/ko/shock.md) | 1 |
+| [이송 구동](docs/formulas/ko/drive.md) | 1 | | |
 
 </details>
 
@@ -193,7 +194,7 @@ mechcalc-mcp verify sheet.json
 
 ```bash
 uv sync
-uv run pytest -q        # 테스트 574개: 녹화 호출 대조, stdio MCP 전 구간
+uv run pytest -q        # 테스트 720개: 녹화 호출 대조, stdio MCP 전 구간
 uv run ruff check .
 uv run python -m mechcalc.docs   # docs/formulas와 샘플 계산서 다시 생성
 ```

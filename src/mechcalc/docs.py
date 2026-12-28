@@ -163,6 +163,7 @@ FAMILIES = {
     "servo": ("Servo motors and drives", "서보 모터·드라이버"),
     "shaft": ("Shaft design", "축 설계"),
     "shock": ("Shock absorbers", "완충기"),
+    "drive": ("Feed drives", "이송 구동"),
     "spring": ("Springs", "스프링"),
     "structure": ("Structures and vibration", "구조·진동"),
     "transmission": ("Transmissions", "동력 전달"),

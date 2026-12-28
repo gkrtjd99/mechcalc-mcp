@@ -13,6 +13,7 @@ from ..values import (
     validation_list_value,
     validation_result,
 )
+from ..verification_motion import source_ids as _motion_sources
 from .confirmed_scalar import is_explicitly_confirmed
 from .helpers import number, positive, q, qv, text
 
@@ -284,9 +285,129 @@ def _optional_finite_factor(inputs: dict[str, Any], name: str) -> float:
     return _read_tagged_finite_factor(value)
 
 
+# Single-row deep-groove ball bearings, Fa/Fr > e: X = 0.56 and Y from the table; Fa/Fr ≤ e:
+# X = 1, Y = 0. Rows are (relative axial load, e, Y). Keyed on Fa/C0 (Dodge Table 1, as in
+# Shigley Table 11-1) or, when the bearing's factor f0 is given, on f0·Fa/C0r (ISO 281 form, NTN
+# p. B-27, Koyo p. B7). Linear interpolation between rows; below the first row the first row.
+DEEP_GROOVE_FA_C0 = [
+    (0.014, 0.19, 2.30),
+    (0.021, 0.21, 2.15),
+    (0.028, 0.22, 1.99),
+    (0.042, 0.24, 1.85),
+    (0.056, 0.26, 1.71),
+    (0.070, 0.27, 1.63),
+    (0.084, 0.28, 1.55),
+    (0.110, 0.30, 1.45),
+    (0.170, 0.34, 1.31),
+    (0.280, 0.38, 1.15),
+    (0.420, 0.42, 1.04),
+    (0.560, 0.44, 1.00),
+]
+DEEP_GROOVE_F0_FA_C0 = [
+    (0.172, 0.19, 2.30),
+    (0.345, 0.22, 1.99),
+    (0.689, 0.26, 1.71),
+    (1.03, 0.28, 1.55),
+    (1.38, 0.30, 1.45),
+    (2.07, 0.34, 1.31),
+    (3.45, 0.38, 1.15),
+    (5.17, 0.42, 1.04),
+    (6.89, 0.44, 1.00),
+]
+DEEP_GROOVE_X = 0.56
+
+
+def _deep_groove_factors(relative: float, table: list[tuple[float, float, float]]):
+    """(e, Y for Fa/Fr > e) at a relative axial load, interpolated linearly in ``table``."""
+    if relative <= table[0][0]:
+        return table[0][1], table[0][2]
+    for (x0, e0, y0), (x1, e1, y1) in zip(table, table[1:], strict=False):
+        if relative <= x1:
+            share = (relative - x0) / (x1 - x0)
+            return e0 + share * (e1 - e0), y0 + share * (y1 - y0)
+    raise num.InputRangeError(
+        f"The relative axial load {relative:.4g} is above the last row of the deep-groove "
+        f"ball bearing table ({table[-1][0]:g}); the axial load is too large for this bearing."
+    )
+
+
+def _equivalent_load_from_table(inputs: dict[str, Any]) -> dict[str, Any]:
+    radial = abs(qv(inputs, "radialLoad", "force"))
+    axial = abs(qv(inputs, "axialLoad", "force"))
+    static = positive(qv(inputs, "staticLoadRating", "force"), "staticLoadRating")
+    has_f0 = inputs.get("staticFactorF0") is not None
+    if has_f0:
+        f0 = positive(number(inputs, "staticFactorF0"), "staticFactorF0")
+        relative = f0 * axial / static
+        table, key = DEEP_GROOVE_F0_FA_C0, "f0·Fa/C0"
+    else:
+        relative = axial / static
+        table, key = DEEP_GROOVE_FA_C0, "Fa/C0"
+    e, y_table = _deep_groove_factors(relative, table)
+    ratio = math.inf if radial == 0 else axial / radial
+    if axial == 0 or ratio <= e:
+        x, y = 1.0, 0.0
+    else:
+        x, y = DEEP_GROOVE_X, y_table
+    load = x * radial + y * axial
+    side = "≤" if (x, y) == (1.0, 0.0) else ">"
+    return {
+        "outputs": {
+            "equivalentLoad": q("force", load, "N"),
+            "relativeAxialLoad": q("ratio", relative, "1"),
+            "eFactor": q("ratio", e, "1"),
+            "radialFactorX": q("ratio", x, "1"),
+            "axialFactorY": q("ratio", y, "1"),
+        },
+        "calculation": {
+            "numericExpression": (
+                f"{key} = {relative:.4g} → e = {e:.4g}; Fa/Fr = {ratio:.4g} {side} e → "
+                f"X = {x:g}, Y = {y:.4g}; P = {x:g}×{radial:.6g} N + {y:.4g}×{axial:.6g} N"
+                f" = {load:.6g} N"
+            ),
+            "steps": [
+                {"label": "relative axial load", "expression": key, "value": relative, "unit": "1"},
+                {
+                    "label": "e",
+                    "expression": "linear interpolation in the deep-groove table",
+                    "value": e,
+                    "unit": "1",
+                },
+                {
+                    "label": "X, Y",
+                    "expression": f"Fa/Fr {side} e",
+                    "value": y,
+                    "unit": "1",
+                },
+                {
+                    "label": "equivalent load",
+                    "expression": "P = X·Fr + Y·Fa",
+                    "value": load,
+                    "unit": "N",
+                },
+            ],
+        },
+    }
+
+
 def _calculate_equivalent_dynamic_load(
     inputs: dict[str, Any], context: Any = None
 ) -> dict[str, Any]:
+    manual = inputs.get("radialFactor") is not None or inputs.get("axialFactor") is not None
+    if manual and inputs.get("staticLoadRating") is not None:
+        raise num.InputRangeError(
+            "Give either radialFactor and axialFactor, or staticLoadRating for the "
+            "deep-groove ball bearing table, not both."
+        )
+    if not manual:
+        if inputs.get("staticLoadRating") is None:
+            raise num.InputRangeError(
+                "Give radialFactor and axialFactor from the bearing table, or staticLoadRating "
+                "C0 to take e, X and Y from the single-row deep-groove ball bearing table."
+            )
+        return _equivalent_load_from_table(inputs)
+    if inputs.get("staticFactorF0") is not None:
+        raise num.InputRangeError("staticFactorF0 is used only with staticLoadRating.")
     radial_factor = positive(number(inputs, "radialFactor"), "radialFactor", True)
     axial_factor = positive(number(inputs, "axialFactor"), "axialFactor", True)
     load = radial_factor * abs(qv(inputs, "radialLoad", "force")) + axial_factor * abs(
@@ -301,19 +422,38 @@ register_formula(
         "title": "베어링 등가 동하중",
         "titleEn": "Bearing equivalent dynamic load",
         "domain": "베어링",
-        "latex": r"P = XF_r + YF_a",
-        "sourceIds": ["SRC-BEARING-01", "SRC-STD-01"],
+        "summary": "Equivalent dynamic load P = X·Fr + Y·Fa of a rolling bearing, with X and Y entered from the maker's table, or, for a single-row deep-groove ball bearing, e, X and Y interpolated from the standard table using the static load rating C0.",
+        "latex": r"P = XF_r + YF_a,\quad \frac{F_a}{F_r}\le e:\ X=1,\ Y=0,\quad \frac{F_a}{F_r}>e:\ X=0.56,\ Y=Y\!\left(\frac{F_a}{C_0}\right)",
+        "sourceIds": list(
+            dict.fromkeys(
+                [
+                    "SRC-BEARING-01",
+                    "SRC-STD-01",
+                    *_motion_sources("bearing.equivalent-dynamic-load.v1"),
+                ]
+            )
+        ),
         "assumptions": [
-            "Enter the X and Y factors from the table matching the bearing type and load ratio."
+            "Enter the X and Y factors from the table matching the bearing type and load ratio.",
+            "Or, for a single-row deep-groove ball bearing, leave radialFactor and axialFactor out and give staticLoadRating C0: e and Y are interpolated linearly in the Fa/C0 table (0.014 to 0.56; below 0.014 the first row is used), with X = 1, Y = 0 when Fa/Fr ≤ e and X = 0.56 otherwise.",
+            "When the catalogue lists the factor f0 for the bearing, give it as staticFactorF0 to use the ISO 281 table keyed on f0·Fa/C0r (0.172 to 6.89) instead. Both tables are for normal internal clearance; a relative axial load above the last row is refused.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
             "radialLoad": quantity_descriptor("force", "N"),
             "axialLoad": quantity_descriptor("force", "N"),
-            "radialFactor": number_descriptor(),
-            "axialFactor": number_descriptor(),
+            "radialFactor": number_descriptor({"required": False}),
+            "axialFactor": number_descriptor({"required": False}),
+            "staticLoadRating": quantity_descriptor("force", "N", {"required": False}),
+            "staticFactorF0": number_descriptor({"required": False}),
         },
-        "outputs": {"equivalentLoad": quantity_descriptor("force", "N")},
+        "outputs": {
+            "equivalentLoad": quantity_descriptor("force", "N"),
+            "relativeAxialLoad": quantity_descriptor("ratio", "1", {"required": False}),
+            "eFactor": quantity_descriptor("ratio", "1", {"required": False}),
+            "radialFactorX": quantity_descriptor("ratio", "1", {"required": False}),
+            "axialFactorY": quantity_descriptor("ratio", "1", {"required": False}),
+        },
         "calculate": _calculate_equivalent_dynamic_load,
     }
 )
@@ -1097,8 +1237,6 @@ register_formula(
             "리니어 가이드",
             "직선 가이드",
             "가이드 수명",
-            "리니어 가이드 수명",
-            "LM 가이드 수명",
             "주행 수명",
             "linear guide",
             "LM guide",

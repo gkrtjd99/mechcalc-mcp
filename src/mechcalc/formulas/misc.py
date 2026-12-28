@@ -142,31 +142,54 @@ def _drive_load(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     if incline < 0 or incline > math.pi / 2:
         raise num.InputRangeError("incline은 수평~수직의 0~90도여야 합니다.")
     external = positive(qv(inputs, "externalResistance", "force"), "externalResistance", True)
-    radius = positive(qv(inputs, "driveRadius", "length"), "driveRadius")
-    speed = positive(qv(inputs, "speed", "speed"), "speed", True)
-    efficiency = positive(qv(inputs, "efficiency", "ratio"), "efficiency")
-    if efficiency > 1:
-        raise num.InputRangeError("efficiency는 1 이하여야 합니다.")
+    # The drive radius and speed are needed only for the torque and the power; the
+    # efficiency only with one of them.
+    has_radius = inputs.get("driveRadius") is not None
+    has_speed = inputs.get("speed") is not None
+    radius = positive(qv(inputs, "driveRadius", "length"), "driveRadius") if has_radius else None
+    speed = positive(qv(inputs, "speed", "speed"), "speed", True) if has_speed else None
+    efficiency = None
+    if inputs.get("efficiency") is not None:
+        efficiency = positive(qv(inputs, "efficiency", "ratio"), "efficiency")
+        if efficiency > 1:
+            raise num.InputRangeError("efficiency는 1 이하여야 합니다.")
+    elif has_radius or has_speed:
+        raise num.InputRangeError(
+            "efficiency is needed for loadTorque and loadPower when driveRadius or speed is "
+            "given; leave out both for the forces only."
+        )
     resisting_force = (
         friction * mass * G0 * num.cos(incline) + mass * G0 * num.sin(incline) + external
     )
     inertial_force = mass * acceleration
     maximum_force = resisting_force + inertial_force
-    load_torque = resisting_force * radius / efficiency
-    load_power = resisting_force * speed / efficiency
+    outputs = {
+        "resistingForce": q("force", resisting_force, "N"),
+        "inertialForce": q("force", inertial_force, "N"),
+        "maximumForce": q("force", maximum_force, "N"),
+    }
+    expression = f"F_r = {_s(resisting_force)} N; F_i = {_s(mass)}×{_s(acceleration)} = {_s(inertial_force)} N"
+    torque_steps = []
+    if radius is not None and efficiency is not None:
+        load_torque = resisting_force * radius / efficiency
+        outputs["loadTorque"] = q("torque", load_torque, "N·m")
+        expression += (
+            f"; T_L = {_s(resisting_force)}×{_s(radius)}/{_s(efficiency)} = {_s(load_torque)} N·m"
+        )
+        torque_steps.append(
+            {
+                "label": "load torque",
+                "expression": "F_r r / eta",
+                "value": load_torque,
+                "unit": "N·m",
+            }
+        )
+    if speed is not None and efficiency is not None:
+        outputs["loadPower"] = q("power", resisting_force * speed / efficiency, "W")
     return {
-        "outputs": {
-            "resistingForce": q("force", resisting_force, "N"),
-            "inertialForce": q("force", inertial_force, "N"),
-            "maximumForce": q("force", maximum_force, "N"),
-            "loadTorque": q("torque", load_torque, "N·m"),
-            "loadPower": q("power", load_power, "W"),
-        },
+        "outputs": outputs,
         "calculation": {
-            "numericExpression": (
-                f"F_r = {_s(resisting_force)} N; F_i = {_s(mass)}×{_s(acceleration)} = {_s(inertial_force)} N; "
-                f"T_L = {_s(resisting_force)}×{_s(radius)}/{_s(efficiency)} = {_s(load_torque)} N·m"
-            ),
+            "numericExpression": expression,
             "steps": [
                 {
                     "label": "resisting force",
@@ -186,12 +209,7 @@ def _drive_load(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
                     "value": maximum_force,
                     "unit": "N",
                 },
-                {
-                    "label": "load torque",
-                    "expression": "F_r r / eta",
-                    "value": load_torque,
-                    "unit": "N·m",
-                },
+                *torque_steps,
             ],
         },
     }
@@ -210,6 +228,7 @@ register_formula(
             "Uses mass and friction coefficient for segments travelling horizontally or uphill in the forward direction. The incline angle is 0–90°, and speed and external resistance are non-negative.",  # noqa: E501
             "The acceleration component is calculated only once, from the servo-referred inertia and the angular acceleration. maximumForce is the instantaneous force at the entered acceleration, not the maximum over the whole cycle.",  # noqa: E501
             "Downhill regeneration, reverse motion, separate rotational inertia of belts and pulleys, and machine-specific friction and efficiency are assessed separately.",
+            "driveRadius, speed and efficiency are optional when only the forces are wanted: loadTorque needs driveRadius and efficiency, loadPower needs speed and efficiency, and each is left out without them.",  # noqa: E501
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -218,16 +237,16 @@ register_formula(
             "frictionCoefficient": quantity_descriptor("ratio", "1"),
             "incline": quantity_descriptor("angle", "rad"),
             "externalResistance": quantity_descriptor("force", "N"),
-            "driveRadius": quantity_descriptor("length", "m"),
-            "speed": quantity_descriptor("speed", "m/s"),
-            "efficiency": quantity_descriptor("ratio", "1"),
+            "driveRadius": quantity_descriptor("length", "m", {"required": False}),
+            "speed": quantity_descriptor("speed", "m/s", {"required": False}),
+            "efficiency": quantity_descriptor("ratio", "1", {"required": False}),
         },
         "outputs": {
             "resistingForce": quantity_descriptor("force", "N"),
             "inertialForce": quantity_descriptor("force", "N"),
             "maximumForce": quantity_descriptor("force", "N"),
-            "loadTorque": quantity_descriptor("torque", "N·m"),
-            "loadPower": quantity_descriptor("power", "W"),
+            "loadTorque": quantity_descriptor("torque", "N·m", {"required": False}),
+            "loadPower": quantity_descriptor("power", "W", {"required": False}),
         },
         "calculate": _drive_load,
     }

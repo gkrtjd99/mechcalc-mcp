@@ -542,10 +542,10 @@ T_a=T_L+J_T\alpha_a,\quad T_c=T_L,\quad T_d=T_L-J_T\alpha_d,\quad T_{\mathrm{rms
 | `motorInertia` | 관성 모멘트 | kg·m² | 필수 |  |
 | `angularAcceleration` | 각가속도 | rad/s² | 필수 |  |
 | `angularDeceleration` | 각가속도 | rad/s² | 선택; 기본값은 `angularAcceleration`과 같음 |  |
-| `accelerationTime` | 시간 | s | 필수 |  |
-| `constantTime` | 시간 | s | 필수 |  |
-| `decelerationTime` | 시간 | s | 필수 |  |
-| `dwellTime` | 시간 | s | 필수 |  |
+| `accelerationTime` | 시간 | s | 선택 |  |
+| `constantTime` | 시간 | s | 선택 |  |
+| `decelerationTime` | 시간 | s | 선택 |  |
+| `dwellTime` | 시간 | s | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -566,6 +566,7 @@ T_a=T_L+J_T\alpha_a,\quad T_c=T_L,\quad T_d=T_L-J_T\alpha_d,\quad T_{\mathrm{rms
 - externalInertia와 motorInertia는 0 이상이며 전체 주기 시간은 0보다 커야 합니다.
 - 피크 토크는 지속 시간이 0보다 큰 실제 구간에서만 계산합니다.
 - 최종 선정에서는 제공된 토크-속도 곡선과 듀티 제한을 별도 검증합니다.
+- 네 구간 시간은 선택 입력이며 rmsTorque에만 필요합니다. 없으면 구간별 토크와 모든 구간에 대한 피크 토크를 내고 rmsTorque는 생략합니다. 일부만 주면 거부합니다.
 
 **적용 조건**
 
@@ -595,10 +596,10 @@ T_a=T_L+J_T\alpha_a,\quad T_c=T_L,\quad T_d=T_L-J_T\alpha_d,\quad T_{\mathrm{rms
     "motorInertia": "? kg·m²",
     "angularAcceleration": "? rad/s²",
     "angularDeceleration": "? rad/s²  (optional; defaults to angularAcceleration)",
-    "accelerationTime": "? s",
-    "constantTime": "? s",
-    "decelerationTime": "? s",
-    "dwellTime": "? s"
+    "accelerationTime": "? s  (optional)",
+    "constantTime": "? s  (optional)",
+    "decelerationTime": "? s  (optional)",
+    "dwellTime": "? s  (optional)"
   }
 }
 ```

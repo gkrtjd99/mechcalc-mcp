@@ -8,7 +8,7 @@
 |---|---|---|
 |  |  |  |
 
-Engine `mechcalc 0.3.0` · formula pack `1.9.0` · graph `calcgraph_1d909479950c3a439ecc40bdf8494cef` · fingerprint `sha256:67fdf4c24c6a…`
+Engine `mechcalc 0.3.1` · formula pack `1.10.0` · graph `calcgraph_47307345b7273d48798a7ff5275bd826` · fingerprint `sha256:67fdf4c24c6a…`
 
 ## 1. Key results
 
@@ -158,10 +158,10 @@ Recompute with the `verify_calculation` tool or `mechcalc.report.verify(replay)`
  "schema": "mechcalc.replay.v1",
  "engine": {
   "name": "mechcalc",
-  "version": "0.3.0",
-  "formulaPackVersion": "1.9.0"
+  "version": "0.3.1",
+  "formulaPackVersion": "1.10.0"
  },
- "graphId": "calcgraph_1d909479950c3a439ecc40bdf8494cef",
+ "graphId": "calcgraph_47307345b7273d48798a7ff5275bd826",
  "fingerprint": "sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176",
  "nodes": [
   {

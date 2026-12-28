@@ -3,7 +3,7 @@
 `python -m mechcalc.docs`로 공식 카탈로그에서 생성한 문서입니다. 직접 고치지 마세요.
 [English](../README.md)
 
-42개 분야, 공식 221개입니다. 공식마다 무엇을 계산하는지, 식, 입력별 단위와
+43개 분야, 공식 226개입니다. 공식마다 무엇을 계산하는지, 식, 입력별 단위와
 필수 여부, 출력, 가정과 한계, 출처, 채워 넣는 템플릿을 정리했습니다.
 
 검증 상태:
@@ -21,7 +21,8 @@
 
 | 공식 | 계산 결과 | 검증 |
 |---|---|---|
-| [볼스크류 허용 축하중 운전영역](ballscrew.md#ballscrewallowable-axial-load-envelopev1)<br>`ballscrew.allowable-axial-load-envelope.v1` | `staticAllowableLoad`, `lifeAllowableLoad`, `allowableAxialLoad`, `limitingSource` | source_verified |
+| [볼스크류 허용 축하중 운전영역](ballscrew.md#ballscrewallowable-axial-load-envelopev1)<br>`ballscrew.allowable-axial-load-envelope.v1` | `staticAllowableLoad`, `lifeAllowableLoad`, `allowableAxialLoad`, `limitingSource`, `conditionsCheck` | source_verified |
+| [볼스크류축 가속 토크·모터 토크 (부하·관성 토크 한 번에)](ballscrew.md#ballscrewaxis-acceleration-torquev1)<br>`ballscrew.axis-acceleration-torque.v1` | `angularAcceleration`, `frictionForce`, `axialForce`, `loadTorque`, `screwInertia`, `linearMassInertia`, `totalInertia`, `linearInertiaTorque`, `rotaryInertiaTorque`, `inertiaTorque`, `accelerationTorque`, `decelerationTorque` | source_verified |
 | [볼스크류 좌굴 허용하중 경간 운전영역](ballscrew.md#ballscrewbuckling-load-envelopev2)<br>`ballscrew.buckling-load-envelope.v2` | `allowableBucklingLoad`, `governingSpan`, `spanResults` | golden_tested |
 | [볼스크류 좌굴 허용하중 (완전형 오일러식)](ballscrew.md#ballscrewbuckling-load-fullv1)<br>`ballscrew.buckling-load-full.v1` | `allowableBucklingLoad`, `criticalBucklingLoad`, `secondMoment`, `equivalentSupportCoefficient` | golden_tested |
 | [볼스크류 위험속도 경간 운전영역](ballscrew.md#ballscrewcritical-speed-envelopev2)<br>`ballscrew.critical-speed-envelope.v2` | `criticalSpeed`, `governingSpan`, `spanResults` | golden_tested |
@@ -38,7 +39,7 @@
 | [볼스크류 축 종합 위치결정정도](ballscrew.md#ballscrewpositioning-accuracy-sumv1)<br>`ballscrew.positioning-accuracy-sum.v1` | `totalPositioningError`, `rootSumSquareComparison` | golden_tested |
 | [볼스크류 예압 기준토크](ballscrew.md#ballscrewpreload-torquev1)<br>`ballscrew.preload-torque.v1` | `preloadTorque`, `leadAngleTangent` | golden_tested |
 | [볼스크류 정격수명 시간 (평균 회전수 기준)](ballscrew.md#ballscrewrated-life-hoursv1)<br>`ballscrew.rated-life-hours.v1` | `lifeHours` | golden_tested |
-| [볼스크류축 최대 회전수·이송속도](ballscrew.md#ballscrewspeed-envelopev1)<br>`ballscrew.speed-envelope.v1` | `maximumScrewSpeed`, `maximumMotorSpeed`, `maximumLinearSpeed`, `limitingSource` | source_verified |
+| [볼스크류축 최대 회전수·이송속도](ballscrew.md#ballscrewspeed-envelopev1)<br>`ballscrew.speed-envelope.v1` | `maximumScrewSpeed`, `maximumMotorSpeed`, `maximumLinearSpeed`, `limitingSource`, `limitsNotChecked` | source_verified |
 | [볼스크류 주행수명](ballscrew.md#ballscrewtravel-lifev1)<br>`ballscrew.travel-life.v1` | `travelLife` | golden_tested |
 
 ## [보](beam.md)
@@ -60,7 +61,7 @@
 | 공식 | 계산 결과 | 검증 |
 |---|---|---|
 | [회전 베어링 기본 정격 수명](bearing.md#bearingbasic-rating-lifev2)<br>`bearing.basic-rating-life.v2` | `lifeRevolutions`, `lifeHours`, `appliedLoad`, `validation` | golden_tested |
-| [베어링 등가 동하중](bearing.md#bearingequivalent-dynamic-loadv1)<br>`bearing.equivalent-dynamic-load.v1` | `equivalentLoad` | review_required |
+| [베어링 등가 동하중](bearing.md#bearingequivalent-dynamic-loadv1)<br>`bearing.equivalent-dynamic-load.v1` | `equivalentLoad`, `relativeAxialLoad`, `eFactor`, `radialFactorX`, `axialFactorY` | source_verified |
 | [ISO 281 신뢰도 계수](bearing.md#bearingreliability-factorv1)<br>`bearing.reliability-factor.v1` | `reliabilityFactor`, `reliabilityTable` | golden_tested |
 | [요구 수명 기준 필요 동정격 하중](bearing.md#bearingrequired-dynamic-load-ratingv1)<br>`bearing.required-dynamic-load-rating.v1` | `requiredDynamicLoadRating`, `requiredRevolutions` | golden_tested |
 | [베어링 정적 안전율](bearing.md#bearingstatic-safetyv1)<br>`bearing.static-safety.v1` | `staticSafetyFactor`, `validation` | golden_tested |
@@ -127,6 +128,12 @@
 |---|---|---|
 | [커플링 비틀림 변형](coupling.md#couplingtorsional-deflectionv1)<br>`coupling.torsional-deflection.v1` | `angularDeflection` | review_required |
 
+## [이송 구동](drive.md)
+
+| 공식 | 계산 결과 | 검증 |
+|---|---|---|
+| [회전수와 직선 이송 속도 (볼스크류·벨트·랙)](drive.md#drivelinear-feed-speedv1)<br>`drive.linear-feed-speed.v1` | `travelPerRevolution`, `travelPerMotorRevolution`, `feedSpeed`, `driveShaftSpeed`, `motorSpeed` | source_verified |
+
 ## [전기](electrical.md)
 
 | 공식 | 계산 결과 | 검증 |
@@ -162,9 +169,9 @@
 | [일정 벽온 원형관의 열교환 길이](fluid.md#fluidconstant-wall-temperature-pipe-lengthv1)<br>`fluid.constant-wall-temperature-pipe-length.v1` | `pipeLength` | golden_tested |
 | [유로 단면 평균 유속](fluid.md#fluidcross-section-mean-speedv1)<br>`fluid.cross-section-mean-speed.v1` | `meanSpeed` | golden_tested |
 | [직관 Darcy 마찰 압력손실](fluid.md#fluiddarcy-weisbach-pressure-dropv1)<br>`fluid.darcy-weisbach-pressure-drop.v1` | `pressureDrop` | golden_tested |
-| [원형관 난류 가열 Dittus–Boelter 누셀트 수](fluid.md#fluiddittus-boelter-heating-nusseltv1)<br>`fluid.dittus-boelter-heating-nusselt.v1` | `nusseltNumber` | estimate_only |
+| [원형관 난류 가열 Dittus–Boelter 누셀트 수](fluid.md#fluiddittus-boelter-heating-nusseltv1)<br>`fluid.dittus-boelter-heating-nusselt.v1` | `nusseltNumber`, `conditionsCheck` | estimate_only |
 | [완전 충만 직사각 유로의 수력반경](fluid.md#fluidfull-rectangular-duct-hydraulic-radiusv1)<br>`fluid.full-rectangular-duct-hydraulic-radius.v1` | `hydraulicRadius`, `hydraulicDiameter` | golden_tested |
-| [완전 발달 원형관 층류의 일정 벽온 누셀트 수](fluid.md#fluidfully-developed-laminar-constant-wall-nusseltv1)<br>`fluid.fully-developed-laminar-constant-wall-nusselt.v1` | `nusseltNumber` | golden_tested |
+| [완전 발달 원형관 층류의 일정 벽온 누셀트 수](fluid.md#fluidfully-developed-laminar-constant-wall-nusseltv1)<br>`fluid.fully-developed-laminar-constant-wall-nusselt.v1` | `nusseltNumber`, `conditionsCheck` | golden_tested |
 | [수력직경과 동점도를 이용한 Reynolds 수](fluid.md#fluidhydraulic-diameter-reynolds-kinematicv1)<br>`fluid.hydraulic-diameter-reynolds-kinematic.v1` | `reynoldsNumber` | golden_tested |
 | [이상기체의 밀도](fluid.md#fluidideal-gas-density-from-molar-massv1)<br>`fluid.ideal-gas-density-from-molar-mass.v1` | `density` | golden_tested |
 | [완전기체 이상 노즐의 초크 질량유량](fluid.md#fluidideal-isentropic-choked-mass-flowv1)<br>`fluid.ideal-isentropic-choked-mass-flow.v1` | `massFlow` | golden_tested |
@@ -232,11 +239,12 @@
 | 공식 | 계산 결과 | 검증 |
 |---|---|---|
 | [볼트의 단순 축 인장 허용하중](joint.md#jointbolt-axial-tensile-allowable-loadv1)<br>`joint.bolt-axial-tensile-allowable-load.v1` | `allowableTensileStress`, `allowableTensileLoad` | golden_tested |
+| [볼트 그룹의 직접 전단 (볼트당 하중·전단응력·안전율)](joint.md#jointbolt-group-direct-shearv1)<br>`joint.bolt-group-direct-shear.v1` | `loadPerBolt`, `shearAreaPerPlane`, `shearStress`, `shearStrength`, `safetyFactor` | source_verified |
 | [볼트·피체결물 강성과 결합 상수](joint.md#jointbolt-member-stiffnessv1)<br>`joint.bolt-member-stiffness.v1` | `washerFaceDiameter`, `shankLengthInGrip`, `boltStiffness`, `memberStiffness`, `jointConstant` | source_verified |
 | [볼트 공칭 평균 예압의 유효 조임 토크 추정](joint.md#jointfastener-nominal-effective-torquev1)<br>`joint.fastener-nominal-effective-torque.v1` | `nominalEffectiveTorque` | estimate_only |
 | [단일 접촉면 미끄럼 방지를 위한 최소 볼트 수](joint.md#jointfriction-slip-minimum-fastenersv1)<br>`joint.friction-slip-minimum-fasteners.v1` | `minimumFasteners` | golden_tested |
 | [미터나사의 인장 응력 단면적](joint.md#jointmetric-thread-stress-areav1)<br>`joint.metric-thread-stress-area.v1` | `pitchDiameter`, `minorDiameter`, `stressDiameter`, `tensileStressArea`, `minorDiameterArea`, `tensileStress` | source_verified |
-| [예압된 인장 볼트 체결부의 하중과 안전율](joint.md#jointpreloaded-tension-jointv1)<br>`joint.preloaded-tension-joint.v1` | `boltLoad`, `memberClampForce`, `boltStress`, `proofLoad`, `yieldSafetyFactor`, `loadFactor`, `separationFactor`, `recommendedPreloadReused`, `recommendedPreloadPermanent`, `jointState` | golden_tested |
+| [예압된 인장 볼트 체결부의 하중과 안전율](joint.md#jointpreloaded-tension-jointv1)<br>`joint.preloaded-tension-joint.v1` | `boltLoad`, `memberClampForce`, `boltStress`, `proofLoad`, `yieldSafetyFactor`, `loadFactor`, `separationFactor`, `recommendedPreloadReused`, `recommendedPreloadPermanent`, `jointState`, `preloadForce` | golden_tested |
 | [균등분담 단일 전단면의 최소 볼트 수](joint.md#jointsingle-shear-minimum-fastenersv1)<br>`joint.single-shear-minimum-fasteners.v1` | `minimumFasteners` | golden_tested |
 
 ## [키·핀](key.md)
@@ -265,8 +273,9 @@
 
 | 공식 | 계산 결과 | 검증 |
 |---|---|---|
-| [회전 부하 출력과 가속 종료 시 부하 관성 출력](mechanics.md#mechanicsacceleration-end-load-powerv1)<br>`mechanics.acceleration-end-load-power.v1` | `loadPower`, `accelerationEndLoadInertialPower` | golden_tested |
+| [회전 부하 출력과 가속 종료 시 부하 관성 출력](mechanics.md#mechanicsacceleration-end-load-powerv1)<br>`mechanics.acceleration-end-load-power.v1` | `loadPower`, `accelerationEndLoadInertialPower`, `conditionsCheck` | golden_tested |
 | [세 구간 추력의 실효값](mechanics.md#mechanicscycle-rms-forcev1)<br>`mechanics.cycle-rms-force.v1` | `rmsForce` | golden_tested |
+| [GD²와 관성 모멘트 J 환산 (J = GD²/4)](mechanics.md#mechanicsgd2-inertiav1)<br>`mechanics.gd2-inertia.v1` | `momentOfInertia`, `gd2` | source_verified |
 | [균일 중공 원통 중심축 질량관성](mechanics.md#mechanicshollow-cylinder-axial-inertiav1)<br>`mechanics.hollow-cylinder-axial-inertia.v1` | `inertia` | golden_tested |
 | [선형 스프링 힘](mechanics.md#mechanicshooke-lawv1)<br>`mechanics.hooke-law.v1` | `force` | review_required |
 | [수평 리니어모터 안내면 마찰력](mechanics.md#mechanicshorizontal-linear-motor-guide-frictionv1)<br>`mechanics.horizontal-linear-motor-guide-friction.v1` | `normalForce`, `frictionForce` | golden_tested |
@@ -280,7 +289,7 @@
 | [균일 직사각 판 중심 수직축 질량관성](mechanics.md#mechanicsrectangular-plate-centroid-inertiav1)<br>`mechanics.rectangular-plate-centroid-inertia.v1` | `inertia` | golden_tested |
 | [균일 중실 직육면체의 질량](mechanics.md#mechanicsrectangular-solid-massv1)<br>`mechanics.rectangular-solid-mass.v1` | `mass` | golden_tested |
 | [감속기 환산 관성](mechanics.md#mechanicsreflected-inertiav1)<br>`mechanics.reflected-inertia.v1` | `reflectedInertia` | review_required |
-| [정지에서 목표 회전속도까지의 관성 가속 토크](mechanics.md#mechanicsrest-to-speed-inertia-torquev1)<br>`mechanics.rest-to-speed-inertia-torque.v1` | `angularAcceleration`, `loadInertialTorque`, `totalInertialTorque` | golden_tested |
+| [정지에서 목표 회전속도까지의 관성 가속 토크](mechanics.md#mechanicsrest-to-speed-inertia-torquev1)<br>`mechanics.rest-to-speed-inertia-torque.v1` | `angularAcceleration`, `loadInertialTorque`, `totalInertialTorque`, `conditionsCheck` | golden_tested |
 | [회전 운동 에너지](mechanics.md#mechanicsrotational-kinetic-energyv1)<br>`mechanics.rotational-kinetic-energy.v1` | `energy` | review_required |
 | [회전 기계 동력](mechanics.md#mechanicsrotational-powerv1)<br>`mechanics.rotational-power.v1` | `power` | review_required |
 | [균일 가는 봉 중심 수직축 질량관성](mechanics.md#mechanicsslender-rod-centroid-inertiav1)<br>`mechanics.slender-rod-centroid-inertia.v1` | `inertia` | golden_tested |
@@ -299,6 +308,7 @@
 | [등각가속 구간 평균 각속도와 각가속도](motion.md#motionconstant-angular-acceleration-segmentv1)<br>`motion.constant-angular-acceleration-segment.v1` | `averageAngularSpeed`, `angularAcceleration` | golden_tested |
 | [등가속 직선 구간 평균 속도와 가속도](motion.md#motionconstant-linear-acceleration-segmentv1)<br>`motion.constant-linear-acceleration-segment.v1` | `averageSpeed`, `acceleration` | golden_tested |
 | [평균 속도·시간·거리 일관성 검증](motion.md#motionlinear-average-speed-consistencyv2)<br>`motion.linear-average-speed-consistency.v2` | `impliedDistance`, `requiredAverageSpeed`, `validation` | golden_tested |
+| [직선축 이동 시간에서 최고 속도·가속도 (또는 최소 이동 시간)](motion.md#motionlinear-move-time-profilev1)<br>`motion.linear-move-time-profile.v1` | `profileType`, `peakSpeed`, `acceleration`, `deceleration`, `accelerationTime`, `constantTime`, `decelerationTime`, `moveTime`, `positioningTime` | source_verified |
 | [회전 구간 시간에서 최대 회전속도](motion.md#motionpeak-speed-from-angular-timingv1)<br>`motion.peak-speed-from-angular-timing.v1` | `peakAngularSpeed`, `constantTime` | golden_tested |
 | [직선 이동의 부호 있는 수직 변위](motion.md#motionsigned-vertical-displacementv1)<br>`motion.signed-vertical-displacement.v1` | `verticalDisplacement` | source_verified |
 | [정지-정지 사다리꼴·삼각형 운동 프로파일](motion.md#motiontrapezoidal-profilev1)<br>`motion.trapezoidal-profile.v1` | `profileType`, `peakSpeed`, `accelerationTime`, `constantTime`, `decelerationTime`, `totalTime`, `accelerationDistance`, `constantDistance`, `decelerationDistance` | golden_tested |
@@ -335,10 +345,10 @@
 | 공식 | 계산 결과 | 검증 |
 |---|---|---|
 | [게이지압과 주변압에서 절대압](pressure.md#pressureabsolute-from-gaugev1)<br>`pressure.absolute-from-gauge.v1` | `absolutePressure` | golden_tested |
-| [ASME 2025 원통 쉘 원주응력 압력항](pressure.md#pressureasme-2025-cylindrical-hoop-termv1)<br>`pressure.asme-2025-cylindrical-hoop-term.v1` | `pressureTerm` | golden_tested |
-| [ASME 2025 원통 쉘 길이응력 압력항](pressure.md#pressureasme-2025-cylindrical-longitudinal-termv1)<br>`pressure.asme-2025-cylindrical-longitudinal-term.v1` | `pressureTerm` | golden_tested |
-| [ASME 2025 반구형 헤드 내부압력 유효 두께항](pressure.md#pressureasme-2025-hemispherical-thickness-termv1)<br>`pressure.asme-2025-hemispherical-thickness-term.v1` | `effectiveThicknessTerm` | golden_tested |
-| [ASME 2025 구형 쉘·반구형 헤드 압력항](pressure.md#pressureasme-2025-spherical-or-hemispherical-termv1)<br>`pressure.asme-2025-spherical-or-hemispherical-term.v1` | `pressureTerm` | golden_tested |
+| [ASME 2025 원통 쉘 원주응력 압력항](pressure.md#pressureasme-2025-cylindrical-hoop-termv1)<br>`pressure.asme-2025-cylindrical-hoop-term.v1` | `pressureTerm`, `conditionsCheck` | golden_tested |
+| [ASME 2025 원통 쉘 길이응력 압력항](pressure.md#pressureasme-2025-cylindrical-longitudinal-termv1)<br>`pressure.asme-2025-cylindrical-longitudinal-term.v1` | `pressureTerm`, `conditionsCheck` | golden_tested |
+| [ASME 2025 반구형 헤드 내부압력 유효 두께항](pressure.md#pressureasme-2025-hemispherical-thickness-termv1)<br>`pressure.asme-2025-hemispherical-thickness-term.v1` | `effectiveThicknessTerm`, `conditionsCheck` | golden_tested |
+| [ASME 2025 구형 쉘·반구형 헤드 압력항](pressure.md#pressureasme-2025-spherical-or-hemispherical-termv1)<br>`pressure.asme-2025-spherical-or-hemispherical-term.v1` | `pressureTerm`, `conditionsCheck` | golden_tested |
 | [원뿔 및 너클 두 부위의 제한 압력 선택](pressure.md#pressureconical-knuckle-limiting-pressurev1)<br>`pressure.conical-knuckle-limiting-pressure.v1` | `twoPartLimitingPressure` | golden_tested |
 | [얇은 벽 압력용기 응력: 원통 원주·축방향, 구 (pD/2t)](pressure.md#pressurethin-wall-stressv1)<br>`pressure.thin-wall-stress.v1` | `hoopStress`, `axialStress`, `sphereStress`, `radiusToThickness`, `yieldSafetyFactor` | source_verified |
 
@@ -430,7 +440,7 @@
 | 공식 | 계산 결과 | 검증 |
 |---|---|---|
 | [진공 흡착 필요 유효 면적](vacuum.md#vacuumrequired-areav1)<br>`vacuum.required-area.v1` | `requiredTotalArea`, `requiredAreaPerCup`, `idealCupDiameter` | review_required |
-| [진공 흡착 필요 유지력](vacuum.md#vacuumrequired-holding-forcev1)<br>`vacuum.required-holding-force.v1` | `requiredHoldingForce` | source_verified |
+| [진공 흡착 필요 유지력](vacuum.md#vacuumrequired-holding-forcev1)<br>`vacuum.required-holding-force.v1` | `requiredHoldingForce`, `conditionsCheck` | source_verified |
 | [진공 패드 이론 흡착력 (F = Δp·A)](vacuum.md#vacuumsuction-cup-holding-forcev1)<br>`vacuum.suction-cup-holding-force.v1` | `effectiveArea`, `theoreticalHoldingForce`, `allowableHoldingForce` | source_verified |
 
 ## [진동](vibration.md)

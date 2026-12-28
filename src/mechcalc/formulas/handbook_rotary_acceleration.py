@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .. import numeric as num
 from ..registry import register_formula
-from .confirmed_scalar import is_explicitly_confirmed
+from .confirmed_scalar import confirmation_gate
 from .helpers import q, qv
 
 
@@ -16,20 +16,15 @@ def _quantity_descriptor(kind, unit):
     }  # fmt: skip
 
 
-def _confirmed_descriptor():
-    return {
-        "type": "boolean", "kind": None, "unit": None, "pressureReference": None,
-        "required": True, "nullable": False, "when": None, "default": None,
-        "allowedValues": [True], "numericDomain": "finite", "shape": None, "items": None,
-    }  # fmt: skip
-
-
 _common_inputs = {
     "loadInertiaAtMotorAxis": _quantity_descriptor("inertia", "kg·m²"),
     "targetAngularSpeed": _quantity_descriptor("angularSpeed", "rad/s"),
     "accelerationTime": _quantity_descriptor("time", "s"),
-    "conditionsConfirmed": _confirmed_descriptor(),
 }
+_CONDITIONS = (
+    "The shaft starts from standstill and accelerates at a constant angular acceleration to the "
+    "target speed, and the load inertia is referred to the same shaft as the speed."
+)
 _contract = {
     "schemaVersion": "fa.calc.graph-port-contract.v1",
     "status": "complete",
@@ -47,8 +42,6 @@ def _read_base(inputs):
     inertia = qv(inputs, "loadInertiaAtMotorAxis", "inertia")
     speed = qv(inputs, "targetAngularSpeed", "angularSpeed")
     time = qv(inputs, "accelerationTime", "time")
-    if not is_explicitly_confirmed(inputs.get("conditionsConfirmed")):
-        raise num.InputRangeError("정지 출발, 일정 가속 및 같은 축의 관성 조건을 확인해야 합니다.")
     if inertia < 0 or speed < 0 or time <= 0:
         raise num.InputRangeError("부하 관성과 목표 각속도는 0 이상, 가속 시간은 양수여야 합니다.")
     acceleration = num.div(speed, time)
@@ -138,31 +131,38 @@ def _inertia_torque(inputs, _context=None):
 
 # THK A15-63 Eq.49 and University of Tennessee rotational kinematics.
 register_formula(
-    {
-        "id": "mechanics.rest-to-speed-inertia-torque.v1",
-        "title": "정지에서 목표 회전속도까지의 관성 가속 토크",
-        "titleEn": "Inertial acceleration torque from rest to target rotational speed",
-        "domain": "공통 역학",
-        "summary": "Separates the shaft torques of the load inertia and the motor rotor inertia when accelerating uniformly from standstill.",
-        "latex": r"T_{a,L}=J_L\frac{\omega}{t_a},\qquad T_{a,\mathrm{total}}=(J_L+J_M)\frac{\omega}{t_a}",
-        "sourceIds": ["SRC-THK-ACCELERATION-TORQUE-01", "SRC-UTK-ROTATIONAL-POWER-01"],
-        "contract": _contract,
-        "assumptions": [
-            *_common_assumptions,
-            "Motor inertia and load inertia are each referred to the motor shaft without double counting. The calculated torque is the inertial component only, not the resisting load torque.",
-            "motorRotorInertia is optional: without it, loadInertiaAtMotorAxis is taken as the whole inertia and totalInertialTorque is not given.",
-        ],
-        "inputs": {
-            **_common_inputs,
-            "motorRotorInertia": {**_quantity_descriptor("inertia", "kg·m²"), "required": False},
+    confirmation_gate(
+        {
+            "id": "mechanics.rest-to-speed-inertia-torque.v1",
+            "title": "정지에서 목표 회전속도까지의 관성 가속 토크",
+            "titleEn": "Inertial acceleration torque from rest to target rotational speed",
+            "domain": "공통 역학",
+            "summary": "Separates the shaft torques of the load inertia and the motor rotor inertia when accelerating uniformly from standstill.",
+            "latex": r"T_{a,L}=J_L\frac{\omega}{t_a},\qquad T_{a,\mathrm{total}}=(J_L+J_M)\frac{\omega}{t_a}",
+            "sourceIds": ["SRC-THK-ACCELERATION-TORQUE-01", "SRC-UTK-ROTATIONAL-POWER-01"],
+            "contract": _contract,
+            "assumptions": [
+                *_common_assumptions,
+                "Motor inertia and load inertia are each referred to the motor shaft without double counting. The calculated torque is the inertial component only, not the resisting load torque.",
+                "motorRotorInertia is optional: without it, loadInertiaAtMotorAxis is taken as the whole inertia and totalInertialTorque is not given.",
+            ],
+            "inputs": {
+                **_common_inputs,
+                "motorRotorInertia": {
+                    **_quantity_descriptor("inertia", "kg·m²"),
+                    "required": False,
+                },
+            },
+            "outputs": {
+                "angularAcceleration": _quantity_descriptor("angularAcceleration", "rad/s²"),
+                "loadInertialTorque": _quantity_descriptor("torque", "N·m"),
+                "totalInertialTorque": {**_quantity_descriptor("torque", "N·m"), "required": False},
+            },
+            "calculate": _inertia_torque,
         },
-        "outputs": {
-            "angularAcceleration": _quantity_descriptor("angularAcceleration", "rad/s²"),
-            "loadInertialTorque": _quantity_descriptor("torque", "N·m"),
-            "totalInertialTorque": {**_quantity_descriptor("torque", "N·m"), "required": False},
-        },
-        "calculate": _inertia_torque,
-    }
+        "conditionsConfirmed",
+        _CONDITIONS,
+    )
 )
 
 
@@ -206,26 +206,33 @@ def _acceleration_end_power(inputs, _context=None):
 
 # P=torque*angular speed; acceleration-end inertial power uses load inertia only.
 register_formula(
-    {
-        "id": "mechanics.acceleration-end-load-power.v1",
-        "title": "회전 부하 출력과 가속 종료 시 부하 관성 출력",
-        "titleEn": "Rotary load power and load inertia power at the end of acceleration",
-        "domain": "공통 역학",
-        "summary": "Separates the resisting load power at the target speed from the load inertia power at the instant acceleration ends.",
-        "latex": r"P_L=T_L\omega,\qquad P_{a,\mathrm{end}}=J_L\omega^2/t_a",
-        "sourceIds": ["SRC-THK-ACCELERATION-TORQUE-01", "SRC-UTK-ROTATIONAL-POWER-01"],
-        "contract": _contract,
-        "assumptions": [
-            *_common_assumptions,
-            "Load torque is a non-negative magnitude that resists rotation; the mechanical power is calculated at the target speed.",
-            "The inertial power output is the load inertia component at the instant acceleration ends. It is not the average power over the acceleration segment.",
-            "The load inertia power output excludes motor rotor inertia, resisting load power and losses, and does not represent the total rated power of the machine.",
-        ],
-        "inputs": {**_common_inputs, "loadTorqueMagnitude": _quantity_descriptor("torque", "N·m")},
-        "outputs": {
-            "loadPower": _quantity_descriptor("power", "W"),
-            "accelerationEndLoadInertialPower": _quantity_descriptor("power", "W"),
+    confirmation_gate(
+        {
+            "id": "mechanics.acceleration-end-load-power.v1",
+            "title": "회전 부하 출력과 가속 종료 시 부하 관성 출력",
+            "titleEn": "Rotary load power and load inertia power at the end of acceleration",
+            "domain": "공통 역학",
+            "summary": "Separates the resisting load power at the target speed from the load inertia power at the instant acceleration ends.",
+            "latex": r"P_L=T_L\omega,\qquad P_{a,\mathrm{end}}=J_L\omega^2/t_a",
+            "sourceIds": ["SRC-THK-ACCELERATION-TORQUE-01", "SRC-UTK-ROTATIONAL-POWER-01"],
+            "contract": _contract,
+            "assumptions": [
+                *_common_assumptions,
+                "Load torque is a non-negative magnitude that resists rotation; the mechanical power is calculated at the target speed.",
+                "The inertial power output is the load inertia component at the instant acceleration ends. It is not the average power over the acceleration segment.",
+                "The load inertia power output excludes motor rotor inertia, resisting load power and losses, and does not represent the total rated power of the machine.",
+            ],
+            "inputs": {
+                **_common_inputs,
+                "loadTorqueMagnitude": _quantity_descriptor("torque", "N·m"),
+            },
+            "outputs": {
+                "loadPower": _quantity_descriptor("power", "W"),
+                "accelerationEndLoadInertialPower": _quantity_descriptor("power", "W"),
+            },
+            "calculate": _acceleration_end_power,
         },
-        "calculate": _acceleration_end_power,
-    }
+        "conditionsConfirmed",
+        _CONDITIONS,
+    )
 )

@@ -1,7 +1,7 @@
 <h1 align="center">mechcalc-mcp</h1>
 
 <p align="center">
-  <strong>221 mechanical-design formulas as tools for Claude, ChatGPT and other LLMs.</strong><br>
+  <strong>226 mechanical-design formulas as tools for Claude, ChatGPT and other LLMs.</strong><br>
   Results come back as calculation sheets with sources, assumptions and a replay block.
 </p>
 
@@ -10,7 +10,7 @@
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB" alt="Python 3.11+"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-server-6E56CF" alt="MCP server"></a>
-  <img src="https://img.shields.io/badge/formulas-221-orange" alt="221 formulas">
+  <img src="https://img.shields.io/badge/formulas-226-orange" alt="226 formulas">
   <img src="https://img.shields.io/badge/runtime%20deps-mcp%20only-lightgrey" alt="Only dependency: mcp">
 </p>
 
@@ -22,7 +22,7 @@
 
 ## Features
 
-- **221 formulas**: ball screws, servo sizing, bearings, linear guides, gearboxes, pneumatics,
+- **226 formulas**: ball screws, servo sizing, bearings, linear guides, gearboxes, pneumatics,
   fluids, beams, shafts, fatigue, gears, belts and chains, bolts, springs, fits, brakes and more.
 - **Calculation sheets**: Markdown, HTML (prints to PDF), CSV or JSON, in English or Korean.
 - **Every input labelled**: given, assumed, standard, default or linked. Assumed values are
@@ -154,27 +154,27 @@ Each formula states its applicability, limitations, sources and a verification l
 
 | status | formulas | meaning |
 |---|---|---|
-| `source_verified` | 68 | equation checked against its cited source |
+| `source_verified` | 74 | equation checked against its cited source |
 | `golden_tested` | 121 | tested against worked reference cases |
-| `review_required` | 24 | implemented, equation-level review pending |
+| `review_required` | 23 | implemented, equation-level review pending |
 | `estimate_only` | 8 | rough sizing estimate only |
 
 <details>
-<summary>All 42 families</summary>
+<summary>All 43 families</summary>
 
 | family | formulas | family | formulas |
 |---|---|---|---|
 | [fluids and piping](docs/formulas/fluid.md) | 26 | [roller chains](docs/formulas/chain.md) | 3 |
-| [general mechanics](docs/formulas/mechanics.md) | 24 | [vibration](docs/formulas/vibration.md) | 3 |
-| [ball screws](docs/formulas/ballscrew.md) | 19 | [clutches](docs/formulas/clutch.md) | 2 |
+| [general mechanics](docs/formulas/mechanics.md) | 25 | [vibration](docs/formulas/vibration.md) | 3 |
+| [ball screws](docs/formulas/ballscrew.md) | 20 | [clutches](docs/formulas/clutch.md) | 2 |
 | [gears](docs/formulas/gear.md) | 9 | [columns and buckling](docs/formulas/column.md) | 2 |
 | [pneumatics](docs/formulas/pneumatic.md) | 9 | [flywheels](docs/formulas/flywheel.md) | 2 |
 | [beams](docs/formulas/beam.md) | 9 | [gearboxes](docs/formulas/gearbox.md) | 3 |
 | [belts and pulleys](docs/formulas/belt.md) | 8 | [keys and pins](docs/formulas/key.md) | 2 |
-| [motion profiles](docs/formulas/motion.md) | 8 | [plain bearings](docs/formulas/plain-bearing.md) | 2 |
+| [motion profiles](docs/formulas/motion.md) | 9 | [plain bearings](docs/formulas/plain-bearing.md) | 2 |
 | [servo motors and drives](docs/formulas/servo.md) | 9 | [power screws](docs/formulas/screw.md) | 2 |
 | [springs](docs/formulas/spring.md) | 8 | [vacuum](docs/formulas/vacuum.md) | 3 |
-| [bolted joints](docs/formulas/joint.md) | 7 | [welds](docs/formulas/weld.md) | 2 |
+| [bolted joints](docs/formulas/joint.md) | 8 | [welds](docs/formulas/weld.md) | 2 |
 | [structures and vibration](docs/formulas/structure.md) | 7 | [bracing](docs/formulas/brace.md) | 1 |
 | [pressure vessels](docs/formulas/pressure.md) | 7 | [conveyors](docs/formulas/conveyor.md) | 1 |
 | [fatigue](docs/formulas/fatigue.md) | 5 | [couplings](docs/formulas/coupling.md) | 1 |
@@ -185,6 +185,7 @@ Each formula states its applicability, limitations, sources and a verification l
 | [section properties](docs/formulas/section.md) | 4 | [rack and pinion](docs/formulas/rack-pinion.md) | 1 |
 | [fits and tolerances](docs/formulas/fit.md) | 4 | [rotary shafts](docs/formulas/rotary.md) | 1 |
 | [linear guides](docs/formulas/linear-guide.md) | 4 | [shock absorbers](docs/formulas/shock.md) | 1 |
+| [feed drives](docs/formulas/drive.md) | 1 | | |
 
 </details>
 
@@ -196,7 +197,7 @@ fill-in template. It is generated from the code, and a test fails if it falls be
 
 ```bash
 uv sync
-uv run pytest -q        # 574 tests: recorded calls, MCP end to end over stdio
+uv run pytest -q        # 720 tests: recorded calls, MCP end to end over stdio
 uv run ruff check .
 uv run python -m mechcalc.docs   # regenerate docs/formulas and the sample sheets
 ```

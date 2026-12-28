@@ -36,8 +36,8 @@ from .units import (
 from .verification import get_formula_verification
 
 ENGINE_NAME = "mechcalc"
-ENGINE_VERSION = "0.3.0"
-FORMULA_PACK_VERSION = "1.9.0"
+ENGINE_VERSION = "0.3.1"
+FORMULA_PACK_VERSION = "1.10.0"
 ENGINE = {
     "name": ENGINE_NAME,
     "version": ENGINE_VERSION,
@@ -58,7 +58,7 @@ SOURCES = (
 """Where an input value came from. ``standard_table`` is a value read from a standard-part
 table (``sourceId`` names the table row). ``formula_default`` is added by the engine itself."""
 
-_TEXT_LIMITS = {"unit": 64, "sourceId": 256, "assumption": 1000}
+_TEXT_LIMITS = {"unit": 64, "sourceId": 256, "assumption": 1000, "note": 1000}
 _INPUT_TYPES = ("quantity", "number", "text", "boolean", "object", "validationList")
 _SCALAR_TYPES = ("number", "text", "boolean")
 _PRESSURE_REFERENCES = {"absolute": "Pa(a)", "gauge": "Pa(g)", "differential": "Pa(d)"}
@@ -161,7 +161,9 @@ def _blank(text: Any) -> bool:
 
 
 def is_input_record(value: Any, *, strict: bool = False) -> bool:
-    """``{"value": ..., "unit"?, "source", "sourceId"?, "assumption"?}``.
+    """``{"value": ..., "unit"?, "source", "sourceId"?, "assumption"?, "note"?}``. A ``note``
+    is free text about the value ('bore', 'from the drawing'); it changes nothing in the
+    calculation and is kept in the provenance and on the sheet.
 
     ``strict`` (chain inputs) also refuses extra keys and null text fields. ``formula_default``
     is never accepted from a caller: only the engine records it, for an input left out.
@@ -171,7 +173,7 @@ def is_input_record(value: Any, *, strict: bool = False) -> bool:
     if value.get("source") not in SOURCES:
         return False
     if strict and any(
-        key not in ("value", "unit", "source", "sourceId", "assumption") for key in value
+        key not in ("value", "unit", "source", "sourceId", "assumption", "note") for key in value
     ):
         return False
     for key, limit in _TEXT_LIMITS.items():
@@ -385,6 +387,7 @@ def prepare_inputs(formula: dict[str, Any], submitted: dict[str, Any]) -> dict[s
                         descriptor.get("kind"),
                         entry["unit"],
                         descriptor.get("pressureReference"),
+                        value=entry["value"],
                     ),
                     input=name,
                     unit=entry["unit"],
@@ -402,6 +405,8 @@ def prepare_inputs(formula: dict[str, Any], submitted: dict[str, Any]) -> dict[s
             "value": entry["value"],
             "unit": entry.get("unit"),
         }
+        if entry.get("note"):
+            provenance[name]["note"] = entry["note"]
     # Inputs that default to another input's value, and conditional inputs whose condition
     # holds, are settled once every plain input is known.
     given = {
@@ -431,6 +436,51 @@ def prepare_inputs(formula: dict[str, Any], submitted: dict[str, Any]) -> dict[s
 # --- one formula -------------------------------------------------------------------------
 
 
+@functools.cache
+def _gauge_to_absolute_formulas() -> tuple[str, ...]:
+    """Formulas that turn a gauge pressure into an absolute one with a stated ambient pressure:
+    one gauge and one absolute pressure input, an absolute pressure output."""
+    found = []
+    for formula in _catalog().values():
+        inputs = [
+            d.get("pressureReference")
+            for d in (formula.get("inputs") or {}).values()
+            if d.get("kind") == "pressure"
+        ]
+        outputs = [
+            d.get("pressureReference")
+            for d in (formula.get("outputs") or {}).values()
+            if d.get("kind") == "pressure"
+        ]
+        if (
+            is_runnable(formula)
+            and sorted(inputs) == ["absolute", "gauge"]
+            and len(formula.get("inputs") or {}) == 2
+            and outputs == ["absolute"]
+        ):
+            found.append(formula["id"])
+    return tuple(found)
+
+
+def ambient_pressure_hint(source: Any = None, target: Any = None) -> str:
+    """Where to go when a gauge pressure is wanted as absolute (or back): the formula that adds
+    a stated ambient pressure, and the (g)/(a)/(d) unit suffixes."""
+    formulas = _gauge_to_absolute_formulas()
+    hint = ""
+    if formulas:
+        hint = (
+            f" To get an absolute pressure from a gauge one, calculate {formulas[0]} with the "
+            "ambient absolute pressure, e.g. '101.325 kPa(a) (assumed: standard atmosphere)'"
+        )
+        if source == "absolute" and target == "gauge":
+            hint += "; for the reverse, subtract the ambient pressure from the absolute one"
+        hint += "."
+    return (
+        hint + " Write the reference as a unit suffix: '6 bar(g)' gauge, '101.3 kPa(a)' "
+        "absolute, '50 kPa(d)' differential."
+    )
+
+
 def _reference_problem(formula: dict[str, Any], values: dict[str, Any]) -> str | None:
     """When a formula refuses its inputs, the first pressure whose reference (gauge, absolute,
     differential) is not the one its input requires, explained; None when all match."""
@@ -443,7 +493,11 @@ def _reference_problem(formula: dict[str, Any], values: dict[str, Any]) -> str |
             and isinstance(value, dict)
             and value.get("pressureReference") != required
         ):
-            return pressure_reference_message(name, required, value.get("pressureReference"))
+            given = value.get("pressureReference")
+            message = pressure_reference_message(name, required, given)
+            if {required, given} == {"gauge", "absolute"}:
+                message += ambient_pressure_hint(given, required).split(" Write the")[0]
+            return message
     return None
 
 
@@ -481,6 +535,98 @@ def _outputs_valid(formula: dict[str, Any], outputs: Any) -> bool:
         )
         for name, value in outputs.items()
     )
+
+
+def _shown(value: Any) -> str:
+    if isinstance(value, float) and math.isnan(value):
+        return "NaN"
+    if isinstance(value, float) and math.isinf(value):
+        return "∞" if value > 0 else "-∞"
+    return num.number_text(value) if num.is_number(value) else str(value)
+
+
+def _first_bad_number(value: Any, depth: int = 0) -> float | None:
+    if depth > 32:
+        return None
+    if num.is_number(value) and not math.isfinite(value):
+        return float(value)
+    items = value.values() if isinstance(value, dict) else value if isinstance(value, list) else ()
+    for item in items:
+        found = _first_bad_number(item, depth + 1)
+        if found is not None:
+            return found
+    return None
+
+
+def non_finite_message(
+    formula: dict[str, Any],
+    outputs: Any,
+    calculation: Any,
+    provenance: dict[str, Any],
+) -> tuple[str, dict[str, Any]]:
+    """Why a formula's result is not a finite number: which outputs (or calculation steps)
+    became infinite or NaN, and the inputs at zero that most often cause it (a division by a
+    zero load, speed or length). Returns the message and the structured details."""
+    declared = formula.get("outputs") or {}
+    bad = {
+        name: _first_bad_number(value)
+        for name, value in (outputs.items() if isinstance(outputs, dict) else ())
+        if not _outputs_valid(formula, {name: value})
+    }
+    steps = [
+        step
+        for step in (
+            (calculation or {}).get("steps") or [] if isinstance(calculation, dict) else []
+        )
+        if isinstance(step, dict) and _first_bad_number(step.get("value")) is not None
+    ]
+    parts = [f"{name} = {_shown(value)}" for name, value in bad.items()]
+    if not parts and steps:
+        parts = [f"{steps[0].get('label') or 'a step'} = {_shown(_first_bad_number(steps[0]))}"]
+    message = "The formula produced a non-finite result"
+    message += f": {', '.join(parts)}" if parts else ""
+    expressions = [
+        f"{step.get('label')}: {step.get('expression')}"
+        for step in steps
+        if step.get("expression") and step.get("label")
+    ][:2]
+    if expressions:
+        message += f" (from {'; '.join(expressions)})"
+    message += "."
+    zeros = [
+        f"{name} = {_shown(item.get('value'))}"
+        + (f" {item['unit']}" if item.get("unit") not in (None, "", "1") else "")
+        for name, item in provenance.items()
+        if num.is_number(item.get("value")) and item.get("value") == 0
+    ]
+    if zeros:
+        message += (
+            f" Inputs at zero: {', '.join(zeros)}; an output that divides by one of them is "
+            "unbounded. Check that the zero is meant (a load, speed or length that is really "
+            "absent), or leave out an optional input instead of writing 0."
+        )
+    else:
+        message += (
+            " No input is zero; look for inputs at a limit of the formula, such as two equal "
+            "values whose difference divides, or a ratio of exactly 1."
+        )
+    unbounded_ratios = [
+        n
+        for n, v in bad.items()
+        if v is not None
+        and v > 0
+        and math.isinf(v)
+        and (declared.get(n) or {}).get("kind") == "ratio"
+    ]
+    if unbounded_ratios:
+        several = len(unbounded_ratios) > 1
+        message += (
+            f" If {' and '.join(unbounded_ratios)} {'are safety factors or margins' if several else 'is a safety factor or margin'} "
+            f"and nothing loads {'them' if several else 'it'}, {'they are' if several else 'it is'} "
+            f"unbounded (∞): {'those checks do' if several else 'that check does'} not limit the design."
+        )
+    details = {"outputs": list(bad) or [s.get("label") for s in steps[:1]], "zeroInputs": zeros}
+    return message, details
 
 
 def evaluate(formula_id: Any, inputs: Any) -> dict[str, Any]:
@@ -527,7 +673,8 @@ def evaluate(formula_id: Any, inputs: Any) -> dict[str, Any]:
     if not _outputs_valid(formula, outputs) or not _all_finite(
         calculation, infinity=_allows_infinity(formula)
     ):
-        return error("invalid_input", "The formula produced a non-finite result.")
+        message, details = non_finite_message(formula, outputs, calculation, prepared["provenance"])
+        return error("invalid_input", message, nonFinite=details)
 
     verification = get_formula_verification(formula_id)
     artifact: dict[str, Any] = {
@@ -866,7 +1013,8 @@ def convert(kind: str, value: Any, from_unit: Any, to_unit: Any) -> dict[str, An
         return error(
             "invalid_units",
             "The pressure reference differs (absolute, gauge or differential); "
-            "converting between them needs the ambient pressure.",
+            "converting between them needs the ambient pressure."
+            + ambient_pressure_hint(stored_reference, reference),
             reason="pressure_reference",
         )
     result = from_canonical(kind, canonical, target["unit"])

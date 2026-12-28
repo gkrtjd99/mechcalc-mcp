@@ -519,15 +519,62 @@ register_formula(
 # --- joint.preloaded-tension-joint.v1 ----------------------------------------------------
 
 
+def _resolved_preload(inputs: dict[str, Any], proof_load: float) -> tuple[float | None, str]:
+    has_force = inputs.get("preload") is not None
+    has_fraction = inputs.get("preloadFraction") is not None
+    if has_force and has_fraction:
+        raise num.InputRangeError("Give at most one of preload or preloadFraction.")
+    if has_force:
+        return read(inputs, "preload", "force"), "Fi (given)"
+    if has_fraction:
+        fraction = read(inputs, "preloadFraction", "ratio")
+        if fraction > 1:
+            raise num.InputRangeError(
+                "preloadFraction is the preload as a share of the proof load Sp·At and must "
+                "be at most 1 (0.75 for reused, 0.90 for permanent connections)."
+            )
+        return fraction * proof_load, f"Fi = {fraction:g}·Sp·At"
+    return None, ""
+
+
 def _preloaded_tension_joint(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
-    preload = read(inputs, "preload", "force")
-    load = read(inputs, "externalLoad", "force", minimum="non-negative")
-    constant = read(inputs, "jointConstant", "ratio")
     area = read(inputs, "tensileStressArea", "area")
     proof = read(inputs, "proofStrength", "stress")
+    proof_load = proof * area
+    preload, preload_rule = _resolved_preload(inputs, proof_load)
+    has_load = inputs.get("externalLoad") is not None
+    load = read(inputs, "externalLoad", "force", minimum="non-negative") if has_load else 0.0
+    if has_load and inputs.get("jointConstant") is None:
+        raise num.InputRangeError(
+            "jointConstant is needed with externalLoad (from joint.bolt-member-stiffness.v1)."
+        )
+    has_constant = inputs.get("jointConstant") is not None
+    constant = read(inputs, "jointConstant", "ratio") if has_constant else 0.0
     if constant >= 1:
         raise num.InputRangeError("jointConstant must lie between 0 and 1.")
-    proof_load = proof * area
+    if has_load and preload is None:
+        raise num.InputRangeError(
+            "preload or preloadFraction is needed with externalLoad; leave externalLoad out "
+            "for the proof load and the recommended preload alone."
+        )
+    outputs = {
+        "proofLoad": out("force", proof_load, "kN"),
+        "recommendedPreloadReused": out("force", 0.75 * proof_load, "kN"),
+        "recommendedPreloadPermanent": out("force", 0.90 * proof_load, "kN"),
+    }
+    if preload is None:
+        steps = [
+            step("proofLoad", "Fp = Sp·At", "force", proof_load, "kN"),
+            step("recommendedPreloadReused", "0.75·Fp", "force", 0.75 * proof_load, "kN"),
+            step("recommendedPreloadPermanent", "0.90·Fp", "force", 0.90 * proof_load, "kN"),
+        ]
+        trace = (
+            f"Fp = {shown('stress', proof, 'MPa')}×{shown('area', area, 'mm²')} = "
+            f"{shown('force', proof_load, 'kN')}; 0.75·Fp = "
+            f"{shown('force', 0.75 * proof_load, 'kN')}, 0.90·Fp = "
+            f"{shown('force', 0.90 * proof_load, 'kN')}"
+        )
+        return result(outputs, steps, trace)
     clamp = preload - (1 - constant) * load
     separated = clamp <= 0
     bolt_load = load if separated else constant * load + preload
@@ -540,13 +587,14 @@ def _preloaded_tension_joint(inputs: dict[str, Any], _context: Any = None) -> di
         "boltLoad": out("force", bolt_load, "kN"),
         "memberClampForce": out("force", clamp, "kN"),
         "boltStress": out("stress", stress, "MPa"),
-        "proofLoad": out("force", proof_load, "kN"),
+        "proofLoad": outputs["proofLoad"],
         "yieldSafetyFactor": out("ratio", yield_safety, "1"),
         "loadFactor": out("ratio", load_factor, "1"),
         "separationFactor": out("ratio", separation, "1"),
-        "recommendedPreloadReused": out("force", 0.75 * proof_load, "kN"),
-        "recommendedPreloadPermanent": out("force", 0.90 * proof_load, "kN"),
+        "recommendedPreloadReused": outputs["recommendedPreloadReused"],
+        "recommendedPreloadPermanent": outputs["recommendedPreloadPermanent"],
         "jointState": text_value("separated" if separated else "clamped"),
+        "preloadForce": out("force", preload, "kN"),
     }
     steps = [
         step("boltLoad", "Fb = C·P + Fi (P once separated)", "force", bolt_load, "kN"),
@@ -556,6 +604,8 @@ def _preloaded_tension_joint(inputs: dict[str, Any], _context: Any = None) -> di
         step("loadFactor", "(Sp·At − Fi)/(C·P)", "ratio", load_factor, "1"),
         step("separationFactor", "Fi/(P·(1 − C))", "ratio", separation, "1"),
     ]
+    if inputs.get("preloadFraction") is not None:
+        steps.insert(0, step("preloadForce", preload_rule, "force", preload, "kN"))
     trace = (
         f"Fb = {constant:.4g}·{shown('force', load, 'kN')} + {shown('force', preload, 'kN')} = "
         f"{shown('force', bolt_load, 'kN')}; σb = {shown('stress', stress, 'MPa')}; "
@@ -597,26 +647,31 @@ register_formula(
             "proofStrength Sp is the bolt's minimum proof strength (for example 580 MPa for property class 8.8 up to M16, 600 MPa above M16, 830 MPa for 10.9; see lookup_standard('8.8')); tensileStressArea from joint.metric-thread-stress-area.v1.",
             "The recommended preload is 0.75·Fp for reusable connections and 0.90·Fp for permanent ones, Fp = Sp·At. Use joint.fastener-nominal-effective-torque.v1 for the tightening torque that gives the chosen preload.",
             "Fatigue under a fluctuating load, preload scatter from torque tightening, embedding and thermal loss are not included; take the joint's load factor as the smaller of loadFactor and separationFactor.",
+            "Only tensileStressArea and proofStrength are required: with them alone the result is the proof load and the recommended preloads. Give preload Fi, or preloadFraction (Fi as a share of Sp·At, for example 0.75 reused or 0.90 permanent), for the bolt load, stress and safety factors; externalLoad (left out means 0) needs jointConstant as well. With no external load loadFactor and separationFactor are infinite.",
         ],
         "contract": contract(),
         "inputs": {
-            "preload": quantity("force", "N"),
-            "externalLoad": quantity("force", "N"),
-            "jointConstant": quantity("ratio", "1"),
+            "preload": quantity("force", "N", required=False),
+            "preloadFraction": quantity("ratio", "1", required=False),
+            "externalLoad": quantity("force", "N", required=False),
+            "jointConstant": quantity("ratio", "1", required=False),
             "tensileStressArea": quantity("area", "m²"),
             "proofStrength": quantity("stress", "Pa"),
         },
         "outputs": {
-            "boltLoad": quantity("force", "N"),
-            "memberClampForce": quantity("force", "N"),
-            "boltStress": quantity("stress", "Pa"),
+            "boltLoad": quantity("force", "N", required=False),
+            "memberClampForce": quantity("force", "N", required=False),
+            "boltStress": quantity("stress", "Pa", required=False),
             "proofLoad": quantity("force", "N"),
-            "yieldSafetyFactor": quantity("ratio", "1"),
-            "loadFactor": quantity("ratio", "1"),
-            "separationFactor": quantity("ratio", "1"),
+            "yieldSafetyFactor": quantity("ratio", "1", required=False),
+            "loadFactor": quantity("ratio", "1", required=False, numericDomain="finiteOrInfinity"),
+            "separationFactor": quantity(
+                "ratio", "1", required=False, numericDomain="finiteOrInfinity"
+            ),
             "recommendedPreloadReused": quantity("force", "N"),
             "recommendedPreloadPermanent": quantity("force", "N"),
-            "jointState": text_output(),
+            "jointState": {**text_output(), "required": False},
+            "preloadForce": quantity("force", "N", required=False),
         },
         "calculate": _preloaded_tension_joint,
     }
@@ -753,33 +808,45 @@ def _pin_shear_bearing(inputs: dict[str, Any], _context: Any = None) -> dict[str
     load = read(inputs, "load", "force")
     diameter = read(inputs, "pinDiameter", "length")
     planes = SHEAR_PLANES[read_choice(inputs, "shearPlanes", list(SHEAR_PLANES))]
-    thickness = read(inputs, "bearingThickness", "length")
+    has_thickness = inputs.get("bearingThickness") is not None
+    thickness = read(inputs, "bearingThickness", "length") if has_thickness else None
     pin_yield = read(inputs, "pinYieldStrength", "stress")
-    bearing_yield = read(inputs, "bearingYieldStrength", "stress")
+    bearing_yield = read(inputs, "bearingYieldStrength", "stress") if has_thickness else None
     area = planes * math.pi * diameter**2 / 4
     shear = load / area
-    bearing = load / (diameter * thickness)
     shear_safety = SHEAR_YIELD * pin_yield / shear
-    bearing_safety = bearing_yield / bearing
     outputs = {
         "shearArea": out("area", area, "mm²"),
         "pinShearStress": out("stress", shear, "MPa"),
-        "bearingStress": out("stress", bearing, "MPa"),
-        "shearSafetyFactor": out("ratio", shear_safety, "1"),
-        "bearingSafetyFactor": out("ratio", bearing_safety, "1"),
-        "governingSafetyFactor": out("ratio", min(shear_safety, bearing_safety), "1"),
     }
     steps = [
         step("shearArea", "m·π·d²/4", "area", area, "mm²"),
         step("pinShearStress", "τ = F/A", "stress", shear, "MPa"),
+    ]
+    trace = (
+        f"τ = {shown('force', load, 'N')}/{shown('area', area, 'mm²')} = "
+        f"{shown('stress', shear, 'MPa')}"
+    )
+    if thickness is None:
+        outputs["shearSafetyFactor"] = out("ratio", shear_safety, "1")
+        steps.append(step("shearSafetyFactor", "0.577·Sy,pin/τ", "ratio", shear_safety, "1"))
+        return result(outputs, steps, trace)
+    bearing = load / (diameter * thickness)
+    bearing_safety = bearing_yield / bearing
+    outputs.update(
+        {
+            "bearingStress": out("stress", bearing, "MPa"),
+            "shearSafetyFactor": out("ratio", shear_safety, "1"),
+            "bearingSafetyFactor": out("ratio", bearing_safety, "1"),
+            "governingSafetyFactor": out("ratio", min(shear_safety, bearing_safety), "1"),
+        }
+    )
+    steps += [
         step("bearingStress", "σb = F/(d·t)", "stress", bearing, "MPa"),
         step("shearSafetyFactor", "0.577·Sy,pin/τ", "ratio", shear_safety, "1"),
         step("bearingSafetyFactor", "Sy,bearing/σb", "ratio", bearing_safety, "1"),
     ]
-    trace = (
-        f"τ = {shown('force', load, 'N')}/{shown('area', area, 'mm²')} = "
-        f"{shown('stress', shear, 'MPa')}; σb = {shown('stress', bearing, 'MPa')}"
-    )
+    trace += f"; σb = {shown('stress', bearing, 'MPa')}"
     return result(outputs, steps, trace)
 
 
@@ -816,23 +883,24 @@ register_formula(
             "bearingYieldStrength is the yield strength of the weaker of the pin and the plate in bearing and defaults to pinYieldStrength. Shear strength of the pin is 0.577·Sy.",
             "For a bolt in shear use the shank diameter if the shank is in the shear plane, else the thread root area (joint.metric-thread-stress-area.v1). Edge tear-out is avoided by keeping holes at least 1.5·d from the edge; it is not checked here.",
             "For several pins sharing a load, see joint.single-shear-minimum-fasteners.v1; preloaded friction joints use joint.friction-slip-minimum-fasteners.v1.",
+            "bearingThickness is optional: without it only the pin shear stress and shearSafetyFactor are returned, and bearingStress, bearingSafetyFactor and governingSafetyFactor are left out. For several equal bolts sharing a shear load use joint.bolt-group-direct-shear.v1.",
         ],
         "contract": contract(),
         "inputs": {
             "load": quantity("force", "N"),
             "pinDiameter": quantity("length", "m"),
             "shearPlanes": choice(list(SHEAR_PLANES)),
-            "bearingThickness": quantity("length", "m"),
+            "bearingThickness": quantity("length", "m", required=False),
             "pinYieldStrength": quantity("stress", "Pa"),
             "bearingYieldStrength": _copy_of("stress", "Pa", "pinYieldStrength"),
         },
         "outputs": {
             "shearArea": quantity("area", "m²"),
             "pinShearStress": quantity("stress", "Pa"),
-            "bearingStress": quantity("stress", "Pa"),
+            "bearingStress": quantity("stress", "Pa", required=False),
             "shearSafetyFactor": quantity("ratio", "1"),
-            "bearingSafetyFactor": quantity("ratio", "1"),
-            "governingSafetyFactor": quantity("ratio", "1"),
+            "bearingSafetyFactor": quantity("ratio", "1", required=False),
+            "governingSafetyFactor": quantity("ratio", "1", required=False),
         },
         "calculate": _pin_shear_bearing,
     }

@@ -542,10 +542,10 @@ T_a=T_L+J_T\alpha_a,\quad T_c=T_L,\quad T_d=T_L-J_T\alpha_d,\quad T_{\mathrm{rms
 | `motorInertia` | inertia | kg·m² | required |  |
 | `angularAcceleration` | angularAcceleration | rad/s² | required |  |
 | `angularDeceleration` | angularAcceleration | rad/s² | optional; defaults to `angularAcceleration` |  |
-| `accelerationTime` | time | s | required |  |
-| `constantTime` | time | s | required |  |
-| `decelerationTime` | time | s | required |  |
-| `dwellTime` | time | s | required |  |
+| `accelerationTime` | time | s | optional |  |
+| `constantTime` | time | s | optional |  |
+| `decelerationTime` | time | s | optional |  |
+| `dwellTime` | time | s | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -566,6 +566,7 @@ T_a=T_L+J_T\alpha_a,\quad T_c=T_L,\quad T_d=T_L-J_T\alpha_d,\quad T_{\mathrm{rms
 - externalInertia and motorInertia are at least 0, and the total cycle time must be greater than 0.
 - Peak torque is calculated only over actual segments with a duration greater than zero.
 - In final selection, the supplied torque-speed curve and duty limits are verified separately.
+- The four segment times are optional and needed only for rmsTorque: without them the segment torques and the peak torque over every segment are given and rmsTorque is left out; a partial set is refused.
 
 **Applies when**
 
@@ -595,10 +596,10 @@ T_a=T_L+J_T\alpha_a,\quad T_c=T_L,\quad T_d=T_L-J_T\alpha_d,\quad T_{\mathrm{rms
     "motorInertia": "? kg·m²",
     "angularAcceleration": "? rad/s²",
     "angularDeceleration": "? rad/s²  (optional; defaults to angularAcceleration)",
-    "accelerationTime": "? s",
-    "constantTime": "? s",
-    "decelerationTime": "? s",
-    "dwellTime": "? s"
+    "accelerationTime": "? s  (optional)",
+    "constantTime": "? s  (optional)",
+    "decelerationTime": "? s  (optional)",
+    "dwellTime": "? s  (optional)"
   }
 }
 ```

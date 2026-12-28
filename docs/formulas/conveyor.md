@@ -23,9 +23,9 @@ F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\
 | `frictionCoefficient` | ratio | – | required |  |
 | `incline` | angle | rad | required |  |
 | `externalResistance` | force | N | required |  |
-| `driveRadius` | length | m | required |  |
-| `speed` | speed | m/s | required |  |
-| `efficiency` | ratio | – | required |  |
+| `driveRadius` | length | m | optional |  |
+| `speed` | speed | m/s | optional |  |
+| `efficiency` | ratio | – | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -40,6 +40,7 @@ F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\
 - Uses mass and friction coefficient for segments travelling horizontally or uphill in the forward direction. The incline angle is 0–90°, and speed and external resistance are non-negative.
 - The acceleration component is calculated only once, from the servo-referred inertia and the angular acceleration. maximumForce is the instantaneous force at the entered acceleration, not the maximum over the whole cycle.
 - Downhill regeneration, reverse motion, separate rotational inertia of belts and pulleys, and machine-specific friction and efficiency are assessed separately.
+- driveRadius, speed and efficiency are optional when only the forces are wanted: loadTorque needs driveRadius and efficiency, loadPower needs speed and efficiency, and each is left out without them.
 
 **Applies when**
 
@@ -69,9 +70,9 @@ F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\
     "frictionCoefficient": "?",
     "incline": "? rad",
     "externalResistance": "? N",
-    "driveRadius": "? mm",
-    "speed": "? m/s",
-    "efficiency": "?"
+    "driveRadius": "? mm  (optional)",
+    "speed": "? m/s  (optional)",
+    "efficiency": "?  (optional)"
   }
 }
 ```

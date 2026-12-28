@@ -100,7 +100,7 @@ Direct shear stress in a cross pin, clevis pin or bolt in single or double shear
 | `load` | force | N | required |  |
 | `pinDiameter` | length | m | required |  |
 | `shearPlanes` | text | – | required | `single`, `double` |
-| `bearingThickness` | length | m | required |  |
+| `bearingThickness` | length | m | optional |  |
 | `pinYieldStrength` | stress | Pa | required |  |
 | `bearingYieldStrength` | stress | Pa | optional; defaults to `pinYieldStrength` |  |
 
@@ -120,6 +120,7 @@ Direct shear stress in a cross pin, clevis pin or bolt in single or double shear
 - bearingYieldStrength is the yield strength of the weaker of the pin and the plate in bearing and defaults to pinYieldStrength. Shear strength of the pin is 0.577·Sy.
 - For a bolt in shear use the shank diameter if the shank is in the shear plane, else the thread root area (joint.metric-thread-stress-area.v1). Edge tear-out is avoided by keeping holes at least 1.5·d from the edge; it is not checked here.
 - For several pins sharing a load, see joint.single-shear-minimum-fasteners.v1; preloaded friction joints use joint.friction-slip-minimum-fasteners.v1.
+- bearingThickness is optional: without it only the pin shear stress and shearSafetyFactor are returned, and bearingStress, bearingSafetyFactor and governingSafetyFactor are left out. For several equal bolts sharing a shear load use joint.bolt-group-direct-shear.v1.
 
 **Applies when**
 
@@ -138,7 +139,7 @@ Direct shear stress in a cross pin, clevis pin or bolt in single or double shear
 - `SRC-SHIGLEY-CH8-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_8_slides_m.pdf, PDF pp. 85-86, bearing stress and edge distance
 - `SRC-UFL-FASTENER-GUIDE-01`: https://web.mae.ufl.edu/designlab/Lab%20Assignments/Fastener%20Design%20Guide.pdf, p. 2 (PDF p. 4), single and double shear
 - `SRC-SHIGLEY8-CH7-01`: https://highered.mheducation.com/sites/dl/free/0070668612/365766/chapter07.pdf, p. 382, Example 7-6, Ssy = 0.577·Sy
-- Golden tests: `test_pin_double_shear_by_hand`
+- Golden tests: `test_pin_double_shear_by_hand`, `test_pin_without_bearing_thickness`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -149,7 +150,7 @@ Direct shear stress in a cross pin, clevis pin or bolt in single or double shear
     "load": "? N",
     "pinDiameter": "? mm",
     "shearPlanes": "single | double",
-    "bearingThickness": "? mm",
+    "bearingThickness": "? mm  (optional)",
     "pinYieldStrength": "? MPa",
     "bearingYieldStrength": "? MPa  (optional; defaults to pinYieldStrength)"
   }

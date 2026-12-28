@@ -84,9 +84,20 @@ def _contract(base: dict[str, Any]) -> dict[str, Any]:
 # --- structure.thermal-displacement.v1 ---------------------------------------------------
 
 
+def _quantity_or_number(inputs: dict[str, Any], name: str, kind: str) -> float:
+    """A quantity input in its SI unit (1/K, K); a bare number, as earlier versions of this
+    formula took, is read as already in that unit."""
+    value = inputs.get(name)
+    if isinstance(value, dict) and value.get("type") == "quantity":
+        return qv(inputs, name, kind)
+    return number(inputs, name)
+
+
 def _thermal_displacement(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
-    expansion_coefficient = number(inputs, "expansionCoefficient")
-    temperature_rise = number(inputs, "temperatureRise")
+    expansion_coefficient = _quantity_or_number(
+        inputs, "expansionCoefficient", "linearThermalExpansion"
+    )
+    temperature_rise = _quantity_or_number(inputs, "temperatureRise", "temperatureDifference")
     length = positive(qv(inputs, "length", "length"), "length")
     displacement = expansion_coefficient * temperature_rise * length
     return {
@@ -118,14 +129,14 @@ register_formula(
         "latex": r"\Delta\ell = \rho\,\Delta t\,\ell",
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-STRUCTURE-01"],
         "assumptions": [
-            "expansionCoefficient(ρ) is a pure number in 1/K. For steel ball screw shafts, use 12×10⁻⁶ /K.",
-            "temperatureRise(Δt) is a pure number for a temperature difference (K = ℃ difference). It is not an absolute temperature, so the physical-quantity temperature kind is not used.",  # noqa: E501
+            "expansionCoefficient(ρ) is a linear expansion coefficient with its unit: 12 ppm/K, 12 µm/(m·K), 1.2e-5 1/K or 1.2e-5 1/°C are the same value. For steel ball screw shafts, use 12×10⁻⁶ /K.",  # noqa: E501
+            "temperatureRise(Δt) is a temperature difference with its unit, such as 60 K or 60 °C (a difference, not an absolute temperature).",  # noqa: E501
             "The whole shaft is assumed to heat uniformly; if there is a temperature gradient, divide it into segments and sum.",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
-            "expansionCoefficient": number_descriptor(),
-            "temperatureRise": number_descriptor(),
+            "expansionCoefficient": quantity_descriptor("linearThermalExpansion", "1/K"),
+            "temperatureRise": quantity_descriptor("temperatureDifference", "K"),
             "length": quantity_descriptor("length", "m"),
         },
         "outputs": {"thermalDisplacement": quantity_descriptor("length", "m")},

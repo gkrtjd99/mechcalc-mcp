@@ -1,0 +1,2102 @@
+{
+  "about": "Search glossary: each group lists terms (English and Korean, with common spellings) that mean the same thing in a calculation request. catalog.py reads it to expand Korean queries and to judge how much of a query a formula covers. Spacing does not matter (keys are compared without spaces) and Korean particles are stripped before lookup. Keep each group inside one concept: a group that joins terms of different formula families pulls the wrong family to the top.",
+  "groups": [
+    [
+      "force",
+      "forces",
+      "힘",
+      "하중",
+      "작용력"
+    ],
+    [
+      "load",
+      "loads",
+      "하중",
+      "부하",
+      "하중값",
+      "짐"
+    ],
+    [
+      "thrust",
+      "thrust force",
+      "pushing force",
+      "push force",
+      "추력",
+      "미는 힘",
+      "미는힘",
+      "밀어내는 힘",
+      "미는 력",
+      "밀힘",
+      "출력 힘",
+      "출력힘"
+    ],
+    [
+      "pulling force",
+      "pull force",
+      "retract force",
+      "thrust",
+      "retract",
+      "당기는 힘",
+      "당기는힘",
+      "끄는 힘",
+      "끌어당기는 힘",
+      "견인력",
+      "인입력",
+      "후진 추력"
+    ],
+    [
+      "mass",
+      "weight",
+      "질량",
+      "무게",
+      "중량",
+      "자중"
+    ],
+    [
+      "acceleration",
+      "accel",
+      "가속도",
+      "가속",
+      "가감속"
+    ],
+    [
+      "deceleration",
+      "decel",
+      "감속도",
+      "감속",
+      "감속 시간"
+    ],
+    [
+      "speed",
+      "velocity",
+      "속도",
+      "속력",
+      "스피드"
+    ],
+    [
+      "rotational speed",
+      "rotation speed",
+      "rpm",
+      "revolutions",
+      "angular speed",
+      "회전수",
+      "회전 속도",
+      "회전속도",
+      "알피엠",
+      "분당 회전수",
+      "각속도"
+    ],
+    [
+      "angular acceleration",
+      "각가속도",
+      "각 가속도"
+    ],
+    [
+      "torque",
+      "토크",
+      "토오크",
+      "토르크",
+      "회전력",
+      "돌림힘",
+      "돌림 힘"
+    ],
+    [
+      "power",
+      "동력",
+      "파워",
+      "소요동력",
+      "소요 동력",
+      "마력",
+      "horsepower"
+    ],
+    [
+      "output",
+      "출력",
+      "출력축"
+    ],
+    [
+      "energy",
+      "에너지",
+      "에너지량"
+    ],
+    [
+      "kinetic energy",
+      "운동에너지",
+      "운동 에너지"
+    ],
+    [
+      "inertia",
+      "moment of inertia",
+      "mass moment of inertia",
+      "rotational inertia",
+      "moi",
+      "gd2",
+      "관성",
+      "관성모멘트",
+      "관성 모멘트",
+      "질량관성모멘트",
+      "질량 관성 모멘트",
+      "회전관성",
+      "회전 관성",
+      "이너셔",
+      "이너시아"
+    ],
+    [
+      "inertia ratio",
+      "inertia mismatch",
+      "관성비",
+      "관성 비",
+      "부하관성비",
+      "부하 관성비",
+      "관성 모멘트비"
+    ],
+    [
+      "reflected inertia",
+      "환산 관성",
+      "환산관성",
+      "등가 관성",
+      "등가관성"
+    ],
+    [
+      "rotation",
+      "rotating",
+      "rotational",
+      "rotary",
+      "회전",
+      "돌리는",
+      "돌릴",
+      "돌림",
+      "돌리기",
+      "회전하는"
+    ],
+    [
+      "rotating body",
+      "rotational",
+      "rotating",
+      "rotary",
+      "회전체",
+      "회전부",
+      "회전 부품"
+    ],
+    [
+      "disc",
+      "disk",
+      "solid cylinder",
+      "원판",
+      "디스크",
+      "원반",
+      "원형판"
+    ],
+    [
+      "cylinder shape",
+      "cylinder",
+      "cylindrical",
+      "원통",
+      "원기둥",
+      "실린더형"
+    ],
+    [
+      "hollow",
+      "중공",
+      "속이 빈"
+    ],
+    [
+      "solid",
+      "중실",
+      "속이 찬"
+    ],
+    [
+      "sphere",
+      "spherical",
+      "구",
+      "구형",
+      "구체"
+    ],
+    [
+      "hemisphere",
+      "hemispherical",
+      "반구",
+      "반구형"
+    ],
+    [
+      "cone",
+      "conical",
+      "원뿔",
+      "원추",
+      "콘"
+    ],
+    [
+      "frustum",
+      "conical frustum",
+      "원뿔대",
+      "원추대",
+      "절두원추"
+    ],
+    [
+      "plate",
+      "판",
+      "판재",
+      "플레이트"
+    ],
+    [
+      "rod",
+      "bar",
+      "봉",
+      "막대",
+      "환봉",
+      "로드"
+    ],
+    [
+      "rectangular",
+      "rectangle",
+      "직사각형",
+      "사각형",
+      "직육면체",
+      "각재"
+    ],
+    [
+      "point mass",
+      "질점",
+      "점질량"
+    ],
+    [
+      "radius",
+      "반지름",
+      "반경"
+    ],
+    [
+      "diameter",
+      "지름",
+      "직경"
+    ],
+    [
+      "length",
+      "길이"
+    ],
+    [
+      "width",
+      "폭",
+      "너비"
+    ],
+    [
+      "thickness",
+      "두께"
+    ],
+    [
+      "height",
+      "높이"
+    ],
+    [
+      "distance",
+      "거리",
+      "이동거리",
+      "이동 거리"
+    ],
+    [
+      "displacement",
+      "변위",
+      "변위량",
+      "이동량"
+    ],
+    [
+      "volume",
+      "체적",
+      "부피",
+      "용적",
+      "내용적"
+    ],
+    [
+      "area",
+      "면적",
+      "넓이"
+    ],
+    [
+      "friction",
+      "frictional",
+      "마찰",
+      "마찰력"
+    ],
+    [
+      "friction coefficient",
+      "coefficient of friction",
+      "mu",
+      "μ",
+      "마찰계수",
+      "마찰 계수",
+      "마찰률"
+    ],
+    [
+      "efficiency",
+      "효율",
+      "효율값"
+    ],
+    [
+      "stiffness",
+      "rigidity",
+      "강성",
+      "강성도",
+      "스티프니스"
+    ],
+    [
+      "resistance",
+      "resisting",
+      "resisting force",
+      "저항",
+      "저항력",
+      "저항 부하"
+    ],
+    [
+      "gravity",
+      "gravitational",
+      "중력",
+      "중력가속도"
+    ],
+    [
+      "vertical",
+      "vertical axis",
+      "수직",
+      "수직축",
+      "상하",
+      "상하축",
+      "z축",
+      "승강"
+    ],
+    [
+      "horizontal",
+      "수평",
+      "수평축"
+    ],
+    [
+      "incline",
+      "slope",
+      "inclination",
+      "경사",
+      "기울기",
+      "경사각",
+      "경사면"
+    ],
+    [
+      "linear",
+      "linear motion",
+      "직선",
+      "직동",
+      "직선운동",
+      "직선 운동",
+      "리니어"
+    ],
+    [
+      "linear to rotary",
+      "직선 회전 변환",
+      "회전 변환",
+      "직선을 회전으로"
+    ],
+    [
+      "payload",
+      "적재량",
+      "가반하중",
+      "가반 하중",
+      "가반중량",
+      "적재 하중",
+      "최대 적재량"
+    ],
+    [
+      "margin",
+      "여유",
+      "여유율",
+      "마진",
+      "여유도"
+    ],
+    [
+      "safety factor",
+      "factor of safety",
+      "안전율",
+      "안전률",
+      "안전계수",
+      "안전 계수"
+    ],
+    [
+      "allowable",
+      "permissible",
+      "허용",
+      "허용치",
+      "허용값"
+    ],
+    [
+      "rms",
+      "root mean square",
+      "실효",
+      "실효값",
+      "실효치",
+      "알엠에스"
+    ],
+    [
+      "peak",
+      "maximum",
+      "피크",
+      "최대",
+      "최댓값",
+      "순간최대"
+    ],
+    [
+      "time",
+      "duration",
+      "시간",
+      "소요시간",
+      "소요 시간",
+      "타임"
+    ],
+    [
+      "cycle",
+      "duty cycle",
+      "사이클",
+      "싸이클",
+      "운전주기",
+      "운전 주기",
+      "듀티",
+      "듀티 사이클",
+      "택트"
+    ],
+    [
+      "stroke",
+      "스트로크",
+      "스트록",
+      "행정"
+    ],
+    [
+      "centrifugal",
+      "원심",
+      "원심력"
+    ],
+    [
+      "fan",
+      "blower",
+      "팬",
+      "송풍기",
+      "블로워"
+    ],
+    [
+      "affinity",
+      "dynamic similarity",
+      "상사법칙",
+      "상사 법칙",
+      "상사"
+    ],
+    [
+      "impact",
+      "shock",
+      "충격",
+      "충돌"
+    ],
+    [
+      "temperature",
+      "온도"
+    ],
+    [
+      "temperature rise",
+      "heating",
+      "온도상승",
+      "온도 상승",
+      "발열",
+      "온도 증가"
+    ],
+    [
+      "selection",
+      "sizing",
+      "선정",
+      "사이징",
+      "용량 선정",
+      "선택"
+    ],
+    [
+      "stress",
+      "응력",
+      "스트레스"
+    ],
+    [
+      "shear",
+      "전단"
+    ],
+    [
+      "shear stress",
+      "전단응력",
+      "전단 응력"
+    ],
+    [
+      "tensile",
+      "tension",
+      "인장"
+    ],
+    [
+      "compressive",
+      "compression",
+      "압축"
+    ],
+    [
+      "bending",
+      "flexure",
+      "굽힘",
+      "휨"
+    ],
+    [
+      "bending stress",
+      "굽힘응력",
+      "굽힘 응력",
+      "휨응력",
+      "휨 응력"
+    ],
+    [
+      "bending moment",
+      "굽힘모멘트",
+      "굽힘 모멘트",
+      "휨모멘트",
+      "휨 모멘트"
+    ],
+    [
+      "moment",
+      "모멘트"
+    ],
+    [
+      "von mises",
+      "combined stress",
+      "equivalent stress",
+      "폰미세스",
+      "폰 미세스",
+      "등가응력",
+      "등가 응력",
+      "조합응력",
+      "조합 응력"
+    ],
+    [
+      "section modulus",
+      "단면계수",
+      "단면 계수"
+    ],
+    [
+      "second moment of area",
+      "area moment of inertia",
+      "second moment",
+      "단면2차모멘트",
+      "단면 2차 모멘트",
+      "단면이차모멘트",
+      "단면 이차 모멘트"
+    ],
+    [
+      "polar moment",
+      "polar moment of inertia",
+      "극관성모멘트",
+      "극 관성 모멘트",
+      "극단면2차모멘트",
+      "단면2차극모멘트"
+    ],
+    [
+      "section",
+      "cross section",
+      "section properties",
+      "단면",
+      "단면성질",
+      "단면 성질",
+      "단면 특성"
+    ],
+    [
+      "elastic modulus",
+      "young's modulus",
+      "youngs modulus",
+      "modulus of elasticity",
+      "탄성계수",
+      "탄성 계수",
+      "영률",
+      "종탄성계수"
+    ],
+    [
+      "shear modulus",
+      "modulus of rigidity",
+      "횡탄성계수",
+      "전단탄성계수",
+      "전단 탄성계수",
+      "강성률"
+    ],
+    [
+      "yield strength",
+      "yield",
+      "항복강도",
+      "항복 강도",
+      "항복점",
+      "항복"
+    ],
+    [
+      "tensile strength",
+      "ultimate strength",
+      "인장강도",
+      "인장 강도",
+      "극한강도"
+    ],
+    [
+      "deflection",
+      "sag",
+      "처짐",
+      "처짐량",
+      "처지",
+      "처지는",
+      "처질",
+      "휨량",
+      "변형량",
+      "휘어짐"
+    ],
+    [
+      "beam",
+      "보",
+      "빔",
+      "들보"
+    ],
+    [
+      "cantilever",
+      "외팔보",
+      "캔틸레버",
+      "켄틸레버",
+      "외팔 보"
+    ],
+    [
+      "simply supported",
+      "단순지지",
+      "단순 지지",
+      "단순보",
+      "단순지지보",
+      "양단지지",
+      "양단 지지"
+    ],
+    [
+      "fixed-fixed",
+      "fixed fixed",
+      "양단고정",
+      "양단 고정",
+      "고정보",
+      "양단고정보"
+    ],
+    [
+      "uniform load",
+      "distributed load",
+      "등분포하중",
+      "등분포 하중",
+      "분포하중",
+      "분포 하중"
+    ],
+    [
+      "point load",
+      "concentrated load",
+      "집중하중",
+      "집중 하중"
+    ],
+    [
+      "buckling",
+      "좌굴",
+      "좌굴하중",
+      "좌굴 하중",
+      "버클링"
+    ],
+    [
+      "euler",
+      "오일러"
+    ],
+    [
+      "column",
+      "strut",
+      "post",
+      "기둥",
+      "컬럼",
+      "지주",
+      "포스트"
+    ],
+    [
+      "critical load",
+      "임계하중",
+      "임계 하중",
+      "한계하중",
+      "한계 하중"
+    ],
+    [
+      "slenderness",
+      "세장비"
+    ],
+    [
+      "thermal stress",
+      "열응력",
+      "열 응력"
+    ],
+    [
+      "free end",
+      "end",
+      "자유단",
+      "끝단",
+      "끝",
+      "선단"
+    ],
+    [
+      "thermal expansion",
+      "thermal displacement",
+      "열팽창",
+      "선팽창",
+      "열변위",
+      "열 변위",
+      "열변형"
+    ],
+    [
+      "frame",
+      "gantry",
+      "portal",
+      "프레임",
+      "갠트리",
+      "겐트리",
+      "문형",
+      "포털"
+    ],
+    [
+      "brace",
+      "bracing",
+      "브레이스",
+      "가새",
+      "보강재",
+      "대각재"
+    ],
+    [
+      "natural frequency",
+      "resonance",
+      "고유진동수",
+      "고유 진동수",
+      "고유주파수",
+      "공진",
+      "공진주파수"
+    ],
+    [
+      "vibration",
+      "shake",
+      "진동",
+      "떨림",
+      "흔들림"
+    ],
+    [
+      "damping",
+      "감쇠"
+    ],
+    [
+      "settling time",
+      "정정시간",
+      "정정 시간",
+      "안정시간",
+      "안정 시간",
+      "정착시간",
+      "정착 시간",
+      "세틀링"
+    ],
+    [
+      "residual vibration",
+      "잔류진동",
+      "잔류 진동",
+      "잔진동"
+    ],
+    [
+      "fatigue",
+      "피로"
+    ],
+    [
+      "endurance limit",
+      "fatigue limit",
+      "피로한도",
+      "피로 한도",
+      "내구한도",
+      "내구 한도"
+    ],
+    [
+      "fatigue strength",
+      "피로강도",
+      "피로 강도"
+    ],
+    [
+      "goodman",
+      "굿맨",
+      "굳맨"
+    ],
+    [
+      "soderberg",
+      "조더버그",
+      "소더버그"
+    ],
+    [
+      "gerber",
+      "거버"
+    ],
+    [
+      "s-n",
+      "sn",
+      "s-n curve",
+      "에스엔",
+      "sn선도",
+      "s-n선도"
+    ],
+    [
+      "stress concentration",
+      "notch",
+      "응력집중",
+      "응력 집중",
+      "노치",
+      "응력집중계수"
+    ],
+    [
+      "mean stress",
+      "평균응력",
+      "평균 응력"
+    ],
+    [
+      "marin",
+      "마린",
+      "마린 계수"
+    ],
+    [
+      "shaft",
+      "축",
+      "샤프트",
+      "회전축"
+    ],
+    [
+      "torsion",
+      "twist",
+      "비틀림",
+      "비틀리",
+      "비틀리는",
+      "비틀어짐",
+      "비틀림량",
+      "꼬임"
+    ],
+    [
+      "angle of twist",
+      "twist angle",
+      "비틀림각",
+      "비틀림 각",
+      "비틀림 각도"
+    ],
+    [
+      "angle",
+      "각도",
+      "각"
+    ],
+    [
+      "shaft diameter",
+      "축지름",
+      "축 지름",
+      "축경",
+      "축 직경"
+    ],
+    [
+      "key",
+      "keyway",
+      "키",
+      "평행키",
+      "평행 키",
+      "키홈",
+      "키 홈",
+      "묻힘키"
+    ],
+    [
+      "pin",
+      "dowel",
+      "핀",
+      "다웰핀",
+      "평행핀",
+      "클레비스"
+    ],
+    [
+      "coupling",
+      "커플링",
+      "카플링",
+      "축이음"
+    ],
+    [
+      "hub",
+      "boss",
+      "허브",
+      "보스"
+    ],
+    [
+      "bolt",
+      "bolts",
+      "fastener",
+      "fasteners",
+      "볼트",
+      "체결구",
+      "체결 볼트"
+    ],
+    [
+      "tightening torque",
+      "체결 토크",
+      "체결토크",
+      "조임 토크",
+      "조임토크",
+      "볼트 토크",
+      "체결 토오크"
+    ],
+    [
+      "tightening",
+      "fastening",
+      "체결",
+      "조임",
+      "체결부"
+    ],
+    [
+      "preload",
+      "clamp force",
+      "clamping force",
+      "예압",
+      "프리로드",
+      "체결력",
+      "축력",
+      "예압력"
+    ],
+    [
+      "bolted joint",
+      "joint",
+      "체결부",
+      "이음",
+      "볼트 체결부"
+    ],
+    [
+      "thread",
+      "나사",
+      "나사산",
+      "쓰레드",
+      "스레드"
+    ],
+    [
+      "stress area",
+      "tensile stress area",
+      "유효단면적",
+      "유효 단면적",
+      "응력단면적",
+      "응력 단면적"
+    ],
+    [
+      "slip",
+      "미끄럼",
+      "미끄러짐",
+      "미끄러지",
+      "미끄러지는",
+      "슬립"
+    ],
+    [
+      "weld",
+      "welding",
+      "welded",
+      "용접"
+    ],
+    [
+      "fillet weld",
+      "fillet",
+      "필릿",
+      "필렛",
+      "필릿용접",
+      "필렛용접",
+      "필릿 용접",
+      "필렛 용접",
+      "모살용접"
+    ],
+    [
+      "throat",
+      "leg",
+      "목두께",
+      "목 두께",
+      "각장"
+    ],
+    [
+      "fit",
+      "끼워맞춤",
+      "끼워 맞춤",
+      "끼움"
+    ],
+    [
+      "interference fit",
+      "press fit",
+      "interference",
+      "억지끼워맞춤",
+      "억지 끼워맞춤",
+      "억지끼움",
+      "압입",
+      "강압입",
+      "죔새"
+    ],
+    [
+      "shrink fit",
+      "열박음",
+      "가열끼움",
+      "가열 끼움",
+      "수축끼워맞춤"
+    ],
+    [
+      "tolerance",
+      "it grade",
+      "공차",
+      "공차등급",
+      "it등급",
+      "it 등급"
+    ],
+    [
+      "clearance",
+      "틈새",
+      "유격",
+      "간극",
+      "클리어런스"
+    ],
+    [
+      "contact pressure",
+      "surface pressure",
+      "면압",
+      "접촉압력",
+      "접촉 압력",
+      "지압"
+    ],
+    [
+      "pressure",
+      "압력"
+    ],
+    [
+      "absolute pressure",
+      "절대압",
+      "절대 압력",
+      "절대압력"
+    ],
+    [
+      "gauge pressure",
+      "게이지압",
+      "게이지 압력",
+      "계기압"
+    ],
+    [
+      "pressure drop",
+      "pressure loss",
+      "head loss",
+      "압력손실",
+      "압력 손실",
+      "압손",
+      "압력강하",
+      "압력 강하",
+      "압력저하",
+      "압력 저하",
+      "손실수두"
+    ],
+    [
+      "pipe",
+      "piping",
+      "tube",
+      "duct",
+      "배관",
+      "파이프",
+      "관",
+      "관로",
+      "튜브",
+      "원형관",
+      "덕트"
+    ],
+    [
+      "flow rate",
+      "flow",
+      "volumetric flow",
+      "유량",
+      "체적유량",
+      "체적 유량",
+      "토출량"
+    ],
+    [
+      "mass flow",
+      "mass flow rate",
+      "질량유량",
+      "질량 유량"
+    ],
+    [
+      "flow velocity",
+      "mean speed",
+      "유속",
+      "평균유속",
+      "평균 유속"
+    ],
+    [
+      "reynolds",
+      "reynolds number",
+      "레이놀즈",
+      "레이놀드",
+      "레이놀즈수",
+      "레이놀즈 수",
+      "레이놀드수"
+    ],
+    [
+      "viscosity",
+      "dynamic viscosity",
+      "kinematic viscosity",
+      "점도",
+      "점성",
+      "점성계수",
+      "동점도",
+      "동점성계수"
+    ],
+    [
+      "density",
+      "밀도",
+      "비중"
+    ],
+    [
+      "water",
+      "물",
+      "냉각수"
+    ],
+    [
+      "air",
+      "공기",
+      "에어"
+    ],
+    [
+      "friction factor",
+      "darcy",
+      "colebrook",
+      "관마찰계수",
+      "관 마찰계수",
+      "다르시",
+      "콜브룩"
+    ],
+    [
+      "nusselt",
+      "nusselt number",
+      "누셀트",
+      "누셀트수",
+      "누셀트 수"
+    ],
+    [
+      "prandtl",
+      "prandtl number",
+      "프란틀",
+      "프란틀수",
+      "프란틀 수"
+    ],
+    [
+      "heat transfer",
+      "convection",
+      "열전달",
+      "대류",
+      "열전달계수",
+      "열전달 계수"
+    ],
+    [
+      "heat",
+      "sensible heat",
+      "열",
+      "열량",
+      "현열",
+      "발열량"
+    ],
+    [
+      "cooling",
+      "냉각"
+    ],
+    [
+      "airflow",
+      "풍량",
+      "공기량",
+      "냉각풍량"
+    ],
+    [
+      "pump",
+      "펌프"
+    ],
+    [
+      "head",
+      "양정",
+      "수두"
+    ],
+    [
+      "orifice",
+      "오리피스"
+    ],
+    [
+      "nozzle",
+      "노즐"
+    ],
+    [
+      "cv",
+      "flow coefficient",
+      "유량계수",
+      "유량 계수",
+      "cv값"
+    ],
+    [
+      "choked",
+      "sonic",
+      "초크",
+      "초킹",
+      "음속",
+      "임계압력비",
+      "임계 압력비"
+    ],
+    [
+      "ideal gas",
+      "perfect gas",
+      "이상기체",
+      "완전기체"
+    ],
+    [
+      "hydraulic diameter",
+      "hydraulic radius",
+      "수력직경",
+      "수력 직경",
+      "수력반경",
+      "수력 반경"
+    ],
+    [
+      "pressure vessel",
+      "vessel",
+      "tank",
+      "shell",
+      "압력용기",
+      "압력 용기",
+      "탱크",
+      "용기",
+      "쉘"
+    ],
+    [
+      "hoop stress",
+      "circumferential stress",
+      "후프응력",
+      "후프 응력",
+      "원주응력",
+      "원주 응력",
+      "원주방향 응력"
+    ],
+    [
+      "thin wall",
+      "thin-walled",
+      "얇은 벽",
+      "박판",
+      "박육",
+      "얇은"
+    ],
+    [
+      "wall thickness",
+      "벽두께",
+      "벽 두께",
+      "살두께"
+    ],
+    [
+      "vapor",
+      "vapour",
+      "증기",
+      "포화증기"
+    ],
+    [
+      "pneumatic",
+      "compressed air",
+      "공압",
+      "압축공기",
+      "압축 공기",
+      "에어압"
+    ],
+    [
+      "pneumatic cylinder",
+      "air cylinder",
+      "cylinder",
+      "실린더",
+      "씰린더",
+      "시린더",
+      "에어실린더",
+      "에어 실린더",
+      "공압실린더",
+      "공압 실린더"
+    ],
+    [
+      "bore",
+      "bore diameter",
+      "보어",
+      "내경",
+      "실린더 내경"
+    ],
+    [
+      "air consumption",
+      "consumption",
+      "공기소비량",
+      "공기 소비량",
+      "소비량",
+      "사용량",
+      "소모량",
+      "에어 소모량"
+    ],
+    [
+      "vacuum",
+      "진공",
+      "배큠",
+      "베큠"
+    ],
+    [
+      "suction cup",
+      "vacuum pad",
+      "pad",
+      "cup",
+      "진공패드",
+      "진공 패드",
+      "흡착패드",
+      "흡착 패드",
+      "석션컵",
+      "석션 컵",
+      "흡반",
+      "패드"
+    ],
+    [
+      "holding force",
+      "suction force",
+      "흡착력",
+      "유지력",
+      "진공 흡착력",
+      "흡착"
+    ],
+    [
+      "evacuation time",
+      "배기시간",
+      "배기 시간",
+      "진공배기",
+      "진공 배기",
+      "진공 도달 시간"
+    ],
+    [
+      "gripper",
+      "grip",
+      "gripping",
+      "그리퍼",
+      "그리핑",
+      "집게",
+      "파지",
+      "핸드"
+    ],
+    [
+      "grip force",
+      "gripping force",
+      "파지력",
+      "그립력",
+      "집는 힘",
+      "잡는 힘",
+      "파지 힘"
+    ],
+    [
+      "shock absorber",
+      "쇼크업소버",
+      "쇼크 업소버",
+      "쇽업소버",
+      "완충기",
+      "쇼바"
+    ],
+    [
+      "ballscrew",
+      "ball screw",
+      "볼스크류",
+      "볼스크루",
+      "볼 스크류",
+      "볼 스크루",
+      "볼스쿠류",
+      "볼나사",
+      "볼 나사"
+    ],
+    [
+      "critical speed",
+      "whirling",
+      "위험속도",
+      "위험 속도",
+      "임계속도",
+      "임계 속도",
+      "위험회전수",
+      "위험 회전수"
+    ],
+    [
+      "dn",
+      "dn value",
+      "dn값",
+      "dn 한계"
+    ],
+    [
+      "lead",
+      "리드",
+      "리드값"
+    ],
+    [
+      "feed",
+      "feed speed",
+      "feed rate",
+      "linear speed",
+      "travel speed",
+      "이송",
+      "이송속도",
+      "이송 속도",
+      "피드",
+      "직선 속도",
+      "선속도",
+      "이동속도",
+      "이동 속도"
+    ],
+    [
+      "rated life",
+      "rating life",
+      "life",
+      "l10",
+      "수명",
+      "정격수명",
+      "정격 수명",
+      "기대수명",
+      "수명시간",
+      "수명 시간"
+    ],
+    [
+      "travel life",
+      "주행수명",
+      "주행 수명",
+      "주행거리 수명"
+    ],
+    [
+      "dynamic load rating",
+      "basic dynamic load rating",
+      "dynamic rating",
+      "동정격",
+      "동정격하중",
+      "동정격 하중",
+      "기본동정격하중",
+      "기본 동정격 하중",
+      "동적 정격하중"
+    ],
+    [
+      "static safety",
+      "static load rating",
+      "정적 안전율",
+      "정적안전율",
+      "정적 정격하중",
+      "정적정격하중",
+      "정격 정하중"
+    ],
+    [
+      "equivalent load",
+      "등가하중",
+      "등가 하중",
+      "등가동하중",
+      "등가 동하중"
+    ],
+    [
+      "mean load",
+      "평균하중",
+      "평균 하중",
+      "등가평균하중"
+    ],
+    [
+      "axial load",
+      "axial force",
+      "축하중",
+      "축 하중",
+      "축방향 하중",
+      "액시얼 하중",
+      "액시얼하중"
+    ],
+    [
+      "radial load",
+      "레이디얼 하중",
+      "레이디얼하중",
+      "반경방향 하중",
+      "반경 하중"
+    ],
+    [
+      "reliability",
+      "신뢰도",
+      "신뢰성"
+    ],
+    [
+      "bearing",
+      "베어링",
+      "베아링",
+      "구름베어링",
+      "구름 베어링",
+      "볼베어링",
+      "볼 베어링",
+      "롤러베어링"
+    ],
+    [
+      "plain bearing",
+      "journal bearing",
+      "bushing",
+      "bush",
+      "미끄럼베어링",
+      "미끄럼 베어링",
+      "저널베어링",
+      "저널 베어링",
+      "부시",
+      "부싱",
+      "오일리스",
+      "평베어링"
+    ],
+    [
+      "pv",
+      "pv value",
+      "pv값"
+    ],
+    [
+      "sommerfeld",
+      "좀머펠트"
+    ],
+    [
+      "petroff",
+      "페트로프"
+    ],
+    [
+      "lubrication",
+      "윤활"
+    ],
+    [
+      "linear guide",
+      "lm guide",
+      "linear rail",
+      "리니어 가이드",
+      "리니어가이드",
+      "lm 가이드",
+      "lm가이드",
+      "엘엠 가이드",
+      "엘엠가이드",
+      "직선 가이드",
+      "가이드",
+      "가이드 레일",
+      "가이드레일",
+      "lm 레일"
+    ],
+    [
+      "block",
+      "carriage",
+      "블록",
+      "블럭",
+      "캐리지"
+    ],
+    [
+      "positioning accuracy",
+      "accuracy",
+      "위치결정정도",
+      "위치결정 정도",
+      "위치정밀도",
+      "위치 정밀도",
+      "정밀도"
+    ],
+    [
+      "position error",
+      "positioning error",
+      "위치오차",
+      "위치 오차",
+      "위치결정오차"
+    ],
+    [
+      "resolution",
+      "분해능"
+    ],
+    [
+      "servo",
+      "servomotor",
+      "서보",
+      "써보",
+      "서보모터",
+      "서보 모터"
+    ],
+    [
+      "motor",
+      "모터",
+      "모타",
+      "전동기"
+    ],
+    [
+      "current",
+      "전류"
+    ],
+    [
+      "voltage",
+      "전압"
+    ],
+    [
+      "torque constant",
+      "kt",
+      "토크상수",
+      "토크 상수"
+    ],
+    [
+      "three-phase",
+      "three phase",
+      "3상",
+      "삼상"
+    ],
+    [
+      "pulse",
+      "pulse frequency",
+      "펄스",
+      "펄스 주파수",
+      "펄스주파수"
+    ],
+    [
+      "regeneration",
+      "regenerative",
+      "회생",
+      "회생에너지",
+      "회생 에너지",
+      "회생저항"
+    ],
+    [
+      "holding torque",
+      "braking torque",
+      "유지 토크",
+      "유지토크",
+      "홀딩 토크",
+      "브레이크 토크",
+      "제동토크",
+      "제동 토크"
+    ],
+    [
+      "brake",
+      "braking",
+      "브레이크",
+      "제동"
+    ],
+    [
+      "band brake",
+      "밴드브레이크",
+      "밴드 브레이크",
+      "띠브레이크"
+    ],
+    [
+      "shoe brake",
+      "block brake",
+      "블록브레이크",
+      "블록 브레이크",
+      "슈브레이크",
+      "슈 브레이크"
+    ],
+    [
+      "clutch",
+      "클러치",
+      "크러치"
+    ],
+    [
+      "torque capacity",
+      "transmitted torque",
+      "전달토크",
+      "전달 토크",
+      "토크용량",
+      "토크 용량"
+    ],
+    [
+      "motion profile",
+      "trapezoidal profile",
+      "trapezoidal",
+      "사다리꼴",
+      "운동 프로파일",
+      "모션 프로파일",
+      "속도 프로파일",
+      "가감속 프로파일"
+    ],
+    [
+      "flywheel",
+      "플라이휠",
+      "플라이 휠"
+    ],
+    [
+      "speed fluctuation",
+      "속도변동률",
+      "속도 변동률",
+      "속도변동",
+      "속도 변동"
+    ],
+    [
+      "conveyor",
+      "컨베이어",
+      "컨베어",
+      "콘베어",
+      "콘베이어"
+    ],
+    [
+      "gear",
+      "gears",
+      "기어",
+      "기아",
+      "치차"
+    ],
+    [
+      "spur gear",
+      "spur",
+      "스퍼기어",
+      "스퍼 기어",
+      "평기어",
+      "스퍼"
+    ],
+    [
+      "helical gear",
+      "helical",
+      "헬리컬",
+      "헬리컬기어",
+      "헬리컬 기어",
+      "헤리컬"
+    ],
+    [
+      "bevel gear",
+      "bevel",
+      "베벨",
+      "베벨기어",
+      "베벨 기어",
+      "우산기어"
+    ],
+    [
+      "worm gear",
+      "worm",
+      "웜",
+      "웜기어",
+      "웜 기어"
+    ],
+    [
+      "module",
+      "모듈"
+    ],
+    [
+      "teeth",
+      "tooth",
+      "잇수",
+      "이수",
+      "톱니",
+      "톱니수",
+      "이빨"
+    ],
+    [
+      "reduction ratio",
+      "gear ratio",
+      "speed ratio",
+      "감속비",
+      "감속 비",
+      "기어비",
+      "변속비",
+      "속도비",
+      "감속률"
+    ],
+    [
+      "gearbox",
+      "reducer",
+      "gearhead",
+      "gear motor",
+      "감속기",
+      "기어박스",
+      "기어 박스",
+      "기어드모터",
+      "기어드 모터",
+      "리듀서",
+      "감속모터"
+    ],
+    [
+      "gear train",
+      "기어열",
+      "기어트레인",
+      "기어 트레인"
+    ],
+    [
+      "contact ratio",
+      "물림률",
+      "물림율",
+      "맞물림률"
+    ],
+    [
+      "lewis",
+      "tooth bending stress",
+      "루이스",
+      "이뿌리응력",
+      "이뿌리 응력"
+    ],
+    [
+      "contact stress",
+      "hertz",
+      "pitting",
+      "접촉응력",
+      "접촉 응력",
+      "헤르츠",
+      "피팅"
+    ],
+    [
+      "pitch diameter",
+      "피치원",
+      "피치원지름",
+      "피치원 지름",
+      "피치경"
+    ],
+    [
+      "belt",
+      "belts",
+      "벨트",
+      "밸트"
+    ],
+    [
+      "timing belt",
+      "synchronous belt",
+      "toothed belt",
+      "타이밍벨트",
+      "타이밍 벨트",
+      "치형벨트",
+      "치형 벨트",
+      "동기벨트"
+    ],
+    [
+      "v-belt",
+      "v belt",
+      "vee belt",
+      "v벨트",
+      "브이벨트"
+    ],
+    [
+      "flat belt",
+      "평벨트",
+      "평 벨트"
+    ],
+    [
+      "pulley",
+      "sheave",
+      "풀리",
+      "폴리",
+      "도르래",
+      "활차"
+    ],
+    [
+      "tension",
+      "장력",
+      "텐션"
+    ],
+    [
+      "tension ratio",
+      "장력비",
+      "장력 비"
+    ],
+    [
+      "centre distance",
+      "center distance",
+      "축간거리",
+      "축간 거리",
+      "중심거리",
+      "중심 거리",
+      "축간"
+    ],
+    [
+      "wrap angle",
+      "감김각",
+      "감김 각",
+      "접촉각"
+    ],
+    [
+      "chain",
+      "roller chain",
+      "체인",
+      "롤러체인",
+      "롤러 체인"
+    ],
+    [
+      "sprocket",
+      "스프로킷",
+      "스프로켓",
+      "스프라켓"
+    ],
+    [
+      "links",
+      "link",
+      "링크",
+      "링크수",
+      "링크 수"
+    ],
+    [
+      "rack and pinion",
+      "rack",
+      "pinion",
+      "랙",
+      "피니언",
+      "피니온",
+      "랙피니언",
+      "랙 피니언"
+    ],
+    [
+      "power screw",
+      "lead screw",
+      "acme",
+      "trapezoidal screw",
+      "jack",
+      "이송나사",
+      "이송 나사",
+      "운동용나사",
+      "운동용 나사",
+      "리드스크류",
+      "리드 스크류",
+      "사다리꼴나사",
+      "애크미",
+      "스크류잭",
+      "잭"
+    ],
+    [
+      "self-locking",
+      "self locking",
+      "자립",
+      "자립조건",
+      "자립 조건",
+      "셀프로킹",
+      "셀프 로킹",
+      "자기잠김"
+    ],
+    [
+      "raising torque",
+      "올림토크",
+      "올림 토크",
+      "상승 토크",
+      "들어올리는 토크"
+    ],
+    [
+      "lowering torque",
+      "내림토크",
+      "내림 토크",
+      "하강 토크"
+    ],
+    [
+      "spring",
+      "springs",
+      "coil spring",
+      "스프링",
+      "코일스프링",
+      "코일 스프링",
+      "용수철"
+    ],
+    [
+      "spring rate",
+      "spring constant",
+      "스프링상수",
+      "스프링 상수",
+      "스프링 정수",
+      "스프링 강성",
+      "스프링계수",
+      "k값"
+    ],
+    [
+      "compression spring",
+      "압축스프링",
+      "압축 스프링",
+      "압축 코일 스프링"
+    ],
+    [
+      "extension spring",
+      "tension spring",
+      "인장스프링",
+      "인장 스프링",
+      "당김 스프링"
+    ],
+    [
+      "torsion spring",
+      "비틀림스프링",
+      "비틀림 스프링",
+      "토션스프링",
+      "토션 스프링"
+    ],
+    [
+      "spring index",
+      "스프링지수",
+      "스프링 지수"
+    ],
+    [
+      "free length",
+      "자유길이",
+      "자유 길이",
+      "자유장"
+    ],
+    [
+      "solid height",
+      "solid length",
+      "밀착높이",
+      "밀착 높이",
+      "밀착길이",
+      "밀착 길이",
+      "밀착고"
+    ],
+    [
+      "wire diameter",
+      "선경",
+      "소선지름",
+      "소선 지름",
+      "소선경"
+    ],
+    [
+      "coils",
+      "active coils",
+      "turns",
+      "감김수",
+      "권수",
+      "유효권수",
+      "유효 감김수"
+    ],
+    [
+      "spring wire",
+      "music wire",
+      "piano wire",
+      "피아노선",
+      "강선",
+      "스프링 강선"
+    ],
+    [
+      "surge",
+      "서징"
+    ],
+    [
+      "hooke",
+      "훅의 법칙",
+      "후크"
+    ],
+    [
+      "lighting",
+      "lumen",
+      "luminaire",
+      "조명",
+      "광속법",
+      "조명기구",
+      "조명 기구"
+    ],
+    [
+      "illuminance",
+      "조도"
+    ],
+    [
+      "lens",
+      "focal length",
+      "렌즈",
+      "초점거리",
+      "초점 거리"
+    ],
+    [
+      "radial",
+      "레이디얼",
+      "래디얼",
+      "반경방향",
+      "반경 방향",
+      "반지름 방향"
+    ],
+    [
+      "axial",
+      "액시얼",
+      "액셜",
+      "축방향",
+      "축 방향"
+    ],
+    [
+      "conversion",
+      "convert",
+      "converted",
+      "변환",
+      "환산",
+      "바꾸기",
+      "바꾸",
+      "바꿔",
+      "바꾸는",
+      "바꿀"
+    ],
+    [
+      "gd2",
+      "gd²",
+      "GD2",
+      "GD²",
+      "지디스퀘어",
+      "플라이휠 효과",
+      "flywheel effect"
+    ]
+  ]
+}

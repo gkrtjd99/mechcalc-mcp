@@ -311,8 +311,8 @@ f_n=\frac{1}{2\pi}\sqrt{\frac{k}{m}}
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `expansionCoefficient` | 수 | – | 필수 |  |
-| `temperatureRise` | 수 | – | 필수 |  |
+| `expansionCoefficient` | 선팽창계수 | 1/K | 필수 |  |
+| `temperatureRise` | 온도차 | K | 필수 |  |
 | `length` | 길이 | m | 필수 |  |
 
 | 출력 | 물리량 | 단위 |
@@ -321,8 +321,8 @@ f_n=\frac{1}{2\pi}\sqrt{\frac{k}{m}}
 
 **가정**
 
-- expansionCoefficient(ρ)는 1/K 단위의 순수 수치입니다. 강재 볼나사축은 12×10⁻⁶ /K 를 사용합니다.
-- temperatureRise(Δt)는 온도 차이(K = ℃ 차이)의 순수 수치입니다. 절대온도가 아니므로 물리량 온도 kind 를 사용하지 않습니다.
+- expansionCoefficient(ρ)는 단위를 붙인 선팽창계수입니다. 12 ppm/K, 12 µm/(m·K), 1.2e-5 1/K, 1.2e-5 1/°C는 같은 값입니다. 강재 볼스크류축은 12×10⁻⁶ /K를 씁니다.
+- temperatureRise(Δt)는 60 K나 60 °C처럼 단위를 붙인 온도차입니다(절대 온도가 아닌 차이).
 - 축 전체가 균일하게 승온한다고 가정하며, 구배가 있는 경우 구간별로 나누어 합산해야 합니다.
 
 **적용 조건**
@@ -345,8 +345,8 @@ f_n=\frac{1}{2\pi}\sqrt{\frac{k}{m}}
 {
   "formula_id": "structure.thermal-displacement.v1",
   "inputs": {
-    "expansionCoefficient": "?",
-    "temperatureRise": "?",
+    "expansionCoefficient": "? 1/K",
+    "temperatureRise": "? K",
     "length": "? mm"
   }
 }

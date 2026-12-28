@@ -67,17 +67,19 @@ F_{\mathrm{TH}}=m\left(g+\frac{a_t}{\mu}+a_n\right)S
 | `tangentialAcceleration` | 가속도 | m/s² | 필수 |  |
 | `frictionCoefficient` | 비율 | – | 필수 |  |
 | `safetyFactor` | 비율 | – | 필수 |  |
-| `horizontalSuctionConfirmed` | 참/거짓 | – | 필수 | `true` |
+| `horizontalSuctionConfirmed` | 참/거짓 | – | 선택; 기본값 false |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `requiredHoldingForce` | 힘 | N |
+| `conditionsCheck` | 판정 목록 | – |
 
 **가정**
 
 - 흡착면은 수평이며 중력은 흡착면의 법선 방향으로 작용합니다. 수직 또는 기울어진 흡착면에는 이 식을 적용하지 않습니다.
 - 가속도 성분은 패드 법선과 전단 방향으로 분리합니다.
 - 마찰계수는 실제 워크와 패드 조합으로 확인합니다.
+- horizontalSuctionConfirmed는 선택 입력이며 기본값은 false입니다. 결과는 어느 경우에도 계산되며, horizontalSuctionConfirmed가 true가 될 때까지 conditionsCheck가 다음 조건이 확인되지 않았다고 경고합니다: 흡착면이 수평이고 중력이 흡착면의 법선 방향으로 작용합니다(수직·경사 패드가 아님).
 
 **적용 조건**
 
@@ -106,7 +108,7 @@ F_{\mathrm{TH}}=m\left(g+\frac{a_t}{\mu}+a_n\right)S
     "tangentialAcceleration": "? m/s²",
     "frictionCoefficient": "?",
     "safetyFactor": "?",
-    "horizontalSuctionConfirmed": "true | false"
+    "horizontalSuctionConfirmed": "false  (optional; default false)"
   }
 }
 ```

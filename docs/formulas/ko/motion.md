@@ -8,6 +8,7 @@
 - [등각가속 구간 평균 각속도와 각가속도](#motionconstant-angular-acceleration-segmentv1)
 - [등가속 직선 구간 평균 속도와 가속도](#motionconstant-linear-acceleration-segmentv1)
 - [평균 속도·시간·거리 일관성 검증](#motionlinear-average-speed-consistencyv2)
+- [직선축 이동 시간에서 최고 속도·가속도 (또는 최소 이동 시간)](#motionlinear-move-time-profilev1)
 - [회전 구간 시간에서 최대 회전속도](#motionpeak-speed-from-angular-timingv1)
 - [직선 이동의 부호 있는 수직 변위](#motionsigned-vertical-displacementv1)
 - [정지-정지 사다리꼴·삼각형 운동 프로파일](#motiontrapezoidal-profilev1)
@@ -300,6 +301,86 @@ v_{\mathrm{mean}} = \frac{s}{t},\quad s_{\mathrm{implied}}=v_{\mathrm{mean}}t
     "averageSpeed": "? m/s",
     "targetMoveTime": "? s",
     "tolerance": "0.05  (optional; default 0.05)"
+  }
+}
+```
+
+</details>
+
+<a id="motionlinear-move-time-profilev1"></a>
+### 직선축 이동 시간에서 최고 속도·가속도 (또는 최소 이동 시간) (Linear axis move profile: peak speed and acceleration from the move time, or the shortest move time)
+
+`motion.linear-move-time-profile.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+정지에서 정지까지 일정 가속도로 움직이는 직선축. 이동 거리, 전체 시간, 가속(과 감속) 시간에서 최고 속도와 가속도를 구하거나, 속도·가속도 한계에서 최소 이동 시간과 사다리꼴·삼각형 여부를 구한다.
+
+```math
+v_p=\frac{L}{t-t_s-\frac{t_a+t_d}{2}},\quad a=\frac{v_p}{t_a};\qquad t_{\min}=\frac{L}{v}+\frac{v}{2a}+\frac{v}{2d}\ \text{or}\ v_p=\sqrt{\frac{2Lad}{a+d}}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `distance` | 길이 | m | 필수 |  |
+| `totalTime` | 시간 | s | 선택 |  |
+| `accelerationTime` | 시간 | s | 선택 |  |
+| `decelerationTime` | 시간 | s | 선택; 기본값은 `accelerationTime`과 같음 |  |
+| `maximumSpeed` | 속도 | m/s | 선택 |  |
+| `maximumAcceleration` | 가속도 | m/s² | 선택 |  |
+| `maximumDeceleration` | 가속도 | m/s² | 선택; 기본값은 `maximumAcceleration`과 같음 |  |
+| `settlingTime` | 시간 | s | 선택; 기본값 0 s |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `profileType` | 텍스트 | – |
+| `peakSpeed` | 속도 | m/s |
+| `acceleration` | 가속도 | m/s² |
+| `deceleration` | 가속도 | m/s² |
+| `accelerationTime` | 시간 | s |
+| `constantTime` | 시간 | s |
+| `decelerationTime` | 시간 | s |
+| `moveTime` | 시간 | s |
+| `positioningTime` | 시간 | s |
+
+**가정**
+
+- 정지에서 시작해 정지로 끝나며 가속도와 감속도는 일정하다. 저크 제한(S자 곡선)은 적용하지 않는다. distance는 방향을 뺀 이동 길이다.
+- totalTime(accelerationTime과 함께, 다르면 decelerationTime도; 기본값은 accelerationTime)과 maximumSpeed(maximumAcceleration과 함께, 다르면 maximumDeceleration도) 중 정확히 하나만 입력한다.
+- totalTime으로 계산할 때는 가감속 구간이 들어가야 한다: ta + td ≤ t − ts. 정확히 채우면(정정 시간 없이 ta = td = t/2) 삼각형 프로파일이 되고 최고 속도는 2L/t다.
+- 한계값으로 계산할 때는 거리가 충분해야 maximumSpeed에 이른다. 그렇지 않으면 삼각형 이동이 되어 최고 속도가 한계보다 낮다.
+- settlingTime(기본값 0)은 이동 뒤에 더한다. positioningTime은 이를 포함하고 moveTime은 포함하지 않는다. 회전축 버전은 motion.peak-speed-from-angular-timing.v1이다.
+
+**적용 조건**
+
+- 정지에서 시작해 정지로 끝나며 가속도와 감속도가 일정한 경우
+- 정정 시간은 이동 뒤에 더한다
+
+**한계**
+
+- 저크 제한(S자 곡선)은 적용하지 않는다
+- 모터 토크와 회전수 한계는 별도 공식으로 검토한다
+
+**근거**
+
+- 정지-정지 사다리꼴: 이동 시간과 가감속 시간에서 최고 속도는 L/(t − ts − (ta + td)/2)이며, 두 구간이 t1로 같고 ts = 0이면 출처의 V = L/(t0 − t1)이 된다. 가감속도는 V/ta와 V/td다. 속도·가속도 한계에서 최소 시간은 L/V + V/(2a) + V/(2d)이고, L이 짧아 V에 이르지 못하면 삼각형 2·√(L/a) 형태가 된다. 이는 출처의 시간 식에서 시작 속도를 0으로 둔 것이다.
+- `SRC-ORIENTAL-TECH-REF-01`: https://www.orientalmotor.com/products/pdfs/2018-2019/technical-reference/Technical_Reference_Overview.pdf, H-5쪽, 가감속 운전 f2 = (A − f1·t1)/(t0 − t1)
+- `SRC-ORIENTAL-ACTUATOR-SELECTION-01`: https://www.orientalmotor.com/products/pdfs/2018-2019/technical-reference/Selection_Calculation_Linear_Rotary_Actuators.pdf, H-28쪽, 삼각형·사다리꼴 운전, VRmax와 위치결정 시간 T
+- `SRC-ARXIV-2511-12615-01`: https://arxiv.org/html/2511.12615v2, §3.1, 식 (5), (6), T = s/v + v/a
+- 기준 테스트: `test_move_profile_from_timing_trapezoid`, `test_move_profile_triangle_when_ramps_fill_the_time`, `test_move_profile_minimum_time_trapezoid`, `test_move_profile_minimum_time_triangle`, `test_move_profile_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "motion.linear-move-time-profile.v1",
+  "inputs": {
+    "distance": "? mm",
+    "totalTime": "? s  (optional)",
+    "accelerationTime": "? s  (optional)",
+    "decelerationTime": "? s  (optional; defaults to accelerationTime)",
+    "maximumSpeed": "? m/s  (optional)",
+    "maximumAcceleration": "? m/s²  (optional)",
+    "maximumDeceleration": "? m/s²  (optional; defaults to maximumAcceleration)",
+    "settlingTime": "0 s  (optional; default 0 s)"
   }
 }
 ```

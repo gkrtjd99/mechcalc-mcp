@@ -290,7 +290,27 @@ register_formula(
 # --- S–N line ----------------------------------------------------------------------------
 
 
+MATERIAL_FAMILIES = ["steel", "aluminium", "copper-alloy", "titanium", "cast-iron", "other"]
+NO_ENDURANCE_LIMIT = {"aluminium", "copper-alloy"}
+
+
+def _require_steel(inputs: dict[str, Any]) -> None:
+    family = read_choice(inputs, "materialFamily", MATERIAL_FAMILIES)
+    if family == "steel":
+        return
+    reason = (
+        "it has no endurance limit, so the line has no knee at 10⁶ cycles"
+        if family in NO_ENDURANCE_LIMIT
+        else "its S–N curve does not follow the steel estimate"
+    )
+    raise num.InputRangeError(
+        f"This S–N line (f·Sut at 10³ cycles to Se at 10⁶ cycles) is limited to steels; for "
+        f"{family} {reason}. Use measured S–N data for the alloy and temper instead."
+    )
+
+
 def _sn_constants(inputs: dict[str, Any]) -> tuple[float, float, float, float]:
+    _require_steel(inputs)
     sut = read(inputs, "ultimateStrength", "stress")
     se = read(inputs, "enduranceLimit", "stress")
     f = read(inputs, "fatigueStrengthFraction", "ratio")
@@ -308,7 +328,11 @@ SN_ASSUMPTIONS = [
     "The line runs from f·Sut at 10³ cycles to Se at 10⁶ cycles on log–log axes. Below 10³ cycles use low-cycle (strain-life) methods.",
     "fatigueStrengthFraction f is about 0.9 for Sut up to about 490 MPa and falls to about 0.77 at 1400 MPa.",
     "Fully reversed stress (zero mean). For a mean stress, first convert to an equivalent reversed stress.",
+    "materialFamily defaults to steel, the only family the line holds for; any other family (aluminium, copper alloy, titanium, cast iron, other) is refused with the reason, because those need measured S–N data.",
 ]
+_STEEL_DEFAULT = choice(
+    MATERIAL_FAMILIES, required=False, default={"kind": "literal", "value": "steel"}
+)
 SN_LATEX = (
     r"S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{ut}}{S_e}"
 )
@@ -354,6 +378,7 @@ register_formula(
             "enduranceLimit": quantity("stress", "Pa"),
             "fatigueStrengthFraction": quantity("ratio", "1"),
             "reversedStress": quantity("stress", "Pa"),
+            "materialFamily": _STEEL_DEFAULT,
         },
         "outputs": {
             "cyclesToFailure": quantity("count", "1", numericDomain="finiteOrInfinity"),
@@ -397,6 +422,7 @@ register_formula(
             "enduranceLimit": quantity("stress", "Pa"),
             "fatigueStrengthFraction": quantity("ratio", "1"),
             "cycles": quantity("count", "1"),
+            "materialFamily": _STEEL_DEFAULT,
         },
         "outputs": {"fatigueStrength": quantity("stress", "Pa")},
         "calculate": _strength,

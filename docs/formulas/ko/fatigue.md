@@ -166,6 +166,7 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
 | `enduranceLimit` | 응력 | Pa | 필수 |  |
 | `fatigueStrengthFraction` | 비율 | – | 필수 |  |
 | `reversedStress` | 응력 | Pa | 필수 |  |
+| `materialFamily` | 텍스트 | – | 선택; 기본값 steel | `steel`, `aluminium`, `copper-alloy`, `titanium`, `cast-iron`, `other` |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -179,6 +180,7 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
 - log–log 축에서 10³ 사이클의 f·Sut부터 10⁶ 사이클의 Se까지 잇는 직선입니다. 10³ 사이클 미만은 저사이클(변형률–수명) 방법을 쓰십시오.
 - fatigueStrengthFraction f는 Sut가 약 490 MPa 이하이면 약 0.9이고, 1400 MPa에서는 약 0.77로 줄어듭니다.
 - 완전 양진 응력(평균 0)입니다. 평균응력이 있으면 먼저 등가 양진 응력으로 바꾸십시오.
+- materialFamily의 기본값은 이 직선이 성립하는 유일한 재료군인 steel이다. 다른 재료군(알루미늄, 구리 합금, 타이타늄, 주철, 기타)은 측정한 S–N 데이터가 필요하므로 이유와 함께 계산하지 않는다.
 
 **적용 조건**
 
@@ -192,7 +194,7 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
 
 - 10³ 사이클의 f·Sut와 10⁶ 사이클의 Se를 지나는 log–log 직선 S–N 선도이며, 출처의 계산 예제를 재현합니다.
 - `SRC-HU-SHIGLEY10-CH6-01`: https://eis.hu.edu.jo/ACUploads/10526/CH%206.pdf, 8-10쪽, a·b 식과 1045 CD 예제
-- 기준 테스트: `test_sn_line_round_trip_and_infinite_life`, `test_sn_example_1045_cd`
+- 기준 테스트: `test_sn_line_round_trip_and_infinite_life`, `test_sn_example_1045_cd`, `test_sn_cycles_refuses_aluminium`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -203,7 +205,8 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
     "ultimateStrength": "? MPa",
     "enduranceLimit": "? MPa",
     "fatigueStrengthFraction": "?",
-    "reversedStress": "? MPa"
+    "reversedStress": "? MPa",
+    "materialFamily": "steel  (optional; default steel)"
   }
 }
 ```
@@ -227,6 +230,7 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
 | `enduranceLimit` | 응력 | Pa | 필수 |  |
 | `fatigueStrengthFraction` | 비율 | – | 필수 |  |
 | `cycles` | 개수 | – | 필수 |  |
+| `materialFamily` | 텍스트 | – | 선택; 기본값 steel | `steel`, `aluminium`, `copper-alloy`, `titanium`, `cast-iron`, `other` |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -238,6 +242,7 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
 - log–log 축에서 10³ 사이클의 f·Sut부터 10⁶ 사이클의 Se까지 잇는 직선입니다. 10³ 사이클 미만은 저사이클(변형률–수명) 방법을 쓰십시오.
 - fatigueStrengthFraction f는 Sut가 약 490 MPa 이하이면 약 0.9이고, 1400 MPa에서는 약 0.77로 줄어듭니다.
 - 완전 양진 응력(평균 0)입니다. 평균응력이 있으면 먼저 등가 양진 응력으로 바꾸십시오.
+- materialFamily의 기본값은 이 직선이 성립하는 유일한 재료군인 steel이다. 다른 재료군(알루미늄, 구리 합금, 타이타늄, 주철, 기타)은 측정한 S–N 데이터가 필요하므로 이유와 함께 계산하지 않는다.
 
 **적용 조건**
 
@@ -251,7 +256,7 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
 
 - 10³ 사이클의 f·Sut와 10⁶ 사이클의 Se를 지나는 log–log 직선 S–N 선도이며, 출처의 계산 예제를 재현합니다.
 - `SRC-HU-SHIGLEY10-CH6-01`: https://eis.hu.edu.jo/ACUploads/10526/CH%206.pdf, 8-10쪽, a·b 식과 1045 CD 예제
-- 기준 테스트: `test_sn_line_round_trip_and_infinite_life`, `test_sn_example_1045_cd`
+- 기준 테스트: `test_sn_line_round_trip_and_infinite_life`, `test_sn_example_1045_cd`, `test_sn_line_is_steel_only`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -262,7 +267,8 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
     "ultimateStrength": "? MPa",
     "enduranceLimit": "? MPa",
     "fatigueStrengthFraction": "?",
-    "cycles": "?"
+    "cycles": "?",
+    "materialFamily": "steel  (optional; default steel)"
   }
 }
 ```

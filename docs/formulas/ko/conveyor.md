@@ -23,9 +23,9 @@ F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\
 | `frictionCoefficient` | 비율 | – | 필수 |  |
 | `incline` | 각도 | rad | 필수 |  |
 | `externalResistance` | 힘 | N | 필수 |  |
-| `driveRadius` | 길이 | m | 필수 |  |
-| `speed` | 속도 | m/s | 필수 |  |
-| `efficiency` | 비율 | – | 필수 |  |
+| `driveRadius` | 길이 | m | 선택 |  |
+| `speed` | 속도 | m/s | 선택 |  |
+| `efficiency` | 비율 | – | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -40,6 +40,7 @@ F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\
 - 정방향으로 수평 또는 오르막 이동하는 구간에서 질량과 마찰계수를 사용합니다. 경사각은 0~90°, 속도와 외부 저항은 0 이상입니다.
 - 가속 성분은 서보 환산 관성과 각가속도에서 한 번만 계산합니다. maximumForce는 입력된 가속도의 순간 힘이며 전체 주기의 최대값이 아닙니다.
 - 내리막 회생, 역방향 운동, 벨트·풀리의 별도 회전 관성 및 기계별 마찰과 효율은 별도 평가합니다.
+- 힘만 필요하면 driveRadius, speed, efficiency는 선택 입력입니다. loadTorque에는 driveRadius와 efficiency가, loadPower에는 speed와 efficiency가 필요하며, 없으면 각각 생략합니다.
 
 **적용 조건**
 
@@ -69,9 +70,9 @@ F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\
     "frictionCoefficient": "?",
     "incline": "? rad",
     "externalResistance": "? N",
-    "driveRadius": "? mm",
-    "speed": "? m/s",
-    "efficiency": "?"
+    "driveRadius": "? mm  (optional)",
+    "speed": "? m/s  (optional)",
+    "efficiency": "?  (optional)"
   }
 }
 ```

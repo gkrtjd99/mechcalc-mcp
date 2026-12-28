@@ -311,8 +311,8 @@ Calculates axial thermal displacement from the linear expansion coefficient, tem
 
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
-| `expansionCoefficient` | number | – | required |  |
-| `temperatureRise` | number | – | required |  |
+| `expansionCoefficient` | linearThermalExpansion | 1/K | required |  |
+| `temperatureRise` | temperatureDifference | K | required |  |
 | `length` | length | m | required |  |
 
 | Output | Quantity | Unit |
@@ -321,8 +321,8 @@ Calculates axial thermal displacement from the linear expansion coefficient, tem
 
 **Assumptions**
 
-- expansionCoefficient(ρ) is a pure number in 1/K. For steel ball screw shafts, use 12×10⁻⁶ /K.
-- temperatureRise(Δt) is a pure number for a temperature difference (K = ℃ difference). It is not an absolute temperature, so the physical-quantity temperature kind is not used.
+- expansionCoefficient(ρ) is a linear expansion coefficient with its unit: 12 ppm/K, 12 µm/(m·K), 1.2e-5 1/K or 1.2e-5 1/°C are the same value. For steel ball screw shafts, use 12×10⁻⁶ /K.
+- temperatureRise(Δt) is a temperature difference with its unit, such as 60 K or 60 °C (a difference, not an absolute temperature).
 - The whole shaft is assumed to heat uniformly; if there is a temperature gradient, divide it into segments and sum.
 
 **Applies when**
@@ -345,8 +345,8 @@ Calculates axial thermal displacement from the linear expansion coefficient, tem
 {
   "formula_id": "structure.thermal-displacement.v1",
   "inputs": {
-    "expansionCoefficient": "?",
-    "temperatureRise": "?",
+    "expansionCoefficient": "? 1/K",
+    "temperatureRise": "? K",
     "length": "? mm"
   }
 }

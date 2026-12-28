@@ -84,34 +84,55 @@ L_{10}=\left(\frac{C}{f_wP}\right)^p10^6,\quad L_{10h}=\frac{L_{10}}{60n}
 <a id="bearingequivalent-dynamic-loadv1"></a>
 ### Bearing equivalent dynamic load (베어링 등가 동하중)
 
-`bearing.equivalent-dynamic-load.v1` · indicative · **review_required** (implemented, equation-level review pending)
+`bearing.equivalent-dynamic-load.v1` · sizing · **source_verified** (equation checked against its cited source)
+
+Equivalent dynamic load P = X·Fr + Y·Fa of a rolling bearing, with X and Y entered from the maker's table, or, for a single-row deep-groove ball bearing, e, X and Y interpolated from the standard table using the static load rating C0.
 
 ```math
-P = XF_r + YF_a
+P = XF_r + YF_a,\quad \frac{F_a}{F_r}\le e:\ X=1,\ Y=0,\quad \frac{F_a}{F_r}>e:\ X=0.56,\ Y=Y\!\left(\frac{F_a}{C_0}\right)
 ```
 
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
 | `radialLoad` | force | N | required |  |
 | `axialLoad` | force | N | required |  |
-| `radialFactor` | number | – | required |  |
-| `axialFactor` | number | – | required |  |
+| `radialFactor` | number | – | optional |  |
+| `axialFactor` | number | – | optional |  |
+| `staticLoadRating` | force | N | optional |  |
+| `staticFactorF0` | number | – | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `equivalentLoad` | force | N |
+| `relativeAxialLoad` | ratio | – |
+| `eFactor` | ratio | – |
+| `radialFactorX` | ratio | – |
+| `axialFactorY` | ratio | – |
 
 **Assumptions**
 
 - Enter the X and Y factors from the table matching the bearing type and load ratio.
+- Or, for a single-row deep-groove ball bearing, leave radialFactor and axialFactor out and give staticLoadRating C0: e and Y are interpolated linearly in the Fa/C0 table (0.014 to 0.56; below 0.014 the first row is used), with X = 1, Y = 0 when Fa/Fr ≤ e and X = 0.56 otherwise.
+- When the catalogue lists the factor f0 for the bearing, give it as staticFactorF0 to use the ISO 281 table keyed on f0·Fa/C0r (0.172 to 6.89) instead. Both tables are for normal internal clearance; a relative axial load above the last row is refused.
+
+**Applies when**
+
+- Radial loads with X and Y from the matching table
+- Table option: single-row deep-groove ball bearings
 
 **Limitations**
 
-- Do not use this formula for release decisions until an equation-level review is complete.
+- Clearance classes other than normal change e, X and Y
+- Fa/C0 above the last table row is refused
 
 **Basis**
 
-- The source is listed, but equation-level verification is not complete for this formula.
+- P = X·Fr + Y·Fa with X and Y entered, or, for single-row deep-groove ball bearings, e and Y interpolated linearly in the Fa/C0 table (or the f0·Fa/C0 table of ISO 281 when f0 is given), X = 1, Y = 0 for Fa/Fr ≤ e and X = 0.56 above. Reproduces NTN's worked example for a 6208 (e = 0.30, P ≈ 4.38 kN).
+- `SRC-DODGE-MOUNTED-METRIC-01`: https://tanriverdirulman.com/pdf/DODGE-YATAKLI-RULMAN-KATALOGU.pdf, PDF p. 9, Table 1 'Radial/Thrust factors', Fa/C0 0.014 to 0.560
+- `SRC-NTN-CAT2203-01`: https://ntnamericas.com/wp-content/uploads/2020/12/2203E_Web.pdf, p. B-27, deep groove ball bearing f0·Fa/C0r table, 0.172 to 6.89
+- `SRC-NTN-CAT2203-01`: https://ntnamericas.com/wp-content/uploads/2020/12/2203E_Web.pdf, p. A-41, 6208 example with Fa = 1.8 kN, proportional interpolation, e = 0.30, Pr = 4.38 kN
+- `SRC-KOYO-BS004-01`: https://koyo.jtekt.co.jp/en/support/catalog-download/uploads/catbs004en_b.pdf, p. B7, f0·Fa/C0r table and f0 from the bearing table
+- Golden tests: `test_bearing_xy_from_fa_c0_table`, `test_bearing_xy_ntn_example_with_f0`, `test_bearing_xy_small_axial_load`, `test_bearing_xy_table_errors`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -121,8 +142,10 @@ P = XF_r + YF_a
   "inputs": {
     "radialLoad": "? N",
     "axialLoad": "? N",
-    "radialFactor": "?",
-    "axialFactor": "?"
+    "radialFactor": "?  (optional)",
+    "axialFactor": "?  (optional)",
+    "staticLoadRating": "? N  (optional)",
+    "staticFactorF0": "?  (optional)"
   }
 }
 ```

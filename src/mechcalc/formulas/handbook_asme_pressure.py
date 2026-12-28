@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .. import numeric as num
 from ..registry import register_formula
-from .confirmed_scalar import confirmed_text, is_explicitly_confirmed
+from .confirmed_scalar import confirmation_gate, confirmed_text
 from .helpers import q, qv
 
 
@@ -13,14 +13,6 @@ def _quantity_descriptor(kind, unit, pressure_reference=None):
         "type": "quantity", "kind": kind, "unit": unit, "pressureReference": pressure_reference,
         "required": True, "nullable": False, "when": None, "default": None,
         "allowedValues": None, "numericDomain": "finite", "shape": None, "items": None,
-    }  # fmt: skip
-
-
-def _confirmed_descriptor():
-    return {
-        "type": "boolean", "kind": None, "unit": None, "pressureReference": None,
-        "required": True, "nullable": False, "when": None, "default": None,
-        "allowedValues": [True], "numericDomain": "finite", "shape": None, "items": None,
     }  # fmt: skip
 
 
@@ -38,8 +30,11 @@ _inputs = {
     "jointOrLigamentEfficiency": _quantity_descriptor("ratio", "1"),
     "insideRadius": _quantity_descriptor("length", "m"),
     "effectiveThickness": _quantity_descriptor("length", "m"),
-    "conditionsConfirmed": _confirmed_descriptor(),
 }
+_CONDITIONS = (
+    "The shape, material, design temperature and effective thickness are those of the code "
+    "clause used, and the clause's other conditions of application hold."
+)
 _output = {"pressureTerm": _quantity_descriptor("pressure", "Pa", "differential")}
 _contract = {
     "schemaVersion": "fa.calc.graph-port-contract.v1",
@@ -59,8 +54,6 @@ def _read_common(args):
     efficiency = qv(args, "jointOrLigamentEfficiency", "ratio")
     radius = qv(args, "insideRadius", "length")
     thickness = qv(args, "effectiveThickness", "length")
-    if not is_explicitly_confirmed(args.get("conditionsConfirmed")):
-        raise num.InputRangeError("형상·재질·온도·유효두께 및 코드 적용 조건을 확인해야 합니다.")
     if stress <= 0 or efficiency <= 0 or efficiency > 1 or radius <= 0 or thickness < 0:
         raise num.InputRangeError(
             "허용응력과 내측반경은 양수, 유효두께는 0 이상, 효율은 0<E≤1이어야 합니다."
@@ -169,21 +162,25 @@ for _config in [
     },
 ]:
     register_formula(
-        {
-            "id": _config["id"],
-            "title": _config["title"],
-            "titleEn": _config["titleEn"],
-            "domain": "압력 용기",
-            "latex": _config["latex"],
-            "summary": "This is the internal pressure-difference calculation term for one part under the ASME 2025 edition.",
-            "sourceIds": _config["sourceIds"],
-            "contract": _contract,
-            "assumptions": [*_common_assumptions, _config["shapeAssumption"]],
-            "inputs": {
-                **_inputs,
-                **({"componentShape": _shape_descriptor()} if _config.get("shape") else {}),
+        confirmation_gate(
+            {
+                "id": _config["id"],
+                "title": _config["title"],
+                "titleEn": _config["titleEn"],
+                "domain": "압력 용기",
+                "latex": _config["latex"],
+                "summary": "This is the internal pressure-difference calculation term for one part under the ASME 2025 edition.",
+                "sourceIds": _config["sourceIds"],
+                "contract": _contract,
+                "assumptions": [*_common_assumptions, _config["shapeAssumption"]],
+                "inputs": {
+                    **_inputs,
+                    **({"componentShape": _shape_descriptor()} if _config.get("shape") else {}),
+                },
+                "outputs": _output,
+                "calculate": _make_calculate(_config),
             },
-            "outputs": _output,
-            "calculate": _make_calculate(_config),
-        }
+            "conditionsConfirmed",
+            _CONDITIONS,
+        )
     )

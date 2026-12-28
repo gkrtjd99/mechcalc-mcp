@@ -118,53 +118,72 @@ def _calculate_torque_profile(inputs: dict[str, Any], context: Any = None) -> di
         if num.truthy(inputs.get("angularDeceleration"))
         else acceleration
     )
-    ta = positive(qv(inputs, "accelerationTime", "time"), "accelerationTime", True)
-    tc = positive(qv(inputs, "constantTime", "time"), "constantTime", True)
-    td = positive(qv(inputs, "decelerationTime", "time"), "decelerationTime", True)
-    tw = positive(qv(inputs, "dwellTime", "time"), "dwellTime", True)
+    # Segment times are needed only for the RMS torque; without them every segment counts
+    # for the peak. A time of 0 drops its segment from the peak.
+    times = {
+        name: positive(qv(inputs, name, "time"), name, True)
+        for name in SEGMENT_TIMES
+        if inputs.get(name) is not None
+    }
     acceleration_inertial_torque = total_inertia * acceleration
     deceleration_inertial_torque = total_inertia * deceleration
     acceleration_torque = load + acceleration_inertial_torque
     constant_torque = load
     deceleration_torque = load - deceleration_inertial_torque
-    total_time = positive(ta + tc + td + tw, "total cycle time")
-    rms_numerator = (
-        num.pow(acceleration_torque, 2) * ta
-        + num.pow(constant_torque, 2) * tc
-        + num.pow(deceleration_torque, 2) * td
-        + num.pow(holding, 2) * tw
-    )
-    rms_torque = num.sqrt(rms_numerator / total_time)
+    segments = [
+        [acceleration_torque, "accelerationTime"],
+        [constant_torque, "constantTime"],
+        [deceleration_torque, "decelerationTime"],
+        [holding, "dwellTime"],
+    ]
     peak_torque = num.nan_max(
-        *[
-            abs(torque)
-            for torque, duration in [
-                [acceleration_torque, ta],
-                [constant_torque, tc],
-                [deceleration_torque, td],
-                [holding, tw],
-            ]
-            if duration > 0
-        ]
+        *[abs(torque) for torque, name in segments if times.get(name, math.inf) > 0]
     )
+    outputs = {
+        "accelerationInertialTorque": q("torque", acceleration_inertial_torque, "N·m"),
+        "decelerationInertialTorque": q("torque", deceleration_inertial_torque, "N·m"),
+        "accelerationTorque": q("torque", acceleration_torque, "N·m"),
+        "constantTorque": q("torque", constant_torque, "N·m"),
+        "decelerationTorque": q("torque", deceleration_torque, "N·m"),
+        "holdingTorque": q("torque", holding, "N·m"),
+        "peakTorque": q("torque", peak_torque, "N·m"),
+    }
+    expression = (
+        f"T_acc = {_n(load)} + ({_n(external_inertia)}+{_n(motor_inertia)})×{_n(acceleration)}"
+        f" = {_n(acceleration_torque)} N·m; T_dec = {_n(load)} - ({_n(external_inertia)}"
+        f"+{_n(motor_inertia)})×{_n(deceleration)} = {_n(deceleration_torque)} N·m"
+    )
+    rms_steps = []
+    if len(times) == len(SEGMENT_TIMES):
+        ta, tc, td, tw = (times[name] for name in SEGMENT_TIMES)
+        total_time = positive(ta + tc + td + tw, "total cycle time")
+        rms_numerator = (
+            num.pow(acceleration_torque, 2) * ta
+            + num.pow(constant_torque, 2) * tc
+            + num.pow(deceleration_torque, 2) * td
+            + num.pow(holding, 2) * tw
+        )
+        rms_torque = num.sqrt(rms_numerator / total_time)
+        outputs["rmsTorque"] = q("torque", rms_torque, "N·m")
+        expression += f"; T_rms = √({_n(rms_numerator)}/{_n(total_time)}) = {_n(rms_torque)} N·m"
+        rms_steps.append(
+            {
+                "label": "RMS torque",
+                "expression": "sqrt(sum(T_i^2 t_i)/sum(t_i))",
+                "value": rms_torque,
+                "unit": "N·m",
+            }
+        )
+    elif times:
+        missing = ", ".join(name for name in SEGMENT_TIMES if name not in times)
+        raise num.InputRangeError(
+            f"The RMS torque needs all four segment times (missing: {missing}). Give all four, "
+            "or none for the segment and peak torques only."
+        )
     return {
-        "outputs": {
-            "accelerationInertialTorque": q("torque", acceleration_inertial_torque, "N·m"),
-            "decelerationInertialTorque": q("torque", deceleration_inertial_torque, "N·m"),
-            "accelerationTorque": q("torque", acceleration_torque, "N·m"),
-            "constantTorque": q("torque", constant_torque, "N·m"),
-            "decelerationTorque": q("torque", deceleration_torque, "N·m"),
-            "holdingTorque": q("torque", holding, "N·m"),
-            "peakTorque": q("torque", peak_torque, "N·m"),
-            "rmsTorque": q("torque", rms_torque, "N·m"),
-        },
+        "outputs": outputs,
         "calculation": {
-            "numericExpression": (
-                f"T_acc = {_n(load)} + ({_n(external_inertia)}+{_n(motor_inertia)})×{_n(acceleration)}"
-                f" = {_n(acceleration_torque)} N·m; T_dec = {_n(load)} - ({_n(external_inertia)}"
-                f"+{_n(motor_inertia)})×{_n(deceleration)} = {_n(deceleration_torque)} N·m;"
-                f" T_rms = √({_n(rms_numerator)}/{_n(total_time)}) = {_n(rms_torque)} N·m"
-            ),
+            "numericExpression": expression,
             "steps": [
                 {
                     "label": "total inertia",
@@ -202,15 +221,13 @@ def _calculate_torque_profile(inputs: dict[str, Any], context: Any = None) -> di
                     "value": deceleration_torque,
                     "unit": "N·m",
                 },  # noqa: E501
-                {
-                    "label": "RMS torque",
-                    "expression": "sqrt(sum(T_i^2 t_i)/sum(t_i))",
-                    "value": rms_torque,
-                    "unit": "N·m",
-                },  # noqa: E501
+                *rms_steps,
             ],
         },
     }
+
+
+SEGMENT_TIMES = ("accelerationTime", "constantTime", "decelerationTime", "dwellTime")
 
 
 register_formula(
@@ -229,6 +246,7 @@ register_formula(
             "externalInertia and motorInertia are at least 0, and the total cycle time must be greater than 0.",
             "Peak torque is calculated only over actual segments with a duration greater than zero.",
             "In final selection, the supplied torque-speed curve and duty limits are verified separately.",
+            "The four segment times are optional and needed only for rmsTorque: without them the segment torques and the peak torque over every segment are given and rmsTorque is left out; a partial set is refused.",  # noqa: E501
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -247,10 +265,10 @@ register_formula(
                     "default": copy_default("angularAcceleration"),
                 },
             ),
-            "accelerationTime": quantity_descriptor("time", "s"),
-            "constantTime": quantity_descriptor("time", "s"),
-            "decelerationTime": quantity_descriptor("time", "s"),
-            "dwellTime": quantity_descriptor("time", "s"),
+            "accelerationTime": quantity_descriptor("time", "s", {"required": False}),
+            "constantTime": quantity_descriptor("time", "s", {"required": False}),
+            "decelerationTime": quantity_descriptor("time", "s", {"required": False}),
+            "dwellTime": quantity_descriptor("time", "s", {"required": False}),
         },
         "outputs": {
             "accelerationInertialTorque": quantity_descriptor("torque", "N·m"),
@@ -260,7 +278,7 @@ register_formula(
             "decelerationTorque": quantity_descriptor("torque", "N·m"),
             "holdingTorque": quantity_descriptor("torque", "N·m"),
             "peakTorque": quantity_descriptor("torque", "N·m"),
-            "rmsTorque": quantity_descriptor("torque", "N·m"),
+            "rmsTorque": quantity_descriptor("torque", "N·m", {"required": False}),
         },
         "calculate": _calculate_torque_profile,
     }

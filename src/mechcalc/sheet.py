@@ -255,6 +255,8 @@ def _input_entry(
         note = f"{node_input.get('fromNode')}.{node_input.get('output')}"
     elif provenance == "standard":
         note = item.get("sourceId") or item.get("assumption")
+    if item.get("note"):  # free text written with the value: '50 mm (bore)'
+        note = f"{note}; {item['note']}" if note else str(item["note"])
     return {
         "step": step,
         "name": name,
@@ -541,7 +543,7 @@ def to_markdown(sheet: dict[str, Any]) -> str:
             prov = _prov(e["provenance"], lang)
             if e["provenance"] == "assumed":
                 prov = f"**{prov}**"
-            elif e["provenance"] in ("linked", "standard") and e["note"]:
+            elif e["provenance"] in ("linked", "standard", "given") and e["note"]:
                 prov = f"{prov}: {e['note']}"
             out.append(f"| {_cell(e['label'])} | {_cell(e['value']['display'])} | {_cell(prov)} |")
         out.append("")
@@ -614,7 +616,9 @@ def _html_input_rows(entries: list[dict[str, Any]], lang: str, register: bool) -
                 f'<td class="num">{_e(e["value"]["display"])}</td><td>{badge}</td><td>{note}</td></tr>'
             )
         else:
-            extra = f" {note}" if e["provenance"] in ("linked", "standard") and note else ""
+            extra = (
+                f" {note}" if e["provenance"] in ("linked", "standard", "given") and note else ""
+            )
             rows.append(
                 f"<tr><td>{_e(e['label'])}</td>"
                 f'<td class="num">{_e(e["value"]["display"])}</td><td>{badge}{extra}</td></tr>'
