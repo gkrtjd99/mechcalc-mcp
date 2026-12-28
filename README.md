@@ -107,6 +107,8 @@ Inputs are written the way an engineer writes them on paper, not as nested JSON:
 | `calculate(formula_id, inputs)` | evaluate one formula |
 | `calculate_chain(steps)` | evaluate up to 32 formulas whose outputs feed later inputs; units carry through exactly |
 | `sweep(steps, vary, start, stop, points?, scale?, track?, checks?, format?)` | recompute a chain over a range of one input; tabulate outputs; find where each check starts or stops holding; `format` json, markdown or csv |
+| `solve(steps, vary, output, target, low, high, relation?, tolerance?, points?)` | find every value of one input in [low, high] where an output equals a target (or an at_most / at_least target starts holding); each root with its bracket and a chain ready for `calculation_report` |
+| `sweep_grid(steps, vary_x, x_range, vary_y, y_range, track, checks?)` | recompute a chain on a 2-D grid of two inputs (≤ 400 points); a table per output (rows y, columns x) and a ✓/✗ map per check |
 | `calculation_report(steps, title?, format?, language?, header?)` | calculation sheet with a replay block, as Markdown, HTML (prints to PDF), CSV or JSON, in English or Korean |
 | `verify_calculation(replay)` | recompute a sheet's replay block; report whether inputs and exact outputs still match |
 | `convert_unit(value, to_unit)` | `"10 kgf*cm"` → `N·m`; gauge and absolute pressure kept apart |
@@ -161,6 +163,16 @@ Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
 | 1200 | 1258 | ✗ |
 
 `boundaries: ["777.1744 mm"]`, `brackets: [[777.17436…, 777.17436…]]`. The engine located the crossing by bisection; it was not read off the grid.
+
+### Example: solve and a 2-D grid
+
+```text
+→ solve  vary "b.loadPosition", output "b.maximumBendingMoment", target "160 N*m", 10..990 mm
+  roots: 200 mm, 800 mm (each with its bracket and ready-to-report steps)
+→ sweep_grid  x cs.supportSpanA 400..1200 mm (5), y cs.rootDiameter 10..16 mm (4),
+              check cs.criticalSpeed at_least "3000 rpm"
+  map: ["✓✓✗✗✗", "✓✓✗✗✗", "✓✓✓✗✗", "✓✓✓✗✗"]   (rows y, columns x)
+```
 
 ### Example: hand over the sheet as a file
 

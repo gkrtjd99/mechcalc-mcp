@@ -80,6 +80,8 @@ def test_lists_tools_and_index_resource():
         "calculate",
         "calculate_chain",
         "sweep",
+        "solve",
+        "sweep_grid",
         "calculation_report",
         "verify_calculation",
         "convert_unit",

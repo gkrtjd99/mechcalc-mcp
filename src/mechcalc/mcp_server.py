@@ -19,6 +19,7 @@ from mcp_types import ToolAnnotations
 from pydantic import BaseModel, Field
 
 from . import adapter, catalog, engine, report, sheet, standards
+from . import solve as solver
 from . import sweep as sweeps
 from .engine import ENGINE_VERSION, FORMULA_PACK_VERSION
 
@@ -35,7 +36,8 @@ Do not work out engineering numbers yourself; use these tools and quote their re
    them; paste the values as given, e.g. "1.5 mm (standard: ISO 261/262 coarse pitch, M10)".
 3. calculate for one formula; calculate_chain when one result feeds the next, writing
    "=step.output" for that input.
-4. sweep to see how results change over a range of one input and where a limit is crossed.
+4. sweep to see how results change over a range of one input and where a limit is crossed;
+   solve for the input value that meets a target; sweep_grid over two inputs.
 5. calculation_report for a calculation sheet the user can keep; verify_calculation
    recomputes a sheet's replay block.
 Tell the user which values were assumed, the limitations, and the verification status.
@@ -78,6 +80,12 @@ class Check(BaseModel):
         default=None, description="Upper limit: '3000 rpm' or '=step.output'."
     )
     at_least: str | None = Field(default=None, description="Lower limit: '1.5' or '=step.output'.")
+
+
+class Range(BaseModel):
+    start: str = Field(description="Start with unit, e.g. '400 mm'.")
+    stop: str = Field(description="End, same unit, e.g. '1200 mm'.")
+    points: int = Field(default=11, ge=1, le=sweeps.MAX_GRID_POINTS)
 
 
 def _nodes(steps: list[Step]) -> list[dict[str, Any]]:
@@ -281,6 +289,86 @@ class SheetHeader(BaseModel):
     prepared: str | None = None
     checked: str | None = None
     approved: str | None = None
+
+
+@server.tool(annotations=READ_ONLY)
+def solve(
+    steps: StepList,
+    vary: Annotated[str, Field(description="Input to solve for, as 'step.input'.")],
+    output: Annotated[str, Field(description="Output to match, as 'step.output'.")],
+    target: Annotated[
+        str, Field(description="Target with unit, e.g. '2 N*m' or '3000 rpm', or '=step.output'.")
+    ],
+    low: Annotated[str, Field(description="Lower end of the search range, e.g. '400 mm'.")],
+    high: Annotated[str, Field(description="Upper end, same unit, e.g. '1200 mm'.")],
+    relation: Literal["equals", "at_most", "at_least"] = "equals",
+    tolerance: Annotated[
+        str | None,
+        Field(description="Stop when the root is bracketed this tightly, e.g. '0.01 mm'."),
+    ] = None,
+    points: Annotated[int, Field(ge=3, le=sweeps.MAX_POINTS)] = solver.DEFAULT_POINTS,
+) -> dict[str, Any]:
+    """Find the value of one input at which an output equals a target (relation 'equals'),
+    or where an at_most / at_least target starts or stops holding, within [low, high], e.g.
+    the support span at which the critical speed is 3000 rpm. Scans a grid, then bisects every
+    crossing to 7 significant digits (or the tolerance). Returns every root in range with its
+    bracket, the output there and 'steps': the chain with the solved value written in, ready
+    for calculation_report. Refuses when the output never reaches the target (giving its min
+    and max over the range) or when it turns between grid points so that roots may be hidden
+    (increase points)."""
+    try:
+        nodes = _nodes(steps)
+    except adapter.InputError as exc:
+        return adapter.input_error(exc)
+    return adapter.json_safe(
+        solver.run(
+            nodes,
+            [step.model_dump() for step in steps],
+            vary,
+            output,
+            target,
+            low,
+            high,
+            relation=relation,
+            tolerance=tolerance,
+            points=points,
+        )
+    )
+
+
+@server.tool(annotations=READ_ONLY)
+def sweep_grid(
+    steps: StepList,
+    vary_x: Annotated[str, Field(description="Input along the columns, as 'step.input'.")],
+    x_range: Range,
+    vary_y: Annotated[str, Field(description="Input along the rows, as 'step.input'.")],
+    y_range: Range,
+    track: Annotated[
+        list[str],
+        Field(min_length=1, max_length=sweeps.MAX_GRID_TRACK, description="'step.output' list."),
+    ],
+    checks: Annotated[
+        list[Check] | None, Field(description="Limits to test at every grid point.")
+    ] = None,
+) -> dict[str, Any]:
+    """Recompute a chain on a 2-D grid of two inputs (at most 400 points, e.g. 20 x 20).
+    Returns the x and y values with their units, one table per tracked output (rows y,
+    columns x) and, per check, a pass/fail map (one string per row: ✓ holds, ✗ fails)."""
+    try:
+        nodes = _nodes(steps)
+    except adapter.InputError as exc:
+        return adapter.input_error(exc)
+    return adapter.json_safe(
+        sweeps.run_grid(
+            nodes,
+            vary_x,
+            x_range.model_dump(),
+            vary_y,
+            y_range.model_dump(),
+            track,
+            checks=[c.model_dump() for c in checks] if checks else None,
+        )
+    )
 
 
 @server.tool(annotations=READ_ONLY)
