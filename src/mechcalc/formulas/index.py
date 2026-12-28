@@ -40,4 +40,10 @@ from . import (  # noqa: F401 - imported for their registration side effects
     handbook_rotary_acceleration,
     motorizer_affinity,
     motorizer_linear_segment,
+    beam,
+    section,
+    column,
+    shaft,
+    fatigue,
+    vibration,
 )

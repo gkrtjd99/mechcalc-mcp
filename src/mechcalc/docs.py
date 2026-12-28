@@ -127,11 +127,14 @@ LEVEL = {
 
 FAMILIES = {
     "ballscrew": ("Ball screws", "볼스크류"),
+    "beam": ("Beams", "보"),
     "bearing": ("Rolling bearings", "구름 베어링"),
     "belt": ("Timing belts", "타이밍 벨트"),
+    "column": ("Columns and buckling", "기둥·좌굴"),
     "conveyor": ("Conveyors", "컨베이어"),
     "coupling": ("Couplings", "커플링"),
     "electrical": ("Electrical", "전기"),
+    "fatigue": ("Fatigue", "피로"),
     "fluid": ("Fluids and piping", "유체·배관"),
     "gearbox": ("Gearboxes", "감속기"),
     "geometry": ("Geometry", "형상"),
@@ -146,12 +149,15 @@ FAMILIES = {
     "pressure": ("Pressure vessels", "압력용기"),
     "rack-pinion": ("Rack and pinion", "랙·피니언"),
     "rotary": ("Rotary shafts", "회전축"),
+    "section": ("Section properties", "단면 성질"),
     "servo": ("Servo motors and drives", "서보 모터·드라이버"),
+    "shaft": ("Shaft design", "축 설계"),
     "shock": ("Shock absorbers", "완충기"),
     "spring": ("Springs", "스프링"),
     "structure": ("Structures and vibration", "구조·진동"),
     "transmission": ("Transmissions", "동력 전달"),
     "vacuum": ("Vacuum", "진공"),
+    "vibration": ("Vibration", "진동"),
 }
 
 KINDS_KO = {

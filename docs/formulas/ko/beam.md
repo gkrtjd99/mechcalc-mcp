@@ -1,0 +1,542 @@
+# 보
+
+`python -m mechcalc.docs`로 공식 카탈로그에서 생성한 문서입니다. 직접 고치지 마세요.
+[전체 공식](README.md) · [English](../beam.md)
+
+- [외팔보 자유단 집중하중](#beamcantilever-end-loadv1)
+- [외팔보 등분포하중](#beamcantilever-uniform-loadv1)
+- [양단고정보 중앙 집중하중](#beamfixed-fixed-center-loadv1)
+- [양단고정보 등분포하중](#beamfixed-fixed-uniform-loadv1)
+- [일단고정·타단안내 보 끝단 집중하중](#beamfixed-guided-end-loadv1)
+- [단순지지보 중앙 집중하중](#beamsimply-supported-center-loadv1)
+- [단순지지보 임의 위치 집중하중](#beamsimply-supported-offset-loadv1)
+- [단순지지보 등분포하중](#beamsimply-supported-uniform-loadv1)
+
+<a id="beamcantilever-end-loadv1"></a>
+### 외팔보 자유단 집중하중 (Cantilever beam, point load at the free end)
+
+`beam.cantilever-end-load.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+자유단에 집중하중을 받는 외팔보의 고정단 반력·모멘트, 자유단 처짐·처짐각과 끝단 강성을 계산합니다.
+
+```math
+R=P,\quad M_{\max}=PL,\quad \delta_{\max}=\frac{PL^3}{3EI},\quad \theta_{\mathrm{free}}=\frac{PL^2}{2EI},\quad k=\frac{3EI}{L^3}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `load` | 힘 | N | 필수 |  |
+| `length` | 길이 | m | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 필수 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `maximumShear` | 힘 | N |
+| `maximumBendingMoment` | 토크 | N·m |
+| `maximumDeflection` | 길이 | m |
+| `freeEndSlope` | 각도 | rad |
+| `stiffnessAtLoad` | 직선 강성 | N/m |
+
+**가정**
+
+- EI가 일정한 균일 단면 보, 선형 탄성 재료, 미소 처짐을 가정합니다.
+- 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
+- 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
+- 고정단은 회전과 이동이 전혀 없다고 봅니다. 실제 베이스 플레이트나 볼트 체결 발은 더 유연하므로 실제 처짐은 더 큽니다.
+
+**적용 조건**
+
+- 균일 단면, 선형 탄성, 미소 처짐 보
+- 정하중
+
+**한계**
+
+- 전단 변형, 지점 유연성, 자중은 포함하지 않음
+- 실제 끝단 연결은 이상적인 핀·완전 고정보다 덜 이상적임
+
+**근거**
+
+- 탄성 외팔보의 닫힌 해이며, 끝단 강성은 P를 끝단 처짐으로 나눈 값입니다.
+- `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 10쪽, 그림 13
+- `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, 사례 19 (자유단 처짐각)
+- 기준 테스트: `test_beam_cases`, `test_cantilever_tip_stiffness_and_slope`, `test_gantry_frame_chain`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "beam.cantilever-end-load.v1",
+  "inputs": {
+    "load": "? N",
+    "length": "? mm",
+    "elasticModulus": "? MPa",
+    "secondMoment": "? m⁴"
+  }
+}
+```
+
+</details>
+
+<a id="beamcantilever-uniform-loadv1"></a>
+### 외팔보 등분포하중 (Cantilever beam, uniform load)
+
+`beam.cantilever-uniform-load.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+전 길이에 등분포하중을 받는 외팔보의 고정단 반력·모멘트와 자유단 처짐·처짐각을 계산합니다.
+
+```math
+R=W,\quad M_{\max}=\frac{WL}{2},\quad \delta_{\max}=\frac{WL^3}{8EI},\quad \theta_{\mathrm{free}}=\frac{WL^2}{6EI},\quad W=wL
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `totalLoad` | 힘 | N | 필수 |  |
+| `length` | 길이 | m | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 필수 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `maximumShear` | 힘 | N |
+| `maximumBendingMoment` | 토크 | N·m |
+| `maximumDeflection` | 길이 | m |
+| `freeEndSlope` | 각도 | rad |
+
+**가정**
+
+- EI가 일정한 균일 단면 보, 선형 탄성 재료, 미소 처짐을 가정합니다.
+- 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
+- 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
+- totalLoad는 단위 길이당 하중이 아니라 분포하중 전체 W = w·L입니다.
+- 고정단은 회전과 이동이 전혀 없다고 봅니다. 실제 바닥 고정부는 더 유연합니다.
+
+**적용 조건**
+
+- 균일 단면, 선형 탄성, 미소 처짐 보
+- 정하중
+
+**한계**
+
+- 전단 변형, 지점 유연성, 자중은 포함하지 않음
+- 실제 끝단 연결은 이상적인 핀·완전 고정보다 덜 이상적임
+
+**근거**
+
+- 전체 하중 W = w·L로 쓴 탄성 외팔보의 닫힌 해입니다.
+- `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 9쪽, 그림 12
+- `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, 사례 28 (자유단 처짐각)
+- 기준 테스트: `test_beam_cases`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "beam.cantilever-uniform-load.v1",
+  "inputs": {
+    "totalLoad": "? N",
+    "length": "? mm",
+    "elasticModulus": "? MPa",
+    "secondMoment": "? m⁴"
+  }
+}
+```
+
+</details>
+
+<a id="beamfixed-fixed-center-loadv1"></a>
+### 양단고정보 중앙 집중하중 (Fixed-fixed beam, point load at midspan)
+
+`beam.fixed-fixed-center-load.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+중앙에 집중하중 하나를 받는 양단고정보의 반력, 끝단·중앙 모멘트, 중앙 처짐과 중앙 강성을 계산합니다.
+
+```math
+R=\frac{P}{2},\quad M_{\mathrm{end}}=M_{\mathrm{center}}=\frac{PL}{8},\quad \delta_{\max}=\frac{PL^3}{192EI},\quad k=\frac{192EI}{L^3}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `load` | 힘 | N | 필수 |  |
+| `length` | 길이 | m | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 필수 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `maximumShear` | 힘 | N |
+| `maximumBendingMoment` | 토크 | N·m |
+| `centerMoment` | 토크 | N·m |
+| `maximumDeflection` | 길이 | m |
+| `stiffnessAtLoad` | 직선 강성 | N/m |
+
+**가정**
+
+- EI가 일정한 균일 단면 보, 선형 탄성 재료, 미소 처짐을 가정합니다.
+- 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
+- 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
+- 양 끝은 회전이 완전히 구속된다고 봅니다. 볼트·용접 끝단은 그만큼 강하지 않은 경우가 많으므로 결과를 처짐의 하한으로 보십시오.
+
+**적용 조건**
+
+- 균일 단면, 선형 탄성, 미소 처짐 보
+- 정하중
+
+**한계**
+
+- 전단 변형, 지점 유연성, 자중은 포함하지 않음
+- 실제 끝단 연결은 이상적인 핀·완전 고정보다 덜 이상적임
+
+**근거**
+
+- 양단고정보의 탄성 닫힌 해이며, 강성은 P를 중앙 처짐으로 나눈 값입니다.
+- `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 15쪽, 그림 24
+- 기준 테스트: `test_beam_cases`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "beam.fixed-fixed-center-load.v1",
+  "inputs": {
+    "load": "? N",
+    "length": "? mm",
+    "elasticModulus": "? MPa",
+    "secondMoment": "? m⁴"
+  }
+}
+```
+
+</details>
+
+<a id="beamfixed-fixed-uniform-loadv1"></a>
+### 양단고정보 등분포하중 (Fixed-fixed beam, uniform load)
+
+`beam.fixed-fixed-uniform-load.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+전 경간에 등분포하중을 받는 양단고정보의 반력, 끝단·중앙 모멘트와 중앙 처짐을 계산합니다.
+
+```math
+R=\frac{W}{2},\quad M_{\mathrm{end}}=\frac{WL}{12},\quad M_{\mathrm{center}}=\frac{WL}{24},\quad \delta_{\max}=\frac{WL^3}{384EI},\quad W=wL
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `totalLoad` | 힘 | N | 필수 |  |
+| `length` | 길이 | m | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 필수 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `maximumShear` | 힘 | N |
+| `maximumBendingMoment` | 토크 | N·m |
+| `centerMoment` | 토크 | N·m |
+| `maximumDeflection` | 길이 | m |
+
+**가정**
+
+- EI가 일정한 균일 단면 보, 선형 탄성 재료, 미소 처짐을 가정합니다.
+- 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
+- 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
+- totalLoad는 단위 길이당 하중이 아니라 분포하중 전체 W = w·L입니다.
+- 양 끝은 회전이 완전히 구속된다고 봅니다. 실제 끝단 연결부는 더 유연합니다.
+
+**적용 조건**
+
+- 균일 단면, 선형 탄성, 미소 처짐 보
+- 정하중
+
+**한계**
+
+- 전단 변형, 지점 유연성, 자중은 포함하지 않음
+- 실제 끝단 연결은 이상적인 핀·완전 고정보다 덜 이상적임
+
+**근거**
+
+- 전체 하중 W = w·L로 쓴 양단고정보의 탄성 닫힌 해입니다.
+- `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 15쪽, 그림 23
+- 기준 테스트: `test_beam_cases`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "beam.fixed-fixed-uniform-load.v1",
+  "inputs": {
+    "totalLoad": "? N",
+    "length": "? mm",
+    "elasticModulus": "? MPa",
+    "secondMoment": "? m⁴"
+  }
+}
+```
+
+</details>
+
+<a id="beamfixed-guided-end-loadv1"></a>
+### 일단고정·타단안내 보 끝단 집중하중 (Beam fixed at one end and guided at the other, point load at the guided end)
+
+`beam.fixed-guided-end-load.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+한쪽 끝은 고정되고 다른 끝은 이동만 하고 회전하지 않는 부재(강한 상부 보 아래의 기둥 등)의 모멘트, 횡변위와 횡강성을 계산합니다.
+
+```math
+R=P,\quad M_{\mathrm{fixed}}=M_{\mathrm{guided}}=\frac{PL}{2},\quad \delta_{\max}=\frac{PL^3}{12EI},\quad k=\frac{12EI}{L^3}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `load` | 힘 | N | 필수 |  |
+| `length` | 길이 | m | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 필수 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `maximumShear` | 힘 | N |
+| `maximumBendingMoment` | 토크 | N·m |
+| `maximumDeflection` | 길이 | m |
+| `stiffnessAtLoad` | 직선 강성 | N/m |
+
+**가정**
+
+- EI가 일정한 균일 단면 보, 선형 탄성 재료, 미소 처짐을 가정합니다.
+- 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
+- 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
+- 안내단은 자유롭게 이동하지만 회전하지 않습니다. 상부 보 아래 기둥이라면 상부 보가 강체라고 가정한 것이며, 상부 보가 유연하면 이 경우와 외팔보 사이의 값이 됩니다.
+- 같은 기둥 여러 개가 하나의 강한 상부 보를 공유하면 횡강성은 더해집니다: n·12EI/L³.
+
+**적용 조건**
+
+- 균일 단면, 선형 탄성, 미소 처짐 보
+- 정하중
+- 안내단의 회전이 완전히 구속됨(강체 상부 보)
+
+**한계**
+
+- 전단 변형, 지점 유연성, 자중은 포함하지 않음
+- 실제 끝단 연결은 이상적인 핀·완전 고정보다 덜 이상적임
+
+**근거**
+
+- 양단고정보 중앙 집중하중 사례에서 대칭으로 유도했습니다. 2P를 받는 경간 2L 보의 절반은 한 끝이 고정되고 중앙에서 안내되는 길이 L, 하중 P의 부재입니다. 따라서 δ = 2P(2L)³/(192EI) = PL³/(12EI), M = 2P·2L/8 = PL/2입니다.
+- `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 15쪽, 그림 24, 대칭으로 유도
+- 기준 테스트: `test_beam_cases`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "beam.fixed-guided-end-load.v1",
+  "inputs": {
+    "load": "? N",
+    "length": "? mm",
+    "elasticModulus": "? MPa",
+    "secondMoment": "? m⁴"
+  }
+}
+```
+
+</details>
+
+<a id="beamsimply-supported-center-loadv1"></a>
+### 단순지지보 중앙 집중하중 (Simply supported beam, point load at midspan)
+
+`beam.simply-supported-center-load.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+중앙에 집중하중 하나를 받는 단순지지보의 반력, 최대 모멘트, 중앙 처짐, 끝단 처짐각과 중앙 강성을 계산합니다.
+
+```math
+R=\frac{P}{2},\quad M_{\max}=\frac{PL}{4},\quad \delta_{\max}=\frac{PL^3}{48EI},\quad \theta_{\mathrm{end}}=\frac{PL^2}{16EI},\quad k=\frac{48EI}{L^3}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `load` | 힘 | N | 필수 |  |
+| `length` | 길이 | m | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 필수 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `maximumShear` | 힘 | N |
+| `maximumBendingMoment` | 토크 | N·m |
+| `maximumDeflection` | 길이 | m |
+| `endSlope` | 각도 | rad |
+| `stiffnessAtLoad` | 직선 강성 | N/m |
+
+**가정**
+
+- EI가 일정한 균일 단면 보, 선형 탄성 재료, 미소 처짐을 가정합니다.
+- 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
+- 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
+- 두 지점은 핀 지지(회전 자유)이고 하중은 정확히 L/2에 작용합니다.
+
+**적용 조건**
+
+- 균일 단면, 선형 탄성, 미소 처짐 보
+- 정하중
+
+**한계**
+
+- 전단 변형, 지점 유연성, 자중은 포함하지 않음
+- 실제 끝단 연결은 이상적인 핀·완전 고정보다 덜 이상적임
+
+**근거**
+
+- 탄성 보의 닫힌 해이며, 하중점 강성은 P를 중앙 처짐으로 나눈 값입니다.
+- `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 7쪽, 그림 7
+- `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, 1쪽, 사례 1 (끝단 처짐각)
+- 기준 테스트: `test_beam_cases`, `test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "beam.simply-supported-center-load.v1",
+  "inputs": {
+    "load": "? N",
+    "length": "? mm",
+    "elasticModulus": "? MPa",
+    "secondMoment": "? m⁴"
+  }
+}
+```
+
+</details>
+
+<a id="beamsimply-supported-offset-loadv1"></a>
+### 단순지지보 임의 위치 집중하중 (Simply supported beam, point load at any position)
+
+`beam.simply-supported-offset-load.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+경간 임의 위치에 집중하중 하나를 받는 단순지지보의 반력, 최대 모멘트, 하중점 처짐, 최대 처짐과 그 위치를 계산합니다.
+
+```math
+R_1=\frac{Pb}{L},\ R_2=\frac{Pa}{L},\ M_{\max}=\frac{Pab}{L},\ \delta_P=\frac{Pa^2b^2}{3EIL},\ \delta_{\max}=\frac{Pab(a+2b)\sqrt{3a(a+2b)}}{27EIL}\ (a\ge b),\ x=\sqrt{\frac{a(a+2b)}{3}}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `load` | 힘 | N | 필수 |  |
+| `length` | 길이 | m | 필수 |  |
+| `loadPosition` | 길이 | m | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 필수 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `leftReaction` | 힘 | N |
+| `rightReaction` | 힘 | N |
+| `maximumShear` | 힘 | N |
+| `maximumBendingMoment` | 토크 | N·m |
+| `deflectionAtLoad` | 길이 | m |
+| `maximumDeflection` | 길이 | m |
+| `maximumDeflectionPosition` | 길이 | m |
+
+**가정**
+
+- EI가 일정한 균일 단면 보, 선형 탄성 재료, 미소 처짐을 가정합니다.
+- 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
+- 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
+- loadPosition a는 왼쪽 지점에서 잰 거리이고 b = L − a입니다. 최대 처짐 식은 a ≥ b 기준이며, a < b이면 보를 좌우 반전해 계산하고 위치는 항상 왼쪽 지점에서 잰 값으로 보고합니다.
+
+**적용 조건**
+
+- 균일 단면, 선형 탄성, 미소 처짐 보
+- 정하중
+
+**한계**
+
+- 전단 변형, 지점 유연성, 자중은 포함하지 않음
+- 실제 끝단 연결은 이상적인 핀·완전 고정보다 덜 이상적임
+
+**근거**
+
+- 임의 위치 집중하중에 대한 탄성 보의 닫힌 해이며, 하중이 오른쪽 지점에 더 가까우면 보를 좌우 반전해 계산합니다.
+- `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 7쪽, 그림 8
+- `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, 사례 4·5
+- 기준 테스트: `test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "beam.simply-supported-offset-load.v1",
+  "inputs": {
+    "load": "? N",
+    "length": "? mm",
+    "loadPosition": "? mm",
+    "elasticModulus": "? MPa",
+    "secondMoment": "? m⁴"
+  }
+}
+```
+
+</details>
+
+<a id="beamsimply-supported-uniform-loadv1"></a>
+### 단순지지보 등분포하중 (Simply supported beam, uniform load)
+
+`beam.simply-supported-uniform-load.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+전 경간에 등분포하중을 받는 단순지지보의 반력, 최대 모멘트, 중앙 처짐과 끝단 처짐각을 계산합니다.
+
+```math
+R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI},\quad \theta_{\mathrm{end}}=\frac{WL^2}{24EI},\quad W=wL
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `totalLoad` | 힘 | N | 필수 |  |
+| `length` | 길이 | m | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 필수 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `maximumShear` | 힘 | N |
+| `maximumBendingMoment` | 토크 | N·m |
+| `maximumDeflection` | 길이 | m |
+| `endSlope` | 각도 | rad |
+
+**가정**
+
+- EI가 일정한 균일 단면 보, 선형 탄성 재료, 미소 처짐을 가정합니다.
+- 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
+- 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
+- totalLoad는 단위 길이당 하중이 아니라 분포하중 전체 W = w·L입니다.
+
+**적용 조건**
+
+- 균일 단면, 선형 탄성, 미소 처짐 보
+- 정하중
+
+**한계**
+
+- 전단 변형, 지점 유연성, 자중은 포함하지 않음
+- 실제 끝단 연결은 이상적인 핀·완전 고정보다 덜 이상적임
+
+**근거**
+
+- 전체 하중 W = w·L로 쓴 탄성 보의 닫힌 해입니다.
+- `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 4쪽, 그림 1
+- `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, 사례 10 (끝단 처짐각)
+- 기준 테스트: `test_beam_cases`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "beam.simply-supported-uniform-load.v1",
+  "inputs": {
+    "totalLoad": "? N",
+    "length": "? mm",
+    "elasticModulus": "? MPa",
+    "secondMoment": "? m⁴"
+  }
+}
+```
+
+</details>

@@ -3,7 +3,7 @@
 `python -m mechcalc.docs`로 공식 카탈로그에서 생성한 문서입니다. 직접 고치지 마세요.
 [English](../README.md)
 
-25개 분야, 공식 136개입니다. 공식마다 무엇을 계산하는지, 식, 입력별 단위와
+31개 분야, 공식 163개입니다. 공식마다 무엇을 계산하는지, 식, 입력별 단위와
 필수 여부, 출력, 가정과 한계, 출처, 채워 넣는 템플릿을 정리했습니다.
 
 검증 상태:
@@ -41,6 +41,19 @@
 | [볼스크류축 최대 회전수·이송속도](ballscrew.md#ballscrewspeed-envelopev1)<br>`ballscrew.speed-envelope.v1` | `maximumScrewSpeed`, `maximumMotorSpeed`, `maximumLinearSpeed`, `limitingSource` | source_verified |
 | [볼스크류 주행수명](ballscrew.md#ballscrewtravel-lifev1)<br>`ballscrew.travel-life.v1` | `travelLife` | golden_tested |
 
+## [보](beam.md)
+
+| 공식 | 계산 결과 | 검증 |
+|---|---|---|
+| [외팔보 자유단 집중하중](beam.md#beamcantilever-end-loadv1)<br>`beam.cantilever-end-load.v1` | `maximumShear`, `maximumBendingMoment`, `maximumDeflection`, `freeEndSlope`, `stiffnessAtLoad` | golden_tested |
+| [외팔보 등분포하중](beam.md#beamcantilever-uniform-loadv1)<br>`beam.cantilever-uniform-load.v1` | `maximumShear`, `maximumBendingMoment`, `maximumDeflection`, `freeEndSlope` | golden_tested |
+| [양단고정보 중앙 집중하중](beam.md#beamfixed-fixed-center-loadv1)<br>`beam.fixed-fixed-center-load.v1` | `maximumShear`, `maximumBendingMoment`, `centerMoment`, `maximumDeflection`, `stiffnessAtLoad` | golden_tested |
+| [양단고정보 등분포하중](beam.md#beamfixed-fixed-uniform-loadv1)<br>`beam.fixed-fixed-uniform-load.v1` | `maximumShear`, `maximumBendingMoment`, `centerMoment`, `maximumDeflection` | golden_tested |
+| [일단고정·타단안내 보 끝단 집중하중](beam.md#beamfixed-guided-end-loadv1)<br>`beam.fixed-guided-end-load.v1` | `maximumShear`, `maximumBendingMoment`, `maximumDeflection`, `stiffnessAtLoad` | golden_tested |
+| [단순지지보 중앙 집중하중](beam.md#beamsimply-supported-center-loadv1)<br>`beam.simply-supported-center-load.v1` | `maximumShear`, `maximumBendingMoment`, `maximumDeflection`, `endSlope`, `stiffnessAtLoad` | golden_tested |
+| [단순지지보 임의 위치 집중하중](beam.md#beamsimply-supported-offset-loadv1)<br>`beam.simply-supported-offset-load.v1` | `leftReaction`, `rightReaction`, `maximumShear`, `maximumBendingMoment`, `deflectionAtLoad`, `maximumDeflection`, `maximumDeflectionPosition` | golden_tested |
+| [단순지지보 등분포하중](beam.md#beamsimply-supported-uniform-loadv1)<br>`beam.simply-supported-uniform-load.v1` | `maximumShear`, `maximumBendingMoment`, `maximumDeflection`, `endSlope` | golden_tested |
+
 ## [구름 베어링](bearing.md)
 
 | 공식 | 계산 결과 | 검증 |
@@ -56,6 +69,13 @@
 | 공식 | 계산 결과 | 검증 |
 |---|---|---|
 | [타이밍 벨트축 저항 토크와 운동학](belt.md#beltpulley-drivev2)<br>`belt.pulley-drive.v2` | `pitchRadius`, `pulleyLoadTorque`, `pulleyAngularSpeed`, `pulleyAngularAcceleration` | golden_tested |
+
+## [기둥·좌굴](column.md)
+
+| 공식 | 계산 결과 | 검증 |
+|---|---|---|
+| [기둥 좌굴 임계하중 (오일러·존슨 자동 선택)](column.md#columncritical-loadv1)<br>`column.critical-load.v1` | `criticalLoad`, `criticalStress`, `slendernessRatio`, `transitionSlenderness`, `governingMethod` | golden_tested |
+| [오일러 좌굴 임계하중](column.md#columneuler-critical-loadv1)<br>`column.euler-critical-load.v1` | `criticalLoad`, `effectiveLength` | golden_tested |
 
 ## [컨베이어](conveyor.md)
 
@@ -74,6 +94,16 @@
 | 공식 | 계산 결과 | 검증 |
 |---|---|---|
 | [3상 모터 부하 전력과 선전류](electrical.md#electricalthree-phase-motor-loadv1)<br>`electrical.three-phase-motor-load.v1` | `inputPower`, `apparentPower`, `lineCurrent` | golden_tested |
+
+## [피로](fatigue.md)
+
+| 공식 | 계산 결과 | 검증 |
+|---|---|---|
+| [보정 피로한도 (Marin 계수)](fatigue.md#fatigueendurance-limitv1)<br>`fatigue.endurance-limit.v1` | `rotatingBeamEnduranceLimit`, `surfaceFactor`, `sizeFactor`, `loadFactor`, `reliabilityFactor`, `enduranceLimit` | source_verified |
+| [평균응력 피로 안전율 (Goodman·Soderberg·Gerber·ASME)](fatigue.md#fatiguemean-stress-safetyv1)<br>`fatigue.mean-stress-safety.v1` | `fatigueSafetyFactor`, `firstCycleYieldSafetyFactor`, `appliedCriterion` | source_verified |
+| [S–N 선도 파손 사이클 수](fatigue.md#fatiguesn-cycles-to-failurev1)<br>`fatigue.sn-cycles-to-failure.v1` | `cyclesToFailure`, `coefficientA`, `exponentB` | source_verified |
+| [S–N 선도 수명별 피로강도](fatigue.md#fatiguesn-strength-at-lifev1)<br>`fatigue.sn-strength-at-life.v1` | `fatigueStrength` | source_verified |
+| [피로 응력집중계수 Kf](fatigue.md#fatiguestress-concentrationv1)<br>`fatigue.stress-concentration.v1` | `fatigueFactor` | golden_tested |
 
 ## [유체·배관](fluid.md)
 
@@ -234,6 +264,15 @@
 |---|---|---|
 | [회전축 저항 부하 토크](rotary.md#rotaryresisting-torquev2)<br>`rotary.resisting-torque.v2` | `loadTorque` | source_verified |
 
+## [단면 성질](section.md)
+
+| 공식 | 계산 결과 | 검증 |
+|---|---|---|
+| [원형 중공(파이프) 단면 성질](section.md#sectionhollow-roundv1)<br>`section.hollow-round.v1` | `area`, `secondMoment`, `sectionModulus`, `polarMoment`, `polarSectionModulus`, `radiusOfGyration` | golden_tested |
+| [직사각형 단면 성질](section.md#sectionrectanglev1)<br>`section.rectangle.v1` | `area`, `secondMoment`, `sectionModulus`, `secondMomentWeak`, `sectionModulusWeak`, `minimumRadiusOfGyration` | golden_tested |
+| [각관(사각 중공) 단면 성질](section.md#sectionrectangular-tubev1)<br>`section.rectangular-tube.v1` | `area`, `secondMoment`, `sectionModulus`, `secondMomentWeak`, `sectionModulusWeak`, `minimumRadiusOfGyration` | golden_tested |
+| [원형 단면 성질](section.md#sectionsolid-roundv1)<br>`section.solid-round.v1` | `area`, `secondMoment`, `sectionModulus`, `polarMoment`, `polarSectionModulus`, `radiusOfGyration` | golden_tested |
+
 ## [서보 모터·드라이버](servo.md)
 
 | 공식 | 계산 결과 | 검증 |
@@ -246,6 +285,16 @@
 | [제공 곡선 부재 시 서보 토크 상한 근사](servo.md#servoestimated-torque-envelopev2)<br>`servo.estimated-torque-envelope.v2` | `continuousAvailableTorque`, `peakAvailableTorque`, `speedFactor`, `region` | estimate_only |
 | [감속·수직 이동 회생 가능 에너지](servo.md#servoregeneration-energyv2)<br>`servo.regeneration-energy.v2` | `rotationalEnergyReleased`, `gravitationalEnergyReleased`, `mechanicalEnergyReleased`, `regenerativeEnergy` | source_verified |
 | [서보 구간별 피크·실효 토크](servo.md#servotorque-profilev2)<br>`servo.torque-profile.v2` | `accelerationInertialTorque`, `decelerationInertialTorque`, `accelerationTorque`, `constantTorque`, `decelerationTorque`, `holdingTorque`, `peakTorque`, `rmsTorque` | golden_tested |
+
+## [축 설계](shaft.md)
+
+| 공식 | 계산 결과 | 검증 |
+|---|---|---|
+| [축 비틀림각과 비틀림 강성](shaft.md#shaftangle-of-twistv1)<br>`shaft.angle-of-twist.v1` | `twistAngle`, `torsionalStiffness` | golden_tested |
+| [축 조합응력 (굽힘·비틀림·축력, von Mises)](shaft.md#shaftcombined-stressv1)<br>`shaft.combined-stress.v1` | `bendingStress`, `axialStress`, `shearStress`, `vonMisesStress`, `maximumShearStress`, `yieldSafetyFactor` | golden_tested |
+| [피로하중 축 최소 지름 (DE-Goodman)](shaft.md#shaftfatigue-minimum-diameterv1)<br>`shaft.fatigue-minimum-diameter.v1` | `minimumDiameter` | source_verified |
+| [정하중 축 최소 지름](shaft.md#shaftstatic-minimum-diameterv1)<br>`shaft.static-minimum-diameter.v1` | `minimumDiameter`, `minimumDiameterMaxShear` | golden_tested |
+| [축 비틀림 전단응력](shaft.md#shafttorsional-stressv1)<br>`shaft.torsional-stress.v1` | `maximumShearStress`, `polarMoment` | golden_tested |
 
 ## [완충기](shock.md)
 
@@ -277,3 +326,11 @@
 |---|---|---|
 | [진공 흡착 필요 유효 면적](vacuum.md#vacuumrequired-areav1)<br>`vacuum.required-area.v1` | `requiredTotalArea`, `requiredAreaPerCup`, `idealCupDiameter` | review_required |
 | [진공 흡착 필요 유지력](vacuum.md#vacuumrequired-holding-forcev1)<br>`vacuum.required-holding-force.v1` | `requiredHoldingForce` | source_verified |
+
+## [진동](vibration.md)
+
+| 공식 | 계산 결과 | 검증 |
+|---|---|---|
+| [가감속 후 잔류 진동 진폭](vibration.md#vibrationresidual-after-pulsev1)<br>`vibration.residual-after-pulse.v1` | `residualAmplitude`, `staticDeflection`, `periodsInPulse`, `nextQuietDuration` | golden_tested |
+| [진동 감쇠 안정 시간](vibration.md#vibrationsettling-timev1)<br>`vibration.settling-time.v1` | `settlingTime`, `dampedFrequency` | golden_tested |
+| [급가속 시 프레임 최대 변위 (계단 하중 응답)](vibration.md#vibrationstep-force-responsev1)<br>`vibration.step-force-response.v1` | `staticDeflection`, `peakDeflection`, `dynamicAmplification` | golden_tested |

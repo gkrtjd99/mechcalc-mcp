@@ -1,8 +1,8 @@
 """Find formulas by keyword, and list them one line each.
 
 Search is plain keyword scoring, so the same query always gives the same order: each query
-term scores by where it appears (id 7, title 6, domain 5, inputs/outputs 4, summary 2,
-LaTeX 1). Terms of four or more characters also match word prefixes. A few synonyms map
+term scores by where it appears (id 7, title 6, domain and search keywords 5, inputs/outputs 4,
+summary 2, LaTeX 1). Terms of four or more characters also match word prefixes. A few synonyms map
 English and Korean words onto each other, and ``F = ma`` expands to mass and acceleration.
 """
 
@@ -52,7 +52,8 @@ _CAMEL_BOUNDARY = re.compile(r"([a-z0-9])([A-Z])")
 _F_EQUALS_MA = re.compile(r"(?<![A-Za-z0-9_])[fF]\s*=\s*[mM]\s*[aA](?![A-Za-z0-9_])")
 _F_EQUALS_MA_TERMS = ("mass", "질량", "acceleration", "가속도", "inertial", "force", "힘")
 _FIELD_WEIGHTS = (
-    ("id", 7), ("title", 6), ("domain", 5), ("inputs", 4), ("outputs", 4), ("summary", 2), ("latex", 1),
+    ("id", 7), ("title", 6), ("domain", 5), ("keywords", 5), ("inputs", 4), ("outputs", 4),
+    ("summary", 2), ("latex", 1),
 )  # fmt: skip
 
 
@@ -101,6 +102,7 @@ def score(formula: dict[str, Any], query: list[str], domain: list[str]) -> int:
         "id": words(formula.get("id") or ""),
         "title": words(formula.get("title") or ""),
         "domain": words(formula.get("domain") or ""),
+        "keywords": words(" ".join(formula.get("keywords") or [])),
         "summary": words(formula.get("summary") or ""),
         "latex": words(formula.get("latex") or ""),
         "inputs": words(_descriptor_text(formula.get("inputs") or {})),

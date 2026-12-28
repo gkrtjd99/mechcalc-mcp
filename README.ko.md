@@ -9,8 +9,8 @@
 어떤 입력이 주어진 값이고 어떤 값을 모델이 정했는지, 공식의 출처가 어디인지, 결과를 어디까지
 믿을 수 있는지, 다음 주에 다시 해도 같은 답이 나오는지는 채팅 답변에 남지 않습니다.
 
-`mechcalc`는 공장 자동화 설계용 공식 136개(볼스크류, 서보 선정, 베어링, LM 가이드, 감속기,
-공압, 진공, 유체, 압력용기, 구조)를 공식마다 입출력 계약을 정해 모델에 제공합니다. 그리고
+`mechcalc`는 기계설계·공장 자동화용 공식 163개(볼스크류, 서보 선정, 베어링, LM 가이드, 감속기,
+공압, 진공, 유체, 압력용기, 보, 단면, 기둥, 축, 피로, 프레임 진동)를 공식마다 입출력 계약을 정해 모델에 제공합니다. 그리고
 채팅 답변으로는 얻을 수 없는 세 가지를 줍니다.
 
 - **다시 계산할 수 있는 계산서.** 호출 한 번으로 공식 체인을 Markdown 계산서로 만듭니다.
@@ -124,8 +124,8 @@ Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
 
   | 등급 | 공식 수 | 뜻 |
   |---|---|---|
-  | `source_verified` | 20 | 인용한 출처와 식을 대조함 |
-  | `golden_tested` | 84 | 기준 예제로 시험함 |
+  | `source_verified` | 25 | 인용한 출처와 식을 대조함 |
+  | `golden_tested` | 106 | 기준 예제로 시험함 |
   | `review_required` | 24 | 구현됨, 식 단위 검토 대기 |
   | `estimate_only` | 8 | 대략적인 선정용 추정 |
 
@@ -180,6 +180,21 @@ uvx --from git+https://github.com/<you>/mechcalc-mcp mechcalc-mcp --http --host 
 | [서보 모터·드라이버](docs/formulas/ko/servo.md) | 8 | | |
 | [구조](docs/formulas/ko/structure.md) | 7 | | |
 | [압력용기](docs/formulas/ko/pressure.md) | 6 | | |
+| [보](docs/formulas/ko/beam.md) | 8 | [단면 성질](docs/formulas/ko/section.md) | 4 |
+| [축 설계](docs/formulas/ko/shaft.md) | 5 | [피로](docs/formulas/ko/fatigue.md) | 5 |
+| [진동](docs/formulas/ko/vibration.md) | 3 | [기둥·좌굴](docs/formulas/ko/column.md) | 2 |
+
+기계설계 분야(보부터 진동까지)는 서로 이어져서, 채팅 답변이 보통 짐작으로 끝내는 질문에
+계산으로 답합니다. 예를 들어 *"축이 멈출 때 이 문형 프레임이 흔들리나?"*:
+
+```text
+section.rectangular-tube   알루미늄 각관 130×130×4 mm        → I = 5.34×10⁶ mm⁴
+beam.cantilever-end-load   2 m 기둥 2개                      → k = 276 N/mm
+structure.single-dof-frequency  프레임 위 80 kg             → fn = 9.35 Hz
+vibration.residual-after-pulse  150 N, 가속 0.2 s           → 잔류 진동 0.43 mm
+                                (가속 0.214 s              → 거의 0)
+vibration.settling-time   감쇠비 3 %(가정값), 0.05 mm까지   → 1.2 s
+```
 
 모든 공식에 영어 제목이 있습니다. 요약과 가정은 일부 한국어로 되어 있습니다. 카탈로그에는
 입력 계약이 아직 완성되지 않은 공식 21개가 더 있으며, 이들은 모델에 제공하지 않습니다.
@@ -210,11 +225,13 @@ mechcalc-mcp/
 │   ├── checks.py           통과/실패 판정 값
 │   ├── registry.py         공식 등록과 조회
 │   ├── verification.py     공식별 검증 상태, 출처, 적용 조건, 한계
+│   ├── verification_design.py   보·단면·기둥·축·피로·진동 공식의 검증 기록(쪽 단위 출처)
 │   └── numeric.py          예외 없는 산술과 정확한 숫자 표기
 └── tests/
     ├── test_mcp_server.py  stdio로 도구 전체, 입력 해석, 단위 표기를 끝까지 확인
     ├── test_golden.py      모든 공식과 보조 함수 호출 약 10,800건 재생
     ├── test_engine.py      기본값, 조건부 입력, 허용값, 단위 접두어, 한계 처리
+    ├── test_design_formulas.py  기계설계 공식의 손계산·공개 예제 대조
     ├── test_docs.py        docs/formulas가 카탈로그 생성 결과와 같은지 확인
     ├── test_baseline.py    단일 계산, 체인, 검색, 단위 환산 약 4,600건 재생
     └── fixtures/           녹화한 호출(gzip JSON)
@@ -229,14 +246,16 @@ mechcalc-mcp/
 모든 공식은 먼저 기준 예제로 확인했고, 그 호출을 녹화해 두었습니다. `tests/test_golden.py`가
 그중 약 10,800건(공식 전부와 단위·값·판정 보조 함수, 거부해야 하는 입력 포함)을 재생해
 상대오차 1e-11 안에서 비교합니다. `tests/test_baseline.py`는 단일 계산, 체인, 검색, 단위 환산
-약 4,600건을 재생하며, 입력 출처와 단계마다 값을 대입한 식까지 비교합니다.
+약 4,600건을 재생하며, 입력 출처와 단계마다 값을 대입한 식까지 비교합니다. 기계설계 공식은
+`tests/test_design_formulas.py`가 손계산 예제와 공개 예제(Shigley 예제 7-1, Shigley 6장 강의자료의
+S–N 예제)를 모델이 부르는 MCP 도구 그대로 대조합니다.
 
 체인 ID는 입력을 정규화한 JSON의 sha256 해시이고, 계산서의 지문(fingerprint)은 정확한 출력의
 해시입니다. 그래서 다시 계산한 계산서는 그대로 일치하거나, 무엇이 바뀌었는지 드러납니다.
 
 ```bash
 uv sync
-uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(73개)
+uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(102개)
 uv run ruff check .
 ```
 

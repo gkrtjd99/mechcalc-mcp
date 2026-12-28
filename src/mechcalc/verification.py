@@ -6,6 +6,7 @@ import copy
 from typing import Any
 
 from . import numeric as num
+from .verification_design import DESIGN_RECORDS
 
 VERIFIED = "source_verified"
 GOLDEN = "golden_tested"
@@ -2779,6 +2780,8 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
     },
 }
+
+_RECORDS.update(DESIGN_RECORDS)
 
 FORMULA_VERIFICATION_STATUSES: dict[str, str] = {
     "VERIFIED": VERIFIED,

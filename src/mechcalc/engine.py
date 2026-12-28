@@ -54,6 +54,7 @@ _REFERENCE_SUFFIX = {"absolute": "(a)", "gauge": "(g)", "differential": "(d)"}
 CONVERTIBLE_KINDS = (
     "length", "acceleration", "speed", "angle", "angularSpeed", "mass", "density", "force",
     "torque", "pressure", "stress", "power", "energy", "area", "volume", "flow", "inertia",
+    "secondMoment", "sectionModulus", "linearStiffness", "torsionalStiffness", "frequency",
 )  # fmt: skip
 """Linear quantities ``convert`` handles. Temperature needs offsets and is left out."""
 

@@ -11,8 +11,9 @@ formula and under which conditions, which inputs were given and which the model 
 where the formula comes from, how far the result can be trusted, and a way to get the same
 answer next week.
 
-`mechcalc` gives the model 136 factory-automation formulas (ball screws, servo sizing,
-bearings, linear guides, gearboxes, pneumatics, vacuum, fluids, pressure vessels, structures),
+`mechcalc` gives the model 163 machine-design and factory-automation formulas (ball screws,
+servo sizing, bearings, linear guides, gearboxes, pneumatics, vacuum, fluids, pressure vessels,
+beams, sections, columns, shafts, fatigue, frame vibration),
 each with a declared contract, and three things a chat answer cannot provide:
 
 - **Calculation sheets you can recompute.** One call turns a chain of formulas into a
@@ -129,8 +130,8 @@ Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
 
   | status | formulas | meaning |
   |---|---|---|
-  | `source_verified` | 20 | equation checked against its cited source |
-  | `golden_tested` | 84 | tested against worked reference cases |
+  | `source_verified` | 25 | equation checked against its cited source |
+  | `golden_tested` | 106 | tested against worked reference cases |
   | `review_required` | 24 | implemented, equation-level review pending |
   | `estimate_only` | 8 | rough sizing estimate only |
 
@@ -187,6 +188,21 @@ A Korean edition is in [docs/formulas/ko](docs/formulas/ko/README.md).
 | [servo motors and drives](docs/formulas/servo.md) | 8 | | |
 | [structures](docs/formulas/structure.md) | 7 | | |
 | [pressure vessels](docs/formulas/pressure.md) | 6 | | |
+| [beams](docs/formulas/beam.md) | 8 | [section properties](docs/formulas/section.md) | 4 |
+| [shaft design](docs/formulas/shaft.md) | 5 | [fatigue](docs/formulas/fatigue.md) | 5 |
+| [vibration](docs/formulas/vibration.md) | 3 | [columns and buckling](docs/formulas/column.md) | 2 |
+
+The machine-design families (beams to vibration) chain into questions a chat answer usually
+only guesses at, such as *"will this gantry frame shake when the axis stops?"*:
+
+```text
+section.rectangular-tube   130×130×4 mm aluminium tube      → I = 5.34×10⁶ mm⁴
+beam.cantilever-end-load   two 2 m posts                    → k = 276 N/mm
+structure.single-dof-frequency  80 kg on the frame          → fn = 9.35 Hz
+vibration.residual-after-pulse  150 N for a 0.2 s ramp      → 0.43 mm ringing
+                                (a 0.214 s ramp            → about 0)
+vibration.settling-time   3 % damping (assumed), 0.05 mm   → 1.2 s to settle
+```
 
 Every formula has an English title. Summaries and assumptions are partly in Korean, which
 models handle without trouble. The catalog holds 21 more formulas whose input contract is
@@ -218,11 +234,14 @@ mechcalc-mcp/
 │   ├── checks.py           pass/fail check values
 │   ├── registry.py         formula registration and lookup
 │   ├── verification.py     per-formula verification status, sources, applicability, limits
+│   ├── verification_design.py   the same records for beams, sections, columns, shafts,
+│   │                       fatigue and vibration, with page-level source locators
 │   └── numeric.py          total arithmetic (no exceptions) and exact number printing
 └── tests/
     ├── test_mcp_server.py  end to end over stdio: every tool, input parsing, unit spellings
     ├── test_golden.py      replays ~10,800 recorded calls to every formula and helper
     ├── test_engine.py      defaults, conditional inputs, allowed values, unit prefixes, limits
+    ├── test_design_formulas.py  hand-worked and published examples for the machine-design formulas
     ├── test_docs.py        docs/formulas matches what the catalog generates
     ├── test_baseline.py    replays ~4,600 recorded evaluations, chains, searches, conversions
     └── fixtures/           the recordings, gzip JSON
@@ -239,14 +258,16 @@ recorded. `tests/test_golden.py` replays about 10,800 of them (each formula and 
 value and check helpers, including the inputs that must be rejected) and compares results
 to 1e-11 relative. `tests/test_baseline.py` replays about 4,600 full evaluations, chains,
 searches and unit conversions, down to the input provenance and the substituted expression
-of each step.
+of each step. The machine-design formulas are checked by `tests/test_design_formulas.py`
+against hand-worked cases and published examples (Shigley Example 7-1, an S–N line example
+from course notes on Shigley Ch. 6), through the same MCP tools a model calls.
 
 Chain ids are sha256 hashes of the canonical JSON of the inputs, and a sheet's fingerprint is
 the hash of its exact outputs, so a recomputed sheet either matches or shows what changed.
 
 ```bash
 uv sync
-uv run pytest -q        # recorded calls + MCP end to end over stdio (73 tests)
+uv run pytest -q        # recorded calls + MCP end to end over stdio (102 tests)
 uv run ruff check .
 ```
 
