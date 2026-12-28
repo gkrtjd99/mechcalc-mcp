@@ -608,20 +608,21 @@ def _calculate_life(inputs: dict[str, Any], context: Any = None) -> dict[str, An
     load_factor = positive(qv(inputs, "loadFactor", "ratio"), "loadFactor")
     if load_factor < 1:
         raise num.InputRangeError("loadFactor는 1 이상이어야 합니다.")
-    angular_speed = abs(qv(inputs, "angularSpeed", "angularSpeed"))
     life_revolutions = num.pow(num.div(dynamic_load_rating, load_factor * mean_axial_load), 3) * 1e6
-    revolutions_per_second = num.div(angular_speed, 2 * math.pi)
-    life_seconds = (
-        num.div(life_revolutions, revolutions_per_second)
-        if revolutions_per_second > 0
-        else math.inf
-    )
-    return {
-        "outputs": {
-            "lifeRevolutions": q("count", life_revolutions, "1"),
-            "lifeHours": q("time", life_seconds, "h"),
-        },
-    }
+    outputs = {"lifeRevolutions": q("count", life_revolutions, "1")}
+    if inputs.get("lead") is not None:
+        lead = positive(qv(inputs, "lead", "length"), "lead")
+        outputs["lifeDistance"] = q("length", life_revolutions * lead, "km")
+    if inputs.get("angularSpeed") is not None:
+        angular_speed = abs(qv(inputs, "angularSpeed", "angularSpeed"))
+        revolutions_per_second = num.div(angular_speed, 2 * math.pi)
+        life_seconds = (
+            num.div(life_revolutions, revolutions_per_second)
+            if revolutions_per_second > 0
+            else math.inf
+        )
+        outputs["lifeHours"] = q("time", life_seconds, "h")
+    return {"outputs": outputs}
 
 
 register_formula(
@@ -637,17 +638,22 @@ register_formula(
             "angularSpeed must be the cycle-average rotational speed N_m. Entering the operating speed (N_max) ignores dwell and acceleration/deceleration time and underestimates the life in hours. Calculate N_m with ballscrew.mean-rotation-speed.v1.",  # noqa: E501
             "loadFactor f_w is at least 1 and is an explicit policy input chosen according to the operating speed and application conditions. A value of 1 adds no correction for operating loads.",  # noqa: E501
             "THK calls the life with the load factor applied the modified rating life L10m. With f_w=1 it equals the basic rating life. Product-specific effects such as preload are reviewed separately.",  # noqa: E501
+            "angularSpeed and lead are optional: lifeHours needs angularSpeed and lifeDistance (travel life L10m·Ph) needs lead; without them only the life in revolutions is returned.",  # noqa: E501
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
             "dynamicLoadRating": _quantity_descriptor("force", "N"),
             "meanAxialLoad": _quantity_descriptor("force", "N"),
             "loadFactor": _quantity_descriptor("ratio", "1"),
-            "angularSpeed": _quantity_descriptor("angularSpeed", "rad/s"),
+            "angularSpeed": _quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
+            "lead": _quantity_descriptor("length", "m", {"required": False}),
         },
         "outputs": {
             "lifeRevolutions": _quantity_descriptor("count", "1"),
-            "lifeHours": _quantity_descriptor("time", "s", {"numericDomain": "finiteOrInfinity"}),
+            "lifeDistance": _quantity_descriptor("length", "m", {"required": False}),
+            "lifeHours": _quantity_descriptor(
+                "time", "s", {"numericDomain": "finiteOrInfinity", "required": False}
+            ),
         },
         "calculate": _calculate_life,
     }

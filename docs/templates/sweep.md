@@ -1,6 +1,6 @@
 # Ball screw span limit
 
-Engine `mechcalc 0.2.0` · formula pack `1.8.0` · 9 points, linear
+Engine `mechcalc 0.3.0` · formula pack `1.9.0` · 9 points, linear
 
 ## 1. Range and boundaries
 

@@ -594,7 +594,7 @@ register_formula(
         "assumptions": [
             "Static load per bolt: externalLoad P is the share of the separating force taken by one bolt, and preload Fi is that bolt's preload after tightening.",
             "jointConstant C comes from joint.bolt-member-stiffness.v1 (typically 0.15 to 0.3 for steel members). The linear split holds only while the members stay clamped; once Fi − (1 − C)·P reaches 0 the joint has separated and the bolt carries all of P.",
-            "proofStrength Sp is the bolt's minimum proof strength (for example 600 MPa for property class 8.8 up to M16, 830 MPa for 10.9); tensileStressArea from joint.metric-thread-stress-area.v1.",
+            "proofStrength Sp is the bolt's minimum proof strength (for example 580 MPa for property class 8.8 up to M16, 600 MPa above M16, 830 MPa for 10.9; see lookup_standard('8.8')); tensileStressArea from joint.metric-thread-stress-area.v1.",
             "The recommended preload is 0.75·Fp for reusable connections and 0.90·Fp for permanent ones, Fp = Sp·At. Use joint.fastener-nominal-effective-torque.v1 for the tightening torque that gives the chosen preload.",
             "Fatigue under a fluctuating load, preload scatter from torque tightening, embedding and thermal loss are not included; take the joint's load factor as the smaller of loadFactor and separationFactor.",
         ],
@@ -632,8 +632,8 @@ def _parallel_key(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any
     width = read(inputs, "keyWidth", "length")
     height = read(inputs, "keyHeight", "length")
     length = read(inputs, "keyLength", "length")
-    key_yield = read(inputs, "keyYieldStrength", "stress")
-    bearing_yield = read(inputs, "bearingYieldStrength", "stress")
+    key_yield = _optional_strength(inputs, "keyYieldStrength")
+    bearing_yield = _optional_strength(inputs, "bearingYieldStrength")
     target = read_optional(inputs, "designSafetyFactor", "ratio", 1.0)
     if width >= shaft or height >= shaft:
         raise num.InputRangeError("keyWidth and keyHeight must be smaller than shaftDiameter.")
@@ -642,37 +642,45 @@ def _parallel_key(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any
     force = 2 * torque / shaft
     shear = force / (width * length)
     bearing = 2 * force / (height * length)
-    shear_strength = SHEAR_YIELD * key_yield
-    shear_safety = shear_strength / shear
-    bearing_safety = bearing_yield / bearing
-    shear_length = force * target / (shear_strength * width)
-    bearing_length = 2 * force * target / (bearing_yield * height)
     outputs = {
         "shaftSurfaceForce": out("force", force, "N"),
         "keyShearStress": out("stress", shear, "MPa"),
         "keyBearingStress": out("stress", bearing, "MPa"),
-        "shearSafetyFactor": out("ratio", shear_safety, "1"),
-        "bearingSafetyFactor": out("ratio", bearing_safety, "1"),
-        "governingSafetyFactor": out("ratio", min(shear_safety, bearing_safety), "1"),
-        "minimumLengthShear": out("length", shear_length, "mm"),
-        "minimumLengthBearing": out("length", bearing_length, "mm"),
-        "minimumKeyLength": out("length", max(shear_length, bearing_length), "mm"),
     }
     steps = [
         step("shaftSurfaceForce", "F = 2T/D", "force", force, "N"),
         step("keyShearStress", "τ = F/(w·l)", "stress", shear, "MPa"),
         step("keyBearingStress", "σc = F/(l·h/2)", "stress", bearing, "MPa"),
-        step("shearSafetyFactor", "0.577·Sy/τ", "ratio", shear_safety, "1"),
-        step("bearingSafetyFactor", "Sy,bearing/σc", "ratio", bearing_safety, "1"),
-        step("minimumLengthShear", "F·n/(0.577·Sy·w)", "length", shear_length, "mm"),
-        step("minimumLengthBearing", "2F·n/(Sy,bearing·h)", "length", bearing_length, "mm"),
     ]
-    trace = (
-        f"F = {shown('force', force, 'N')}: τ = {shown('stress', shear, 'MPa')} "
-        f"(n = {shear_safety:.4g}), σc = {shown('stress', bearing, 'MPa')} "
-        f"(n = {bearing_safety:.4g})"
-    )
+    trace = f"F = {shown('force', force, 'N')}: τ = {shown('stress', shear, 'MPa')}"
+    if key_yield is not None:
+        shear_strength = SHEAR_YIELD * key_yield
+        shear_safety = shear_strength / shear
+        shear_length = force * target / (shear_strength * width)
+        outputs["shearSafetyFactor"] = out("ratio", shear_safety, "1")
+        outputs["minimumLengthShear"] = out("length", shear_length, "mm")
+        steps.append(step("shearSafetyFactor", "0.577·Sy/τ", "ratio", shear_safety, "1"))
+        steps.append(step("minimumLengthShear", "F·n/(0.577·Sy·w)", "length", shear_length, "mm"))
+        trace += f" (n = {shear_safety:.4g})"
+    trace += f", σc = {shown('stress', bearing, 'MPa')}"
+    if bearing_yield is not None:
+        bearing_safety = bearing_yield / bearing
+        bearing_length = 2 * force * target / (bearing_yield * height)
+        outputs["bearingSafetyFactor"] = out("ratio", bearing_safety, "1")
+        outputs["minimumLengthBearing"] = out("length", bearing_length, "mm")
+        steps.append(step("bearingSafetyFactor", "Sy,bearing/σc", "ratio", bearing_safety, "1"))
+        steps.append(
+            step("minimumLengthBearing", "2F·n/(Sy,bearing·h)", "length", bearing_length, "mm")
+        )
+        trace += f" (n = {bearing_safety:.4g})"
+    if key_yield is not None and bearing_yield is not None:
+        outputs["governingSafetyFactor"] = out("ratio", min(shear_safety, bearing_safety), "1")
+        outputs["minimumKeyLength"] = out("length", max(shear_length, bearing_length), "mm")
     return result(outputs, steps, trace)
+
+
+def _optional_strength(inputs: dict[str, Any], name: str) -> float | None:
+    return None if inputs.get(name) is None else read(inputs, name, "stress")
 
 
 register_formula(
@@ -707,6 +715,7 @@ register_formula(
             "Shear strength is taken as 0.577·Sy (distortion-energy theory). designSafetyFactor (default 1) sets the minimum lengths; choose it for the load, for example 2 to 3 when shock is not known.",
             "Key length should not exceed the hub length, and as a rule not much more than 1.5·D; stress concentration in the shaft keyseat is a shaft check (fatigue.stress-concentration.v1).",
             "Static or steady torque. Woodruff keys, tapered and gib-head keys, and splines are not covered.",
+            "The strengths are optional: without keyYieldStrength the shear safety factor and length are left out, without either strength only the stresses are returned, and governingSafetyFactor and minimumKeyLength need both.",
         ],
         "contract": contract(),
         "inputs": {
@@ -715,7 +724,7 @@ register_formula(
             "keyWidth": quantity("length", "m"),
             "keyHeight": quantity("length", "m"),
             "keyLength": quantity("length", "m"),
-            "keyYieldStrength": quantity("stress", "Pa"),
+            "keyYieldStrength": quantity("stress", "Pa", required=False),
             "bearingYieldStrength": _copy_of("stress", "Pa", "keyYieldStrength"),
             "designSafetyFactor": optional_quantity("ratio", "1", 1),
         },
@@ -723,12 +732,12 @@ register_formula(
             "shaftSurfaceForce": quantity("force", "N"),
             "keyShearStress": quantity("stress", "Pa"),
             "keyBearingStress": quantity("stress", "Pa"),
-            "shearSafetyFactor": quantity("ratio", "1"),
-            "bearingSafetyFactor": quantity("ratio", "1"),
-            "governingSafetyFactor": quantity("ratio", "1"),
-            "minimumLengthShear": quantity("length", "m"),
-            "minimumLengthBearing": quantity("length", "m"),
-            "minimumKeyLength": quantity("length", "m"),
+            "shearSafetyFactor": quantity("ratio", "1", required=False),
+            "bearingSafetyFactor": quantity("ratio", "1", required=False),
+            "governingSafetyFactor": quantity("ratio", "1", required=False),
+            "minimumLengthShear": quantity("length", "m", required=False),
+            "minimumLengthBearing": quantity("length", "m", required=False),
+            "minimumKeyLength": quantity("length", "m", required=False),
         },
         "calculate": _parallel_key,
     }
@@ -835,32 +844,54 @@ register_formula(
 
 def _fillet_direct(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     load = read(inputs, "load", "force")
-    leg = read(inputs, "legSize", "length")
+    has_leg = inputs.get("legSize") is not None
+    if has_leg == (inputs.get("throatThickness") is not None):
+        raise num.InputRangeError("Give exactly one of legSize or throatThickness.")
     length = read(inputs, "weldLength", "length")
-    allowable = read(inputs, "allowableShearStress", "stress")
-    throat = THROAT * leg
+    allowable = _optional_strength(inputs, "allowableShearStress")
+    if has_leg:
+        leg = read(inputs, "legSize", "length")
+        throat = THROAT * leg
+        throat_rule, area_rule, stress_rule, length_rule = (
+            "t = 0.707·h",
+            "0.707·h·L",
+            "τ = F/(0.707·h·L)",
+            "F/(0.707·h·τ_allow)",
+        )
+        shown_throat = f"0.707·{shown('length', leg, 'mm')}"
+    else:
+        throat = read(inputs, "throatThickness", "length")
+        throat_rule, area_rule, stress_rule, length_rule = (
+            "t (given)",
+            "t·L",
+            "τ = F/(t·L)",
+            "F/(t·τ_allow)",
+        )
+        shown_throat = shown("length", throat, "mm")
     area = throat * length
     stress = load / area
-    safety = allowable / stress
-    needed = load / (throat * allowable)
     outputs = {
         "throatThickness": out("length", throat, "mm"),
         "throatArea": out("area", area, "mm²"),
         "throatShearStress": out("stress", stress, "MPa"),
-        "safetyFactor": out("ratio", safety, "1"),
-        "minimumWeldLength": out("length", needed, "mm"),
     }
     steps = [
-        step("throatThickness", "t = 0.707·h", "length", throat, "mm"),
-        step("throatArea", "0.707·h·L", "area", area, "mm²"),
-        step("throatShearStress", "τ = F/(0.707·h·L)", "stress", stress, "MPa"),
-        step("safetyFactor", "τ_allow/τ", "ratio", safety, "1"),
-        step("minimumWeldLength", "F/(0.707·h·τ_allow)", "length", needed, "mm"),
+        step("throatThickness", throat_rule, "length", throat, "mm"),
+        step("throatArea", area_rule, "area", area, "mm²"),
+        step("throatShearStress", stress_rule, "stress", stress, "MPa"),
     ]
     trace = (
-        f"τ = {shown('force', load, 'N')}/(0.707·{shown('length', leg, 'mm')}·"
-        f"{shown('length', length, 'mm')}) = {shown('stress', stress, 'MPa')}; n = {safety:.4g}"
+        f"τ = {shown('force', load, 'N')}/({shown_throat}·"
+        f"{shown('length', length, 'mm')}) = {shown('stress', stress, 'MPa')}"
     )
+    if allowable is not None:
+        safety = allowable / stress
+        needed = load / (throat * allowable)
+        outputs["safetyFactor"] = out("ratio", safety, "1")
+        outputs["minimumWeldLength"] = out("length", needed, "mm")
+        steps.append(step("safetyFactor", "τ_allow/τ", "ratio", safety, "1"))
+        steps.append(step("minimumWeldLength", length_rule, "length", needed, "mm"))
+        trace += f"; n = {safety:.4g}"
     return result(outputs, steps, trace)
 
 
@@ -895,20 +926,23 @@ register_formula(
             "weldLength L is the total effective length of all beads sharing the load, and the load passes through the weld group's centroid; for an eccentric in-plane load use weld.fillet-group-torsion.v1.",
             "allowableShearStress is the permitted shear on the weld throat, for example 0.30·Sut of the electrode under the AISC code, or a yield-based value 0.577·Sy divided by the chosen safety factor.",
             "Start and stop craters, fatigue (stress-concentration factors at the weld toe) and the base-metal check next to the weld are not included.",
+            "allowableShearStress is optional; without it only the throat stress is returned, and safetyFactor and minimumWeldLength are left out.",
+            "Give exactly one of legSize h or throatThickness t. With legSize the throat is t = 0.707·h for an equal-leg 45° fillet; give throatThickness directly for unequal legs, other angles or a design throat taken from a drawing or code.",
         ],
         "contract": contract(),
         "inputs": {
             "load": quantity("force", "N"),
-            "legSize": quantity("length", "m"),
+            "legSize": quantity("length", "m", required=False),
+            "throatThickness": quantity("length", "m", required=False),
             "weldLength": quantity("length", "m"),
-            "allowableShearStress": quantity("stress", "Pa"),
+            "allowableShearStress": quantity("stress", "Pa", required=False),
         },
         "outputs": {
             "throatThickness": quantity("length", "m"),
             "throatArea": quantity("area", "m²"),
             "throatShearStress": quantity("stress", "Pa"),
-            "safetyFactor": quantity("ratio", "1"),
-            "minimumWeldLength": quantity("length", "m"),
+            "safetyFactor": quantity("ratio", "1", required=False),
+            "minimumWeldLength": quantity("length", "m", required=False),
         },
         "calculate": _fillet_direct,
     }

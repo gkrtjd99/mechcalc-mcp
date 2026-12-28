@@ -363,6 +363,16 @@ def parse_input(formula_id: str, name: str, raw: Any, *, allow_reference: bool) 
     return out
 
 
+def check_input_names(formula_id: str, inputs: dict[str, Any], step: str | None = None) -> None:
+    """Refuse input names the formula does not have, naming the likely intended ones and the
+    required inputs still missing, before any value is read."""
+    formula = formulas().get(formula_id)
+    unknown = [str(name) for name in inputs if formula and name not in formula.get("inputs", {})]
+    if unknown:
+        message = engine.unknown_input_message(formula, unknown, list(inputs))
+        raise InputError(f"{step}: {message}" if step else message)
+
+
 def build_nodes(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Model-written steps ``[{id, formula_id, inputs}]`` to engine chain nodes."""
     ids = {step["id"] for step in steps}
@@ -376,6 +386,7 @@ def build_nodes(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
         formula_id = step["formula_id"]
         if formula_id not in formulas():
             raise InputError(f"Unknown formula {formula_id!r}; use search_formulas.")
+        check_input_names(formula_id, step["inputs"], str(step["id"]))
         inputs = {}
         for name, raw in step["inputs"].items():
             parsed = parse_input(formula_id, name, raw, allow_reference=True)
@@ -621,7 +632,10 @@ def compact(value: Any) -> Any:
 
 
 def error(result: dict[str, Any]) -> dict[str, Any]:
-    keys = ("status", "code", "message", "detail", "nodeId", "missing")
+    keys = (
+        "status", "code", "message", "detail", "nodeId", "missing", "suggestions", "input",
+        "unit", "expected", "examples",
+    )  # fmt: skip
     return json_safe({key: result[key] for key in keys if key in result})
 
 

@@ -4,6 +4,7 @@
 [전체 공식](README.md) · [English](../linear-guide.md)
 
 - [LM 가이드 등가 하중](#linear-guideequivalent-loadv1)
+- [LM 가이드 수정 정격 수명](#linear-guidemodified-rating-lifev2)
 - [LM 가이드 모멘트 등가하중](#linear-guidemoment-equivalent-loadv1)
 - [LM 가이드 요구 수명 기준 필요 동정격 하중](#linear-guiderequired-dynamic-load-ratingv1)
 
@@ -49,6 +50,84 @@ P_E = XP_{R(L)} + YP_T
     "transverseLoad": "? N",
     "primaryFactor": "?",
     "transverseFactor": "?"
+  }
+}
+```
+
+</details>
+
+<a id="linear-guidemodified-rating-lifev2"></a>
+### LM 가이드 수정 정격 수명 (LM guide modified rating life)
+
+`linear-guide.modified-rating-life.v2` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+볼 또는 롤러 LM 가이드 블록의 기본 동정격 하중, 계산 하중, 경도·온도·접촉·하중 계수로 정격 주행 수명(km)을 구하고, 스트로크와 왕복 횟수를 주면 시간 수명도 구한다.
+
+```math
+L=\left(\frac{f_Hf_Tf_C}{f_W}\frac{C}{P}\right)^pL_{\mathrm{ref}}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `dynamicLoadRating` | 힘 | N | 필수 |  |
+| `calculatedLoad` | 힘 | N | 필수 |  |
+| `guideType` | 텍스트 | – | 선택; 기본값 ball | `ball`, `roller` |
+| `stroke` | 길이 | m | 선택 |  |
+| `cyclesPerMinute` | 진동수 | Hz | 선택 |  |
+| `requiredLife` | 시간 | s | 선택 |  |
+| `hardnessFactor` | 비율 | – | 필수 |  |
+| `temperatureFactor` | 비율 | – | 필수 |  |
+| `contactFactor` | 비율 | – | 필수 |  |
+| `loadFactor` | 비율 | – | 필수 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `adjustedDynamicLoadRating` | 힘 | N |
+| `lifeDistance` | 길이 | m |
+| `lifeHours` | 시간 | s |
+| `validation` | 판정 목록 | – |
+
+**가정**
+
+- 볼 가이드 정격하중은 50 km 기준, 롤러 가이드 정격하중은 100 km 기준이어야 합니다. 다른 기준 거리의 카탈로그 값은 제조사 규정에 따라 먼저 환산합니다.
+- 지수 p는 볼 가이드 3, 롤러 가이드 10/3이다(guideType, 기본값 ball).
+- stroke와 cyclesPerMinute는 선택 입력이다. 둘이 없으면 주행 수명 lifeDistance만 구하며, lifeHours와 requiredLife 확인에는 둘 다 필요하다.
+- 1회 왕복은 스트로크의 두 배 거리입니다. 스트로크가 블록 길이의 2배 이하인 경우에는 이 수명식이 적용되지 않을 수 있으므로 제조사에 확인합니다.
+- THK 하중계수 f_W는 1 이상입니다. 1은 운전 하중 보정을 더하지 않습니다.
+- THK 경도·온도·접촉 보정계수는 각각 0보다 크고 1 이하여야 합니다. 적용할 값은 실제 제품과 설치 조건에 따라 확인합니다.
+
+**적용 조건**
+
+- 계산 하중은 가장 크게 하중을 받는 블록의 하중이다
+- 계수 값은 선정한 제품의 최신 카탈로그에서 가져온다
+- THK 하중계수 fW >= 1; 보정계수 fH, fT, fC는 (0, 1] 범위
+
+**한계**
+
+- 이 공식을 쓰기 전에 하중 분배와 등가 하중 계산을 끝내야 한다
+
+**근거**
+
+- 경도·온도·접촉·하중 계수를 반영한 THK 수정 수명식을 구현한다. 볼 가이드는 50 km, 롤러 가이드는 100 km를 기준으로 한다.
+- `SRC-LMG-02`: LM 가이드 정격 수명식과 fH, fT, fC, fW 계수
+- 기준 테스트: `linear-guide-modified-life`, `linear-guide-required-rating-round-trip`, `test_guide_travel_life_without_stroke`, `test_guide_life_hours_with_stroke`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "linear-guide.modified-rating-life.v2",
+  "inputs": {
+    "dynamicLoadRating": "? N",
+    "calculatedLoad": "? N",
+    "guideType": "ball  (optional; default ball)",
+    "stroke": "? mm  (optional)",
+    "cyclesPerMinute": "? Hz  (optional)",
+    "requiredLife": "? s  (optional)",
+    "hardnessFactor": "?",
+    "temperatureFactor": "?",
+    "contactFactor": "?",
+    "loadFactor": "?"
   }
 }
 ```

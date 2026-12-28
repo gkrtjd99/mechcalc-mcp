@@ -86,7 +86,7 @@ Surface stresses of a solid round shaft under bending, torque and axial force, c
 | `bendingMoment` | torque | N·m | required |  |
 | `torque` | torque | N·m | required |  |
 | `axialForce` | force | N | optional; default 0 N |  |
-| `yieldStrength` | stress | Pa | required |  |
+| `yieldStrength` | stress | Pa | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -103,6 +103,7 @@ Surface stresses of a solid round shaft under bending, torque and axial force, c
 - The axial stress is added to the bending stress on the side where they have the same sign, which is the conservative side.
 - No stress concentration is included; apply Kt at shoulders, keyways and grooves.
 - For fluctuating loads use shaft.fatigue-minimum-diameter.v1 or fatigue.mean-stress-safety.v1 instead.
+- yieldStrength is optional; without it only the stresses are returned and yieldSafetyFactor is left out.
 
 **Applies when**
 
@@ -130,7 +131,7 @@ Surface stresses of a solid round shaft under bending, torque and axial force, c
     "bendingMoment": "? N·m",
     "torque": "? N·m",
     "axialForce": "0 N  (optional; default 0 N)",
-    "yieldStrength": "? MPa"
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```

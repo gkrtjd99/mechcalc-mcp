@@ -186,11 +186,18 @@ def _compression_static(inputs: dict[str, Any], _context: Any = None) -> dict[st
     shear = read(inputs, "shearModulus", "stress")
     total = read(inputs, "totalCoils", "count")
     ends = read_choice(inputs, "endType", END_TYPES)
-    ssy = read(inputs, "torsionalYieldStrength", "stress")
+    ssy = (
+        None
+        if inputs.get("torsionalYieldStrength") is None
+        else (read(inputs, "torsionalYieldStrength", "stress"))
+    )
     force = read_optional(inputs, "workingForce", "force", 0.0)
+    deflection = read_optional(inputs, "deflection", "length", 0.0)
     free = read_optional(inputs, "freeLength", "length", 0.0)
-    if force < 0 or free < 0:
-        raise num.InputRangeError("workingForce and freeLength must be at least 0.")
+    if force < 0 or free < 0 or deflection < 0:
+        raise num.InputRangeError("workingForce, deflection and freeLength must be at least 0.")
+    if force > 0 and deflection > 0:
+        raise num.InputRangeError("Give either workingForce or deflection, not both.")
     index = _index(wire, mean)
     end_coils = {"plain": 0, "plain-ground": 1, "squared": 2, "squared-ground": 2}[ends]
     active = total - end_coils
@@ -201,58 +208,69 @@ def _compression_static(inputs: dict[str, Any], _context: Any = None) -> dict[st
     kb = _bergstrasser(index)
     unit_stress = kb * 8 * mean / (math.pi * wire**3)  # τ per newton
     rate = _rate(wire, mean, shear, active)
+    if deflection > 0:
+        force = rate * deflection
     solid = wire * (total + 1) if ends in ("plain", "squared") else wire * total
-    yield_force = ssy / unit_stress
-    solid_safe = solid + yield_force / rate
-    if free == 0:
-        free = solid_safe
-    if free <= solid:
-        raise num.InputRangeError("freeLength must be longer than the solid length.")
-    pitch = {
-        "plain": (free - wire) / active,
-        "plain-ground": free / (active + 1),
-        "squared": (free - 3 * wire) / active,
-        "squared-ground": (free - 2 * wire) / active,
-    }[ends]
-    solid_force = rate * (free - solid)
-    solid_stress = unit_stress * solid_force
-    solid_safety = ssy / solid_stress
     working_stress = unit_stress * force
-    working_safety = math.inf if force == 0 else ssy / working_stress
-    overrun = math.inf if force == 0 else solid_force / force - 1
     outputs = {
         "springIndex": out("ratio", index, "1"),
         "bergstrasserFactor": out("ratio", kb, "1"),
         "activeCoils": out("count", active, "1"),
         "springRate": out("linearStiffness", rate, "N/mm"),
         "solidLength": out("length", solid, "mm"),
-        "yieldForce": out("force", yield_force, "N"),
-        "solidSafeFreeLength": out("length", solid_safe, "mm"),
-        "freeLengthUsed": out("length", free, "mm"),
-        "pitch": out("length", pitch, "mm"),
-        "forceAtSolid": out("force", solid_force, "N"),
-        "stressAtSolid": out("stress", solid_stress, "MPa"),
-        "safetyFactorAtSolid": out("ratio", solid_safety, "1"),
+        "workingForceUsed": out("force", force, "N"),
         "workingStress": out("stress", working_stress, "MPa"),
         "workingDeflection": out("length", force / rate, "mm"),
-        "workingSafetyFactor": out("ratio", working_safety, "1"),
-        "fractionalOverrun": out("ratio", overrun, "1"),
     }
     steps = [
         step("springIndex", "D/d", "ratio", index, "1"),
         step("bergstrasserFactor", "(4C + 2)/(4C − 3)", "ratio", kb, "1"),
         step("springRate", "d⁴G/(8D³Na)", "linearStiffness", rate, "N/mm"),
-        step("yieldForce", "πd³Ssy/(8·KB·D)", "force", yield_force, "N"),
         step("solidLength", f"Table 10-1, {ends}", "length", solid, "mm"),
-        step("forceAtSolid", "k(L0 − Ls)", "force", solid_force, "N"),
-        step("safetyFactorAtSolid", "Ssy/τs", "ratio", solid_safety, "1"),
-        step("workingStress", "KB·8FD/(πd³)", "stress", working_stress, "MPa"),
     ]
+    if deflection > 0:
+        steps.append(step("workingForceUsed", "F = k·y", "force", force, "N"))
+    steps.append(step("workingStress", "KB·8FD/(πd³)", "stress", working_stress, "MPa"))
     trace = (
         f"C = {index:.6g}, KB = {kb:.6g}, k = {shown('linearStiffness', rate, 'N/mm')}, "
-        f"Fsy = {shown('force', yield_force, 'N')}, Ls = {shown('length', solid, 'mm')}, "
-        f"ns = {solid_safety:.6g}"
+        f"Ls = {shown('length', solid, 'mm')}, τ = {shown('stress', working_stress, 'MPa')}"
     )
+    if ssy is not None:
+        yield_force = ssy / unit_stress
+        solid_safe = solid + yield_force / rate
+        outputs["yieldForce"] = out("force", yield_force, "N")
+        outputs["solidSafeFreeLength"] = out("length", solid_safe, "mm")
+        outputs["workingSafetyFactor"] = out(
+            "ratio", math.inf if force == 0 else ssy / working_stress, "1"
+        )
+        steps.append(step("yieldForce", "πd³Ssy/(8·KB·D)", "force", yield_force, "N"))
+        trace += f", Fsy = {shown('force', yield_force, 'N')}"
+        if free == 0:
+            free = solid_safe
+    if free > 0:
+        if free <= solid:
+            raise num.InputRangeError("freeLength must be longer than the solid length.")
+        pitch = {
+            "plain": (free - wire) / active,
+            "plain-ground": free / (active + 1),
+            "squared": (free - 3 * wire) / active,
+            "squared-ground": (free - 2 * wire) / active,
+        }[ends]
+        solid_force = rate * (free - solid)
+        solid_stress = unit_stress * solid_force
+        outputs["freeLengthUsed"] = out("length", free, "mm")
+        outputs["pitch"] = out("length", pitch, "mm")
+        outputs["forceAtSolid"] = out("force", solid_force, "N")
+        outputs["stressAtSolid"] = out("stress", solid_stress, "MPa")
+        outputs["fractionalOverrun"] = out(
+            "ratio", math.inf if force == 0 else solid_force / force - 1, "1"
+        )
+        steps.append(step("forceAtSolid", "k(L0 − Ls)", "force", solid_force, "N"))
+        if ssy is not None:
+            solid_safety = ssy / solid_stress
+            outputs["safetyFactorAtSolid"] = out("ratio", solid_safety, "1")
+            steps.append(step("safetyFactorAtSolid", "Ssy/τs", "ratio", solid_safety, "1"))
+            trace += f", ns = {solid_safety:.6g}"
     return result(outputs, steps, trace)
 
 
@@ -288,6 +306,7 @@ register_formula(
             "torsionalYieldStrength is the static allowable shear stress, for example compressionAllowableShear from spring.wire-strength.v1.",
             "freeLength defaults to the solid-safe length Ls + Fsy/k, at which closing the spring solid just reaches the allowable stress (safety factor at solid 1).",
             "Recommended: spring index 4 to 12, 3 to 15 active coils, fractional overrun to closure at least 0.15 and safety factor at solid at least 1.2.",
+            "torsionalYieldStrength is optional: without it the yield force, solid-safe length and safety factors are left out, and the free-length results need freeLength. deflection may be given instead of workingForce; the force is then k·y.",
             "The Bergsträsser factor includes direct shear and curvature. Use spring.compression-rate.v1 for the rate alone, spring.compression-buckling.v1 for buckling, spring.surge-frequency.v1 for surge and spring.compression-fatigue.v1 for fluctuating loads.",
         ],
         "contract": contract(),
@@ -297,8 +316,9 @@ register_formula(
             "shearModulus": quantity("stress", "Pa"),
             "totalCoils": quantity("count", "1"),
             "endType": choice(END_TYPES),
-            "torsionalYieldStrength": quantity("stress", "Pa"),
+            "torsionalYieldStrength": quantity("stress", "Pa", required=False),
             "workingForce": optional_quantity("force", "N", 0),
+            "deflection": optional_quantity("length", "m", 0),
             "freeLength": optional_quantity("length", "m", 0),
         },
         "outputs": {
@@ -307,17 +327,18 @@ register_formula(
             "activeCoils": quantity("count", "1"),
             "springRate": quantity("linearStiffness", "N/m"),
             "solidLength": quantity("length", "m"),
-            "yieldForce": quantity("force", "N"),
-            "solidSafeFreeLength": quantity("length", "m"),
-            "freeLengthUsed": quantity("length", "m"),
-            "pitch": quantity("length", "m"),
-            "forceAtSolid": quantity("force", "N"),
-            "stressAtSolid": quantity("stress", "Pa"),
-            "safetyFactorAtSolid": quantity("ratio", "1"),
+            "yieldForce": quantity("force", "N", required=False),
+            "solidSafeFreeLength": quantity("length", "m", required=False),
+            "freeLengthUsed": quantity("length", "m", required=False),
+            "pitch": quantity("length", "m", required=False),
+            "forceAtSolid": quantity("force", "N", required=False),
+            "stressAtSolid": quantity("stress", "Pa", required=False),
+            "safetyFactorAtSolid": quantity("ratio", "1", required=False),
+            "workingForceUsed": quantity("force", "N"),
             "workingStress": quantity("stress", "Pa"),
             "workingDeflection": quantity("length", "m"),
-            "workingSafetyFactor": quantity("ratio", "1", numericDomain=INF),
-            "fractionalOverrun": quantity("ratio", "1", numericDomain=INF),
+            "workingSafetyFactor": quantity("ratio", "1", numericDomain=INF, required=False),
+            "fractionalOverrun": quantity("ratio", "1", numericDomain=INF, required=False),
         },
         "calculate": _compression_static,
     }

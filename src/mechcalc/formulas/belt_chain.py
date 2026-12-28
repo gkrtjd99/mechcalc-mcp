@@ -655,11 +655,30 @@ register_formula(
 def _timing_geometry(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     pitch = read(inputs, "beltPitch", "length")
     z1 = _whole(read(inputs, "smallPulleyTeeth", "count"), "smallPulleyTeeth", 6)
+    d1 = pitch * z1 / math.pi
+    outputs = {"smallPitchDiameter": out("length", d1, "mm")}
+    steps = [step("smallPitchDiameter", "p·z1/π", "length", d1, "mm")]
+    trace = f"d1 = {shown('length', d1, 'mm')}"
+    if inputs.get("angularSpeed") is not None:
+        speed = abs(read(inputs, "angularSpeed", "angularSpeed", minimum="any")) * d1 / 2
+        outputs["beltSpeed"] = out("speed", speed, "m/s")
+        steps.append(step("beltSpeed", "v = ω·d1/2", "speed", speed, "m/s"))
+        trace += f", v = {shown('speed', speed, 'm/s')}"
+    if inputs.get("largePulleyTeeth") is None:
+        if inputs.get("centreDistance") is not None:
+            raise num.InputRangeError("centreDistance needs largePulleyTeeth.")
+        return result(outputs, steps, trace)
     z2 = _whole(read(inputs, "largePulleyTeeth", "count"), "largePulleyTeeth", 6)
-    centre = read(inputs, "centreDistance", "length")
     if z2 < z1:
         raise num.InputRangeError("largePulleyTeeth must be at least smallPulleyTeeth.")
-    d1, d2 = pitch * z1 / math.pi, pitch * z2 / math.pi
+    d2 = pitch * z2 / math.pi
+    outputs["largePitchDiameter"] = out("length", d2, "mm")
+    outputs["speedRatio"] = out("ratio", z2 / z1, "1")
+    steps.append(step("largePitchDiameter", "p·z2/π", "length", d2, "mm"))
+    trace += f", d2 = {shown('length', d2, 'mm')}"
+    if inputs.get("centreDistance") is None:
+        return result(outputs, steps, trace)
+    centre = read(inputs, "centreDistance", "length")
     if centre <= (d1 + d2) / 2:
         raise num.InputRangeError(
             "centreDistance must be greater than the sum of the pitch radii, (d1 + d2)/2."
@@ -667,26 +686,21 @@ def _timing_geometry(inputs: dict[str, Any], _context: Any = None) -> dict[str, 
     teeth = 2 * centre / pitch + (z1 + z2) / 2 + pitch / (4 * centre) * ((z2 - z1) / math.pi) ** 2
     length, wrap_small, _ = _open_length(d1, d2, centre)
     mesh = z1 * (0.5 - (d2 - d1) / (2 * math.pi * centre))
-    outputs = {
-        "smallPitchDiameter": out("length", d1, "mm"),
-        "largePitchDiameter": out("length", d2, "mm"),
-        "beltTeeth": out("count", teeth, "1"),
-        "beltPitchLength": out("length", length, "mm"),
-        "smallWrapAngle": out("angle", wrap_small, "deg"),
-        "teethInMesh": out("count", mesh, "1"),
-    }
-    steps = [
-        step("smallPitchDiameter", "p·z1/π", "length", d1, "mm"),
-        step("largePitchDiameter", "p·z2/π", "length", d2, "mm"),
+    outputs.update(
+        {
+            "beltTeeth": out("count", teeth, "1"),
+            "beltPitchLength": out("length", length, "mm"),
+            "smallWrapAngle": out("angle", wrap_small, "deg"),
+            "teethInMesh": out("count", mesh, "1"),
+        }
+    )
+    steps += [
         step("beltTeeth", "2C/p + (z1 + z2)/2 + (p/4C)((z2 − z1)/π)²", "count", teeth, "1"),
         step("beltPitchLength", "exact tangent-line length at C", "length", length, "mm"),
         step("smallWrapAngle", "π − 2·asin((d2 − d1)/2C)", "angle", wrap_small, "deg"),
         step("teethInMesh", "z1·(0.5 − (d2 − d1)/(2πC))", "count", mesh, "1"),
     ]
-    trace = (
-        f"d1 = {shown('length', d1, 'mm')}, d2 = {shown('length', d2, 'mm')}; "
-        f"zb = {teeth:.6g}; zm = {mesh:.6g}"
-    )
+    trace += f"; zb = {teeth:.6g}; zm = {mesh:.6g}"
     return result(outputs, steps, trace)
 
 
@@ -708,6 +722,8 @@ register_formula(
             "belt teeth",
             "teeth in mesh",
             "pitch diameter",
+            "belt speed",
+            "벨트 속도",
             "HTD",
             "GT2",
             "AT5",
@@ -724,21 +740,25 @@ register_formula(
             "beltTeeth is the preliminary count at the given centre distance: choose a stock whole number of belt teeth near it, then get the matching centre distance from belt.centre-distance-from-length.v1 with pitch length zb·p.",
             "teethInMesh is the real-valued arc count; round down to whole teeth. Gates reduces the belt rating when fewer than 6 teeth are in mesh; belt.tooth-engagement.v1 checks a minimum.",
             "Pulley pitch radius, load torque and axis kinematics for a belt-driven linear axis are in belt.pulley-drive.v2; belt tension, tooth shear and stiffness are not covered here.",
+            "largePulleyTeeth and centreDistance are optional: with the small pulley alone only its pitch diameter (and belt speed, if angularSpeed of the small pulley is given) is returned; the belt length and mesh results need both.",
         ],
         "contract": contract(),
         "inputs": {
             "beltPitch": quantity("length", "m"),
             "smallPulleyTeeth": quantity("count", "1"),
-            "largePulleyTeeth": quantity("count", "1"),
-            "centreDistance": quantity("length", "m"),
+            "largePulleyTeeth": quantity("count", "1", required=False),
+            "centreDistance": quantity("length", "m", required=False),
+            "angularSpeed": quantity("angularSpeed", "rad/s", required=False),
         },
         "outputs": {
             "smallPitchDiameter": quantity("length", "m"),
-            "largePitchDiameter": quantity("length", "m"),
-            "beltTeeth": quantity("count", "1"),
-            "beltPitchLength": quantity("length", "m"),
-            "smallWrapAngle": quantity("angle", "rad"),
-            "teethInMesh": quantity("count", "1"),
+            "beltSpeed": quantity("speed", "m/s", required=False),
+            "largePitchDiameter": quantity("length", "m", required=False),
+            "speedRatio": quantity("ratio", "1", required=False),
+            "beltTeeth": quantity("count", "1", required=False),
+            "beltPitchLength": quantity("length", "m", required=False),
+            "smallWrapAngle": quantity("angle", "rad", required=False),
+            "teethInMesh": quantity("count", "1", required=False),
         },
         "calculate": _timing_geometry,
     }
@@ -762,47 +782,59 @@ def _pitch_diameter(pitch: float, teeth: int) -> float:
 
 
 def _chain_geometry(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
-    pitch, t1, t2 = _sprockets(inputs)
-    centre = read(inputs, "centreDistance", "length")
+    pitch = read(inputs, "chainPitch", "length")
+    t1 = _whole(read(inputs, "smallSprocketTeeth", "count"), "smallSprocketTeeth", 6)
     n1 = read_optional(inputs, "smallSprocketSpeed", "angularSpeed", 0.0)
     if n1 < 0:
         raise num.InputRangeError("smallSprocketSpeed must be at least 0.")
-    d1, d2 = _pitch_diameter(pitch, t1), _pitch_diameter(pitch, t2)
-    if centre <= (d1 + d2) / 2:
-        raise num.InputRangeError(
-            "centreDistance must be greater than the sum of the pitch radii, (d1 + d2)/2."
-        )
-    links = (t1 + t2) / 2 + 2 * centre / pitch + ((t2 - t1) / (2 * math.pi)) ** 2 * pitch / centre
-    even = max(2 * round(links / 2), 2)
+    has_large = "largeSprocketTeeth" in inputs
+    if "centreDistance" in inputs and not has_large:
+        raise num.InputRangeError("centreDistance needs largeSprocketTeeth for the chain length.")
+    d1 = _pitch_diameter(pitch, t1)
     mean_speed = t1 * pitch * n1 / (2 * math.pi)
     peak_speed = n1 * d1 / 2
     variation = 1 - math.cos(math.pi / t1)
-    outputs = {
-        "smallPitchDiameter": out("length", d1, "mm"),
-        "largePitchDiameter": out("length", d2, "mm"),
-        "chainLinks": out("count", links, "1"),
-        "chainLinksEven": out("count", even, "1"),
-        "chainLength": out("length", even * pitch, "mm"),
-        "speedRatio": out("ratio", t2 / t1, "1"),
-        "largeSprocketSpeed": out("angularSpeed", n1 * t1 / t2, "rpm"),
-        "chainMeanSpeed": out("speed", mean_speed, "m/s"),
-        "pitchLineSpeedMaximum": out("speed", peak_speed, "m/s"),
-        "chordalSpeedVariation": out("ratio", variation, "%"),
-    }
-    steps = [
-        step("smallPitchDiameter", "p/sin(180°/T1)", "length", d1, "mm"),
-        step("largePitchDiameter", "p/sin(180°/T2)", "length", d2, "mm"),
-        step("chainLinks", "(T1 + T2)/2 + 2x/p + ((T2 − T1)/2π)²·p/x", "count", links, "1"),
-        step("chainLinksEven", "nearest even number of links", "count", even, "1"),
-        step("chainLength", "K·p", "length", even * pitch, "mm"),
+    outputs = {"smallPitchDiameter": out("length", d1, "mm")}
+    steps = [step("smallPitchDiameter", "p/sin(180°/T1)", "length", d1, "mm")]
+    trace = f"d1 = {shown('length', d1, 'mm')}"
+    if has_large:
+        _, _, t2 = _sprockets(inputs)
+        d2 = _pitch_diameter(pitch, t2)
+        outputs["largePitchDiameter"] = out("length", d2, "mm")
+        steps.append(step("largePitchDiameter", "p/sin(180°/T2)", "length", d2, "mm"))
+        trace += f", d2 = {shown('length', d2, 'mm')}"
+        if "centreDistance" in inputs:
+            centre = read(inputs, "centreDistance", "length")
+            if centre <= (d1 + d2) / 2:
+                raise num.InputRangeError(
+                    "centreDistance must be greater than the sum of the pitch radii, (d1 + d2)/2."
+                )
+            links = (
+                (t1 + t2) / 2
+                + 2 * centre / pitch
+                + ((t2 - t1) / (2 * math.pi)) ** 2 * pitch / centre
+            )
+            even = max(2 * round(links / 2), 2)
+            outputs["chainLinks"] = out("count", links, "1")
+            outputs["chainLinksEven"] = out("count", even, "1")
+            outputs["chainLength"] = out("length", even * pitch, "mm")
+            steps += [
+                step("chainLinks", "(T1 + T2)/2 + 2x/p + ((T2 − T1)/2π)²·p/x", "count", links, "1"),
+                step("chainLinksEven", "nearest even number of links", "count", even, "1"),
+                step("chainLength", "K·p", "length", even * pitch, "mm"),
+            ]
+            trace += f"; K = {links:.6g} → {even}"
+        outputs["speedRatio"] = out("ratio", t2 / t1, "1")
+        outputs["largeSprocketSpeed"] = out("angularSpeed", n1 * t1 / t2, "rpm")
+    outputs["chainMeanSpeed"] = out("speed", mean_speed, "m/s")
+    outputs["pitchLineSpeedMaximum"] = out("speed", peak_speed, "m/s")
+    outputs["chordalSpeedVariation"] = out("ratio", variation, "%")
+    steps += [
         step("chainMeanSpeed", "T1·p·n1", "speed", mean_speed, "m/s"),
         step("pitchLineSpeedMaximum", "π·d1·n1", "speed", peak_speed, "m/s"),
         step("chordalSpeedVariation", "1 − cos(180°/T1)", "ratio", variation, "%"),
     ]
-    trace = (
-        f"d1 = {shown('length', d1, 'mm')}, d2 = {shown('length', d2, 'mm')}; "
-        f"K = {links:.6g} → {even}; v = {shown('speed', mean_speed, 'm/s')}"
-    )
+    trace += f"; v = {shown('speed', mean_speed, 'm/s')}"
     return result(outputs, steps, trace)
 
 
@@ -840,23 +872,24 @@ register_formula(
             "chainMeanSpeed T1·p·n1 is the average chain speed; pitchLineSpeedMaximum π·d1·n1 is the peak during each tooth engagement. Use the mean speed for the chain pull in chain.working-load-safety.v1.",
             "chordalSpeedVariation is the drop from the peak speed relative to the peak, (vmax − vmin)/vmax, on the small sprocket; about 4 % at 11 teeth and under 1 % above 25 teeth.",
             "smallSprocketSpeed defaults to 0, which gives zero speeds; give it when the speeds are needed. A centre distance of 30–50 pitches is usual.",
+            "largeSprocketTeeth and centreDistance are optional: the small sprocket and the chain speeds need neither, the ratio and large sprocket need largeSprocketTeeth, and the links and chain length need both.",
         ],
         "contract": contract(),
         "inputs": {
             "chainPitch": quantity("length", "m"),
             "smallSprocketTeeth": quantity("count", "1"),
-            "largeSprocketTeeth": quantity("count", "1"),
-            "centreDistance": quantity("length", "m"),
+            "largeSprocketTeeth": quantity("count", "1", required=False),
+            "centreDistance": quantity("length", "m", required=False),
             "smallSprocketSpeed": optional_quantity("angularSpeed", "rad/s", 0),
         },
         "outputs": {
             "smallPitchDiameter": quantity("length", "m"),
-            "largePitchDiameter": quantity("length", "m"),
-            "chainLinks": quantity("count", "1"),
-            "chainLinksEven": quantity("count", "1"),
-            "chainLength": quantity("length", "m"),
-            "speedRatio": quantity("ratio", "1"),
-            "largeSprocketSpeed": quantity("angularSpeed", "rad/s"),
+            "largePitchDiameter": quantity("length", "m", required=False),
+            "chainLinks": quantity("count", "1", required=False),
+            "chainLinksEven": quantity("count", "1", required=False),
+            "chainLength": quantity("length", "m", required=False),
+            "speedRatio": quantity("ratio", "1", required=False),
+            "largeSprocketSpeed": quantity("angularSpeed", "rad/s", required=False),
             "chainMeanSpeed": quantity("speed", "m/s"),
             "pitchLineSpeedMaximum": quantity("speed", "m/s"),
             "chordalSpeedVariation": quantity("ratio", "1"),

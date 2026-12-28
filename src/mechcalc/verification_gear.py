@@ -199,6 +199,8 @@ RECORDS: dict[str, dict[str, Any]] = {
         "goldenTests": [
             "test_worm_nptel_lecture_16_problem_1",
             "test_worm_khk_table_4_23_and_self_locking",
+            "test_worm_efficiency_from_lead_angle_only",
+            "test_worm_lead_angle_with_geometry_matches_pitch_diameter_path",
         ],
     },
     "gear.straight-bevel-geometry.v1": {

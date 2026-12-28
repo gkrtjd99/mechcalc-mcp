@@ -23,8 +23,8 @@ L_{10}=\left(\frac{C}{f_wP}\right)^p10^6,\quad L_{10h}=\frac{L_{10}}{60n}
 | `dynamicLoadRating` | force | N | required |  |
 | `equivalentLoad` | force | N | required |  |
 | `lifeExponent` | number | – | required | `3`, `3.3333333333333335` |
-| `angularSpeed` | angularSpeed | rad/s | required |  |
-| `requiredLife` | time | s | required |  |
+| `angularSpeed` | angularSpeed | rad/s | optional |  |
+| `requiredLife` | time | s | optional |  |
 | `loadFactor` | ratio | – | optional; default 1 |  |
 
 | Output | Quantity | Unit |
@@ -41,6 +41,7 @@ L_{10}=\left(\frac{C}{f_wP}\right)^p10^6,\quad L_{10h}=\frac{L_{10}}{60n}
 - lifeExponent allows only p=3 for ball bearings or p=10/3 for roller bearings.
 - The equivalent load P must be calculated according to the product data for the selected bearing; this equation does not infer radial/axial load combinations or product factors.
 - Rotational speed is assumed constant, and load magnitude and direction are assumed constant over the life calculation interval. Variable load spectra, modified life, and lubrication, contamination and alignment corrections are not included.
+- angularSpeed and requiredLife are optional: without angularSpeed only the life in revolutions is given, and without requiredLife no required-life check is made.
 - In required-life verification, 1.0 or above means the required life is met and below 1.0 means it is not; 1.0 up to but not including 1.1 is shown as a warning, and 1.1 or above as a pass. The 1.1 margin criterion is a package policy, not an ISO 281 requirement.
 
 **Applies when**
@@ -71,8 +72,8 @@ L_{10}=\left(\frac{C}{f_wP}\right)^p10^6,\quad L_{10h}=\frac{L_{10}}{60n}
     "dynamicLoadRating": "? N",
     "equivalentLoad": "? N",
     "lifeExponent": "3 | 3.3333333333333335",
-    "angularSpeed": "? rpm",
-    "requiredLife": "? s",
+    "angularSpeed": "? rpm  (optional)",
+    "requiredLife": "? s  (optional)",
     "loadFactor": "1  (optional; default 1)"
   }
 }

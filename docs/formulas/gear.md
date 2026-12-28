@@ -338,7 +338,7 @@ d=mz,\quad d_a=d+2m,\quad d_f=d-2.5m,\quad d_b=d\cos\alpha,\quad a=\frac{m(z_1+z
 |---|---|---|---|---|
 | `module` | length | m | required |  |
 | `pinionTeeth` | count | – | required |  |
-| `gearTeeth` | count | – | required |  |
+| `gearTeeth` | count | – | optional |  |
 | `pressureAngle` | angle | rad | optional; default 20 deg |  |
 
 | Output | Quantity | Unit |
@@ -369,6 +369,7 @@ d=mz,\quad d_a=d+2m,\quad d_f=d-2.5m,\quad d_b=d\cos\alpha,\quad a=\frac{m(z_1+z
 - The contact ratio is the transverse ratio from the theoretical tip circles; tip chamfers and tip relief lower it. It must stay above 1; about 1.5 is a common target for quiet, well-shared loading.
 - interference flags a tip circle that reaches past the mate's line-of-action tangency point (involute interference, typically a pinion with fewer than about 17 teeth at 20°); it does not check undercut by the cutting tool separately.
 - For a rack and pinion use rack-pinion.drive.v2; for helical gears use gear.helical-geometry.v1.
+- gearTeeth is optional: without it the pinion is sized on its own, and the pair values (mate diameters, centre distance, ratio, contact ratio, interference) are not given.
 
 **Applies when**
 
@@ -398,7 +399,7 @@ d=mz,\quad d_a=d+2m,\quad d_f=d-2.5m,\quad d_b=d\cos\alpha,\quad a=\frac{m(z_1+z
   "inputs": {
     "module": "? mm",
     "pinionTeeth": "?",
-    "gearTeeth": "?",
+    "gearTeeth": "?  (optional)",
     "pressureAngle": "20 deg  (optional; default 20 deg)"
   }
 }
@@ -655,10 +656,11 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
-| `axialModule` | length | m | required |  |
-| `wormStarts` | count | – | required |  |
-| `wheelTeeth` | count | – | required |  |
-| `wormPitchDiameter` | length | m | required |  |
+| `axialModule` | length | m | optional |  |
+| `wormStarts` | count | – | optional |  |
+| `wheelTeeth` | count | – | optional |  |
+| `wormPitchDiameter` | length | m | optional |  |
+| `leadAngle` | angle | rad | optional |  |
 | `frictionCoefficient` | ratio | – | required |  |
 | `pressureAngle` | angle | rad | optional; default 20 deg |  |
 | `pressureAnglePlane` | text | – | optional; default normal | `normal`, `axial` |
@@ -670,6 +672,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 | `centreDistance` | length | m |
 | `axialPitch` | length | m |
 | `lead` | length | m |
+| `wormPitchDiameter` | length | m |
 | `leadAngle` | angle | rad |
 | `normalPressureAngle` | angle | rad |
 | `gearRatio` | ratio | – |
@@ -686,6 +689,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 - Efficiency is that of the mesh only with the worm driving; bearing, seal and churning losses lower the overall value. The friction coefficient depends on the sliding velocity and materials (about 0.024 at 7.8 m/s for a case-hardened steel worm on a phosphor-bronze wheel in NPTEL's worked example); read it from a friction chart at slidingVelocity.
 - Self-locking means the wheel cannot drive the worm under static friction. Vibration or a lower running friction can still let a nominally self-locking drive creep, so do not rely on it alone as a brake for hoisting or safety loads.
 - wormSpeed is optional (default 0); with it the sliding velocity and the wheel speed are reported. Wheel strength and thermal rating are not checked.
+- Give exactly one of wormPitchDiameter or leadAngle. With wormPitchDiameter, axialModule and wormStarts are needed to find the lead angle. With leadAngle, efficiency and self-locking need only it and frictionCoefficient; axialModule and wormStarts add the lead and the worm pitch diameter d₁ = L/(π·tan γ), and wheelTeeth adds the wheel diameter, ratio, centre distance and wheel speed.
 
 **Applies when**
 
@@ -703,7 +707,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 - `SRC-NPTEL-MD2-GEARS-L16`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/2_16.pdf, pp. 2-3, problem 1 (a) and (b); p. 7, efficiency
 - `SRC-NPTEL-MD2-GEARS-L15`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/2_15.pdf, p. 4, Eq. (15.7); p. 12, Eq. (15.21)
 - `SRC-KHK-GTR-DIMENSIONS-01`: https://khkgears.net/new/gear_knowledge/gear_technical_reference/calculation_gear_dimensions.html, Section 4.6 (1), Table 4.23; Section 4.6 (4), Eq. (4.27)
-- Golden tests: `test_worm_nptel_lecture_16_problem_1`, `test_worm_khk_table_4_23_and_self_locking`
+- Golden tests: `test_worm_nptel_lecture_16_problem_1`, `test_worm_khk_table_4_23_and_self_locking`, `test_worm_efficiency_from_lead_angle_only`, `test_worm_lead_angle_with_geometry_matches_pitch_diameter_path`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -711,10 +715,11 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 {
   "formula_id": "gear.worm-geometry-efficiency.v1",
   "inputs": {
-    "axialModule": "? mm",
-    "wormStarts": "?",
-    "wheelTeeth": "?",
-    "wormPitchDiameter": "? mm",
+    "axialModule": "? mm  (optional)",
+    "wormStarts": "?  (optional)",
+    "wheelTeeth": "?  (optional)",
+    "wormPitchDiameter": "? mm  (optional)",
+    "leadAngle": "? rad  (optional)",
     "frictionCoefficient": "?",
     "pressureAngle": "20 deg  (optional; default 20 deg)",
     "pressureAnglePlane": "normal  (optional; default normal)",

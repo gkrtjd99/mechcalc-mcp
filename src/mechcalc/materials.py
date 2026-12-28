@@ -167,17 +167,87 @@ def _describe(material: dict[str, Any], prop: str | None) -> dict[str, Any]:
     return out
 
 
+SUGGEST_SIMILARITY = 0.8
+"""How alike a name must be to a table name to be offered as 'did you mean'. Below this the
+best matches are unrelated grades ('water' -> POM-H, '6204' -> C3604), which mislead more
+than they help."""
+
+
+def _similarity(key: str, alias: str) -> float:
+    """difflib's ratio, or the share of the longer name that the shorter one covers when it is
+    contained in it ('S45' in 'S45C')."""
+    ratio = difflib.SequenceMatcher(None, key, alias).ratio()
+    short, long = sorted((key, alias), key=len)
+    contained = len(short) / len(long) if len(short) >= 3 and short in long else 0.0
+    return max(ratio, contained)
+
+
 def _suggest(name: str) -> list[str]:
-    index = _alias_index()
+    """Materials whose id or alias is genuinely close to ``name``, best first. Names of fewer
+    than three letters and digits get none: '8.8' is as close to '18-8' as to anything."""
     key = _key(name)
-    close = difflib.get_close_matches(key, list(index), n=6, cutoff=0.5)
-    partial = [k for k in index if key and (key in k or k in key)] if len(key) >= 2 else []
+    if len(key) < 3:
+        return []
+    scored = sorted(
+        ((_similarity(key, alias), alias) for alias in _alias_index()),
+        key=lambda item: (-item[0], item[1]),
+    )
     ids: list[str] = []
-    for k in partial + close:
-        for material_id in index[k]:
+    for similarity, alias in scored:
+        if similarity < SUGGEST_SIMILARITY:
+            break
+        for material_id in _alias_index()[alias]:
             if material_id not in ids:
                 ids.append(material_id)
     return ids[:6]
+
+
+def _standard_tables(name: str) -> list[str]:
+    """Standard tables with a row named ``name`` itself. A row reached only by reading the
+    name as something else (a number as a shaft diameter, for a parallel key) does not count."""
+    try:
+        from . import standards
+    except Exception:  # noqa: BLE001 - no standard tables to point to
+        return []
+
+    def direct(hit: Any) -> bool:
+        return isinstance(hit, dict) and bool(hit.get("table")) and not hit.get("matched")
+
+    try:
+        hit = standards.find(name)
+        if direct(hit):
+            return [hit["table"]]
+    except Exception:  # noqa: BLE001 - not found, or in several tables: look table by table
+        pass
+    tables = []
+    for table in getattr(standards, "TABLES", {}):
+        try:
+            hit = standards.lookup(table, name)
+        except Exception:  # noqa: BLE001 - not a row of this table
+            continue
+        if direct(hit):
+            tables.append(hit["table"])
+    return tables
+
+
+def _elsewhere(name: str) -> str:
+    """Where to look for a name that is not a material: a standard-table row (a bolt property
+    class, a thread, a chain), or fluid properties."""
+    tables = _standard_tables(name)
+    if len(tables) == 1:
+        return (
+            f" {name!r} is in the {tables[0]} standard table: use "
+            f"lookup_standard(table={tables[0]!r}, key={name!r})."
+        )
+    if tables:
+        return (
+            f" {name!r} is a row of the standard tables {', '.join(tables)}; use lookup_standard."
+        )
+    return (
+        " If it is a standard part or grade (bolt property class, thread, key, chain, belt), "
+        "use lookup_standard; for a fluid such as water or air, search_formulas for fluid "
+        "properties."
+    )
 
 
 def listing() -> dict[str, Any]:
@@ -228,7 +298,9 @@ def lookup(name: str | None = None, property: str | None = None) -> dict[str, An
         message = f"No material {name!r} in the table."
         if suggestions:
             message += f" Did you mean: {', '.join(suggestions)}?"
-        message += " Call lookup_material() without arguments for the list."
+        else:
+            message += _elsewhere(name)
+        message += " Call lookup_material() without arguments for the list of materials."
         return {
             "status": "error",
             "code": "unknown_material",

@@ -8,7 +8,7 @@
 |---|---|---|
 |  |  |  |
 
-Engine `mechcalc 0.2.0` · formula pack `1.8.0` · graph `calcgraph_d6ef6d8ab86326655eeb7ecb983bbb20` · fingerprint `sha256:67fdf4c24c6a…`
+Engine `mechcalc 0.3.0` · formula pack `1.9.0` · graph `calcgraph_1d909479950c3a439ecc40bdf8494cef` · fingerprint `sha256:67fdf4c24c6a…`
 
 ## 1. Key results
 
@@ -108,7 +108,8 @@ $$
 | reflectedInertia | 8e-06 kg·m² |
 
 **Assumptions**
-- None.
+- Give any of loadAngularSpeed, loadTorque and loadInertia; only the matching outputs are given. efficiency is needed only with loadTorque.
+- This converts load-side values to the motor side. For output speed and torque from the motor speed and torque, use gearbox.output-from-motor.v1.
 
 **Applicability**
 - None.
@@ -157,10 +158,10 @@ Recompute with the `verify_calculation` tool or `mechcalc.report.verify(replay)`
  "schema": "mechcalc.replay.v1",
  "engine": {
   "name": "mechcalc",
-  "version": "0.2.0",
-  "formulaPackVersion": "1.8.0"
+  "version": "0.3.0",
+  "formulaPackVersion": "1.9.0"
  },
- "graphId": "calcgraph_d6ef6d8ab86326655eeb7ecb983bbb20",
+ "graphId": "calcgraph_1d909479950c3a439ecc40bdf8494cef",
  "fingerprint": "sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176",
  "nodes": [
   {
@@ -232,9 +233,9 @@ Recompute with the `verify_calculation` tool or `mechcalc.report.verify(replay)`
   }
  ],
  "formulaVersions": {
-  "screw": null,
-  "gear": null,
-  "current": null
+  "ballscrew.load-torque.v2": "v2",
+  "gearbox.kinematics.v1": "v1",
+  "servo.current-from-torque.v1": "v1"
  }
 }
 ```

@@ -9,6 +9,7 @@
 - [ASME 2025 반구형 헤드 내부압력 유효 두께항](#pressureasme-2025-hemispherical-thickness-termv1)
 - [ASME 2025 구형 쉘·반구형 헤드 압력항](#pressureasme-2025-spherical-or-hemispherical-termv1)
 - [원뿔 및 너클 두 부위의 제한 압력 선택](#pressureconical-knuckle-limiting-pressurev1)
+- [얇은 벽 압력용기 응력: 원통 원주·축방향, 구 (pD/2t)](#pressurethin-wall-stressv1)
 
 <a id="pressureabsolute-from-gaugev1"></a>
 ### 게이지압과 주변압에서 절대압 (Absolute pressure from gauge and ambient pressure)
@@ -372,6 +373,74 @@ P_{\mathrm{two\ parts}}=\min(P_{\mathrm{cone}},P_{\mathrm{knuckle}})
   "inputs": {
     "coneAllowablePressure": "? kPa(d)",
     "knuckleAllowablePressure": "? kPa(d)"
+  }
+}
+```
+
+</details>
+
+<a id="pressurethin-wall-stressv1"></a>
+### 얇은 벽 압력용기 응력: 원통 원주·축방향, 구 (pD/2t) (Thin-walled pressure vessel stresses: cylinder hoop and axial, sphere)
+
+`pressure.thin-wall-stress.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+내압을 받는 얇은 벽 막힌 원통(원주 p·r/t, 축방향 p·r/2t)이나 구(p·r/2t)의 막응력을 구하고, 항복강도를 주면 큰 쪽 응력에 대한 항복 안전율도 냅니다.
+
+```math
+\sigma_\theta=\frac{pr}{t}=\frac{pD}{2t},\quad \sigma_z=\frac{pr}{2t}=\frac{pD}{4t},\quad \sigma_{\mathrm{sphere}}=\frac{pr}{2t}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `internalPressure` | 압력 | Pa (gauge) | 필수 |  |
+| `meanDiameter` | 길이 | m | 필수 |  |
+| `wallThickness` | 길이 | m | 필수 |  |
+| `shape` | 텍스트 | – | 선택; 기본값 cylinder | `cylinder`, `sphere` |
+| `yieldStrength` | 응력 | Pa | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `hoopStress` | 응력 | Pa |
+| `axialStress` | 응력 | Pa |
+| `sphereStress` | 응력 | Pa |
+| `radiusToThickness` | 비율 | – |
+| `yieldSafetyFactor` | 비율 | – |
+
+**가정**
+
+- 얇은 벽: 반지름이 두께보다 충분히 커서(r/t 10 이상) 벽 두께 방향 응력이 균일하고 반지름 방향 응력은 무시합니다. 확인할 수 있게 radiusToThickness를 함께 내며, 10 미만이면 두꺼운 벽(라메) 해석을 씁니다.
+- meanDiameter는 벽 두께 중앙까지의 지름입니다. 안지름을 쓰면 응력이 조금 낮게 나옵니다.
+- internalPressure는 게이지 압력, 즉 바깥이 대기일 때 벽 양쪽의 압력차입니다. 외압과 좌굴은 다루지 않습니다.
+- 축방향 응력은 양끝이 막혀 압력을 받는 경우입니다. 끝이 열린 배관에는 압력에 의한 축방향 응력이 없습니다.
+- 막응력 추정이며 규격 계산이 아닙니다. 이음 효율, 부식 여유, ASME·EN 설계 규칙은 적용하지 않습니다(pressure.asme-2025-cylindrical-hoop-term.v1 참고).
+
+**적용 조건**
+
+- 내압을 받는 얇은 벽 막힌 원통과 구
+- r/t 약 10 이상
+
+**한계**
+
+- 두꺼운 벽은 라메(Lamé) 해가 필요함
+- 규격 계산이 아님: 이음 효율, 부식 여유, ASME/EN 규칙 미적용
+
+**근거**
+
+- 얇은 벽의 자유물체도 힘 평형: 구 p·r/2b, 막힌 원통 축방향 p·r/2b, 원주 p·r/b이며, r이 벽 두께 b보다 충분히 클 때 성립합니다.
+- `SRC-MIT-311-PV-01`: https://web.mit.edu/course/3/3.11/www/modules/pv.pdf, 2-3쪽, 식 (1)-(3), 3쪽 얇은 벽 조건 r ≫ b
+- 기준 테스트: `test_thin_wall_stress`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "pressure.thin-wall-stress.v1",
+  "inputs": {
+    "internalPressure": "? bar(g)",
+    "meanDiameter": "? mm",
+    "wallThickness": "? mm",
+    "shape": "cylinder  (optional; default cylinder)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```

@@ -84,8 +84,8 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
 |---|---|---|---|---|
 | `chainPitch` | 길이 | m | 필수 |  |
 | `smallSprocketTeeth` | 개수 | – | 필수 |  |
-| `largeSprocketTeeth` | 개수 | – | 필수 |  |
-| `centreDistance` | 길이 | m | 필수 |  |
+| `largeSprocketTeeth` | 개수 | – | 선택 |  |
+| `centreDistance` | 길이 | m | 선택 |  |
 | `smallSprocketSpeed` | 각속도 | rad/s | 선택; 기본값 0 rad/s |  |
 
 | 출력 | 물리량 | 단위 |
@@ -108,6 +108,7 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
 - chainMeanSpeed T1·p·n1은 평균 체인 속도이고, pitchLineSpeedMaximum π·d1·n1은 이 하나가 물리는 동안의 최대 속도이다. chain.working-load-safety.v1의 체인 장력에는 평균 속도를 쓴다.
 - chordalSpeedVariation은 작은 스프로킷에서 최대 속도 대비 속도 저하율 (vmax − vmin)/vmax이다. 11잇수에서 약 4 %, 25잇수를 넘으면 1 % 미만이다.
 - smallSprocketSpeed의 기본값 0이면 속도가 모두 0으로 나오므로, 속도가 필요하면 값을 준다. 축간거리는 보통 피치의 30–50배로 잡는다.
+- largeSprocketTeeth와 centreDistance는 선택 입력입니다. 작은 스프로킷과 체인 속도에는 둘 다 필요 없고, 속도비와 큰 스프로킷 값에는 largeSprocketTeeth가, 링크 수와 체인 길이에는 둘 다 필요합니다.
 
 **적용 조건**
 
@@ -134,8 +135,8 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
   "inputs": {
     "chainPitch": "? mm",
     "smallSprocketTeeth": "?",
-    "largeSprocketTeeth": "?",
-    "centreDistance": "? mm",
+    "largeSprocketTeeth": "?  (optional)",
+    "centreDistance": "? mm  (optional)",
     "smallSprocketSpeed": "0 rad/s  (optional; default 0 rad/s)"
   }
 }

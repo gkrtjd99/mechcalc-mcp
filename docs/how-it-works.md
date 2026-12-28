@@ -56,8 +56,8 @@ cites the openly accessible document and page or table it was read from.
 
   | status | formulas | meaning |
   |---|---|---|
-  | `source_verified` | 60 | equation checked against its cited source |
-  | `golden_tested` | 120 | tested against worked reference cases |
+  | `source_verified` | 68 | equation checked against its cited source |
+  | `golden_tested` | 121 | tested against worked reference cases |
   | `review_required` | 24 | implemented, equation-level review pending |
   | `estimate_only` | 8 | rough sizing estimate only |
 
@@ -167,6 +167,6 @@ the hash of its exact outputs, so a recomputed sheet either matches or shows wha
 
 ```bash
 uv sync
-uv run pytest -q        # recorded calls + MCP end to end over stdio (438 tests)
+uv run pytest -q        # recorded calls + MCP end to end over stdio (574 tests)
 uv run ruff check .
 ```

@@ -1,4 +1,5 @@
-"""Standard-part tables: metric threads, parallel keys, roller chains, timing belts, V-belts.
+"""Standard-part tables: metric threads, parallel keys, roller chains, timing belts, V-belts,
+bolt property classes.
 
 Every row comes from an openly accessible document that was read when the table was written,
 and carries that document and the page or table it was read from. Nothing is fetched at run
@@ -80,6 +81,13 @@ DOCUMENTS: dict[str, dict[str, str]] = {
         "publisher": "Wikipedia",
         "revision": "oldid 1384833754 (2026-11-10)",
         "url": "https://en.wikipedia.org/w/index.php?title=Belt_(mechanical)&oldid=1384833754",
+    },
+    "iteh-iso898-1": {
+        "title": "ISO 898-1:2013 (fifth edition), Mechanical properties of fasteners made of carbon "
+        "steel and alloy steel - Part 1: Bolts, screws and studs (preview)",
+        "publisher": "iTeh Standards",
+        "url": "https://cdn.standards.iteh.ai/samples/60610/e211f7b6697643f192d041ceceb1f2be/"
+        "ISO-898-1-2013.pdf",
     },
 }
 
@@ -619,6 +627,76 @@ _VBELT_NOTES = [
 ]
 
 
+# --- bolt property classes ------------------------------------------------------------------
+
+# ISO 898-1:2013 Table 3, MPa: (Rm nom, Rm min, yield nom, yield min, yield symbol, Sp nom).
+# 8.8 has a row for d <= 16 mm and one for d > 16 mm; 9.8 is specified for d <= 16 mm only.
+_BOLTS: dict[str, tuple[int, int, int, int, str, int]] = {
+    "4.6": (400, 400, 240, 240, "ReL", 225),
+    "4.8": (400, 420, 320, 340, "Rpf", 310),
+    "5.6": (500, 500, 300, 300, "ReL", 280),
+    "5.8": (500, 520, 400, 420, "Rpf", 380),
+    "6.8": (600, 600, 480, 480, "Rpf", 440),
+    "8.8 d<=16": (800, 800, 640, 640, "Rp0.2", 580),
+    "8.8 d>16": (800, 830, 640, 660, "Rp0.2", 600),
+    "9.8 d<=16": (900, 900, 720, 720, "Rp0.2", 650),
+    "10.9": (1000, 1040, 900, 940, "Rp0.2", 830),
+    "12.9": (1200, 1220, 1080, 1100, "Rp0.2", 970),
+}
+_BOLT_YIELD = {
+    "ReL": "lower yield strength ReL",
+    "Rp0.2": "stress at 0.2 % non-proportional elongation Rp0.2",
+    "Rpf": "stress at 0.0048d non-proportional elongation Rpf (full-size fastener)",
+}
+_BOLT_TABLE = "Table 3 'Mechanical and physical properties of bolts, screws and studs', Nos. 1-5 (printed p. 8, PDF p. 12)"
+
+
+def _bolt_rows() -> dict[str, dict[str, Any]]:
+    rows: dict[str, dict[str, Any]] = {}
+    for key, (rm_nom, rm_min, y_nom, y_min, symbol, sp) in _BOLTS.items():
+        cls, _, size = key.partition(" ")
+        size_text = {"d<=16": ", d ≤ 16 mm", "d>16": ", d > 16 mm"}.get(size, "")
+        tag = f"ISO 898-1 class {cls}{size_text}"
+        info = {
+            "property class": f"{cls}{size_text}",
+            "yield strength": _BOLT_YIELD[symbol],
+            "proof strength ratio": f"{sp / y_min:.2f} (Sp,nom / {symbol},min)",
+        }
+        if symbol == "Rpf":
+            info["note"] = (
+                "Rpf,min for 4.8, 5.8 and 6.8 is given for the proof stress ratio only and is "
+                "not a test value (Table 3, footnote e)"
+            )
+        if key == "9.8 d<=16":
+            info["note"] = "class 9.8 is specified for d ≤ 16 mm only"
+        rows[key] = {
+            "values": {
+                "tensileStrengthNominal": (rm_nom, "MPa", f"{tag}, Rm,nom"),
+                "tensileStrength": (rm_min, "MPa", f"{tag}, Rm,min"),
+                "yieldStrengthNominal": (y_nom, "MPa", f"{tag}, {symbol},nom"),
+                "yieldStrength": (y_min, "MPa", f"{tag}, {symbol},min"),
+                "proofStrength": (sp, "MPa", f"{tag}, proof stress Sp,nom"),
+            },
+            "info": info,
+            "use_with": {"joint.preloaded-tension-joint.v1": ["proofStrength"]},
+            "sources": [_cite("iteh-iso898-1", _BOLT_TABLE)],
+        }
+    return rows
+
+
+_BOLT_NOTES = [
+    "Values are the ISO 898-1:2013 Table 3 values for carbon and alloy steel bolts, screws and "
+    "studs at room temperature. The nominal values only fix the class designation (Rm,nom/100 "
+    "before the dot, 10 × yield/tensile ratio after it); design with the minimum values and "
+    "the proof stress.",
+    "Class 8.8 has different minimums for d ≤ 16 mm and d > 16 mm. A key without a size, such as "
+    "'8.8', returns the d ≤ 16 mm row, whose values are the lower of the two; give the size "
+    "('8.8 M20') for the d > 16 mm row. Class 9.8 is specified for d ≤ 16 mm only.",
+    "yieldStrength is ReL,min for 4.6 and 5.6, Rp0.2,min for 8.8 to 12.9 and Rpf,min (full-size "
+    "fastener) for 4.8, 5.8 and 6.8.",
+]
+
+
 # --- registry ------------------------------------------------------------------------------
 
 TABLES: dict[str, dict[str, Any]] = {
@@ -657,6 +735,13 @@ TABLES: dict[str, dict[str, Any]] = {
         "rows": _vbelt_rows(),
         "notes": _VBELT_NOTES,
     },
+    "bolt-property-class": {
+        "title": "Steel bolt property classes: tensile, yield and proof stress",
+        "standards": "ISO 898-1:2013 (classes 4.6 to 12.9)",
+        "key_format": "'8.8', '8.8 M20' (d > 16 mm row), '10.9', '12.9'",
+        "rows": _bolt_rows(),
+        "notes": _BOLT_NOTES,
+    },
 }
 
 _TABLE_ALIASES = {
@@ -679,6 +764,16 @@ _TABLE_ALIASES = {
     "v-belts": "v-belt",
     "vbelt": "v-belt",
     "v벨트": "v-belt",
+    "bolt": "bolt-property-class",
+    "bolts": "bolt-property-class",
+    "bolt-class": "bolt-property-class",
+    "property-class": "bolt-property-class",
+    "bolt-grade": "bolt-property-class",
+    "iso-898-1": "bolt-property-class",
+    "iso898-1": "bolt-property-class",
+    "강도구분": "bolt-property-class",
+    "볼트": "bolt-property-class",
+    "볼트-강도": "bolt-property-class",
 }
 
 
@@ -740,6 +835,44 @@ def _belt_key(key: str) -> str:
     return text
 
 
+_BOLT_KEY = re.compile(
+    r"^(?:(?:property\s*)?class\s*|강도\s*구분\s*)?(\d{1,2})\.(\d)"
+    r"(?:\s*\(?\s*(?:(M)\s*(\d+(?:\.\d+)?)|d\s*(<=|≤|>)\s*16(?:\s*mm)?|(>)\s*M\s*16|(<=|≤)\s*M\s*16)\s*\)?)?$",
+    re.IGNORECASE,
+)
+
+
+def _bolt_key(key: str) -> tuple[str | None, str | None]:
+    """(row key, how it matched) for '8.8', '8.8 M20', '8.8 d>16', 'class 10.9'."""
+    match = _BOLT_KEY.match(key.strip())
+    if not match:
+        return None, None
+    cls = f"{int(match.group(1))}.{match.group(2)}"
+    if match.group(3):
+        over = float(match.group(4)) > 16
+        size = f"M{_num(float(match.group(4)))}"
+    elif match.group(5) or match.group(6) or match.group(7):
+        over = (match.group(5) or match.group(6) or match.group(7)) == ">"
+        size = None
+    else:
+        over, size = False, None
+    if cls not in ("8.8", "9.8"):
+        return cls, None
+    if cls == "9.8" and over:
+        raise StandardLookupError(
+            "Property class 9.8 is specified for d ≤ 16 mm only (ISO 898-1 Table 3)."
+        )
+    row = f"{cls} d>16" if over else f"{cls} d<=16"
+    if size:
+        return row, f"{size}: {'d > 16 mm' if over else 'd ≤ 16 mm'}"
+    if cls == "8.8" and not (match.group(5) or match.group(6) or match.group(7)):
+        return (
+            row,
+            "no size given: the d ≤ 16 mm row (the lower values); give '8.8 M20' for d > 16 mm",
+        )
+    return row, None
+
+
 def _canonical(table: str, key: str) -> tuple[str | None, str | None]:
     rows = TABLES[table]["rows"]
     if table == "metric-thread":
@@ -750,6 +883,8 @@ def _canonical(table: str, key: str) -> tuple[str | None, str | None]:
         return _chain_key(key), None
     if table == "timing-belt":
         return _belt_key(key), None
+    if table == "bolt-property-class":
+        return _bolt_key(key)
     return re.sub(r"\s", "", key.upper()), None
 
 
@@ -851,7 +986,10 @@ def lookup(table: str, key: str) -> dict[str, Any]:
 
 
 def find(key: str) -> dict[str, Any]:
-    """A key without a table: the one table that has it."""
+    """A key without a table: the one table that has it. A property-class designation such as
+    '8.8' or '10.9' goes to the bolt table rather than being read as a shaft diameter."""
+    if _BOLT_KEY.match(key.strip()):
+        return lookup("bolt-property-class", key)
     hits = []
     for table in TABLES:
         try:
@@ -877,7 +1015,16 @@ def lookup_standard(table: str | None = None, key: str | None = None) -> dict[st
         if not table and not key:
             return list_tables()
         if not key:
-            return table_out(resolve_table(table or ""))
+            try:
+                name = resolve_table(table or "")
+            except StandardLookupError:
+                # A row key given in place of a table, e.g. lookup_standard("8.8").
+                try:
+                    return find(table or "")
+                except StandardLookupError:
+                    pass
+                raise
+            return table_out(name)
         if not table:
             return find(key)
         return lookup(table, key)

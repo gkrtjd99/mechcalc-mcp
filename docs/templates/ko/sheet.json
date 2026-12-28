@@ -10,15 +10,16 @@
   "prepared": null,
   "checked": null,
   "approved": null,
-  "engine": "mechcalc 0.2.0",
-  "formulaPack": "1.8.0",
-  "graphId": "calcgraph_0e3b3530f55cd9a67f43b7aff1171e1f",
+  "engine": "mechcalc 0.3.0",
+  "formulaPack": "1.9.0",
+  "graphId": "calcgraph_6136e51a526f42392e856141a6fc76b0",
   "fingerprint": "sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176"
  },
  "results": [
   {
    "step": "current",
    "name": "current",
+   "label": "전류 (current)",
    "value": {
     "display": "0.2234 A",
     "exact": 0.22337535872546713,
@@ -30,6 +31,7 @@
   {
    "step": "screw",
    "name": "resistingForce",
+   "label": "저항력 (resistingForce)",
    "value": {
     "display": "300 N",
     "exact": 300.0,
@@ -41,6 +43,7 @@
   {
    "step": "screw",
    "name": "accelerationForce",
+   "label": "가속력 (accelerationForce)",
    "value": {
     "display": "0 N",
     "exact": 0.0,
@@ -52,6 +55,7 @@
   {
    "step": "screw",
    "name": "lead",
+   "label": "리드 (lead)",
    "value": {
     "display": "10 mm",
     "exact": 0.01,
@@ -63,6 +67,7 @@
   {
    "step": "screw",
    "name": "efficiency",
+   "label": "효율 (efficiency)",
    "value": {
     "display": "0.9",
     "exact": 0.9,
@@ -74,6 +79,7 @@
   {
    "step": "screw",
    "name": "preloadTorque",
+   "label": "예압 토크 (preloadTorque)",
    "value": {
     "display": "0 N·m",
     "exact": 0.0,
@@ -85,6 +91,7 @@
   {
    "step": "gear",
    "name": "loadAngularSpeed",
+   "label": "부하 각속도 (loadAngularSpeed)",
    "value": {
     "display": "300 rpm",
     "exact": 31.41592653589793,
@@ -96,6 +103,7 @@
   {
    "step": "gear",
    "name": "loadTorque",
+   "label": "부하 토크 (loadTorque)",
    "value": {
     "display": "0.5305 N·m",
     "exact": 0.5305164769729844,
@@ -107,6 +115,7 @@
   {
    "step": "gear",
    "name": "loadInertia",
+   "label": "부하 관성 (loadInertia)",
    "value": {
     "display": "0.0002 kg·m²",
     "exact": 0.0002,
@@ -118,6 +127,7 @@
   {
    "step": "gear",
    "name": "ratio",
+   "label": "비 (ratio)",
    "value": {
     "display": "5",
     "exact": 5,
@@ -129,6 +139,7 @@
   {
    "step": "gear",
    "name": "efficiency",
+   "label": "효율 (efficiency)",
    "value": {
     "display": "0.95",
     "exact": 0.95,
@@ -140,6 +151,7 @@
   {
    "step": "current",
    "name": "torque",
+   "label": "토크 (torque)",
    "value": {
     "display": "0.1117 N·m",
     "exact": 0.11168767936273356,
@@ -151,6 +163,7 @@
   {
    "step": "current",
    "name": "torqueConstant",
+   "label": "토크 상수 (torqueConstant)",
    "value": {
     "display": "0.5 N·m/A",
     "exact": 0.5,
@@ -164,6 +177,7 @@
   {
    "step": "screw",
    "name": "efficiency",
+   "label": "효율 (efficiency)",
    "value": {
     "display": "0.9",
     "exact": 0.9,
@@ -198,7 +212,7 @@
    "substitution": [
     "T_load = 300×0.01/(2π×0.9) + 0 = 0.5305164769729844 N·m",
     "  resisting-force torque: F_r P_h / (2 pi eta) = 0.5305 N·m",
-    "  load torque: T_load = T_resist + T_preload = 0.5305 N·m"
+    "  부하 토크: T_load = T_resist + T_preload = 0.5305 N·m"
    ],
    "assumptions": [
     "resistingForce에는 중력, 마찰, 외력만 포함합니다.",
@@ -223,6 +237,7 @@
     {
      "step": "screw",
      "name": "resistingForce",
+     "label": "저항력 (resistingForce)",
      "value": {
       "display": "300 N",
       "exact": 300.0,
@@ -234,6 +249,7 @@
     {
      "step": "screw",
      "name": "accelerationForce",
+     "label": "가속력 (accelerationForce)",
      "value": {
       "display": "0 N",
       "exact": 0.0,
@@ -245,6 +261,7 @@
     {
      "step": "screw",
      "name": "lead",
+     "label": "리드 (lead)",
      "value": {
       "display": "10 mm",
       "exact": 0.01,
@@ -256,6 +273,7 @@
     {
      "step": "screw",
      "name": "efficiency",
+     "label": "효율 (efficiency)",
      "value": {
       "display": "0.9",
       "exact": 0.9,
@@ -267,6 +285,7 @@
     {
      "step": "screw",
      "name": "preloadTorque",
+     "label": "예압 토크 (preloadTorque)",
      "value": {
       "display": "0 N·m",
       "exact": 0.0,
@@ -279,6 +298,7 @@
    "results": [
     {
      "name": "loadTorque",
+     "label": "부하 토크 (loadTorque)",
      "value": {
       "display": "0.5305 N·m",
       "exact": 0.5305164769729844,
@@ -298,7 +318,10 @@
    },
    "latex": "\\omega_m=i\\omega_L,\\quad T_m=\\frac{T_L}{i\\eta},\\quad J_{\\mathrm{ref}}=\\frac{J_L}{i^2}",
    "substitution": [],
-   "assumptions": [],
+   "assumptions": [
+    "loadAngularSpeed, loadTorque, loadInertia 중 필요한 것만 넣으면 그에 맞는 출력만 나옵니다. efficiency는 loadTorque를 넣을 때만 필요합니다.",
+    "이 공식은 부하 쪽 값을 모터 쪽으로 환산한다. 모터 회전수와 토크에서 출력 회전수와 토크를 구하려면 gearbox.output-from-motor.v1을 쓴다."
+   ],
    "applicability": [],
    "limitations": [
     "식 단위 검토가 끝나기 전에는 이 식을 설계 확정 판단에 사용하지 않음.",
@@ -309,6 +332,7 @@
     {
      "step": "gear",
      "name": "loadAngularSpeed",
+     "label": "부하 각속도 (loadAngularSpeed)",
      "value": {
       "display": "300 rpm",
       "exact": 31.41592653589793,
@@ -320,6 +344,7 @@
     {
      "step": "gear",
      "name": "loadTorque",
+     "label": "부하 토크 (loadTorque)",
      "value": {
       "display": "0.5305 N·m",
       "exact": 0.5305164769729844,
@@ -331,6 +356,7 @@
     {
      "step": "gear",
      "name": "loadInertia",
+     "label": "부하 관성 (loadInertia)",
      "value": {
       "display": "0.0002 kg·m²",
       "exact": 0.0002,
@@ -342,6 +368,7 @@
     {
      "step": "gear",
      "name": "ratio",
+     "label": "비 (ratio)",
      "value": {
       "display": "5",
       "exact": 5,
@@ -353,6 +380,7 @@
     {
      "step": "gear",
      "name": "efficiency",
+     "label": "효율 (efficiency)",
      "value": {
       "display": "0.95",
       "exact": 0.95,
@@ -365,6 +393,7 @@
    "results": [
     {
      "name": "motorAngularSpeed",
+     "label": "모터 각속도 (motorAngularSpeed)",
      "value": {
       "display": "1500 rpm (157.1 rad/s)",
       "exact": 157.07963267948966,
@@ -373,6 +402,7 @@
     },
     {
      "name": "motorLoadTorque",
+     "label": "모터 부하 토크 (motorLoadTorque)",
      "value": {
       "display": "0.1117 N·m",
       "exact": 0.11168767936273356,
@@ -381,6 +411,7 @@
     },
     {
      "name": "reflectedInertia",
+     "label": "환산 관성 (reflectedInertia)",
      "value": {
       "display": "8e-06 kg·m²",
       "exact": 8e-06,
@@ -410,6 +441,7 @@
     {
      "step": "current",
      "name": "torque",
+     "label": "토크 (torque)",
      "value": {
       "display": "0.1117 N·m",
       "exact": 0.11168767936273356,
@@ -421,6 +453,7 @@
     {
      "step": "current",
      "name": "torqueConstant",
+     "label": "토크 상수 (torqueConstant)",
      "value": {
       "display": "0.5 N·m/A",
       "exact": 0.5,
@@ -433,6 +466,7 @@
    "results": [
     {
      "name": "current",
+     "label": "전류 (current)",
      "value": {
       "display": "0.2234 A",
       "exact": 0.22337535872546713,
@@ -458,10 +492,10 @@
   "schema": "mechcalc.replay.v1",
   "engine": {
    "name": "mechcalc",
-   "version": "0.2.0",
-   "formulaPackVersion": "1.8.0"
+   "version": "0.3.0",
+   "formulaPackVersion": "1.9.0"
   },
-  "graphId": "calcgraph_0e3b3530f55cd9a67f43b7aff1171e1f",
+  "graphId": "calcgraph_6136e51a526f42392e856141a6fc76b0",
   "fingerprint": "sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176",
   "nodes": [
    {
@@ -533,9 +567,9 @@
    }
   ],
   "formulaVersions": {
-   "screw": null,
-   "gear": null,
-   "current": null
+   "ballscrew.load-torque.v2": "v2",
+   "gearbox.kinematics.v1": "v1",
+   "servo.current-from-torque.v1": "v1"
   }
  }
 }

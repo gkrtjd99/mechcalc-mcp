@@ -15,6 +15,7 @@ import html
 import io
 import json
 import math
+import re
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -169,6 +170,28 @@ def _say(text: str, lang: str) -> str:
     return _korean().get(text, text) if lang == "ko" else text
 
 
+_ACRONYM = re.compile(r"([A-Z]+)([A-Z][a-z])")
+_CAMEL = re.compile(r"([a-z0-9])([A-Z])")
+
+
+def label_key(name: str) -> str:
+    """The English phrase of an input or output name, the key its Korean label has in
+    ``docs_ko.json``: 'gaugePressure' -> 'gauge pressure', 'loadInertiaAtMotorAxis' -> 'load
+    inertia at motor axis'."""
+    spaced = _CAMEL.sub(r"\1 \2", _ACRONYM.sub(r"\1 \2", name))
+    return " ".join(spaced.replace("_", " ").split()).lower()
+
+
+def label(name: str, lang: str) -> str:
+    """How a sheet shows an input or output name: in Korean, its Korean label with the name
+    after it ('게이지 압력 (gaugePressure)') when ``docs_ko.json`` has one; the name itself
+    otherwise. The name stays the key in CSV, JSON and the replay block."""
+    if lang != "ko":
+        return name
+    korean = _korean().get(label_key(name))
+    return f"{korean} ({name})" if korean else name
+
+
 def _number(value: Any) -> bool:
     return isinstance(value, int | float) and not isinstance(value, bool)
 
@@ -208,7 +231,7 @@ def _input_kind(formula_id: str, name: str) -> str | None:
 
 
 def _input_entry(
-    step: str, formula_id: str, name: str, item: dict[str, Any], node_input: Any
+    step: str, formula_id: str, name: str, item: dict[str, Any], node_input: Any, lang: str = "en"
 ) -> dict[str, Any]:
     provenance = _provenance(item)
     value, unit = item.get("value"), item.get("unit") or "1"
@@ -235,19 +258,26 @@ def _input_entry(
     return {
         "step": step,
         "name": name,
+        "label": label(name, lang),
         "value": _value(display, exact, si_unit, shown, "" if unit == "1" else unit),
         "provenance": provenance,
         "note": note,
     }
 
 
-def _output_entry(name: str, out: Any) -> dict[str, Any] | None:
+def _output_entry(name: str, out: Any, lang: str = "en") -> dict[str, Any] | None:
     lines = adapter.validation_lines(out)
     if lines is not None:
         verdict = "PASS" if lines and all(line.startswith("PASS") for line in lines) else "FAIL"
         if not lines:
             verdict = None
-        return {"name": name, "lines": lines, "check": verdict, "value": None}
+        return {
+            "name": name,
+            "label": label(name, lang),
+            "lines": lines,
+            "check": verdict,
+            "value": None,
+        }
     text = adapter.readable(out)
     if text is None:
         return None
@@ -263,6 +293,7 @@ def _output_entry(name: str, out: Any) -> dict[str, Any] | None:
     exact = value if _number(value) else text
     return {
         "name": name,
+        "label": label(name, lang),
         "lines": None,
         "check": None,
         "value": _value(text, exact, unit if _number(value) else "", shown_value, shown_unit),
@@ -302,19 +333,25 @@ def model(
         verification = artifact.get("verification") or {}
         node_inputs = (by_id.get(step_id) or {}).get("inputs") or {}
         step_inputs = [
-            _input_entry(step_id, formula_id, name, value, node_inputs.get(name))
+            _input_entry(step_id, formula_id, name, value, node_inputs.get(name), lang)
             for name, value in (artifact.get("inputs") or {}).items()
         ]
         inputs += step_inputs
         confirm += [
-            {"step": e["step"], "name": e["name"], "value": e["value"], "reason": e["note"]}
+            {
+                "step": e["step"],
+                "name": e["name"],
+                "label": e["label"],
+                "value": e["value"],
+                "reason": e["note"],
+            }
             for e in step_inputs
             if e["provenance"] == "assumed"
         ]
         outputs = [
             entry
             for name, out in (artifact.get("outputs") or {}).items()
-            if (entry := _output_entry(name, out)) is not None
+            if (entry := _output_entry(name, out, lang)) is not None
         ]
         for entry in outputs:
             if item is last or entry["lines"] is not None:
@@ -346,7 +383,10 @@ def model(
                 if isinstance(part, dict) and part.get("label"):
                     value = part.get("value")
                     shown = adapter.fmt(value) if _number(value) else value
-                    line = f"  {part['label']}: {part.get('expression', '')} = {shown}"
+                    name = str(part["label"])
+                    if lang == "ko":
+                        name = _korean().get(label_key(name), name)
+                    line = f"  {name}: {part.get('expression', '')} = {shown}"
                     substitution.append(f"{line} {part.get('unit') or ''}".rstrip())
         title_text = (
             artifact.get("formulaTitle")
@@ -408,6 +448,12 @@ def _review_text(entry: dict[str, Any], lang: str) -> tuple[str, str | None]:
     return f"{L['uses']}", entry["status"]
 
 
+def _aside(entry: dict[str, Any], lang: str) -> str:
+    """' (게이지 압력)' after a 'step.name' reference when the name has a Korean label."""
+    shown = entry.get("label") or entry["name"]
+    return "" if shown == entry["name"] else f" ({shown.rsplit(' (', 1)[0]})"
+
+
 def _cell(text: Any) -> str:
     return str(text).replace("|", "\\|").replace("\n", " ")
 
@@ -445,7 +491,8 @@ def to_markdown(sheet: dict[str, Any]) -> str:
     ]
     for r in sheet["results"]:
         out.append(
-            f"| {r['step']} | **{r['name']}** | **{_cell(_value_text(r))}** | {r['check'] or '–'} |"
+            f"| {r['step']} | **{_cell(r['label'])}** | **{_cell(_value_text(r))}** | "
+            f"{r['check'] or '–'} |"
         )
     out += ["", f"## 2. {L['inputs']}", ""]
     out += [
@@ -456,12 +503,13 @@ def to_markdown(sheet: dict[str, Any]) -> str:
         prov = _prov(e["provenance"], lang)
         prov = f"**{prov}**" if e["provenance"] == "assumed" else prov
         out.append(
-            f"| {e['step']} | {e['name']} | {_cell(e['value']['display'])} | {prov} | "
+            f"| {e['step']} | {_cell(e['label'])} | {_cell(e['value']['display'])} | {prov} | "
             f"{_cell(e['note'] or '')} |"
         )
     out += ["", f"## 3. {L['confirm']}", ""]
     out += [
-        f"- `{c['step']}.{c['name']}` = {c['value']['display']} — {_prov('assumed', lang)}: "
+        f"- `{c['step']}.{c['name']}`{_aside(c, lang)} = {c['value']['display']} — "
+        f"{_prov('assumed', lang)}: "
         f"{c['reason']}"
         for c in sheet["toConfirm"]
     ] or [f"- {L['none']}"]
@@ -495,12 +543,12 @@ def to_markdown(sheet: dict[str, Any]) -> str:
                 prov = f"**{prov}**"
             elif e["provenance"] in ("linked", "standard") and e["note"]:
                 prov = f"{prov}: {e['note']}"
-            out.append(f"| {e['name']} | {_cell(e['value']['display'])} | {_cell(prov)} |")
+            out.append(f"| {_cell(e['label'])} | {_cell(e['value']['display'])} | {_cell(prov)} |")
         out.append("")
         if s["substitution"]:
             out += ["```text", *s["substitution"], "```", ""]
         out += [f"| {L['result']} | {L['value']} |", "|---|---|"]
-        out += [f"| {r['name']} | {_cell(_value_text(r))} |" for r in s["results"]]
+        out += [f"| {_cell(r['label'])} | {_cell(_value_text(r))} |" for r in s["results"]]
         out.append("")
         for key in ("assumptions", "applicability", "limitations"):
             out += [f"**{L[key]}**"]
@@ -562,13 +610,13 @@ def _html_input_rows(entries: list[dict[str, Any]], lang: str, register: bool) -
         badge = _badge(e["provenance"], lang)
         if register:
             rows.append(
-                f"<tr><td>{_e(e['step'])}</td><td>{_e(e['name'])}</td>"
+                f"<tr><td>{_e(e['step'])}</td><td>{_e(e['label'])}</td>"
                 f'<td class="num">{_e(e["value"]["display"])}</td><td>{badge}</td><td>{note}</td></tr>'
             )
         else:
             extra = f" {note}" if e["provenance"] in ("linked", "standard") and note else ""
             rows.append(
-                f"<tr><td>{_e(e['name'])}</td>"
+                f"<tr><td>{_e(e['label'])}</td>"
                 f'<td class="num">{_e(e["value"]["display"])}</td><td>{badge}{extra}</td></tr>'
             )
     return "".join(rows)
@@ -613,7 +661,7 @@ def to_html(sheet: dict[str, Any]) -> str:
             else '<span class="none">–</span>'
         )
         parts.append(
-            f"<tr><td>{_e(r['step'])}</td><td>{_e(r['name'])}</td>"
+            f"<tr><td>{_e(r['step'])}</td><td>{_e(r['label'])}</td>"
             f'<td class="num">{_html_value(r)}</td><td>{check}</td></tr>'
         )
     parts += [
@@ -627,7 +675,8 @@ def to_html(sheet: dict[str, Any]) -> str:
         f"<h2>3. {_e(L['confirm'])}</h2>",
     ]
     confirm = [
-        f"<li><code>{_e(c['step'])}.{_e(c['name'])}</code> = {_e(c['value']['display'])} "
+        f"<li><code>{_e(c['step'])}.{_e(c['name'])}</code>{_e(_aside(c, lang))} = "
+        f"{_e(c['value']['display'])} "
         f"{_badge('assumed', lang)} {_e(c['reason'])}</li>"
         for c in sheet["toConfirm"]
     ]
@@ -678,7 +727,7 @@ def to_html(sheet: dict[str, Any]) -> str:
             "<table>",
             f"<tr><th>{_e(L['result'])}</th><th>{_e(L['value'])}</th></tr>",
             "".join(
-                f'<tr><td>{_e(r["name"])}</td><td class="num">{_html_value(r)}</td></tr>'
+                f'<tr><td>{_e(r["label"])}</td><td class="num">{_html_value(r)}</td></tr>'
                 for r in s["results"]
             ),
             "</table>",
@@ -798,10 +847,13 @@ def _strip(value: Any) -> Any:
 
 def to_json(sheet: dict[str, Any]) -> str:
     def entry(e: dict[str, Any]) -> dict[str, Any]:
-        return {k: _strip(v) for k, v in e.items()}
+        # A label is written only when it says more than the name (a Korean label).
+        return {k: _strip(v) for k, v in e.items() if not (k == "label" and v == e.get("name"))}
 
     def output(r: dict[str, Any]) -> dict[str, Any]:
         out = {"name": r["name"]}
+        if r["label"] != r["name"]:
+            out["label"] = r["label"]
         if r["lines"] is not None:
             out.update({"checks": r["lines"], "verdict": r["check"]})
         else:

@@ -372,7 +372,7 @@ F_b=C P+F_i,\quad F_{\mathrm{clamp}}=F_i-(1-C)P,\quad n_p=\frac{S_p A_t}{C P+F_i
 
 - Static load per bolt: externalLoad P is the share of the separating force taken by one bolt, and preload Fi is that bolt's preload after tightening.
 - jointConstant C comes from joint.bolt-member-stiffness.v1 (typically 0.15 to 0.3 for steel members). The linear split holds only while the members stay clamped; once Fi − (1 − C)·P reaches 0 the joint has separated and the bolt carries all of P.
-- proofStrength Sp is the bolt's minimum proof strength (for example 600 MPa for property class 8.8 up to M16, 830 MPa for 10.9); tensileStressArea from joint.metric-thread-stress-area.v1.
+- proofStrength Sp is the bolt's minimum proof strength (for example 580 MPa for property class 8.8 up to M16, 600 MPa above M16, 830 MPa for 10.9; see lookup_standard('8.8')); tensileStressArea from joint.metric-thread-stress-area.v1.
 - The recommended preload is 0.75·Fp for reusable connections and 0.90·Fp for permanent ones, Fp = Sp·At. Use joint.fastener-nominal-effective-torque.v1 for the tightening torque that gives the chosen preload.
 - Fatigue under a fluctuating load, preload scatter from torque tightening, embedding and thermal loss are not included; take the joint's load factor as the smaller of loadFactor and separationFactor.
 

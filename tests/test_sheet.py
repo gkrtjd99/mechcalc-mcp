@@ -50,7 +50,7 @@ def test_markdown_and_html_have_every_section_in_order(lang):
 
 def test_korean_labels_and_formula_text():
     text = build("markdown", "ko")["text"]
-    assert "## 2. 입력 목록" in text and "| efficiency | 0.9 | **가정값** |" in text
+    assert "## 2. 입력 목록" in text and "| 효율 (efficiency) | 0.9 | **가정값** |" in text
     assert "연결값: screw.loadTorque" in text and "### 5.1 볼스크류" in text
     assert "**가정**" in text and "효율은 선택한 운전 방향의 값입니다." in text
 

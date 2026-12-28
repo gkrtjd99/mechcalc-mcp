@@ -15,7 +15,14 @@ from mcp.client.stdio import StdioServerParameters
 from mechcalc import adapter, engine, mcp_server, report, standards
 from mechcalc import sweep as sweeps
 
-TABLES = ("metric-thread", "parallel-key", "roller-chain", "timing-belt", "v-belt")
+TABLES = (
+    "metric-thread",
+    "parallel-key",
+    "roller-chain",
+    "timing-belt",
+    "v-belt",
+    "bolt-property-class",
+)
 
 
 def number(text: str) -> float:
@@ -342,3 +349,4 @@ def test_lookup_standard_over_mcp():
     data = json.loads(row.content[0].text)
     assert data["values"]["pitch"] == "1.5 mm (standard: ISO 261/262 coarse pitch, M10)"
     assert json.loads(missing.content[0].text)["status"] == "error"
+    assert missing.is_error

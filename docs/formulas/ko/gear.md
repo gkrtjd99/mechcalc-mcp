@@ -338,7 +338,7 @@ d=mz,\quad d_a=d+2m,\quad d_f=d-2.5m,\quad d_b=d\cos\alpha,\quad a=\frac{m(z_1+z
 |---|---|---|---|---|
 | `module` | 길이 | m | 필수 |  |
 | `pinionTeeth` | 개수 | – | 필수 |  |
-| `gearTeeth` | 개수 | – | 필수 |  |
+| `gearTeeth` | 개수 | – | 선택 |  |
 | `pressureAngle` | 각도 | rad | 선택; 기본값 20 deg |  |
 
 | 출력 | 물리량 | 단위 |
@@ -369,6 +369,7 @@ d=mz,\quad d_a=d+2m,\quad d_f=d-2.5m,\quad d_b=d\cos\alpha,\quad a=\frac{m(z_1+z
 - 물림률은 이론 이끝원으로 구한 정면 물림률이며, 이끝 모따기와 이끝 수정은 이를 낮춥니다. 물림률은 1보다 커야 하고, 조용하고 하중 분담이 좋은 기어는 보통 약 1.5를 목표로 합니다.
 - interference는 상대 기어의 이끝원이 작용선의 접점(기초원 접점)을 넘어가는 경우(인벌류트 간섭, 압력각 20°에서 잇수가 약 17개 미만인 피니언에서 흔함)를 표시합니다. 공구에 의한 언더컷은 따로 검토하지 않습니다.
 - 랙과 피니언은 rack-pinion.drive.v2를, 헬리컬기어는 gear.helical-geometry.v1을 쓰십시오.
+- gearTeeth는 선택 입력입니다. 없으면 피니언 하나의 치수만 구하고, 쌍에 관한 값(상대 기어 지름, 중심거리, 기어비, 물림률, 간섭)은 나오지 않습니다.
 
 **적용 조건**
 
@@ -398,7 +399,7 @@ d=mz,\quad d_a=d+2m,\quad d_f=d-2.5m,\quad d_b=d\cos\alpha,\quad a=\frac{m(z_1+z
   "inputs": {
     "module": "? mm",
     "pinionTeeth": "?",
-    "gearTeeth": "?",
+    "gearTeeth": "?  (optional)",
     "pressureAngle": "20 deg  (optional; default 20 deg)"
   }
 }
@@ -655,10 +656,11 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `axialModule` | 길이 | m | 필수 |  |
-| `wormStarts` | 개수 | – | 필수 |  |
-| `wheelTeeth` | 개수 | – | 필수 |  |
-| `wormPitchDiameter` | 길이 | m | 필수 |  |
+| `axialModule` | 길이 | m | 선택 |  |
+| `wormStarts` | 개수 | – | 선택 |  |
+| `wheelTeeth` | 개수 | – | 선택 |  |
+| `wormPitchDiameter` | 길이 | m | 선택 |  |
+| `leadAngle` | 각도 | rad | 선택 |  |
 | `frictionCoefficient` | 비율 | – | 필수 |  |
 | `pressureAngle` | 각도 | rad | 선택; 기본값 20 deg |  |
 | `pressureAnglePlane` | 텍스트 | – | 선택; 기본값 normal | `normal`, `axial` |
@@ -670,6 +672,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 | `centreDistance` | 길이 | m |
 | `axialPitch` | 길이 | m |
 | `lead` | 길이 | m |
+| `wormPitchDiameter` | 길이 | m |
 | `leadAngle` | 각도 | rad |
 | `normalPressureAngle` | 각도 | rad |
 | `gearRatio` | 비율 | – |
@@ -686,6 +689,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 - 효율은 웜이 구동할 때의 물림 효율만이며, 베어링·시일·교반 손실로 전체 효율은 더 낮습니다. 마찰계수는 미끄럼 속도와 재료에 따라 달라지므로(NPTEL 예제에서 침탄 경화강 웜과 인청동 웜휠, 7.8 m/s일 때 약 0.024) slidingVelocity에서 마찰 선도를 읽어 넣으십시오.
 - 자립은 정지 마찰 상태에서 웜휠이 웜을 돌릴 수 없다는 뜻입니다. 진동이나 운전 중 낮아진 마찰로 명목상 자립하는 구동부도 밀려 돌 수 있으므로, 호이스트나 안전 하중의 브레이크로 이것만 믿지 마십시오.
 - wormSpeed는 선택 입력(기본 0)이며, 넣으면 미끄럼 속도와 웜휠 회전속도가 나옵니다. 웜휠 강도와 열 정격은 검토하지 않습니다.
+- wormPitchDiameter와 leadAngle 중 정확히 하나만 입력한다. wormPitchDiameter를 주면 리드각을 구하는 데 axialModule과 wormStarts가 필요하다. leadAngle을 주면 효율과 자립 조건은 리드각과 frictionCoefficient만으로 구하며, axialModule과 wormStarts를 더하면 리드와 웜 피치원 지름 d₁ = L/(π·tan γ)를, wheelTeeth를 더하면 웜휠 지름·감속비·중심거리·웜휠 회전수를 함께 구한다.
 
 **적용 조건**
 
@@ -703,7 +707,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 - `SRC-NPTEL-MD2-GEARS-L16`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/2_16.pdf, 2-3쪽, 문제 1 (a)와 (b); 7쪽, 효율
 - `SRC-NPTEL-MD2-GEARS-L15`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/2_15.pdf, 4쪽, 식 (15.7); 12쪽, 식 (15.21)
 - `SRC-KHK-GTR-DIMENSIONS-01`: https://khkgears.net/new/gear_knowledge/gear_technical_reference/calculation_gear_dimensions.html, 4.6절 (1), 표 4.23; 4.6절 (4), 식 (4.27)
-- 기준 테스트: `test_worm_nptel_lecture_16_problem_1`, `test_worm_khk_table_4_23_and_self_locking`
+- 기준 테스트: `test_worm_nptel_lecture_16_problem_1`, `test_worm_khk_table_4_23_and_self_locking`, `test_worm_efficiency_from_lead_angle_only`, `test_worm_lead_angle_with_geometry_matches_pitch_diameter_path`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -711,10 +715,11 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 {
   "formula_id": "gear.worm-geometry-efficiency.v1",
   "inputs": {
-    "axialModule": "? mm",
-    "wormStarts": "?",
-    "wheelTeeth": "?",
-    "wormPitchDiameter": "? mm",
+    "axialModule": "? mm  (optional)",
+    "wormStarts": "?  (optional)",
+    "wheelTeeth": "?  (optional)",
+    "wormPitchDiameter": "? mm  (optional)",
+    "leadAngle": "? rad  (optional)",
     "frictionCoefficient": "?",
     "pressureAngle": "20 deg  (optional; default 20 deg)",
     "pressureAnglePlane": "normal  (optional; default normal)",

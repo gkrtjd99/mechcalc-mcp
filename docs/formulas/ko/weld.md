@@ -20,9 +20,10 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `load` | 힘 | N | 필수 |  |
-| `legSize` | 길이 | m | 필수 |  |
+| `legSize` | 길이 | m | 선택 |  |
+| `throatThickness` | 길이 | m | 선택 |  |
 | `weldLength` | 길이 | m | 필수 |  |
-| `allowableShearStress` | 응력 | Pa | 필수 |  |
+| `allowableShearStress` | 응력 | Pa | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -38,6 +39,8 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
 - weldLength L은 하중을 나누는 모든 비드의 유효 길이 합이며, 하중은 용접군 도심을 지난다. 면내 편심 하중에는 weld.fillet-group-torsion.v1을 쓴다.
 - allowableShearStress는 용접 목 단면의 허용 전단응력이다. 예: AISC 규정의 용접봉 0.30·Sut, 또는 항복 기준 0.577·Sy를 정한 안전율로 나눈 값.
 - 시작·끝 크레이터, 피로(용접 토의 응력 집중 계수), 용접부 옆 모재 검토는 포함하지 않는다.
+- allowableShearStress는 선택입니다. 없으면 목두께 전단응력만 내고 safetyFactor와 minimumWeldLength는 뺍니다.
+- 각장 legSize h와 목두께 throatThickness t 중 정확히 하나만 입력한다. legSize를 주면 등각장 45° 필릿으로 보고 t = 0.707·h로 계산한다. 부등각장, 다른 각도, 도면이나 규격의 설계 목두께는 throatThickness로 직접 입력한다.
 
 **적용 조건**
 
@@ -53,7 +56,7 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
 - 하중 전체를 최소 목 단면 0.707·h·L의 전단으로 본다(Shigley 식 9-3). 전면 필릿에는 안전측이다. Shigley 예제 9-1의 1차 전단응력(1280 mm²에서 19.5 MPa)을 재현한다.
 - `SRC-SHIGLEY-CH9-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_9_slides_m.pdf, PDF 16-17쪽, 식 9-3
 - `SRC-SHIGLEY-CH9-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_9_slides_m.pdf, PDF 25쪽, 예제 9-1 (b)
-- 기준 테스트: `test_fillet_direct_shear_example_9_1_primary`
+- 기준 테스트: `test_fillet_direct_shear_example_9_1_primary`, `test_fillet_weld_from_throat_thickness`, `test_fillet_weld_needs_exactly_one_size`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -62,9 +65,10 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
   "formula_id": "weld.fillet-direct-shear.v1",
   "inputs": {
     "load": "? N",
-    "legSize": "? mm",
+    "legSize": "? mm  (optional)",
+    "throatThickness": "? mm  (optional)",
     "weldLength": "? mm",
-    "allowableShearStress": "? MPa"
+    "allowableShearStress": "? MPa  (optional)"
   }
 }
 ```

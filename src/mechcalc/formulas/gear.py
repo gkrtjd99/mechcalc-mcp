@@ -85,8 +85,10 @@ def _path_of_contact(
 def _spur(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     m = read(inputs, "module", "length")
     z1 = _teeth(inputs, "pinionTeeth", 6)
-    z2 = _teeth(inputs, "gearTeeth", 6)
     alpha = _pressure_angle(inputs, "pressureAngle")
+    if "gearTeeth" not in inputs:
+        return _single_spur(m, z1, alpha)
+    z2 = _teeth(inputs, "gearTeeth", 6)
     d1, d2 = z1 * m, z2 * m
     ha, hf = m, 1.25 * m
     da1, da2 = d1 + 2 * ha, d2 + 2 * ha
@@ -137,6 +139,36 @@ def _spur(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     return result(outputs, steps, trace)
 
 
+def _single_spur(m: float, z1: int, alpha: float) -> dict[str, Any]:
+    """One gear on its own: the dimensions that do not depend on the mate."""
+    d1 = z1 * m
+    ha, hf = m, 1.25 * m
+    da1, df1, db1 = d1 + 2 * ha, d1 - 2 * hf, d1 * math.cos(alpha)
+    pitch = math.pi * m
+    base_pitch = pitch * math.cos(alpha)
+    outputs = {
+        "pinionPitchDiameter": out("length", d1, "mm"),
+        "addendum": out("length", ha, "mm"),
+        "dedendum": out("length", hf, "mm"),
+        "wholeDepth": out("length", ha + hf, "mm"),
+        "clearance": out("length", hf - ha, "mm"),
+        "pinionTipDiameter": out("length", da1, "mm"),
+        "pinionRootDiameter": out("length", df1, "mm"),
+        "pinionBaseDiameter": out("length", db1, "mm"),
+        "circularPitch": out("length", pitch, "mm"),
+        "basePitch": out("length", base_pitch, "mm"),
+    }
+    steps = [
+        step("pinionPitchDiameter", "d₁ = m·z₁", "length", d1, "mm"),
+        step("pinionTipDiameter", "da = d + 2m", "length", da1, "mm"),
+        step("pinionRootDiameter", "df = d − 2.5m", "length", df1, "mm"),
+        step("pinionBaseDiameter", "db = d·cos α", "length", db1, "mm"),
+        step("basePitch", "pb = π·m·cos α", "length", base_pitch, "mm"),
+    ]
+    trace = f"d = {shown('length', m, 'mm')}·{z1} = {shown('length', d1, 'mm')}"
+    return result(outputs, steps, trace)
+
+
 register_formula(
     {
         "id": "gear.spur-geometry.v1",
@@ -174,33 +206,34 @@ register_formula(
             "The contact ratio is the transverse ratio from the theoretical tip circles; tip chamfers and tip relief lower it. It must stay above 1; about 1.5 is a common target for quiet, well-shared loading.",
             "interference flags a tip circle that reaches past the mate's line-of-action tangency point (involute interference, typically a pinion with fewer than about 17 teeth at 20°); it does not check undercut by the cutting tool separately.",
             "For a rack and pinion use rack-pinion.drive.v2; for helical gears use gear.helical-geometry.v1.",
+            "gearTeeth is optional: without it the pinion is sized on its own, and the pair values (mate diameters, centre distance, ratio, contact ratio, interference) are not given.",
         ],
         "contract": contract(),
         "inputs": {
             "module": quantity("length", "m"),
             "pinionTeeth": quantity("count", "1"),
-            "gearTeeth": quantity("count", "1"),
+            "gearTeeth": quantity("count", "1", required=False),
             "pressureAngle": optional_quantity("angle", "rad", _deg(20)),
         },
         "outputs": {
             "pinionPitchDiameter": quantity("length", "m"),
-            "gearPitchDiameter": quantity("length", "m"),
+            "gearPitchDiameter": quantity("length", "m", required=False),
             "addendum": quantity("length", "m"),
             "dedendum": quantity("length", "m"),
             "wholeDepth": quantity("length", "m"),
             "clearance": quantity("length", "m"),
             "pinionTipDiameter": quantity("length", "m"),
-            "gearTipDiameter": quantity("length", "m"),
+            "gearTipDiameter": quantity("length", "m", required=False),
             "pinionRootDiameter": quantity("length", "m"),
-            "gearRootDiameter": quantity("length", "m"),
+            "gearRootDiameter": quantity("length", "m", required=False),
             "pinionBaseDiameter": quantity("length", "m"),
-            "gearBaseDiameter": quantity("length", "m"),
+            "gearBaseDiameter": quantity("length", "m", required=False),
             "circularPitch": quantity("length", "m"),
             "basePitch": quantity("length", "m"),
-            "centreDistance": quantity("length", "m"),
-            "gearRatio": quantity("ratio", "1"),
-            "contactRatio": quantity("ratio", "1"),
-            "interference": text_output(),
+            "centreDistance": quantity("length", "m", required=False),
+            "gearRatio": quantity("ratio", "1", required=False),
+            "contactRatio": quantity("ratio", "1", required=False),
+            "interference": {**text_output(), "required": False},
         },
         "calculate": _spur,
     }
@@ -902,10 +935,12 @@ register_formula(
 
 
 def _worm(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
-    mx = read(inputs, "axialModule", "length")
-    z1 = _teeth(inputs, "wormStarts", 1)
-    z2 = _teeth(inputs, "wheelTeeth", 10)
-    d1 = read(inputs, "wormPitchDiameter", "length")
+    has_diameter = inputs.get("wormPitchDiameter") is not None
+    if has_diameter == (inputs.get("leadAngle") is not None):
+        raise num.InputRangeError("Give exactly one of wormPitchDiameter or leadAngle.")
+    mx = read(inputs, "axialModule", "length") if inputs.get("axialModule") is not None else None
+    z1 = _teeth(inputs, "wormStarts", 1) if inputs.get("wormStarts") is not None else None
+    z2 = _teeth(inputs, "wheelTeeth", 10) if inputs.get("wheelTeeth") is not None else None
     angle = _pressure_angle(inputs, "pressureAngle")
     plane = read_choice(inputs, "pressureAnglePlane", ["normal", "axial"])
     mu = read(inputs, "frictionCoefficient", "ratio", minimum="non-negative")
@@ -914,43 +949,77 @@ def _worm(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
         raise num.InputRangeError("frictionCoefficient must be at least 0 and below 0.5.")
     if speed < 0:
         raise num.InputRangeError("wormSpeed must not be negative.")
-    axial_pitch = math.pi * mx
-    lead = axial_pitch * z1
-    gamma = math.atan(lead / (math.pi * d1))
+    axial_pitch = None if mx is None else math.pi * mx
+    lead = None if axial_pitch is None or z1 is None else axial_pitch * z1
+    if has_diameter:
+        if lead is None:
+            raise num.InputRangeError(
+                "axialModule and wormStarts are needed with wormPitchDiameter to find the lead "
+                "angle; or give leadAngle instead."
+            )
+        d1 = read(inputs, "wormPitchDiameter", "length")
+        gamma = math.atan(lead / (math.pi * d1))
+    else:
+        gamma = read(inputs, "leadAngle", "angle")
+        if gamma >= math.pi / 2:
+            raise num.InputRangeError("leadAngle must be above 0° and below 90°.")
+        d1 = None if lead is None else lead / (math.pi * math.tan(gamma))
     alpha_n = math.atan(math.tan(angle) * math.cos(gamma)) if plane == "axial" else angle
-    d2 = z2 * mx
-    centre = (d1 + d2) / 2
     eff = (math.cos(alpha_n) - mu * math.tan(gamma)) / (math.cos(alpha_n) + mu / math.tan(gamma))
     limit = math.cos(alpha_n) * math.tan(gamma)
     locking = "yes" if mu >= limit else "no"
-    sliding = speed * d1 / 2 / math.cos(gamma)
-    outputs = {
-        "wheelPitchDiameter": out("length", d2, "mm"),
-        "centreDistance": out("length", centre, "mm"),
-        "axialPitch": out("length", axial_pitch, "mm"),
-        "lead": out("length", lead, "mm"),
-        "leadAngle": out("angle", gamma, "deg"),
-        "normalPressureAngle": out("angle", alpha_n, "deg"),
-        "gearRatio": out("ratio", z2 / z1, "1"),
-        "efficiency": out("ratio", eff, "1"),
-        "selfLockingFrictionLimit": out("ratio", limit, "1"),
-        "selfLocking": text_value(locking),
-        "slidingVelocity": out("speed", sliding, "m/s"),
-        "wheelSpeed": out("angularSpeed", speed * z1 / z2, "r/min"),
-    }
-    steps = [
-        step("lead", "L = π·mx·z₁", "length", lead, "mm"),
-        step("leadAngle", "γ = atan(L/(π·d₁))", "angle", gamma, "deg"),
-        step("centreDistance", "a = (d₁ + z₂·mx)/2", "length", centre, "mm"),
+    outputs: dict[str, Any] = {}
+    steps = []
+    if z2 is not None and mx is not None:
+        d2 = z2 * mx
+        outputs["wheelPitchDiameter"] = out("length", d2, "mm")
+        if d1 is not None:
+            centre = (d1 + d2) / 2
+            outputs["centreDistance"] = out("length", centre, "mm")
+    if axial_pitch is not None:
+        outputs["axialPitch"] = out("length", axial_pitch, "mm")
+    if lead is not None:
+        outputs["lead"] = out("length", lead, "mm")
+        steps.append(step("lead", "L = π·mx·z₁", "length", lead, "mm"))
+    if not has_diameter and d1 is not None:
+        outputs["wormPitchDiameter"] = out("length", d1, "mm")
+        steps.append(step("wormPitchDiameter", "d₁ = L/(π·tan γ)", "length", d1, "mm"))
+    outputs["leadAngle"] = out("angle", gamma, "deg")
+    steps.append(
+        step(
+            "leadAngle",
+            "γ = atan(L/(π·d₁))" if has_diameter else "γ (given)",
+            "angle",
+            gamma,
+            "deg",
+        )
+    )
+    if "centreDistance" in outputs:
+        steps.append(step("centreDistance", "a = (d₁ + z₂·mx)/2", "length", centre, "mm"))
+    outputs["normalPressureAngle"] = out("angle", alpha_n, "deg")
+    if z1 is not None and z2 is not None:
+        outputs["gearRatio"] = out("ratio", z2 / z1, "1")
+    outputs["efficiency"] = out("ratio", eff, "1")
+    outputs["selfLockingFrictionLimit"] = out("ratio", limit, "1")
+    outputs["selfLocking"] = text_value(locking)
+    steps += [
         step("normalPressureAngle", "αn = atan(tan αx·cos γ) if axial", "angle", alpha_n, "deg"),
         step("efficiency", "η = (cos αn − μ tan γ)/(cos αn + μ cot γ)", "ratio", eff, "1"),
         step("selfLockingFrictionLimit", "μ ≥ cos αn·tan γ", "ratio", limit, "1"),
-        step("slidingVelocity", "Vs = ω₁·d₁/(2 cos γ)", "speed", sliding, "m/s"),
     ]
-    trace = (
-        f"γ = atan({shown('length', lead, 'mm')}/(π·{shown('length', d1, 'mm')})) = "
-        f"{shown('angle', gamma, 'deg')}; η = {eff:.4g}; self-locking: {locking}"
-    )
+    if d1 is not None:
+        sliding = speed * d1 / 2 / math.cos(gamma)
+        outputs["slidingVelocity"] = out("speed", sliding, "m/s")
+        steps.append(step("slidingVelocity", "Vs = ω₁·d₁/(2 cos γ)", "speed", sliding, "m/s"))
+    if z1 is not None and z2 is not None:
+        outputs["wheelSpeed"] = out("angularSpeed", speed * z1 / z2, "r/min")
+    if has_diameter:
+        trace = (
+            f"γ = atan({shown('length', lead, 'mm')}/(π·{shown('length', d1, 'mm')})) = "
+            f"{shown('angle', gamma, 'deg')}; η = {eff:.4g}; self-locking: {locking}"
+        )
+    else:
+        trace = f"γ = {shown('angle', gamma, 'deg')}; η = {eff:.4g}; self-locking: {locking}"
     return result(outputs, steps, trace)
 
 
@@ -989,13 +1058,15 @@ register_formula(
             "Efficiency is that of the mesh only with the worm driving; bearing, seal and churning losses lower the overall value. The friction coefficient depends on the sliding velocity and materials (about 0.024 at 7.8 m/s for a case-hardened steel worm on a phosphor-bronze wheel in NPTEL's worked example); read it from a friction chart at slidingVelocity.",
             "Self-locking means the wheel cannot drive the worm under static friction. Vibration or a lower running friction can still let a nominally self-locking drive creep, so do not rely on it alone as a brake for hoisting or safety loads.",
             "wormSpeed is optional (default 0); with it the sliding velocity and the wheel speed are reported. Wheel strength and thermal rating are not checked.",
+            "Give exactly one of wormPitchDiameter or leadAngle. With wormPitchDiameter, axialModule and wormStarts are needed to find the lead angle. With leadAngle, efficiency and self-locking need only it and frictionCoefficient; axialModule and wormStarts add the lead and the worm pitch diameter d₁ = L/(π·tan γ), and wheelTeeth adds the wheel diameter, ratio, centre distance and wheel speed.",
         ],
         "contract": contract(),
         "inputs": {
-            "axialModule": quantity("length", "m"),
-            "wormStarts": quantity("count", "1"),
-            "wheelTeeth": quantity("count", "1"),
-            "wormPitchDiameter": quantity("length", "m"),
+            "axialModule": quantity("length", "m", required=False),
+            "wormStarts": quantity("count", "1", required=False),
+            "wheelTeeth": quantity("count", "1", required=False),
+            "wormPitchDiameter": quantity("length", "m", required=False),
+            "leadAngle": quantity("angle", "rad", required=False),
             "frictionCoefficient": quantity("ratio", "1"),
             "pressureAngle": optional_quantity("angle", "rad", _deg(20)),
             "pressureAnglePlane": choice(
@@ -1004,18 +1075,19 @@ register_formula(
             "wormSpeed": optional_quantity("angularSpeed", "rad/s", 0),
         },
         "outputs": {
-            "wheelPitchDiameter": quantity("length", "m"),
-            "centreDistance": quantity("length", "m"),
-            "axialPitch": quantity("length", "m"),
-            "lead": quantity("length", "m"),
+            "wheelPitchDiameter": quantity("length", "m", required=False),
+            "centreDistance": quantity("length", "m", required=False),
+            "axialPitch": quantity("length", "m", required=False),
+            "lead": quantity("length", "m", required=False),
+            "wormPitchDiameter": quantity("length", "m", required=False),
             "leadAngle": quantity("angle", "rad"),
             "normalPressureAngle": quantity("angle", "rad"),
-            "gearRatio": quantity("ratio", "1"),
+            "gearRatio": quantity("ratio", "1", required=False),
             "efficiency": quantity("ratio", "1"),
             "selfLockingFrictionLimit": quantity("ratio", "1"),
             "selfLocking": text_output(),
-            "slidingVelocity": quantity("speed", "m/s"),
-            "wheelSpeed": quantity("angularSpeed", "rad/s"),
+            "slidingVelocity": quantity("speed", "m/s", required=False),
+            "wheelSpeed": quantity("angularSpeed", "rad/s", required=False),
         },
         "calculate": _worm,
     }

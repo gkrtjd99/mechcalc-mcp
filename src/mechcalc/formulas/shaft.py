@@ -144,21 +144,20 @@ def _combined_stress(inputs: dict[str, Any], _context: Any = None) -> dict[str, 
     moment = abs(read(inputs, "bendingMoment", "torque", minimum="any"))
     torque = abs(read(inputs, "torque", "torque", minimum="any"))
     axial = read_optional(inputs, "axialForce", "force", 0.0)
-    yield_strength = read(inputs, "yieldStrength", "stress")
+    given = inputs.get("yieldStrength") is not None
+    yield_strength = read(inputs, "yieldStrength", "stress") if given else 0.0
     bending = 32 * moment / (math.pi * d**3)
     axial_stress = 4 * axial / (math.pi * d**2)
     normal = bending + abs(axial_stress)
     shear = 16 * torque / (math.pi * d**3)
     von_mises = math.sqrt(normal**2 + 3 * shear**2)
     tresca = math.sqrt((normal / 2) ** 2 + shear**2)
-    safety = math.inf if von_mises == 0 else yield_strength / von_mises
     outputs = {
         "bendingStress": out("stress", bending, "MPa"),
         "axialStress": out("stress", axial_stress, "MPa"),
         "shearStress": out("stress", shear, "MPa"),
         "vonMisesStress": out("stress", von_mises, "MPa"),
         "maximumShearStress": out("stress", tresca, "MPa"),
-        "yieldSafetyFactor": out("ratio", safety, "1"),
     }
     steps = [
         step("bendingStress", "32·M/(π·d³)", "stress", bending, "MPa"),
@@ -166,12 +165,16 @@ def _combined_stress(inputs: dict[str, Any], _context: Any = None) -> dict[str, 
         step("shearStress", "16·T/(π·d³)", "stress", shear, "MPa"),
         step("vonMisesStress", "√((σb+|σa|)² + 3τ²)", "stress", von_mises, "MPa"),
         step("maximumShearStress", "√(((σb+|σa|)/2)² + τ²)", "stress", tresca, "MPa"),
-        step("yieldSafetyFactor", "Sy/σ'", "ratio", safety, "1"),
     ]
     trace = (
         f"σ = {shown('stress', normal, 'MPa')}, τ = {shown('stress', shear, 'MPa')} → "
-        f"σ' = {shown('stress', von_mises, 'MPa')}, n = Sy/σ' = {shown('ratio', safety, '1')}"
+        f"σ' = {shown('stress', von_mises, 'MPa')}"
     )
+    if given:
+        safety = math.inf if von_mises == 0 else yield_strength / von_mises
+        outputs["yieldSafetyFactor"] = out("ratio", safety, "1")
+        steps.append(step("yieldSafetyFactor", "Sy/σ'", "ratio", safety, "1"))
+        trace += f", n = Sy/σ' = {shown('ratio', safety, '1')}"
     return result(outputs, steps, trace)
 
 
@@ -190,6 +193,7 @@ register_formula(
             "The axial stress is added to the bending stress on the side where they have the same sign, which is the conservative side.",
             "No stress concentration is included; apply Kt at shoulders, keyways and grooves.",
             "For fluctuating loads use shaft.fatigue-minimum-diameter.v1 or fatigue.mean-stress-safety.v1 instead.",
+            "yieldStrength is optional; without it only the stresses are returned and yieldSafetyFactor is left out.",
         ],
         "contract": contract(),
         "inputs": {
@@ -197,7 +201,7 @@ register_formula(
             "bendingMoment": quantity("torque", "N·m"),
             "torque": quantity("torque", "N·m"),
             "axialForce": optional_quantity("force", "N", 0),
-            "yieldStrength": quantity("stress", "Pa"),
+            "yieldStrength": quantity("stress", "Pa", required=False),
         },
         "outputs": {
             "bendingStress": quantity("stress", "Pa"),
@@ -205,7 +209,9 @@ register_formula(
             "shearStress": quantity("stress", "Pa"),
             "vonMisesStress": quantity("stress", "Pa"),
             "maximumShearStress": quantity("stress", "Pa"),
-            "yieldSafetyFactor": quantity("ratio", "1", numericDomain="finiteOrInfinity"),
+            "yieldSafetyFactor": quantity(
+                "ratio", "1", numericDomain="finiteOrInfinity", required=False
+            ),
         },
         "calculate": _combined_stress,
     }

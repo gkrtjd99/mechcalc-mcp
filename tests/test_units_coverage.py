@@ -76,3 +76,16 @@ def test_conversions(value, target, expected):
 def test_refusals_say_why(value, target, reason):
     result = m.convert_unit(value, target)
     assert result["status"] == "error" and reason in result["message"], result
+
+
+@pytest.mark.parametrize(
+    ("value", "target", "shown"),
+    [
+        ("20 degC", "K", "293.15 K"),
+        ("1 kgf*cm", "N*m", "0.0980665 N·m"),
+        ("1500 rpm", "rad/s", "157.0796 rad/s"),
+        ("1 in", "mm", "25.4 mm"),
+    ],
+)
+def test_converted_text_keeps_the_digits(value, target, shown):
+    assert m.convert_unit(value, target)["result"] == shown

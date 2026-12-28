@@ -59,20 +59,28 @@ _n = num.number_text
 
 
 def _calculate_gearbox_kinematics(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
-    speed = qv(inputs, "loadAngularSpeed", "angularSpeed")
-    torque = qv(inputs, "loadTorque", "torque")
-    inertia = positive(qv(inputs, "loadInertia", "inertia"), "loadInertia", True)
     ratio = positive(qv(inputs, "ratio", "ratio"), "ratio")
-    efficiency = positive(qv(inputs, "efficiency", "ratio"), "efficiency")
-    if efficiency > 1:
-        raise num.InputRangeError("efficiency는 1 이하여야 합니다.")
-    return {
-        "outputs": {
-            "motorAngularSpeed": q("angularSpeed", speed * ratio, "r/min"),
-            "motorLoadTorque": q("torque", num.div(torque, ratio * efficiency), "N·m"),
-            "reflectedInertia": q("inertia", num.div(inertia, num.pow(ratio, 2)), "kg·m²"),
-        },
-    }
+    given = [n for n in ("loadAngularSpeed", "loadTorque", "loadInertia") if n in inputs]
+    if not given:
+        raise num.InputRangeError(
+            "loadAngularSpeed, loadTorque, loadInertia 중 하나 이상이 필요합니다."
+        )
+    outputs: dict[str, Any] = {}
+    if "loadAngularSpeed" in inputs:
+        speed = qv(inputs, "loadAngularSpeed", "angularSpeed")
+        outputs["motorAngularSpeed"] = q("angularSpeed", speed * ratio, "r/min")
+    if "loadTorque" in inputs:
+        if "efficiency" not in inputs:
+            raise num.InputRangeError("loadTorque를 환산하려면 efficiency가 필요합니다.")
+        torque = qv(inputs, "loadTorque", "torque")
+        efficiency = positive(qv(inputs, "efficiency", "ratio"), "efficiency")
+        if efficiency > 1:
+            raise num.InputRangeError("efficiency는 1 이하여야 합니다.")
+        outputs["motorLoadTorque"] = q("torque", num.div(torque, ratio * efficiency), "N·m")
+    if "loadInertia" in inputs:
+        inertia = positive(qv(inputs, "loadInertia", "inertia"), "loadInertia", True)
+        outputs["reflectedInertia"] = q("inertia", num.div(inertia, num.pow(ratio, 2)), "kg·m²")
+    return {"outputs": outputs}
 
 
 register_formula(
@@ -83,18 +91,22 @@ register_formula(
         "domain": "감속기",
         "latex": r"\omega_m=i\omega_L,\quad T_m=\frac{T_L}{i\eta},\quad J_{\mathrm{ref}}=\frac{J_L}{i^2}",
         "sourceIds": ["SRC-GEARBOX-01", "SRC-DRIVE-01"],
+        "assumptions": [
+            "Give any of loadAngularSpeed, loadTorque and loadInertia; only the matching outputs are given. efficiency is needed only with loadTorque.",  # noqa: E501
+            "This converts load-side values to the motor side. For output speed and torque from the motor speed and torque, use gearbox.output-from-motor.v1.",  # noqa: E501
+        ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
-            "loadAngularSpeed": quantity_descriptor("angularSpeed", "rad/s"),
-            "loadTorque": quantity_descriptor("torque", "N·m"),
-            "loadInertia": quantity_descriptor("inertia", "kg·m²"),
+            "loadAngularSpeed": quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
+            "loadTorque": quantity_descriptor("torque", "N·m", {"required": False}),
+            "loadInertia": quantity_descriptor("inertia", "kg·m²", {"required": False}),
             "ratio": quantity_descriptor("ratio", "1"),
-            "efficiency": quantity_descriptor("ratio", "1"),
+            "efficiency": quantity_descriptor("ratio", "1", {"required": False}),
         },
         "outputs": {
-            "motorAngularSpeed": quantity_descriptor("angularSpeed", "rad/s"),
-            "motorLoadTorque": quantity_descriptor("torque", "N·m"),
-            "reflectedInertia": quantity_descriptor("inertia", "kg·m²"),
+            "motorAngularSpeed": quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
+            "motorLoadTorque": quantity_descriptor("torque", "N·m", {"required": False}),
+            "reflectedInertia": quantity_descriptor("inertia", "kg·m²", {"required": False}),
         },
         "calculate": _calculate_gearbox_kinematics,
     }

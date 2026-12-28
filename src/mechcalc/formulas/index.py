@@ -52,4 +52,8 @@ from . import (  # noqa: F401 - imported for their registration side effects
     fastening,
     spring_fit,
     friction_drive,
+    basic_stress,
+    common_drives,
+    iso286_fits,
+    fluid_properties,
 )

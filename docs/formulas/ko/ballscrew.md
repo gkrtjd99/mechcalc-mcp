@@ -586,11 +586,13 @@ L_{10m}=\left(\frac{C_a}{f_w F_m}\right)^3 10^6,\quad L_h=\frac{L_{10m}}{60n}
 | `dynamicLoadRating` | 힘 | N | 필수 |  |
 | `meanAxialLoad` | 힘 | N | 필수 |  |
 | `loadFactor` | 비율 | – | 필수 |  |
-| `angularSpeed` | 각속도 | rad/s | 필수 |  |
+| `angularSpeed` | 각속도 | rad/s | 선택 |  |
+| `lead` | 길이 | m | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `lifeRevolutions` | 개수 | – |
+| `lifeDistance` | 길이 | m |
 | `lifeHours` | 시간 | s |
 
 **가정**
@@ -599,6 +601,7 @@ L_{10m}=\left(\frac{C_a}{f_w F_m}\right)^3 10^6,\quad L_h=\frac{L_{10m}}{60n}
 - angularSpeed는 사이클 평균 회전수 N_m 이어야 합니다. 운전 회전수(N_max)를 넣으면 정지·가감속 시간이 반영되지 않아 수명시간이 과소평가됩니다. N_m 은 ballscrew.mean-rotation-speed.v1 로 계산합니다.
 - loadFactor f_w 는 1 이상이며 운전 속도와 적용 조건에 따라 선택하는 명시적 정책 입력입니다. 1은 운전 하중 보정을 더하지 않습니다.
 - THK에서는 하중계수를 적용한 수명을 수정 정격 수명 L10m이라 부릅니다. f_w=1이면 기본 정격 수명과 일치합니다. 예압 등의 제품별 영향은 별도 검토합니다.
+- angularSpeed와 lead는 선택입니다. lifeHours는 angularSpeed가, lifeDistance(주행 수명 L10m·Ph)는 lead가 있어야 나옵니다. 둘 다 없으면 회전수 수명만 냅니다.
 
 **한계**
 
@@ -617,7 +620,8 @@ L_{10m}=\left(\frac{C_a}{f_w F_m}\right)^3 10^6,\quad L_h=\frac{L_{10m}}{60n}
     "dynamicLoadRating": "? N",
     "meanAxialLoad": "? N",
     "loadFactor": "?",
-    "angularSpeed": "? rpm"
+    "angularSpeed": "? rpm  (optional)",
+    "lead": "? mm  (optional)"
   }
 }
 ```

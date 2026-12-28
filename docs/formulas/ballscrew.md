@@ -586,11 +586,13 @@ L_{10m}=\left(\frac{C_a}{f_w F_m}\right)^3 10^6,\quad L_h=\frac{L_{10m}}{60n}
 | `dynamicLoadRating` | force | N | required |  |
 | `meanAxialLoad` | force | N | required |  |
 | `loadFactor` | ratio | – | required |  |
-| `angularSpeed` | angularSpeed | rad/s | required |  |
+| `angularSpeed` | angularSpeed | rad/s | optional |  |
+| `lead` | length | m | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `lifeRevolutions` | count | – |
+| `lifeDistance` | length | m |
 | `lifeHours` | time | s |
 
 **Assumptions**
@@ -599,6 +601,7 @@ L_{10m}=\left(\frac{C_a}{f_w F_m}\right)^3 10^6,\quad L_h=\frac{L_{10m}}{60n}
 - angularSpeed must be the cycle-average rotational speed N_m. Entering the operating speed (N_max) ignores dwell and acceleration/deceleration time and underestimates the life in hours. Calculate N_m with ballscrew.mean-rotation-speed.v1.
 - loadFactor f_w is at least 1 and is an explicit policy input chosen according to the operating speed and application conditions. A value of 1 adds no correction for operating loads.
 - THK calls the life with the load factor applied the modified rating life L10m. With f_w=1 it equals the basic rating life. Product-specific effects such as preload are reviewed separately.
+- angularSpeed and lead are optional: lifeHours needs angularSpeed and lifeDistance (travel life L10m·Ph) needs lead; without them only the life in revolutions is returned.
 
 **Limitations**
 
@@ -617,7 +620,8 @@ L_{10m}=\left(\frac{C_a}{f_w F_m}\right)^3 10^6,\quad L_h=\frac{L_{10m}}{60n}
     "dynamicLoadRating": "? N",
     "meanAxialLoad": "? N",
     "loadFactor": "?",
-    "angularSpeed": "? rpm"
+    "angularSpeed": "? rpm  (optional)",
+    "lead": "? mm  (optional)"
   }
 }
 ```

@@ -9,16 +9,19 @@ so the model can fix its next call. The engine does all the arithmetic.
 from __future__ import annotations
 
 import argparse
+import functools
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
+import pydantic_core
 from mcp.server.mcpserver import MCPServer
-from mcp_types import ToolAnnotations
+from mcp_types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import BaseModel, Field
 
-from . import adapter, catalog, dimensions, engine, materials, report, sheet, standards
+from . import adapter, catalog, dimensions, engine, materials, report, sheet, standards, units
 from . import solve as solver
 from . import sweep as sweeps
 from .engine import ENGINE_VERSION, FORMULA_PACK_VERSION
@@ -51,8 +54,30 @@ server = MCPServer(
     name="mechcalc",
     title="Mechanical design calculator",
     instructions=INSTRUCTIONS,
-    version="0.2.0",
+    version=ENGINE_VERSION,
 )
+
+
+def tool(fn):
+    """Register ``fn`` as a read-only tool. A result with ``status: "error"`` goes out as an
+    MCP tool error (``isError``), so clients do not take it for a result; the error body is
+    the same. Called directly, ``fn`` still returns its plain dict."""
+
+    @functools.wraps(fn)
+    def call(*args: Any, **kwargs: Any) -> Any:
+        result = fn(*args, **kwargs)
+        if isinstance(result, dict) and result.get("status") == "error":
+            text = pydantic_core.to_json(result, fallback=str).decode()
+            return CallToolResult(
+                content=[TextContent(type="text", text=text)],
+                structured_content=result,
+                is_error=True,
+            )
+        return result
+
+    server.tool(annotations=READ_ONLY)(call)
+    return fn
+
 
 InputValue = str | float | int | bool | dict[str, Any]
 INPUTS_DESCRIPTION = (
@@ -115,13 +140,27 @@ def _chain(steps: list[Step]) -> dict[str, Any]:
 # --- tools -------------------------------------------------------------------------------
 
 
+# Share of the query's own words a hit must cover. Measured on hand-written in-domain and
+# out-of-domain queries in English and Korean: every in-domain query had a hit at 0.75 or more
+# (most at 1.0) unless the catalog lacks its vocabulary, every out-of-domain query stayed at
+# 0.5 or less.
+STRONG_MATCH = 0.75
+PARTIAL_MATCH = 0.5
+
+
+def _match_level(coverage: float) -> str:
+    if coverage >= STRONG_MATCH:
+        return "strong"
+    return "partial" if coverage >= PARTIAL_MATCH else "weak"
+
+
 def _runnable_hits(query: str, limit: int) -> list[dict[str, Any]]:
     """Best matches that can be evaluated; formulas without a complete contract are left out."""
     hits = catalog.search(query, limit=len(engine.formulas()))
     return [formula for formula, _score in hits if engine.is_runnable(formula)][:limit]
 
 
-@server.tool(annotations=READ_ONLY)
+@tool
 def search_formulas(
     query: Annotated[
         str, Field(description="What to calculate, e.g. 'ball screw critical speed'.")
@@ -129,26 +168,43 @@ def search_formulas(
     limit: Annotated[int, Field(ge=1, le=20)] = 5,
 ) -> dict[str, Any]:
     """Find formulas by keyword (English or Korean). Each hit comes with a fill-in template of
-    its inputs; replace each '?' and pass it to calculate."""
-    items = [
-        adapter.compact(
-            {
-                "formula_id": formula["id"],
-                "title": adapter.title(formula["id"]),
-                "summary": formula.get("summary"),
-                "template": adapter.template(formula["id"]),
-                "outputs": list(formula.get("outputs") or {}),
-                "verification": engine.describe(formula)["verification"].get("status"),
-            }
+    its inputs; replace each '?' and pass it to calculate. 'match' says how much of the query a
+    hit covers (strong, partial, weak); when no hit is strong, 'note' says the engine may not
+    have this calculation, so do not force an unrelated formula onto the question."""
+    items = []
+    best = 0.0
+    for formula in _runnable_hits(query, limit):
+        relevance = catalog.relevance(formula, query)
+        best = max(best, relevance["coverage"])
+        level = _match_level(relevance["coverage"])
+        items.append(
+            adapter.compact(
+                {
+                    "formula_id": formula["id"],
+                    "title": adapter.title(formula["id"]),
+                    "match": level,
+                    "unmatched_terms": relevance["unmatched"] if level != "strong" else None,
+                    "summary": formula.get("summary"),
+                    "template": adapter.template(formula["id"]),
+                    "outputs": list(formula.get("outputs") or {}),
+                    "verification": engine.describe(formula)["verification"].get("status"),
+                }
+            )
         )
-        for formula in _runnable_hits(query, limit)
-    ]
     if not items:
         return {"items": [], "hint": "No match. Try other words, or read mechcalc://formulas."}
-    return {"items": items, "how_to_fill": adapter.TEMPLATE_HINT}
+    result: dict[str, Any] = {"items": items, "how_to_fill": adapter.TEMPLATE_HINT}
+    if best < STRONG_MATCH:
+        result["note"] = (
+            "No strong match: no result covers the whole query, so the engine may not have "
+            "this calculation. Check that a result really answers the question before using "
+            "it; otherwise try other words (English terms often match better) or read "
+            "mechcalc://formulas."
+        )
+    return result
 
 
-@server.tool(annotations=READ_ONLY)
+@tool
 def describe_formula(formula_id: str) -> dict[str, Any]:
     """Everything about one formula: template, input details (kinds, allowed values,
     conditions), outputs, LaTeX, assumptions, applicability, limitations and sources."""
@@ -186,7 +242,7 @@ def describe_formula(formula_id: str) -> dict[str, Any]:
     )
 
 
-@server.tool(annotations=READ_ONLY)
+@tool
 def calculate(
     formula_id: str,
     inputs: Annotated[dict[str, InputValue], Field(description=INPUTS_DESCRIPTION)],
@@ -200,6 +256,7 @@ def calculate(
             "message": f"Unknown formula {formula_id!r}; use search_formulas to find its id.",
         }
     try:
+        adapter.check_input_names(formula_id, inputs)
         node_inputs = {
             name: adapter.parse_input(formula_id, name, raw, allow_reference=False)
             for name, raw in inputs.items()
@@ -212,14 +269,14 @@ def calculate(
     return adapter.json_safe(adapter.summarize(result["artifact"]))
 
 
-@server.tool(annotations=READ_ONLY)
+@tool
 def calculate_chain(steps: StepList) -> dict[str, Any]:
     """Evaluate several formulas where results feed later inputs, e.g. screw load torque ->
     gearbox -> motor current. Write a fed input as "=step.output". Units carry through exactly."""
     return _chain(steps)
 
 
-@server.tool(annotations=READ_ONLY)
+@tool
 def sweep(
     steps: StepList,
     vary: Annotated[str, Field(description="Input to vary, as 'step.input', e.g. 'screw.lead'.")],
@@ -293,7 +350,7 @@ class SheetHeader(BaseModel):
     approved: str | None = None
 
 
-@server.tool(annotations=READ_ONLY)
+@tool
 def solve(
     steps: StepList,
     vary: Annotated[str, Field(description="Input to solve for, as 'step.input'.")],
@@ -338,7 +395,7 @@ def solve(
     )
 
 
-@server.tool(annotations=READ_ONLY)
+@tool
 def sweep_grid(
     steps: StepList,
     vary_x: Annotated[str, Field(description="Input along the columns, as 'step.input'.")],
@@ -373,7 +430,7 @@ def sweep_grid(
     )
 
 
-@server.tool(annotations=READ_ONLY)
+@tool
 def calculation_report(
     steps: StepList,
     title: Annotated[
@@ -411,7 +468,7 @@ def calculation_report(
     return result["text"]
 
 
-@server.tool(annotations=READ_ONLY)
+@tool
 def verify_calculation(
     replay: Annotated[
         dict[str, Any], Field(description="The JSON replay block of a calculation sheet.")
@@ -422,12 +479,13 @@ def verify_calculation(
     return adapter.json_safe(report.verify(replay))
 
 
-@server.tool(annotations=READ_ONLY)
+@tool
 def lookup_standard(
     table: Annotated[
         str | None,
         Field(
-            description="metric-thread, parallel-key, roller-chain, timing-belt or v-belt; "
+            description="metric-thread, parallel-key, roller-chain, timing-belt, v-belt or "
+            "bolt-property-class; "
             "leave out to list the tables."
         ),
     ] = None,
@@ -435,27 +493,36 @@ def lookup_standard(
         str | None,
         Field(
             description="Row to return, e.g. 'M10', 'M10x1.25', '30 mm' (shaft diameter, for a "
-            "parallel key), '08B', '40' (ANSI chain), 'HTD 5M', 'SPA'. Leave out for the whole "
+            "parallel key), '08B', '40' (ANSI chain), 'HTD 5M', 'SPA', '8.8'. Leave out for the whole "
             "table."
         ),
     ] = None,
 ) -> dict[str, Any]:
     """Standard-part data: ISO metric threads, parallel keys by shaft diameter, roller chains,
-    timing belt profiles and V-belt sections. Each row cites its source document and the
+    timing belt profiles, V-belt sections and ISO 898-1 bolt property classes. Each row cites its source document and the
     page or table it was read from. Values come back ready for calculate, e.g.
     "1.5 mm (standard: ISO 261/262 coarse pitch, M10)", and are then shown as standard values,
     not assumptions; 'use_with' lists the formula inputs a row fills."""
     return standards.lookup_standard(table, key)
 
 
-@server.tool(annotations=READ_ONLY)
+def _converted(value: float) -> str:
+    """A converted value to 7 significant digits: a conversion has nothing to round away,
+    and 4 digits would show 20 °C as 293.1 K."""
+    if not math.isfinite(value):
+        return adapter.fmt(value)
+    return f"{value:.7g}"
+
+
+@tool
 def convert_unit(
     value: Annotated[str, Field(description="Value with unit, e.g. '10 kgf*cm' or '6 bar(g)'.")],
     to_unit: str,
 ) -> dict[str, Any]:
     """Convert a value to another unit of the same quantity: '20 °C' to 'K', '1 ksi' to
     'MPa', or a compound unit such as 'N*m*s' to 'kg*m^2/s'. Gauge and absolute pressure are
-    kept apart; rpm never becomes Hz."""
+    kept apart; rpm never becomes Hz. Horsepower: 'hp' (also 'hp(I)') is mechanical/imperial
+    horsepower, 745.7 W; 'PS' (also 'hp(M)') is metric horsepower, 735.5 W."""
     try:
         parts = adapter.split_number(value, "value")
     except adapter.InputError as exc:
@@ -472,12 +539,15 @@ def convert_unit(
     for kind in adapter.CONVERT_KINDS:
         result = engine.convert(kind, number, source, target)
         if result["status"] == "ok":
-            return {
-                "result": f"{adapter.fmt(result['value'])} {result['unit']}",
-                "value": result["value"],
-                "unit": result["unit"],
-                "quantity": kind,
-            }
+            return adapter.compact(
+                {
+                    "result": f"{_converted(result['value'])} {result['unit']}",
+                    "value": result["value"],
+                    "unit": result["unit"],
+                    "quantity": kind,
+                    "note": " ".join(units.unit_notes(kind, source, target)),
+                }
+            )
         if result.get("reason") == "ambiguous_unit":
             problems.append(result["message"].split(" Supported")[0])
         elif result.get("reason") == "pressure_reference":
@@ -488,7 +558,7 @@ def convert_unit(
     derived = dimensions.convert(number, source, target)
     if derived["status"] == "ok":
         return {
-            "result": f"{adapter.fmt(derived['value'])} {target}",
+            "result": f"{_converted(derived['value'])} {target}",
             "value": derived["value"],
             "unit": target,
             "quantity": f"derived ({derived['dimension']})",
@@ -496,7 +566,7 @@ def convert_unit(
     return derived
 
 
-@server.tool(annotations=READ_ONLY)
+@tool
 def lookup_material(
     name: Annotated[
         str | None,

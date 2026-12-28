@@ -86,7 +86,7 @@
 | `bendingMoment` | 토크 | N·m | 필수 |  |
 | `torque` | 토크 | N·m | 필수 |  |
 | `axialForce` | 힘 | N | 선택; 기본값 0 N |  |
-| `yieldStrength` | 응력 | Pa | 필수 |  |
+| `yieldStrength` | 응력 | Pa | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -103,6 +103,7 @@
 - 축응력은 굽힘응력과 부호가 같은 쪽, 즉 안전측에서 더합니다.
 - 응력집중은 포함하지 않습니다. 단차·키홈·홈에서는 Kt를 적용하십시오.
 - 변동하중에는 shaft.fatigue-minimum-diameter.v1이나 fatigue.mean-stress-safety.v1을 쓰십시오.
+- yieldStrength는 선택입니다. 없으면 응력만 내고 yieldSafetyFactor는 뺍니다.
 
 **적용 조건**
 
@@ -130,7 +131,7 @@
     "bendingMoment": "? N·m",
     "torque": "? N·m",
     "axialForce": "0 N  (optional; default 0 N)",
-    "yieldStrength": "? MPa"
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```

@@ -1,6 +1,6 @@
 # 볼스크류 경간 한계
 
-엔진 `mechcalc 0.2.0` · formula pack `1.8.0` · 점 9개, 선형 간격
+엔진 `mechcalc 0.3.0` · formula pack `1.9.0` · 점 9개, 선형 간격
 
 ## 1. 범위와 경계
 

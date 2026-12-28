@@ -10,9 +10,9 @@
   "prepared": null,
   "checked": null,
   "approved": null,
-  "engine": "mechcalc 0.2.0",
-  "formulaPack": "1.8.0",
-  "graphId": "calcgraph_d6ef6d8ab86326655eeb7ecb983bbb20",
+  "engine": "mechcalc 0.3.0",
+  "formulaPack": "1.9.0",
+  "graphId": "calcgraph_1d909479950c3a439ecc40bdf8494cef",
   "fingerprint": "sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176"
  },
  "results": [
@@ -298,7 +298,10 @@
    },
    "latex": "\\omega_m=i\\omega_L,\\quad T_m=\\frac{T_L}{i\\eta},\\quad J_{\\mathrm{ref}}=\\frac{J_L}{i^2}",
    "substitution": [],
-   "assumptions": [],
+   "assumptions": [
+    "Give any of loadAngularSpeed, loadTorque and loadInertia; only the matching outputs are given. efficiency is needed only with loadTorque.",
+    "This converts load-side values to the motor side. For output speed and torque from the motor speed and torque, use gearbox.output-from-motor.v1."
+   ],
    "applicability": [],
    "limitations": [
     "Do not use this formula for release decisions until an equation-level review is complete.",
@@ -458,10 +461,10 @@
   "schema": "mechcalc.replay.v1",
   "engine": {
    "name": "mechcalc",
-   "version": "0.2.0",
-   "formulaPackVersion": "1.8.0"
+   "version": "0.3.0",
+   "formulaPackVersion": "1.9.0"
   },
-  "graphId": "calcgraph_d6ef6d8ab86326655eeb7ecb983bbb20",
+  "graphId": "calcgraph_1d909479950c3a439ecc40bdf8494cef",
   "fingerprint": "sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176",
   "nodes": [
    {
@@ -533,9 +536,9 @@
    }
   ],
   "formulaVersions": {
-   "screw": null,
-   "gear": null,
-   "current": null
+   "ballscrew.load-torque.v2": "v2",
+   "gearbox.kinematics.v1": "v1",
+   "servo.current-from-torque.v1": "v1"
   }
  }
 }

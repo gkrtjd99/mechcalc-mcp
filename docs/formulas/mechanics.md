@@ -850,7 +850,7 @@ T_{a,L}=J_L\frac{\omega}{t_a},\qquad T_{a,\mathrm{total}}=(J_L+J_M)\frac{\omega}
 | `targetAngularSpeed` | angularSpeed | rad/s | required |  |
 | `accelerationTime` | time | s | required |  |
 | `conditionsConfirmed` | boolean | – | required | `true` |
-| `motorRotorInertia` | inertia | kg·m² | required |  |
+| `motorRotorInertia` | inertia | kg·m² | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -865,6 +865,7 @@ T_{a,L}=J_L\frac{\omega}{t_a},\qquad T_{a,\mathrm{total}}=(J_L+J_M)\frac{\omega}
 - Direct-drive or ideal lossless transmission model. Efficiency, external forces, friction, gear losses and electrical losses are evaluated separately.
 - Rotation direction and the drive's rated and peak limits are not assessed. The user must confirm the conditions of application.
 - Motor inertia and load inertia are each referred to the motor shaft without double counting. The calculated torque is the inertial component only, not the resisting load torque.
+- motorRotorInertia is optional: without it, loadInertiaAtMotorAxis is taken as the whole inertia and totalInertialTorque is not given.
 
 **Applies when**
 
@@ -893,7 +894,7 @@ T_{a,L}=J_L\frac{\omega}{t_a},\qquad T_{a,\mathrm{total}}=(J_L+J_M)\frac{\omega}
     "targetAngularSpeed": "? rpm",
     "accelerationTime": "? s",
     "conditionsConfirmed": "true | false",
-    "motorRotorInertia": "? kg·m²"
+    "motorRotorInertia": "? kg·m²  (optional)"
   }
 }
 ```

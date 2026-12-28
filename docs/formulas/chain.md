@@ -84,8 +84,8 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
 |---|---|---|---|---|
 | `chainPitch` | length | m | required |  |
 | `smallSprocketTeeth` | count | – | required |  |
-| `largeSprocketTeeth` | count | – | required |  |
-| `centreDistance` | length | m | required |  |
+| `largeSprocketTeeth` | count | – | optional |  |
+| `centreDistance` | length | m | optional |  |
 | `smallSprocketSpeed` | angularSpeed | rad/s | optional; default 0 rad/s |  |
 
 | Output | Quantity | Unit |
@@ -108,6 +108,7 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
 - chainMeanSpeed T1·p·n1 is the average chain speed; pitchLineSpeedMaximum π·d1·n1 is the peak during each tooth engagement. Use the mean speed for the chain pull in chain.working-load-safety.v1.
 - chordalSpeedVariation is the drop from the peak speed relative to the peak, (vmax − vmin)/vmax, on the small sprocket; about 4 % at 11 teeth and under 1 % above 25 teeth.
 - smallSprocketSpeed defaults to 0, which gives zero speeds; give it when the speeds are needed. A centre distance of 30–50 pitches is usual.
+- largeSprocketTeeth and centreDistance are optional: the small sprocket and the chain speeds need neither, the ratio and large sprocket need largeSprocketTeeth, and the links and chain length need both.
 
 **Applies when**
 
@@ -134,8 +135,8 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
   "inputs": {
     "chainPitch": "? mm",
     "smallSprocketTeeth": "?",
-    "largeSprocketTeeth": "?",
-    "centreDistance": "? mm",
+    "largeSprocketTeeth": "?  (optional)",
+    "centreDistance": "? mm  (optional)",
     "smallSprocketSpeed": "0 rad/s  (optional; default 0 rad/s)"
   }
 }

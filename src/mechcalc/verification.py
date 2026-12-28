@@ -2668,6 +2668,8 @@ _RECORDS: dict[str, dict[str, Any]] = {
         "goldenTests": [
             "linear-guide-modified-life",
             "linear-guide-required-rating-round-trip",
+            "test_guide_travel_life_without_stroke",
+            "test_guide_life_hours_with_stroke",
         ],
     },
     "linear-guide.required-dynamic-load-rating.v1": {

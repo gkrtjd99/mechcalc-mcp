@@ -7,10 +7,12 @@ from __future__ import annotations
 from typing import Any
 
 from .verification_belt_chain import RECORDS as _BELT_CHAIN
+from .verification_drives import RECORDS as _DRIVES
 from .verification_fastening import RECORDS as _FASTENING
 from .verification_friction_drive import RECORDS as _FRICTION_DRIVE
 from .verification_gear import RECORDS as _GEAR
 from .verification_spring_fit import RECORDS as _SPRING_FIT
+from .verification_tables import RECORDS as _TABLES
 
 AWC = "https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf"
 MST = "https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf"
@@ -26,6 +28,10 @@ NASA = "https://ntrs.nasa.gov/api/citations/19690016022/downloads/19690016022.pd
 MSU = "https://www.egr.msu.edu/classes/me451/jchoi/2014/notes/ME451_L15_Timeresp2nd.pdf"
 WPI = "https://users.wpi.edu/~cfurlong/me3901/lect11/Lect11_b.pdf"
 UNM = "https://www.unm.edu/~bgreen/ME360/Finite%20Element%20Truss.pdf"
+ROYLANCE_PV = "https://web.mit.edu/course/3/3.11/www/modules/pv.pdf"
+ROYLANCE_BEAM = "https://web.mit.edu/course/3/3.11/www/modules/bstress.pdf"
+SCHMALZ_CUPS = "https://www.schmalz.com/en/support/know-how/vacuum-knowledge/the-vacuum-system-and-its-components/vacuum-suction-cups"
+SCHMALZ_FORCE = "https://www.schmalz.com/en-at/support/know-how/vacuum-knowledge/the-vacuum-system-and-its-components/system-design-calculation-example/theoretical-holding-force-of-a-suction-cup"
 DOE = "https://www.energy.gov/sites/prod/files/2018/02/f48/DOE%202002_STD-1020-2002.pdf"
 
 
@@ -85,7 +91,11 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
         "p. 4, Fig. 1",
         "case 10 (end slope)",
         "Closed-form elastic beam formulas written with the total load W = w·L.",
-        ["test_beam_cases"],
+        [
+            "test_beam_cases",
+            "test_simply_supported_beam_from_load_per_length",
+            "test_uniform_beam_needs_exactly_one_load",
+        ],
     ),
     "beam.simply-supported-offset-load.v1": _beam(
         "p. 7, Fig. 8",
@@ -103,7 +113,7 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
         "p. 9, Fig. 12",
         "case 28 (free-end slope)",
         "Closed-form elastic cantilever formulas written with the total load W = w·L.",
-        ["test_beam_cases"],
+        ["test_beam_cases", "test_cantilever_from_load_per_length"],
     ),
     "beam.fixed-fixed-center-load.v1": _beam(
         "p. 15, Fig. 24",
@@ -355,11 +365,77 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
 }
 
 
+DESIGN_RECORDS.update(
+    {
+        "beam.bending-stress.v1": {
+            "status": "source_verified",
+            "level": "sizing",
+            "method": "Flexure formula σ = M·y/I at the outer fibre, written with the elastic section modulus Z = I/c.",
+            "sourceLocators": [
+                _at("SRC-MIT-311-BSTRESS-01", ROYLANCE_BEAM, "p. 4, Eq. (7), σx = −My/I"),
+            ],
+            "applicability": [
+                "Straight, linear elastic beam in bending about a principal axis",
+                "Outer-fibre normal stress",
+            ],
+            "limitations": [
+                "Shear, axial load and stress concentrations are not included",
+                "Thin flanges may buckle before yielding",
+            ],
+            "goldenTests": ["test_bending_stress"],
+        },
+        "pressure.thin-wall-stress.v1": {
+            "status": "source_verified",
+            "level": "sizing",
+            "method": "Free-body force balances on a thin wall: sphere p·r/2b, closed-cylinder axial p·r/2b and hoop p·r/b, valid when r is much larger than the wall thickness b.",
+            "sourceLocators": [
+                _at(
+                    "SRC-MIT-311-PV-01",
+                    ROYLANCE_PV,
+                    "pp. 2-3, Eqs. (1)-(3), and p. 3 on the thin-wall condition r ≫ b",
+                ),
+            ],
+            "applicability": [
+                "Thin-walled closed cylinders and spheres under internal pressure",
+                "r/t of about 10 or more",
+            ],
+            "limitations": [
+                "Thick walls need the Lamé solution",
+                "Not a code calculation: no joint efficiency, corrosion allowance or ASME/EN rules",
+            ],
+            "goldenTests": ["test_thin_wall_stress"],
+        },
+        "vacuum.suction-cup-holding-force.v1": {
+            "status": "source_verified",
+            "level": "sizing",
+            "method": "Holding force as the pressure difference times the effective suction area, F = Δp × A, for n cups; the safety factor values are those the second source gives for sizing.",
+            "sourceLocators": [
+                _at("SRC-SCHMALZ-SUCTION-CUPS-01", SCHMALZ_CUPS, "holding force F = Δp × A"),
+                _at(
+                    "SRC-VACUUM-01",
+                    SCHMALZ_FORCE,
+                    "safety factor S ≥ 1.5, ≥ 2.0 for critical workpieces",
+                ),
+            ],
+            "applicability": [
+                "Pull normal to a smooth, sealed surface",
+                "Effective cup diameter known",
+            ],
+            "limitations": [
+                "Shear, peeling, leakage and porous workpieces lower the force",
+                "Nominal and effective cup diameters differ",
+            ],
+            "goldenTests": ["test_suction_cup_holding_force"],
+        },
+    }
+)
 DESIGN_RECORDS.update(_GEAR)
 DESIGN_RECORDS.update(_BELT_CHAIN)
 DESIGN_RECORDS.update(_FASTENING)
 DESIGN_RECORDS.update(_SPRING_FIT)
 DESIGN_RECORDS.update(_FRICTION_DRIVE)
+DESIGN_RECORDS.update(_DRIVES)
+DESIGN_RECORDS.update(_TABLES)
 
 
 def sources(formula_id: str) -> list[str]:

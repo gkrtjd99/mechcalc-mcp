@@ -4,6 +4,7 @@
 [전체 공식](README.md) · [English](../fit.md)
 
 - [억지 끼워맞춤 면압·응력·전달 토크 (라메 두꺼운 원통)](#fitinterference-pressurev1)
+- [ISO 286 끼워맞춤: 구멍·축 허용차와 틈새·죔새](#fitiso286-fit-limitsv1)
 - [ISO 286 기본 공차 (IT 등급 계산식)](#fitiso286-standard-tolerancev1)
 - [열박음 조립 가열 온도](#fitshrink-assembly-temperaturev1)
 
@@ -87,6 +88,82 @@ p=\frac{\delta}{d\left[\frac{1}{E_o}\left(\frac{d_o^2+d^2}{d_o^2-d^2}+\nu_o\righ
     "shaftPoissonRatio": "?",
     "fitLength": "? mm",
     "frictionCoefficient": "?"
+  }
+}
+```
+
+</details>
+
+<a id="fitiso286-fit-limitsv1"></a>
+### ISO 286 끼워맞춤: 구멍·축 허용차와 틈새·죔새 (ISO 286 fit: hole and shaft limit deviations, clearance and interference)
+
+`fit.iso286-fit-limits.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+구멍과 축 공차역 클래스(예: H7, g6)의 위·아래 치수 허용차를 ISO 286-1 표에서 구하고, 끼워맞춤의 최대·최소 틈새 또는 죔새와 헐거운·중간·억지 끼워맞춤 여부를 판정합니다. 기준 치수 500 mm 이하, 공차 등급 IT5~IT11.
+
+```math
+ES=EI+IT_h,\quad ei=es-IT_s,\quad C_{\max}=ES-ei,\quad C_{\min}=EI-es,\quad I=-C
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `nominalSize` | 길이 | m | 필수 |  |
+| `holeClass` | 텍스트 | – | 필수 |  |
+| `shaftClass` | 텍스트 | – | 필수 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `holeUpperDeviation` | 길이 | m |
+| `holeLowerDeviation` | 길이 | m |
+| `shaftUpperDeviation` | 길이 | m |
+| `shaftLowerDeviation` | 길이 | m |
+| `holeTolerance` | 길이 | m |
+| `shaftTolerance` | 길이 | m |
+| `maximumClearance` | 길이 | m |
+| `minimumClearance` | 길이 | m |
+| `maximumInterference` | 길이 | m |
+| `minimumInterference` | 길이 | m |
+| `fitType` | 텍스트 | – |
+
+**가정**
+
+- 기본 공차와 기초 편차는 ISO 286-1 표 1~3의 값이며, 규격은 이 표 값을 우선 적용하도록 정합니다. 치수 구간은 하한 초과, 상한 이하입니다.
+- IT8 이하의 구멍 K, M, N과 IT7 이하의 구멍 P, R, S에는 ISO 286-1 A.4.2항의 Δ = ITn − IT(n−1) 보정을 적용합니다. 그래서 예컨대 H7/p6와 P7/h6의 죔새가 같습니다. 250~315 mm의 M6에는 특례값 ES = −9 µm를 씁니다.
+- JS와 js는 ±IT/2로 대칭이며, IT가 홀수여도 반올림하지 않습니다. ISO 286-1은 JS7~JS11을 정수 µm로 내려 맞추는 것을 허용합니다.
+- 음의 틈새는 죔새입니다: maximumInterference = −minimumClearance, minimumInterference = −maximumClearance. 최소 틈새가 0 이상이면 헐거운 끼워맞춤, 최대 틈새가 0 이하이면 억지 끼워맞춤, 그 밖에는 중간 끼워맞춤입니다.
+- 허용차는 20 °C 기준입니다. 형상 오차, 표면 거칠기, 열·탄성 변형은 포함하지 않습니다. 억지 끼워맞춤의 접촉 압력과 전달 토크는 fit.interference-pressure.v1을 쓰십시오.
+
+**적용 조건**
+
+- 기준 치수 500 mm 이하, 공차 등급 IT5~IT11
+- 구멍 D, E, F, G, H, JS, K, M, N, P, R, S와 축 d, e, f, g, h, js, k, m, n, p, r, s
+
+**한계**
+
+- 20 °C 기준 허용차이며, 열팽창과 형상 오차는 포함하지 않습니다
+- IT8을 넘는 K는 3 mm 이하에서만 정의되고, IT8을 넘는 N은 1 mm 이하에 쓰지 않습니다
+
+**근거**
+
+- ISO 286-1 표의 기본 공차와 기초 편차로 치수 허용차를 구하고, IT8 이하의 K, M, N과 IT7 이하의 P, R, S에는 Δ 규칙을 적용하며, 틈새는 허용차의 차로 구합니다. 표는 규격에서 옮겨 적었고, 테스트에서 ISO 286-2의 허용차 표와 규격의 기초 편차 계산식으로 대조합니다.
+- `SRC-IS919-1-ISO286-1-01`: https://law.resource.org/pub/in/bis/S01/is.919.1.1993.pdf, 11쪽(PDF 16쪽), 표 1, 기본 공차
+- `SRC-IS919-1-ISO286-1-01`: https://law.resource.org/pub/in/bis/S01/is.919.1.1993.pdf, 12~13쪽(PDF 17~18쪽), 표 2, 축
+- `SRC-IS919-1-ISO286-1-01`: https://law.resource.org/pub/in/bis/S01/is.919.1.1993.pdf, 14~15쪽(PDF 19~20쪽), 표 3, 구멍과 Δ 값
+- `SRC-IS919-1-ISO286-1-01`: https://law.resource.org/pub/in/bis/S01/is.919.1.1993.pdf, 20쪽(PDF 25쪽), A.4.2항, Δ 규칙
+- `SRC-IS919-1-ISO286-1-01`: https://law.resource.org/pub/in/bis/S01/is.919.1.1993.pdf, 21쪽(PDF 26쪽), 표 9, 대조용 계산식
+- `SRC-IS919-2-ISO286-2-01`: https://law.resource.org/pub/in/bis/S01/is.919.2.1993.pdf, 13~16쪽(PDF 18~21쪽), 표 7~10, 구멍 JS~P
+- `SRC-IS919-2-ISO286-2-01`: https://law.resource.org/pub/in/bis/S01/is.919.2.1993.pdf, 30쪽(PDF 35쪽), 표 24, 축 k
+- 기준 테스트: `test_published_fit_limits_at_50_mm`, `test_hole_limits_match_iso_286_2`, `test_tables_agree_with_the_iso_286_formulas`, `test_delta_rule_matches_published_delta_values`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fit.iso286-fit-limits.v1",
+  "inputs": {
+    "nominalSize": "? mm",
+    "holeClass": "?",
+    "shaftClass": "?"
   }
 }
 ```

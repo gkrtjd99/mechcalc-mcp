@@ -24,7 +24,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
 | `keyWidth` | 길이 | m | 필수 |  |
 | `keyHeight` | 길이 | m | 필수 |  |
 | `keyLength` | 길이 | m | 필수 |  |
-| `keyYieldStrength` | 응력 | Pa | 필수 |  |
+| `keyYieldStrength` | 응력 | Pa | 선택 |  |
 | `bearingYieldStrength` | 응력 | Pa | 선택; 기본값은 `keyYieldStrength`과 같음 |  |
 | `designSafetyFactor` | 비율 | – | 선택; 기본값 1 |  |
 
@@ -47,6 +47,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
 - 전단강도는 0.577·Sy(전단 변형 에너지설)로 잡는다. designSafetyFactor(기본값 1)로 최소 길이를 정하며, 하중에 맞게 고른다(충격을 모르면 예: 2~3).
 - 키 길이는 허브 길이를 넘지 않게 하고, 대체로 1.5·D를 크게 넘지 않게 한다. 축 키홈의 응력 집중은 축에서 검토한다(fatigue.stress-concentration.v1).
 - 정하중 또는 일정 토크에 적용한다. 반달키, 경사키, 머리붙이 경사키와 스플라인은 다루지 않는다.
+- 강도 입력은 선택입니다. keyYieldStrength가 없으면 전단 안전율과 전단 기준 길이를 빼고, 두 강도가 모두 없으면 응력만 냅니다. governingSafetyFactor와 minimumKeyLength는 두 강도가 모두 있어야 나옵니다.
 
 **적용 조건**
 
@@ -74,7 +75,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
     "keyWidth": "? mm",
     "keyHeight": "? mm",
     "keyLength": "? mm",
-    "keyYieldStrength": "? MPa",
+    "keyYieldStrength": "? MPa  (optional)",
     "bearingYieldStrength": "? MPa  (optional; defaults to keyYieldStrength)",
     "designSafetyFactor": "1  (optional; default 1)"
   }

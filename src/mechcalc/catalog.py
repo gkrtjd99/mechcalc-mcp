@@ -30,7 +30,7 @@ STOPWORDS = frozenset(
 
 SYNONYMS = {
     "acceleration": ["acceleration", "accel", "가속도", "가속", "m/s²"],
-    "bearing": ["bearing", "베어링", "리니어 가이드"],
+    "bearing": ["bearing", "베어링"],
     "ballscrew": ["ballscrew", "볼스크류", "볼 스크류"],
     "force": ["force", "forces", "힘", "하중"],
     "friction": ["friction", "frictional", "마찰", "마찰력"],
@@ -156,6 +156,97 @@ def search(query: str, domain: str = "", limit: int = 10) -> list[tuple[dict[str
     scored = [item for item in scored if item[1] > 0]
     scored.sort(key=lambda item: (-item[1], item[0]["id"]))
     return scored[:limit]
+
+
+# Words of a request that say nothing about the calculation. Used only to judge how well a
+# result covers the query; the search order itself still uses STOPWORDS alone.
+_FILLER = frozenset(
+    (
+        "at", "on", "by", "per", "into", "my", "i", "we", "need", "want", "find", "get",
+        "give", "tell", "can", "could", "you", "it", "this", "that", "be", "are", "do", "much",
+        "many", "should", "would", "will", "some", "given", "when", "if", "or",
+        "해줘", "해주세요", "구해줘", "구해", "알려", "주세요", "얼마", "얼마나", "어떻게", "뭐야",
+        "하는", "하려면", "필요한",
+    )
+)  # fmt: skip
+# Trailing Korean particles: '물의' is '물', '하중을' is '하중'.
+_PARTICLES = ("으로", "에서", "의", "을", "를", "은", "는", "이", "가", "에", "로", "와", "과")
+
+
+def _query_words(query: str) -> list[str]:
+    """The words a user typed that carry meaning: no stopwords, no synonym expansion."""
+    query = unicodedata.normalize("NFKC", query if isinstance(query, str) else "")
+    return list(
+        dict.fromkeys(
+            word
+            for word in words(query)
+            if (len(word) > 1 or _HANGUL_SYLLABLE.fullmatch(word))
+            and word not in STOPWORDS
+            and word not in _FILLER
+        )
+    )
+
+
+def _stem(word: str) -> str:
+    """A Korean word without a trailing particle, when at least one syllable is left."""
+    for particle in _PARTICLES:
+        if word.endswith(particle) and len(word) > len(particle) and _HANGUL_SYLLABLE.match(word):
+            return word[: -len(particle)]
+    return word
+
+
+def _alternatives(word: str) -> list[str]:
+    """``word`` and the words of every synonym group it belongs to."""
+    found = [word]
+    for canonical, aliases in SYNONYMS.items():
+        alias_words = [w for alias in aliases for w in words(alias)]
+        if word == canonical or word in alias_words:
+            found.extend([canonical, *alias_words])
+    return list(dict.fromkeys(found))
+
+
+def relevance(formula: dict[str, Any], query: str) -> dict[str, Any]:
+    """How much of the query a formula covers: the share of the user's own words (synonyms
+    count) found anywhere in its id, titles, keywords, domain, summary, inputs or outputs. A
+    Korean word also counts when it appears inside the Korean title or summary, since Korean
+    compounds are written with or without spaces. This does not change the search order; it
+    only tells a weak best match ("the engine may not have this") from a real one."""
+    terms = _query_words(query)
+    if not terms:
+        return {"coverage": 0.0, "matched": [], "unmatched": []}
+    text = " ".join(
+        [
+            formula.get("id") or "",
+            formula.get("title") or "",
+            formula.get("titleEn") or "",
+            formula.get("domain") or "",
+            " ".join(formula.get("keywords") or []),
+            _both(formula.get("summary") or ""),
+            _both(formula.get("titleEn") or ""),
+            _descriptor_text(formula.get("inputs") or {}),
+            _descriptor_text(formula.get("outputs") or {}),
+        ]
+    )
+    vocabulary = set(words(text))
+    hangul = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text).lower())
+
+    def found(term: str) -> bool:
+        if term in vocabulary:
+            return True
+        if len(term) >= 4 and any(word.startswith(term) for word in vocabulary):
+            return True
+        if not _HANGUL_SYLLABLE.search(term):
+            return False
+        stem = _stem(term)
+        return (
+            (len(term) >= 2 and term in hangul)
+            or stem in vocabulary
+            or (len(stem) >= 2 and stem in hangul)
+        )
+
+    matched = [term for term in terms if any(found(alt) for alt in _alternatives(term))]
+    unmatched = [term for term in terms if term not in matched]
+    return {"coverage": len(matched) / len(terms), "matched": matched, "unmatched": unmatched}
 
 
 def _field(name: str, descriptor: dict[str, Any]) -> str:

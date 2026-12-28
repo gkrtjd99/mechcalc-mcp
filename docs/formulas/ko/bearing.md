@@ -23,8 +23,8 @@ L_{10}=\left(\frac{C}{f_wP}\right)^p10^6,\quad L_{10h}=\frac{L_{10}}{60n}
 | `dynamicLoadRating` | 힘 | N | 필수 |  |
 | `equivalentLoad` | 힘 | N | 필수 |  |
 | `lifeExponent` | 수 | – | 필수 | `3`, `3.3333333333333335` |
-| `angularSpeed` | 각속도 | rad/s | 필수 |  |
-| `requiredLife` | 시간 | s | 필수 |  |
+| `angularSpeed` | 각속도 | rad/s | 선택 |  |
+| `requiredLife` | 시간 | s | 선택 |  |
 | `loadFactor` | 비율 | – | 선택; 기본값 1 |  |
 
 | 출력 | 물리량 | 단위 |
@@ -41,6 +41,7 @@ L_{10}=\left(\frac{C}{f_wP}\right)^p10^6,\quad L_{10h}=\frac{L_{10}}{60n}
 - lifeExponent는 볼 베어링 p=3 또는 롤러 베어링 p=10/3만 허용합니다.
 - 등가하중 P는 선택한 베어링의 제품 자료에 따라 계산된 값이어야 하며 radial/axial 하중 조합이나 제품 계수는 이 식이 추론하지 않습니다.
 - 회전 속도는 일정하고 부하 크기와 방향은 수명 계산 구간에서 일정하다고 가정합니다. 가변 부하 스펙트럼, 수정수명, 윤활·오염·정렬 보정은 포함하지 않습니다.
+- angularSpeed와 requiredLife는 선택 입력입니다. angularSpeed가 없으면 회전수 수명만 나오고, requiredLife가 없으면 요구 수명 판정을 하지 않습니다.
 - 요구 수명 검증에서 1.0 이상은 요구 수명 충족, 1.0 미만은 미달, 1.0 이상 1.1 미만은 경고, 1.1 이상은 통과로 표시합니다. 1.1 여유 기준은 패키지 정책이며 ISO 281 요구사항이 아닙니다.
 
 **적용 조건**
@@ -71,8 +72,8 @@ L_{10}=\left(\frac{C}{f_wP}\right)^p10^6,\quad L_{10h}=\frac{L_{10}}{60n}
     "dynamicLoadRating": "? N",
     "equivalentLoad": "? N",
     "lifeExponent": "3 | 3.3333333333333335",
-    "angularSpeed": "? rpm",
-    "requiredLife": "? s",
+    "angularSpeed": "? rpm  (optional)",
+    "requiredLife": "? s  (optional)",
     "loadFactor": "1  (optional; default 1)"
   }
 }

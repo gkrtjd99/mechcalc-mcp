@@ -55,8 +55,8 @@ README 뒤의 자세한 내용입니다. 입력을 쓰는 법, 엔진이 보장�
 
   | 등급 | 공식 수 | 뜻 |
   |---|---|---|
-  | `source_verified` | 60 | 인용한 출처와 식을 대조함 |
-  | `golden_tested` | 120 | 기준 예제로 시험함 |
+  | `source_verified` | 68 | 인용한 출처와 식을 대조함 |
+  | `golden_tested` | 121 | 기준 예제로 시험함 |
   | `review_required` | 24 | 구현됨, 식 단위 검토 대기 |
   | `estimate_only` | 8 | 대략적인 선정용 추정 |
 
@@ -160,6 +160,6 @@ NPTEL, KHK, Gates 등. 공식 60개가 인쇄된 예제를 재현)를 모델이 
 
 ```bash
 uv sync
-uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(438개)
+uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(574개)
 uv run ruff check .
 ```

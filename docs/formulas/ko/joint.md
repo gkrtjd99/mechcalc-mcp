@@ -372,7 +372,7 @@ F_b=C P+F_i,\quad F_{\mathrm{clamp}}=F_i-(1-C)P,\quad n_p=\frac{S_p A_t}{C P+F_i
 
 - 볼트 1개당 정하중이다. externalLoad P는 분리력 중 볼트 1개가 받는 몫이고, preload Fi는 조임 후 그 볼트의 예압이다.
 - jointConstant C는 joint.bolt-member-stiffness.v1에서 구한다(강 피체결물이면 보통 0.15~0.3). 선형 분배는 피체결물이 눌린 상태일 때만 성립하며, Fi − (1 − C)·P가 0에 이르면 체결부가 분리되어 볼트가 P를 모두 받는다.
-- proofStrength Sp는 볼트의 최소 보증응력이다(예: 강도 구분 8.8은 M16까지 600 MPa, 10.9는 830 MPa). tensileStressArea는 joint.metric-thread-stress-area.v1에서 구한다.
+- proofStrength Sp는 볼트의 최소 보증응력이다(예: 강도 구분 8.8은 M16 이하 580 MPa, M16 초과 600 MPa, 10.9는 830 MPa이며 lookup_standard('8.8')로 확인). tensileStressArea는 joint.metric-thread-stress-area.v1에서 구한다.
 - 권장 예압은 재사용하는 체결이면 0.75·Fp, 영구 체결이면 0.90·Fp이며 Fp = Sp·At이다. 정한 예압을 내는 조임 토크는 joint.fastener-nominal-effective-torque.v1로 구한다.
 - 변동 하중에 의한 피로, 토크 조임의 예압 산포, 초기 마모(안착)와 열에 의한 예압 손실은 포함하지 않는다. 체결부의 하중계수는 loadFactor와 separationFactor 중 작은 값으로 본다.
 

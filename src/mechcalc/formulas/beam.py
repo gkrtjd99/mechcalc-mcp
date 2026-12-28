@@ -1,7 +1,8 @@
 """Standard beam cases: reactions, bending moment, deflection and slope of a prismatic beam.
 
 Every case is linear elastic with small deflections and a constant EI along the span. Loads are
-magnitudes; results are magnitudes. A uniform load is given as its total ``W = w·L``.
+magnitudes; results are magnitudes. A uniform load is given as its total ``W = w·L`` or per unit
+length ``w``.
 """
 
 # ruff: noqa: E741 - I is the second moment of area, as in every beam table.
@@ -21,6 +22,12 @@ ASSUMPTIONS = [
     "Results are magnitudes. Self-weight is not included unless you add it to the load.",
 ]
 
+UNIFORM_LOAD = (
+    "Give the load either as totalLoad, the whole distributed load W, or as distributedLoad, the "
+    "load per unit length w (for example N/m or kN/m), but not both; W = w·L. maximumShear is "
+    "also the largest support reaction."
+)
+
 Output = tuple[str, str, str, Callable[[float, float, float, float], float], str]
 
 
@@ -34,13 +41,24 @@ def _case(
     outputs: list[Output],
     extra_assumptions: list[str],
 ) -> None:
+    distributed = load_name == "totalLoad"
+
     def calculate(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
-        load = read(inputs, load_name, "force", minimum="non-negative")
         length = read(inputs, "length", "length")
-        modulus = read(inputs, "elasticModulus", "stress")
-        second_moment = read(inputs, "secondMoment", "secondMoment")
+        per_length = distributed and inputs.get("distributedLoad") is not None
+        if distributed and per_length == (inputs.get("totalLoad") is not None):
+            raise num.InputRangeError("Give exactly one of totalLoad or distributedLoad.")
         values: dict[str, Any] = {}
         steps = []
+        if per_length:
+            w = read(inputs, "distributedLoad", "linearStiffness", minimum="non-negative")
+            load = w * length
+            values["totalLoad"] = out("force", load, "N")
+            steps.append(step("totalLoad", "W = w·L", "force", load, "N"))
+        else:
+            load = read(inputs, load_name, "force", minimum="non-negative")
+        modulus = read(inputs, "elasticModulus", "stress")
+        second_moment = read(inputs, "secondMoment", "secondMoment")
         for name, kind, unit, rule, expression in outputs:
             value = rule(load, length, modulus, second_moment)
             if not num.is_finite(value):
@@ -49,7 +67,8 @@ def _case(
             steps.append(step(name, expression, kind, value, unit))
         deflection = next(o for o in outputs if o[0] == "maximumDeflection")
         trace = (
-            f"{load_name} = {shown('force', load, 'N')}, L = {shown('length', length, 'mm')}, "
+            (f"w = {shown('linearStiffness', w, 'N/m')}, " if per_length else "")
+            + f"{load_name} = {shown('force', load, 'N')}, L = {shown('length', length, 'mm')}, "
             f"E = {shown('stress', modulus, 'GPa')}, I = {shown('secondMoment', second_moment, 'mm⁴')}"
             f" → δmax = {deflection[4]} = "
             f"{shown('length', values['maximumDeflection']['value'], 'mm')}"
@@ -69,12 +88,20 @@ def _case(
             "assumptions": [*ASSUMPTIONS, *extra_assumptions],
             "contract": contract(),
             "inputs": {
-                load_name: quantity("force", "N"),
+                load_name: quantity("force", "N", required=not distributed),
+                **(
+                    {"distributedLoad": quantity("linearStiffness", "N/m", required=False)}
+                    if distributed
+                    else {}
+                ),
                 "length": quantity("length", "m"),
                 "elasticModulus": quantity("stress", "Pa"),
                 "secondMoment": quantity("secondMoment", "m⁴"),
             },
-            "outputs": {name: quantity(kind, _canonical(kind)) for name, kind, *_ in outputs},
+            "outputs": {
+                **({"totalLoad": quantity("force", "N", required=False)} if distributed else {}),
+                **{name: quantity(kind, _canonical(kind)) for name, kind, *_ in outputs},
+            },
             "calculate": calculate,
         }
     )
@@ -138,7 +165,7 @@ _case(
         ),
         ("endSlope", "angle", "deg", lambda W, L, E, I: W * L**2 / (24 * E * I), "W·L²/(24·E·I)"),
     ],
-    ["totalLoad is the whole distributed load W = w·L, not the load per unit length."],
+    [UNIFORM_LOAD],
 )
 
 _case(
@@ -192,7 +219,7 @@ _case(
         ("freeEndSlope", "angle", "deg", lambda W, L, E, I: W * L**2 / (6 * E * I), "W·L²/(6·E·I)"),
     ],
     [
-        "totalLoad is the whole distributed load W = w·L, not the load per unit length.",
+        UNIFORM_LOAD,
         "The fixed end allows no rotation or translation; a real base is more flexible.",
     ],
 )
@@ -248,7 +275,7 @@ _case(
         ),
     ],
     [
-        "totalLoad is the whole distributed load W = w·L, not the load per unit length.",
+        UNIFORM_LOAD,
         "Both ends are fully fixed against rotation; real end connections are more flexible.",
     ],
 )

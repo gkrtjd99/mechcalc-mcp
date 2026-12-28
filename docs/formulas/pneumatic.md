@@ -98,13 +98,17 @@ A_{\mathrm{ext}}=\frac{\pi D^2}{4},\quad A_{\mathrm{ret}}=\frac{\pi(D^2-d^2)}{4}
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
 | `boreDiameter` | length | m | required |  |
-| `rodDiameter` | length | m | required |  |
+| `rodDiameter` | length | m | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `extendArea` | area | m² |
 | `retractArea` | area | m² |
 | `rodArea` | area | m² |
+
+**Assumptions**
+
+- rodDiameter is optional: without it only the extend area is given.
 
 **Applies when**
 
@@ -127,7 +131,7 @@ A_{\mathrm{ext}}=\frac{\pi D^2}{4},\quad A_{\mathrm{ret}}=\frac{\pi(D^2-d^2)}{4}
   "formula_id": "pneumatic.cylinder-areas.v2",
   "inputs": {
     "boreDiameter": "? mm",
-    "rodDiameter": "? mm"
+    "rodDiameter": "? mm  (optional)"
   }
 }
 ```

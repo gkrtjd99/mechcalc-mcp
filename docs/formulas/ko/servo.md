@@ -9,6 +9,7 @@
 - [왕복 사이클 실효(RMS) 토크](#servocycle-rms-torquev1)
 - [모터 권선 등가 전압](#servoelectrical-voltagev1)
 - [제공 곡선 부재 시 서보 토크 상한 근사](#servoestimated-torque-envelopev2)
+- [부하·로터 관성비 (감속비 반영)](#servoinertia-ratiov1)
 - [감속·수직 이동 회생 가능 에너지](#servoregeneration-energyv2)
 - [서보 구간별 피크·실효 토크](#servotorque-profilev2)
 
@@ -391,6 +392,65 @@ T(n)=\begin{cases}T_0,&n\le n_r\\T_0\frac{n_r}{n},&n_r<n\le n_{\mathrm{max}}\\0,
     "ratedSpeed": "? rpm",
     "maximumSpeed": "? rpm",
     "curveMode": "constant-power-above-rated  (optional; default constant-power-above-rated)"
+  }
+}
+```
+
+</details>
+
+<a id="servoinertia-ratiov1"></a>
+### 부하·로터 관성비 (감속비 반영) (Load-to-rotor inertia ratio through a reduction)
+
+`servo.inertia-ratio.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+감속비로 모터 축에 환산한 부하 관성과, 이를 모터 로터 관성으로 나눈 관성비를 구한다. 서보·스테핑 모터 선정에 쓰는 값이다.
+
+```math
+J_{\mathrm{ref}}=\frac{J_L}{i^2},\quad \frac{J_{\mathrm{ref}}}{J_M}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `loadInertia` | 관성 모멘트 | kg·m² | 필수 |  |
+| `motorRotorInertia` | 관성 모멘트 | kg·m² | 필수 |  |
+| `ratio` | 비율 | – | 선택; 기본값 1 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `reflectedLoadInertia` | 관성 모멘트 | kg·m² |
+| `inertiaRatio` | 비율 | – |
+
+**가정**
+
+- loadInertia는 감속기 부하 쪽 관성이다. ratio i는 모터 회전수를 부하 회전수로 나눈 값이며, 직결 구동이면 기본값 1을 쓴다(모터 축 기준 관성을 loadInertia로 주고 ratio는 생략).
+- 모터 축에 붙은 관성(커플링, 풀리, 감속기 입력부)은 i²로 나누지 않는다. mechanics.sum-inertias.v1로 환산 부하 관성에 더한 뒤 나누거나, ratio 1로 두고 loadInertia에 넣는다.
+- 허용 관성비는 모터, 드라이버, 튜닝에 따라 다르다. 서보 모터는 보통 10 이하를 목표로 하며, 제조사마다 자체 한계를 제시한다. 관성비가 낮을수록 늘 좋은 것은 아니며, 너무 낮으면 모터가 과대 선정된 것이다.
+
+**적용 조건**
+
+- 감속비가 일정한 강체 전동
+- 부하 관성을 감속기 부하 쪽 값으로 입력
+
+**한계**
+
+- 허용 관성비는 모터·드라이버 제조사가 정한다
+- 컴플라이언스(비틀림 강성)와 백래시는 고려하지 않는다
+
+**근거**
+
+- 관성비는 부하 관성을 모터 관성으로 나눈 값이며, 감속기를 넣으면 부하 관성은 감속비의 제곱만큼 줄어든다.
+- `SRC-MCT-INERTIA-RATIO-01`: https://www.motioncontroltips.com/how-do-i-determine-what-gear-ratio-i-need-for-servo-system/, 'Why inertia ratio is important' 절과 'How the gear ratio affects the inertia ratio' 절
+- 기준 테스트: `test_inertia_ratio_through_a_reduction`, `test_inertia_ratio_direct_drive`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "servo.inertia-ratio.v1",
+  "inputs": {
+    "loadInertia": "? kg·m²",
+    "motorRotorInertia": "? kg·m²",
+    "ratio": "1  (optional; default 1)"
   }
 }
 ```

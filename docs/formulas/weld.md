@@ -20,9 +20,10 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
 | `load` | force | N | required |  |
-| `legSize` | length | m | required |  |
+| `legSize` | length | m | optional |  |
+| `throatThickness` | length | m | optional |  |
 | `weldLength` | length | m | required |  |
-| `allowableShearStress` | stress | Pa | required |  |
+| `allowableShearStress` | stress | Pa | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -38,6 +39,8 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
 - weldLength L is the total effective length of all beads sharing the load, and the load passes through the weld group's centroid; for an eccentric in-plane load use weld.fillet-group-torsion.v1.
 - allowableShearStress is the permitted shear on the weld throat, for example 0.30·Sut of the electrode under the AISC code, or a yield-based value 0.577·Sy divided by the chosen safety factor.
 - Start and stop craters, fatigue (stress-concentration factors at the weld toe) and the base-metal check next to the weld are not included.
+- allowableShearStress is optional; without it only the throat stress is returned, and safetyFactor and minimumWeldLength are left out.
+- Give exactly one of legSize h or throatThickness t. With legSize the throat is t = 0.707·h for an equal-leg 45° fillet; give throatThickness directly for unequal legs, other angles or a design throat taken from a drawing or code.
 
 **Applies when**
 
@@ -53,7 +56,7 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
 - Load carried entirely as shear on the minimum throat area 0.707·h·L (Shigley Eq. 9-3), conservative for transverse fillets; reproduces the primary shear stress of Shigley Example 9-1 (19.5 MPa on 1280 mm²).
 - `SRC-SHIGLEY-CH9-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_9_slides_m.pdf, PDF pp. 16-17, Eq. 9-3
 - `SRC-SHIGLEY-CH9-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_9_slides_m.pdf, PDF p. 25, Example 9-1 (b)
-- Golden tests: `test_fillet_direct_shear_example_9_1_primary`
+- Golden tests: `test_fillet_direct_shear_example_9_1_primary`, `test_fillet_weld_from_throat_thickness`, `test_fillet_weld_needs_exactly_one_size`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -62,9 +65,10 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
   "formula_id": "weld.fillet-direct-shear.v1",
   "inputs": {
     "load": "? N",
-    "legSize": "? mm",
+    "legSize": "? mm  (optional)",
+    "throatThickness": "? mm  (optional)",
     "weldLength": "? mm",
-    "allowableShearStress": "? MPa"
+    "allowableShearStress": "? MPa  (optional)"
   }
 }
 ```

@@ -20,12 +20,14 @@
 - [실제 체적유량에서 질량유량](#fluidmass-flow-from-actual-volume-flowv1)
 - [기준 시험점의 오리피스 미국식 Cv 수치](#fluidorifice-us-cv-referencev1)
 - [Prandtl 수](#fluidprandtl-numberv1)
+- [펌프 수동력·축동력·모터 입력 (P = ρgQH/η)](#fluidpump-powerv1)
 - [순수 물질의 평형 포화 증기 부피분율](#fluidpure-substance-saturated-vapor-fractionv1)
 - [현열 제거를 위한 냉각 체적유량](#fluidsensible-cooling-airflowv1)
 - [유체가 얻는 현열 전달률](#fluidsensible-heat-to-fluidv1)
 - [단일 원형 오리피스의 비압축성 유량](#fluidsingle-orifice-incompressible-flowv1)
 - [원형관 난류 Colebrook Darcy 마찰계수](#fluidturbulent-circular-pipe-colebrook-darcy-factorv1)
 - [미국식 Cv 기준 비초크 액체 유량](#fluidus-liquid-cv-unchoked-flowv1)
+- [물·공기 물성치: 온도별 밀도와 점도 (1 atm)](#fluidwater-air-propertiesv1)
 - [0.1 MPa 안정 액체 물의 동적 점도](#fluidwater-dynamic-viscosity-0p1mpav1)
 
 <a id="fluidactual-volume-flow-from-mass-flowv1"></a>
@@ -998,6 +1000,75 @@ Pr=\frac{c_p\mu}{k}
 
 </details>
 
+<a id="fluidpump-powerv1"></a>
+### 펌프 수동력·축동력·모터 입력 (P = ρgQH/η) (Pump hydraulic, shaft and motor input power)
+
+`fluid.pump-power.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+유량과 양정(ρ·g·Q·H) 또는 승압(Q·Δp)으로 펌프 수동력을 구하고, 펌프 효율로 축동력을, 모터 효율로 모터 입력 동력을 구한다.
+
+```math
+P_h=\rho gQH=Q\,\Delta p,\quad P_s=\frac{P_h}{\eta_p},\quad P_m=\frac{P_s}{\eta_m}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `volumeFlow` | 체적 유량 | m³/s | 필수 |  |
+| `head` | 길이 | m | 선택 |  |
+| `pressureRise` | 압력 | Pa (differential) | 선택 |  |
+| `density` | 밀도 | kg/m³ | 선택; 기본값 998 kg/m³ |  |
+| `pumpEfficiency` | 비율 | – | 선택 |  |
+| `motorEfficiency` | 비율 | – | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `hydraulicPower` | 동력 | W |
+| `shaftPower` | 동력 | W |
+| `motorInputPower` | 동력 | W |
+| `overallEfficiency` | 비율 | – |
+
+**가정**
+
+- head(펌프 전양정, 이송 액체의 m 단위)와 pressureRise(흡입과 토출 사이에서 펌프가 올리는 압력) 중 정확히 하나만 입력한다.
+- density는 head를 줄 때만 쓰며 기본값은 약 20 °C 물의 998 kg/m³이다. 다른 액체나 온도에서는 값을 입력한다. g는 표준 중력가속도 9.80665 m/s²이다.
+- pumpEfficiency와 motorEfficiency는 선택 입력이다. pumpEfficiency가 없으면 수동력만 구하고, motorInputPower에는 둘 다 필요하다. 운전점의 펌프 성능 곡선과 모터 데이터시트에서 값을 가져온다.
+- 비압축성 액체의 정상 유동으로 본다. 모터 정격은 축동력에 사용 여유를 두어 고르며, 모터 입력은 그 부하에서 모터가 받는 전기 동력이다.
+
+**적용 조건**
+
+- 비압축성 액체의 정상 유동
+- 운전점에서의 펌프·모터 효율
+
+**한계**
+
+- 배관 손실 수두는 사용자가 양정에 포함해야 한다
+- 모터 정격 여유와 부분 부하 효율은 반영하지 않는다
+
+**근거**
+
+- 수동력은 q·ρ·g·h, 차압으로는 q·p이고, 축동력은 수동력을 펌프 효율로 나눈 값, 모터 입력은 축동력(제동 동력)을 모터 효율로 나눈 값이다. 첫 번째 출처의 SI 예제 0.027 kW와 두 번째 출처 예제 10.1의 모터 입력 158 hp를 재현한다.
+- `SRC-ETB-PUMP-POWER-01`: https://www.engineeringtoolbox.com/pumps-power-d_505.html, 식 (1), (3)과 SI 예제
+- `SRC-LIBRETEXTS-WATER-HP-01`: https://workforce.libretexts.org/Bookshelves/Water_Systems_Technology/Water_131%3A_Advanced_Water_Mathematics_(Alvord)/10%3A_Horsepower_and_Efficiency/10.01%3A_The_Power_of_Water, 수마력·제동마력·모터 마력; 예제 10.1
+- 기준 테스트: `test_pump_power_from_head`, `test_pump_power_from_pressure_rise`, `test_pump_power_libretexts_example_10_1`, `test_pump_power_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fluid.pump-power.v1",
+  "inputs": {
+    "volumeFlow": "? L/min",
+    "head": "? mm  (optional)",
+    "pressureRise": "? kPa(d)  (optional)",
+    "density": "998 kg/m³  (optional; default 998 kg/m³)",
+    "pumpEfficiency": "?  (optional)",
+    "motorEfficiency": "?  (optional)"
+  }
+}
+```
+
+</details>
+
 <a id="fluidpure-substance-saturated-vapor-fractionv1"></a>
 ### 순수 물질의 평형 포화 증기 부피분율 (Equilibrium saturated vapor volume fraction of a pure substance)
 
@@ -1345,6 +1416,67 @@ Q[\mathrm{US\ gal/min}]=C_v\sqrt{\Delta P[\mathrm{psi}]/G}
     "usLiquidCv": "?",
     "pressureDrop": "? kPa(d)",
     "specificGravity60F": "?"
+  }
+}
+```
+
+</details>
+
+<a id="fluidwater-air-propertiesv1"></a>
+### 물·공기 물성치: 온도별 밀도와 점도 (1 atm) (Water and air properties: density and viscosity against temperature (1 atm))
+
+`fluid.water-air-properties.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+대기압에서 액체 물(0~100 °C) 또는 건조 공기(-25~200 °C)의 밀도, 점성계수, 동점성계수를 출처가 있는 표에서 선형 보간해 구합니다. Reynolds 수와 압력손실 공식에 바로 연결할 수 있습니다.
+
+```math
+\rho(T),\ \mu(T)\ \text{interpolated},\quad \nu=\frac{\mu}{\rho}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `fluid` | 텍스트 | – | 필수 | `water`, `air` |
+| `temperature` | 온도 | K | 필수 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `density` | 밀도 | kg/m³ |
+| `dynamicViscosity` | 점성계수 | Pa·s |
+| `kinematicViscosity` | 동점성계수 | m²/s |
+
+**가정**
+
+- 물은 NIST WebBook의 0.101325 MPa 순수 액체 물 값(IAPWS-95, 점도는 IAPWS 2008)을 1 K 간격으로 씁니다. 1 atm에서 물은 99.97 °C에서 끓으므로 100 °C 행은 0.102 MPa의 액체 값입니다. 0.01 °C 미만에서는 표의 첫 구간을 씁니다.
+- 공기는 Engineering ToolBox 표의 1 atm(101.325 kPa) 건조 공기입니다. 밀도는 절대압에 비례하므로(이상기체) 다른 압력에서는 비례 환산하고, 점도는 압력에 따라 거의 변하지 않습니다. 습도는 반영하지 않습니다.
+- 표의 행 사이 값은 선형 보간값이며, kinematicViscosity는 같은 온도의 dynamicViscosity를 density로 나눈 값입니다.
+- density, dynamicViscosity, kinematicViscosity를 Reynolds 수와 압력손실 공식에 연결해 쓰십시오. 예: fluid.circular-pipe-reynolds-dynamic-viscosity.v1, fluid.darcy-weisbach-pressure-drop.v1.
+
+**적용 조건**
+
+- 약 1 atm의 액체 물, 0~100 °C
+- 1 atm 건조 공기, -25~200 °C
+
+**한계**
+
+- 물은 1 K, 공기는 5~25 K 간격의 행 사이를 선형 보간하며, 출처 대비 오차는 1 %보다 훨씬 작습니다
+- 공기 밀도는 절대압에 비례합니다(이상기체). 습도와 다른 압력 조건은 다루지 않습니다
+
+**근거**
+
+- 대기압에서의 밀도와 점성계수 표를 선형 보간하고, 동점성계수는 같은 온도에서 ν = μ/ρ로 구합니다. 물은 NIST WebBook 값(IAPWS-95, 점도는 IAPWS 2008 식), 건조 공기는 Engineering ToolBox 표 값이며, 공기는 이상기체 법칙과 Sutherland 식으로 대조했습니다.
+- `SRC-NIST-WEBBOOK-WATER-01`: https://webbook.nist.gov/cgi/fluid.cgi?Action=Load&ID=C7732185&Type=IsoBar&Digits=5&P=0.101325&THigh=99&TLow=1&TInc=1&RefState=DEF&TUnit=C&PUnit=MPa&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=Pa*s&STUnit=N%2Fm, 0.101325 MPa 등압 데이터, 1~99 °C, 1 K 간격. 0.01 °C 행(같은 등압선)과 100 °C 행(0.102 MPa 액체, 등온선)도 같은 방법으로 읽음
+- `SRC-ETB-AIR-DENSITY-01`: https://www.engineeringtoolbox.com/air-density-specific-weight-d_600.html, 'Density and specific weight of air at 1 atmosphere pressure' 표, °C 행
+- `SRC-ETB-AIR-VISCOSITY-01`: https://www.engineeringtoolbox.com/air-absolute-kinematic-viscosity-d_601.html, 1 bara 공기의 점성계수·동점성계수 표, °C 행
+- 기준 테스트: `test_water_rows_and_interpolation`, `test_air_rows_match_ideal_gas_and_sutherland`, `test_properties_chain_into_reynolds`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fluid.water-air-properties.v1",
+  "inputs": {
+    "fluid": "water | air",
+    "temperature": "? K"
   }
 }
 ```

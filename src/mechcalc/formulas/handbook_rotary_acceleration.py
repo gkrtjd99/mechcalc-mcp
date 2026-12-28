@@ -70,6 +70,30 @@ def _read_base(inputs):
 
 def _inertia_torque(inputs, _context=None):
     base = _read_base(inputs)
+    if "motorRotorInertia" not in inputs:
+        # Without a separate rotor inertia, loadInertia is taken as the whole inertia.
+        return {
+            "outputs": {
+                "angularAcceleration": q("angularAcceleration", base["acceleration"], "rad/s²"),
+                "loadInertialTorque": q("torque", base["loadInertialTorque"], "N·m"),
+            },
+            "calculation": {
+                "steps": [
+                    {
+                        "label": "angular acceleration",
+                        "expression": "alpha = omega / ta",
+                        "value": base["acceleration"],
+                        "unit": "rad/s²",
+                    },
+                    {
+                        "label": "load inertial torque",
+                        "expression": "T_load = J_load alpha",
+                        "value": base["loadInertialTorque"],
+                        "unit": "N·m",
+                    },
+                ]
+            },
+        }
     motor_inertia = qv(inputs, "motorRotorInertia", "inertia")
     if motor_inertia < 0:
         raise num.InputRangeError("모터 로터 관성은 0 이상이어야 합니다.")
@@ -126,12 +150,16 @@ register_formula(
         "assumptions": [
             *_common_assumptions,
             "Motor inertia and load inertia are each referred to the motor shaft without double counting. The calculated torque is the inertial component only, not the resisting load torque.",
+            "motorRotorInertia is optional: without it, loadInertiaAtMotorAxis is taken as the whole inertia and totalInertialTorque is not given.",
         ],
-        "inputs": {**_common_inputs, "motorRotorInertia": _quantity_descriptor("inertia", "kg·m²")},
+        "inputs": {
+            **_common_inputs,
+            "motorRotorInertia": {**_quantity_descriptor("inertia", "kg·m²"), "required": False},
+        },
         "outputs": {
             "angularAcceleration": _quantity_descriptor("angularAcceleration", "rad/s²"),
             "loadInertialTorque": _quantity_descriptor("torque", "N·m"),
-            "totalInertialTorque": _quantity_descriptor("torque", "N·m"),
+            "totalInertialTorque": {**_quantity_descriptor("torque", "N·m"), "required": False},
         },
         "calculate": _inertia_torque,
     }

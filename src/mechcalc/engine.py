@@ -12,9 +12,11 @@ Every function returns a plain dict. ``{"status": "ok", ...}`` on success, and o
 
 from __future__ import annotations
 
+import difflib
 import functools
 import hashlib
 import math
+import re
 from typing import Any
 
 from . import numeric as num
@@ -22,16 +24,20 @@ from .formulas import index as _formula_pack  # noqa: F401 - registers every for
 from .registry import list_formulas
 from .units import (
     AmbiguousUnitError,
+    example_units,
     from_canonical,
+    kind_label,
     normalize_unit_token,
+    pressure_reference_message,
     quantity,
     to_canonical,
+    unit_mismatch_message,
 )
 from .verification import get_formula_verification
 
 ENGINE_NAME = "mechcalc"
-ENGINE_VERSION = "0.2.0"
-FORMULA_PACK_VERSION = "1.8.0"
+ENGINE_VERSION = "0.3.0"
+FORMULA_PACK_VERSION = "1.9.0"
 ENGINE = {
     "name": ENGINE_NAME,
     "version": ENGINE_VERSION,
@@ -91,6 +97,21 @@ def formulas() -> list[dict[str, Any]]:
 
 def get_formula(formula_id: Any) -> dict[str, Any] | None:
     return _catalog().get(formula_id) if isinstance(formula_id, str) else None
+
+
+_ID_VERSION = re.compile(r"\.(v\d+)$")
+
+
+def formula_version(formula: dict[str, Any] | None) -> str | None:
+    """A formula's version: its own ``version`` field, else the ``.vN`` suffix of its id
+    ('ballscrew.critical-speed.v2' -> 'v2'). The id carries the version because a formula whose
+    equations change is registered under a new id."""
+    if not isinstance(formula, dict):
+        return None
+    if isinstance(formula.get("version"), str) and formula["version"]:
+        return formula["version"]
+    match = _ID_VERSION.search(str(formula.get("id") or ""))
+    return match.group(1) if match else None
 
 
 def is_runnable(formula: dict[str, Any]) -> bool:
@@ -170,7 +191,12 @@ def _check_value(
         if not num.is_finite(value):
             return "invalid_input", f"{name} requires a finite numeric value."
         if not isinstance(unit, str) or unit.strip() == "" or _text_length(unit) > 64:
-            return "invalid_units", f"{name} requires an explicit unit."
+            kind_name = descriptor.get("kind")
+            examples = example_units(kind_name, descriptor.get("pressureReference"))
+            message = f"{name} requires an explicit unit ({kind_label(kind_name)})"
+            if examples:
+                message += f", e.g. {' or '.join(repr(u) for u in examples)}"
+            return "invalid_units", message + "."
         return None
     problem = {
         "number": (lambda: not num.is_finite(value), "must be finite"),
@@ -233,6 +259,76 @@ def _condition_holds(when: Any, given: dict[str, Any]) -> bool:
     return False
 
 
+def _name_tokens(name: str) -> list[str]:
+    """'gaugePressure' -> ['gauge', 'pressure']; '_' and '-' separate words too."""
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", name)
+    return [token for token in re.split(r"[\s_\-.]+", spaced.lower()) if token]
+
+
+def similar_input_names(formula: dict[str, Any], name: str, limit: int = 3) -> list[str]:
+    """Input names of ``formula`` that ``name`` was probably meant to be: close spellings,
+    names sharing a camelCase word ('pressure' -> 'gaugePressure'), or one name inside the
+    other. Best first."""
+    names = [str(candidate) for candidate in formula.get("inputs") or {}]
+    wanted = name.lower()
+    tokens = set(_name_tokens(name))
+
+    def related(candidate: str) -> bool:
+        lower = candidate.lower()
+        if len(wanted) >= 3 and (wanted in lower or (len(lower) >= 3 and lower in wanted)):
+            return True
+        return any(
+            mine == theirs or (min(len(mine), len(theirs)) >= 4 and mine[:4] == theirs[:4])
+            for mine in tokens
+            for theirs in _name_tokens(candidate)
+        )
+
+    close = difflib.get_close_matches(name, names, n=limit, cutoff=0.6)
+    close += difflib.get_close_matches(wanted, [n.lower() for n in names], n=limit, cutoff=0.6)
+    lowered = {n.lower(): n for n in names}
+    picked = [lowered.get(n, n) for n in close]
+    picked += sorted(
+        (n for n in names if related(n)),
+        key=lambda n: -difflib.SequenceMatcher(None, wanted, n.lower()).ratio(),
+    )
+    return list(dict.fromkeys(picked))[:limit]
+
+
+def required_inputs_missing(formula: dict[str, Any], given: Any) -> list[str]:
+    """Inputs ``formula`` always needs that are not among ``given``: required, with no default
+    and no condition."""
+    return [
+        name
+        for name, descriptor in (formula.get("inputs") or {}).items()
+        if name not in given
+        and descriptor.get("required") is not False
+        and not descriptor.get("when")
+        and not _literal_default(descriptor)[0]
+        and not _copied_from(descriptor)
+    ]
+
+
+def unknown_input_message(formula: dict[str, Any], unknown: list[str], given: Any) -> str:
+    """'Input 'pressure' is not an input of <id>. Did you mean: gaugePressure? Still missing:
+    effectiveArea. Inputs: ...' -- enough to fix the next call without another lookup."""
+    listed = ", ".join(f"'{name}'" for name in unknown)
+    plural = "Inputs" if len(unknown) > 1 else "Input"
+    message = f"{plural} {listed} {'are' if len(unknown) > 1 else 'is'} not in the contract of "
+    message += f"{formula.get('id')}."
+    hints = []
+    for name in unknown:
+        close = similar_input_names(formula, name)
+        if close:
+            hints.append(f"'{name}' -> {' or '.join(close)}")
+    if hints:
+        message += f" Did you mean: {'; '.join(hints)}?"
+    missing = required_inputs_missing(formula, [n for n in given if n not in unknown])
+    if missing:
+        message += f" Required inputs still missing: {', '.join(missing)}."
+    message += f" Valid inputs: {', '.join(formula.get('inputs') or {})}."
+    return message
+
+
 def prepare_inputs(formula: dict[str, Any], submitted: dict[str, Any]) -> dict[str, Any]:
     """Turn submitted input records into formula values plus a provenance record per input.
 
@@ -242,7 +338,11 @@ def prepare_inputs(formula: dict[str, Any], submitted: dict[str, Any]) -> dict[s
     descriptors = formula.get("inputs") or {}
     unknown = [str(name) for name in submitted if name not in descriptors]
     if unknown:
-        return error("invalid_input", f"Unknown input field(s): {', '.join(unknown)}.")
+        return error(
+            "invalid_input",
+            unknown_input_message(formula, unknown, submitted),
+            suggestions={name: similar_input_names(formula, name) for name in unknown},
+        )
 
     values: dict[str, Any] = {}
     provenance: dict[str, Any] = {}
@@ -278,7 +378,21 @@ def prepare_inputs(formula: dict[str, Any], submitted: dict[str, Any]) -> dict[s
             try:
                 values[name] = quantity(descriptor.get("kind"), entry["value"], entry["unit"])
             except Exception:  # noqa: BLE001 - any unit failure is reported as invalid units
-                return error("invalid_units", f"Invalid unit for {name}.")
+                return error(
+                    "invalid_units",
+                    unit_mismatch_message(
+                        name,
+                        descriptor.get("kind"),
+                        entry["unit"],
+                        descriptor.get("pressureReference"),
+                    ),
+                    input=name,
+                    unit=entry["unit"],
+                    expected=descriptor.get("kind"),
+                    examples=example_units(
+                        descriptor.get("kind"), descriptor.get("pressureReference")
+                    ),
+                )
         else:
             values[name] = entry["value"]
         provenance[name] = {
@@ -315,6 +429,22 @@ def prepare_inputs(formula: dict[str, Any], submitted: dict[str, Any]) -> dict[s
 
 
 # --- one formula -------------------------------------------------------------------------
+
+
+def _reference_problem(formula: dict[str, Any], values: dict[str, Any]) -> str | None:
+    """When a formula refuses its inputs, the first pressure whose reference (gauge, absolute,
+    differential) is not the one its input requires, explained; None when all match."""
+    for name, descriptor in (formula.get("inputs") or {}).items():
+        required = descriptor.get("pressureReference")
+        value = values.get(name)
+        if (
+            descriptor.get("kind") == "pressure"
+            and required in _PRESSURE_REFERENCES
+            and isinstance(value, dict)
+            and value.get("pressureReference") != required
+        ):
+            return pressure_reference_message(name, required, value.get("pressureReference"))
+    return None
 
 
 def _all_finite(value: Any, depth: int = 0, *, infinity: bool = False) -> bool:
@@ -388,7 +518,8 @@ def evaluate(formula_id: Any, inputs: Any) -> dict[str, Any]:
         detail = exc.message if isinstance(exc, num.KernelError) else None
         return error(
             "invalid_input",
-            "The formula rejected these values or their unit combination.",
+            _reference_problem(formula, prepared["values"])
+            or "The formula rejected these values or their unit combination.",
             **({"detail": detail} if detail else {}),
         )
     outputs = evaluation.get("outputs") or {}
@@ -406,9 +537,13 @@ def evaluate(formula_id: Any, inputs: Any) -> dict[str, Any]:
     }
     if isinstance(formula.get("titleEn"), str):
         artifact["formulaTitleEn"] = formula["titleEn"]
-    artifact["formulaVersion"] = formula.get("version")
-    if isinstance(formula.get("latex"), str):
-        artifact["formulaLatex"] = formula["latex"]
+    artifact["formulaVersion"] = formula_version(formula)
+    # A formula with options (a cylinder or a sphere) may give the equations of the case it
+    # evaluated, so a sheet does not show expressions that were not used.
+    latex = evaluation.get("latex") if isinstance(evaluation.get("latex"), str) else None
+    latex = latex or formula.get("latex")
+    if isinstance(latex, str):
+        artifact["formulaLatex"] = latex
     artifact["verification"] = {
         **{key: verification[key] for key in ("status", "level") if key in verification},
         "limitations": verification.get("limitations") or [],
@@ -588,7 +723,9 @@ def prepare_chain(nodes: Any) -> dict[str, Any]:
             if input_name not in target_inputs:
                 return fail(
                     "invalid_input",
-                    f"Input '{input_name}' is not in its formula contract.",
+                    unknown_input_message(
+                        formulas_by_node[node["id"]], [input_name], node["inputs"]
+                    ),
                     node["id"],
                 )
             if not _is_reference(binding):

@@ -850,7 +850,7 @@ T_{a,L}=J_L\frac{\omega}{t_a},\qquad T_{a,\mathrm{total}}=(J_L+J_M)\frac{\omega}
 | `targetAngularSpeed` | 각속도 | rad/s | 필수 |  |
 | `accelerationTime` | 시간 | s | 필수 |  |
 | `conditionsConfirmed` | 참/거짓 | – | 필수 | `true` |
-| `motorRotorInertia` | 관성 모멘트 | kg·m² | 필수 |  |
+| `motorRotorInertia` | 관성 모멘트 | kg·m² | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -865,6 +865,7 @@ T_{a,L}=J_L\frac{\omega}{t_a},\qquad T_{a,\mathrm{total}}=(J_L+J_M)\frac{\omega}
 - 직결 또는 이상적인 무손실 전달 모델입니다. 효율, 외력, 마찰, 기어 손실 및 전기적 손실은 별도로 평가합니다.
 - 회전 방향이나 구동기의 정격·피크 제한을 판정하지 않습니다. 적용 조건을 입력자가 확인해야 합니다.
 - 모터 관성 및 부하 관성은 중복 없이 각각 모터축 기준입니다. 산출 토크는 관성 성분만이며 저항 부하 토크가 아닙니다.
+- motorRotorInertia는 선택 입력입니다. 없으면 loadInertiaAtMotorAxis를 전체 관성으로 보고 totalInertialTorque는 내지 않습니다.
 
 **적용 조건**
 
@@ -893,7 +894,7 @@ T_{a,L}=J_L\frac{\omega}{t_a},\qquad T_{a,\mathrm{total}}=(J_L+J_M)\frac{\omega}
     "targetAngularSpeed": "? rpm",
     "accelerationTime": "? s",
     "conditionsConfirmed": "true | false",
-    "motorRotorInertia": "? kg·m²"
+    "motorRotorInertia": "? kg·m²  (optional)"
   }
 }
 ```

@@ -3,6 +3,7 @@
 `python -m mechcalc.docs`로 공식 카탈로그에서 생성한 문서입니다. 직접 고치지 마세요.
 [전체 공식](README.md) · [English](../beam.md)
 
+- [굽힘응력: 굽힘 모멘트와 단면계수 (σ = M/Z)](#beambending-stressv1)
 - [외팔보 자유단 집중하중](#beamcantilever-end-loadv1)
 - [외팔보 등분포하중](#beamcantilever-uniform-loadv1)
 - [양단고정보 중앙 집중하중](#beamfixed-fixed-center-loadv1)
@@ -11,6 +12,66 @@
 - [단순지지보 중앙 집중하중](#beamsimply-supported-center-loadv1)
 - [단순지지보 임의 위치 집중하중](#beamsimply-supported-offset-loadv1)
 - [단순지지보 등분포하중](#beamsimply-supported-uniform-loadv1)
+
+<a id="beambending-stressv1"></a>
+### 굽힘응력: 굽힘 모멘트와 단면계수 (σ = M/Z) (Bending stress from bending moment and section modulus)
+
+`beam.bending-stress.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+굽힘 모멘트와 탄성 단면계수로 보 바깥 섬유의 최대 수직응력을 구하고, 항복강도를 주면 항복 안전율도 냅니다.
+
+```math
+\sigma=\frac{M}{Z}=\frac{Mc}{I},\quad n=\frac{S_y}{\sigma}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `bendingMoment` | 토크 | N·m | 필수 |  |
+| `sectionModulus` | sectionModulus | m³(section) | 필수 |  |
+| `yieldStrength` | 응력 | Pa | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `bendingStress` | 응력 | Pa |
+| `yieldSafetyFactor` | 비율 | – |
+
+**가정**
+
+- 선형 탄성의 곧은 보가 주축에 대해 순수 굽힘을 받는다고 보며, 응력은 바깥 섬유 값 M·c/I = M/Z입니다.
+- 굽힘 모멘트는 보 공식의 maximumBendingMoment를, 단면계수는 같은 축의 값(sectionModulus, 약축은 sectionModulusWeak)을 씁니다.
+- 전단응력, 축하중, 구멍·노치의 응력집중, 얇은 플랜지의 좌굴은 포함하지 않습니다.
+- yieldStrength는 선택 입력입니다. 주면 yieldSafetyFactor = Sy/σ를 냅니다. 필요한 안전율은 용도에 맞게 따로 정합니다.
+
+**적용 조건**
+
+- 주축에 대해 굽힘을 받는 곧은 선형 탄성 보
+- 바깥 섬유의 수직응력
+
+**한계**
+
+- 전단, 축하중, 응력집중은 포함하지 않음
+- 얇은 플랜지는 항복 전에 좌굴할 수 있음
+
+**근거**
+
+- 바깥 섬유에서의 굽힘 공식 σ = M·y/I를 탄성 단면계수 Z = I/c로 쓴 식입니다.
+- `SRC-MIT-311-BSTRESS-01`: https://web.mit.edu/course/3/3.11/www/modules/bstress.pdf, 4쪽, 식 (7), σx = −My/I
+- 기준 테스트: `test_bending_stress`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "beam.bending-stress.v1",
+  "inputs": {
+    "bendingMoment": "? N·m",
+    "sectionModulus": "? m³(section)",
+    "yieldStrength": "? MPa  (optional)"
+  }
+}
+```
+
+</details>
 
 <a id="beamcantilever-end-loadv1"></a>
 ### 외팔보 자유단 집중하중 (Cantilever beam, point load at the free end)
@@ -91,13 +152,15 @@ R=W,\quad M_{\max}=\frac{WL}{2},\quad \delta_{\max}=\frac{WL^3}{8EI},\quad \thet
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `totalLoad` | 힘 | N | 필수 |  |
+| `totalLoad` | 힘 | N | 선택 |  |
+| `distributedLoad` | 직선 강성 | N/m | 선택 |  |
 | `length` | 길이 | m | 필수 |  |
 | `elasticModulus` | 응력 | Pa | 필수 |  |
 | `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
+| `totalLoad` | 힘 | N |
 | `maximumShear` | 힘 | N |
 | `maximumBendingMoment` | 토크 | N·m |
 | `maximumDeflection` | 길이 | m |
@@ -108,7 +171,7 @@ R=W,\quad M_{\max}=\frac{WL}{2},\quad \delta_{\max}=\frac{WL^3}{8EI},\quad \thet
 - EI가 일정한 균일 단면 보, 선형 탄성 재료, 미소 처짐을 가정합니다.
 - 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
 - 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
-- totalLoad는 단위 길이당 하중이 아니라 분포하중 전체 W = w·L입니다.
+- 하중은 전체 분포하중 W(totalLoad)나 단위 길이당 하중 w(distributedLoad, 예: N/m, kN/m) 중 하나로만 입력한다. W = w·L. maximumShear는 가장 큰 지점 반력과 같다.
 - 고정단은 회전과 이동이 전혀 없다고 봅니다. 실제 바닥 고정부는 더 유연합니다.
 
 **적용 조건**
@@ -126,7 +189,7 @@ R=W,\quad M_{\max}=\frac{WL}{2},\quad \delta_{\max}=\frac{WL^3}{8EI},\quad \thet
 - 전체 하중 W = w·L로 쓴 탄성 외팔보의 닫힌 해입니다.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 9쪽, 그림 12
 - `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, 사례 28 (자유단 처짐각)
-- 기준 테스트: `test_beam_cases`
+- 기준 테스트: `test_beam_cases`, `test_cantilever_from_load_per_length`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -134,7 +197,8 @@ R=W,\quad M_{\max}=\frac{WL}{2},\quad \delta_{\max}=\frac{WL^3}{8EI},\quad \thet
 {
   "formula_id": "beam.cantilever-uniform-load.v1",
   "inputs": {
-    "totalLoad": "? N",
+    "totalLoad": "? N  (optional)",
+    "distributedLoad": "? N/m  (optional)",
     "length": "? mm",
     "elasticModulus": "? MPa",
     "secondMoment": "? m⁴"
@@ -222,13 +286,15 @@ R=\frac{W}{2},\quad M_{\mathrm{end}}=\frac{WL}{12},\quad M_{\mathrm{center}}=\fr
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `totalLoad` | 힘 | N | 필수 |  |
+| `totalLoad` | 힘 | N | 선택 |  |
+| `distributedLoad` | 직선 강성 | N/m | 선택 |  |
 | `length` | 길이 | m | 필수 |  |
 | `elasticModulus` | 응력 | Pa | 필수 |  |
 | `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
+| `totalLoad` | 힘 | N |
 | `maximumShear` | 힘 | N |
 | `maximumBendingMoment` | 토크 | N·m |
 | `centerMoment` | 토크 | N·m |
@@ -239,7 +305,7 @@ R=\frac{W}{2},\quad M_{\mathrm{end}}=\frac{WL}{12},\quad M_{\mathrm{center}}=\fr
 - EI가 일정한 균일 단면 보, 선형 탄성 재료, 미소 처짐을 가정합니다.
 - 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
 - 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
-- totalLoad는 단위 길이당 하중이 아니라 분포하중 전체 W = w·L입니다.
+- 하중은 전체 분포하중 W(totalLoad)나 단위 길이당 하중 w(distributedLoad, 예: N/m, kN/m) 중 하나로만 입력한다. W = w·L. maximumShear는 가장 큰 지점 반력과 같다.
 - 양 끝은 회전이 완전히 구속된다고 봅니다. 실제 끝단 연결부는 더 유연합니다.
 
 **적용 조건**
@@ -264,7 +330,8 @@ R=\frac{W}{2},\quad M_{\mathrm{end}}=\frac{WL}{12},\quad M_{\mathrm{center}}=\fr
 {
   "formula_id": "beam.fixed-fixed-uniform-load.v1",
   "inputs": {
-    "totalLoad": "? N",
+    "totalLoad": "? N  (optional)",
+    "distributedLoad": "? N/m  (optional)",
     "length": "? mm",
     "elasticModulus": "? MPa",
     "secondMoment": "? m⁴"
@@ -489,13 +556,15 @@ R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `totalLoad` | 힘 | N | 필수 |  |
+| `totalLoad` | 힘 | N | 선택 |  |
+| `distributedLoad` | 직선 강성 | N/m | 선택 |  |
 | `length` | 길이 | m | 필수 |  |
 | `elasticModulus` | 응력 | Pa | 필수 |  |
 | `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
+| `totalLoad` | 힘 | N |
 | `maximumShear` | 힘 | N |
 | `maximumBendingMoment` | 토크 | N·m |
 | `maximumDeflection` | 길이 | m |
@@ -506,7 +575,7 @@ R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI
 - EI가 일정한 균일 단면 보, 선형 탄성 재료, 미소 처짐을 가정합니다.
 - 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
 - 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
-- totalLoad는 단위 길이당 하중이 아니라 분포하중 전체 W = w·L입니다.
+- 하중은 전체 분포하중 W(totalLoad)나 단위 길이당 하중 w(distributedLoad, 예: N/m, kN/m) 중 하나로만 입력한다. W = w·L. maximumShear는 가장 큰 지점 반력과 같다.
 
 **적용 조건**
 
@@ -523,7 +592,7 @@ R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI
 - 전체 하중 W = w·L로 쓴 탄성 보의 닫힌 해입니다.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 4쪽, 그림 1
 - `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, 사례 10 (끝단 처짐각)
-- 기준 테스트: `test_beam_cases`
+- 기준 테스트: `test_beam_cases`, `test_simply_supported_beam_from_load_per_length`, `test_uniform_beam_needs_exactly_one_load`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -531,7 +600,8 @@ R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI
 {
   "formula_id": "beam.simply-supported-uniform-load.v1",
   "inputs": {
-    "totalLoad": "? N",
+    "totalLoad": "? N  (optional)",
+    "distributedLoad": "? N/m  (optional)",
     "length": "? mm",
     "elasticModulus": "? MPa",
     "secondMoment": "? m⁴"

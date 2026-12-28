@@ -286,7 +286,9 @@ _UNIT_DEFINITIONS = {
 
     "W": _linear(1, ["power"]),
     "kW": _linear(1e3, ["power"]),
-    # Mechanical horsepower (550 ft·lbf/s) and metric horsepower (75 kgf·m/s).
+    # Two different horsepowers: "hp" is mechanical (imperial) horsepower, 550 ft·lbf/s
+    # = 745.6999 W; "PS" is metric horsepower, 75 kgf·m/s = 735.49875 W. Unambiguous aliases:
+    # hp(I), hp(mech) -> hp; hp(M), hp(metric) -> PS (see _BASE_ALIASES).
     "hp": _linear(745.6998715822702, ["power"]),
     "PS": _linear(735.49875, ["power"]),
     "mW": _linear(1e-3, ["power"]),
@@ -400,6 +402,10 @@ _UNIT_DEFINITIONS = {
 
 _BASE_ALIASES = {
     "": "",
+    "hp(I)": "hp",
+    "hp(mech)": "hp",
+    "hp(M)": "PS",
+    "hp(metric)": "PS",
     "unitless": "1",
     "none": "1",
     "배": "1",
@@ -1144,4 +1150,118 @@ def unit_definition(unit: Any) -> dict[str, Any] | None:
     normalized = _CANONICAL_BY_ALIAS_KEY.get(_alias_key(unit))
     return (
         {"unit": normalized, **copy.deepcopy(_UNIT_DEFINITIONS[normalized])} if normalized else None
+    )
+
+
+# --- explaining unit mistakes -------------------------------------------------------------
+
+_REFERENCE_SUFFIXES = {"gauge": "(g)", "absolute": "(a)", "differential": "(d)"}
+_EXAMPLE_UNITS = {
+    "pressure": ("bar", "kPa"),
+    "stress": ("MPa", "N/mm²"),
+    "length": ("mm", "m"),
+    "angularSpeed": ("rpm", "rad/s"),
+    "flow": ("L/min", "m³/s"),
+    "time": ("s", "ms"),
+    "force": ("N", "kN"),
+    "torque": ("N·m", "N·mm"),
+    "mass": ("kg", "g"),
+    "speed": ("mm/s", "m/s"),
+    "area": ("mm²", "m²"),
+    "power": ("W", "kW"),
+    "energy": ("J", "kJ"),
+    "angle": ("deg", "rad"),
+    "temperature": ("°C", "K"),
+}
+
+
+UNIT_NOTES = {
+    "hp": "hp is mechanical (imperial) horsepower, 745.6999 W; metric horsepower is PS "
+    "(735.4988 W), also written hp(M).",
+    "PS": "PS is metric horsepower, 735.4988 W; mechanical (imperial) horsepower is hp "
+    "(745.6999 W), also written hp(I).",
+}
+"""What a unit means when its name alone could be read two ways."""
+
+
+def unit_notes(kind: Any, *tokens: Any) -> list[str]:
+    """Notes for the units among ``tokens`` whose names are easily confused (horsepower)."""
+    notes = []
+    for token in tokens:
+        try:
+            unit = normalize_unit_token(kind, token)["unit"]
+        except num.KernelError:
+            continue
+        if unit in UNIT_NOTES and UNIT_NOTES[unit] not in notes:
+            notes.append(UNIT_NOTES[unit])
+    return notes
+
+
+def kind_label(kind: Any) -> str:
+    """'angularSpeed' -> 'angular speed'."""
+    return re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", num.to_text(kind)).lower()
+
+
+def kinds_of_unit(token: Any) -> list[str]:
+    """Every quantity kind a unit spelling belongs to: 'kg' -> ['mass']."""
+    found = []
+    for kind in canonical_unit_by_kind:
+        try:
+            normalize_unit_token(kind, token)
+        except num.KernelError:
+            continue
+        found.append(kind)
+    return found
+
+
+def example_units(kind: Any, pressure_reference: Any = None) -> list[str]:
+    """Two units that work for ``kind``; for a pressure, with the reference suffix the input
+    needs ('bar(g)', 'kPa(g)')."""
+    examples = list(_EXAMPLE_UNITS.get(kind, ()))
+    if not examples and _is_kind(kind):
+        candidates = [display_unit_for_kind(kind), canonical_unit_by_kind.get(kind)]
+        candidates += list_units_for_kind(kind)
+        for unit in candidates:
+            if unit and unit not in examples and unit not in ("1", "r/min"):
+                examples.append(unit)
+    suffix = _REFERENCE_SUFFIXES.get(pressure_reference) if kind == "pressure" else None
+    return [unit + suffix if suffix else unit for unit in examples][:2]
+
+
+def unit_mismatch_message(name: str, kind: Any, unit: Any, pressure_reference: Any = None) -> str:
+    """Why ``unit`` does not fit an input: the input, the unit given, the quantity it needs,
+    what the unit is instead, and units that would work."""
+    given = num.to_text(unit)
+    message = f"{name}: unit {given!r} does not fit; {name} needs a {kind_label(kind)} unit"
+    suffix = _REFERENCE_SUFFIXES.get(pressure_reference) if kind == "pressure" else None
+    if suffix:
+        message += f" with the {pressure_reference} suffix {suffix}"
+    message += "."
+    try:
+        normalize_unit_token(kind, unit)
+    except AmbiguousUnitError as exc:
+        message += f" {exc.message}"
+    except num.KernelError:
+        other = [k for k in kinds_of_unit(unit) if k != kind]
+        if other:
+            message += f" {given!r} is a unit of {' or '.join(kind_label(k) for k in other)}."
+        else:
+            message += f" {given!r} is not a known unit."
+    examples = example_units(kind, pressure_reference)
+    if examples:
+        message += f" Use e.g. {' or '.join(repr(u) for u in examples)}."
+    if suffix:
+        message += " Write (g) for gauge, (a) for absolute, (d) for differential pressure."
+    return message
+
+
+def pressure_reference_message(name: str, required: Any, given: Any) -> str:
+    """A pressure given with the wrong reference, or with none: say which one the input needs."""
+    suffix = _REFERENCE_SUFFIXES.get(required, "")
+    stated = f"is {given}" if given in _REFERENCE_SUFFIXES else "has no reference suffix"
+    examples = " or ".join(repr(u) for u in example_units("pressure", required))
+    return (
+        f"{name} must be a {required} pressure, but the value given {stated}. Write the unit "
+        f"with {suffix}, e.g. {examples}; (g) is gauge, (a) absolute, (d) differential. "
+        "Converting between them needs the ambient pressure."
     )

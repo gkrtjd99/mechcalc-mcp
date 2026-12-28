@@ -439,13 +439,16 @@ d=\frac{p\,z}{\pi},\quad z_b\approx\frac{2C}{p}+\frac{z_1+z_2}{2}+\frac{p}{4C}\l
 |---|---|---|---|---|
 | `beltPitch` | 길이 | m | 필수 |  |
 | `smallPulleyTeeth` | 개수 | – | 필수 |  |
-| `largePulleyTeeth` | 개수 | – | 필수 |  |
-| `centreDistance` | 길이 | m | 필수 |  |
+| `largePulleyTeeth` | 개수 | – | 선택 |  |
+| `centreDistance` | 길이 | m | 선택 |  |
+| `angularSpeed` | 각속도 | rad/s | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `smallPitchDiameter` | 길이 | m |
+| `beltSpeed` | 속도 | m/s |
 | `largePitchDiameter` | 길이 | m |
+| `speedRatio` | 비율 | – |
 | `beltTeeth` | 개수 | – |
 | `beltPitchLength` | 길이 | m |
 | `smallWrapAngle` | 각도 | rad |
@@ -457,6 +460,7 @@ d=\frac{p\,z}{\pi},\quad z_b\approx\frac{2C}{p}+\frac{z_1+z_2}{2}+\frac{p}{4C}\l
 - beltTeeth는 주어진 축간거리에서의 예비 잇수이다. 그 근처의 표준 정수 벨트 잇수를 고르고, 피치 길이 zb·p로 belt.centre-distance-from-length.v1에서 그에 맞는 축간거리를 구한다.
 - teethInMesh는 감긴 호를 실수로 센 값이므로 정수 잇수로 내림한다. Gates는 물림 잇수가 6개 미만이면 벨트 정격을 낮춘다. 최소 물림 잇수 검토는 belt.tooth-engagement.v1이 한다.
 - 벨트 구동 직선축의 풀리 피치원 반지름, 부하 토크, 축 운동학은 belt.pulley-drive.v2에 있다. 벨트 장력, 이의 전단, 강성은 여기서 다루지 않는다.
+- largePulleyTeeth와 centreDistance는 선택입니다. 작은 풀리만 주면 그 피치원 지름(작은 풀리의 angularSpeed를 주면 벨트 속도도)만 냅니다. 벨트 길이와 물림 잇수는 둘 다 있어야 나옵니다.
 
 **적용 조건**
 
@@ -481,8 +485,9 @@ d=\frac{p\,z}{\pi},\quad z_b\approx\frac{2C}{p}+\frac{z_1+z_2}{2}+\frac{p}{4C}\l
   "inputs": {
     "beltPitch": "? mm",
     "smallPulleyTeeth": "?",
-    "largePulleyTeeth": "?",
-    "centreDistance": "? mm"
+    "largePulleyTeeth": "?  (optional)",
+    "centreDistance": "? mm  (optional)",
+    "angularSpeed": "? rpm  (optional)"
   }
 }
 ```

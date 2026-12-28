@@ -8,34 +8,34 @@
 |---|---|---|
 |  |  |  |
 
-엔진 `mechcalc 0.2.0` · formula pack `1.8.0` · graph `calcgraph_0e3b3530f55cd9a67f43b7aff1171e1f` · fingerprint `sha256:67fdf4c24c6a…`
+엔진 `mechcalc 0.3.0` · formula pack `1.9.0` · graph `calcgraph_6136e51a526f42392e856141a6fc76b0` · fingerprint `sha256:67fdf4c24c6a…`
 
 ## 1. 주요 결과
 
 | 단계 | 결과 | 값 | 판정 |
 |---|---|---|---|
-| current | **current** | **0.2234 A** | – |
+| current | **전류 (current)** | **0.2234 A** | – |
 
 ## 2. 입력 목록
 
 | 단계 | 입력 | 값 | 구분 | 비고 |
 |---|---|---|---|---|
-| screw | resistingForce | 300 N | 제공값 |  |
-| screw | accelerationForce | 0 N | 기본값 |  |
-| screw | lead | 10 mm | 제공값 |  |
-| screw | efficiency | 0.9 | **가정값** | 일반적인 볼스크류 효율 |
-| screw | preloadTorque | 0 N·m | 기본값 |  |
-| gear | loadAngularSpeed | 300 rpm | 제공값 |  |
-| gear | loadTorque | 0.5305 N·m | 연결값 | screw.loadTorque |
-| gear | loadInertia | 0.0002 kg·m² | 제공값 |  |
-| gear | ratio | 5 | 제공값 |  |
-| gear | efficiency | 0.95 | 제공값 |  |
-| current | torque | 0.1117 N·m | 연결값 | gear.motorLoadTorque |
-| current | torqueConstant | 0.5 N·m/A | 제공값 |  |
+| screw | 저항력 (resistingForce) | 300 N | 제공값 |  |
+| screw | 가속력 (accelerationForce) | 0 N | 기본값 |  |
+| screw | 리드 (lead) | 10 mm | 제공값 |  |
+| screw | 효율 (efficiency) | 0.9 | **가정값** | 일반적인 볼스크류 효율 |
+| screw | 예압 토크 (preloadTorque) | 0 N·m | 기본값 |  |
+| gear | 부하 각속도 (loadAngularSpeed) | 300 rpm | 제공값 |  |
+| gear | 부하 토크 (loadTorque) | 0.5305 N·m | 연결값 | screw.loadTorque |
+| gear | 부하 관성 (loadInertia) | 0.0002 kg·m² | 제공값 |  |
+| gear | 비 (ratio) | 5 | 제공값 |  |
+| gear | 효율 (efficiency) | 0.95 | 제공값 |  |
+| current | 토크 (torque) | 0.1117 N·m | 연결값 | gear.motorLoadTorque |
+| current | 토크 상수 (torqueConstant) | 0.5 N·m/A | 제공값 |  |
 
 ## 3. 확인 필요
 
-- `screw.efficiency` = 0.9 — 가정값: 일반적인 볼스크류 효율
+- `screw.efficiency` (효율) = 0.9 — 가정값: 일반적인 볼스크류 효율
 
 ## 4. 검토 메모
 
@@ -54,21 +54,21 @@ $$
 
 | 입력 | 값 | 구분 |
 |---|---|---|
-| resistingForce | 300 N | 제공값 |
-| accelerationForce | 0 N | 기본값 |
-| lead | 10 mm | 제공값 |
-| efficiency | 0.9 | **가정값** |
-| preloadTorque | 0 N·m | 기본값 |
+| 저항력 (resistingForce) | 300 N | 제공값 |
+| 가속력 (accelerationForce) | 0 N | 기본값 |
+| 리드 (lead) | 10 mm | 제공값 |
+| 효율 (efficiency) | 0.9 | **가정값** |
+| 예압 토크 (preloadTorque) | 0 N·m | 기본값 |
 
 ```text
 T_load = 300×0.01/(2π×0.9) + 0 = 0.5305164769729844 N·m
   resisting-force torque: F_r P_h / (2 pi eta) = 0.5305 N·m
-  load torque: T_load = T_resist + T_preload = 0.5305 N·m
+  부하 토크: T_load = T_resist + T_preload = 0.5305 N·m
 ```
 
 | 결과 | 값 |
 |---|---|
-| loadTorque | 0.5305 N·m |
+| 부하 토크 (loadTorque) | 0.5305 N·m |
 
 **가정**
 - resistingForce에는 중력, 마찰, 외력만 포함합니다.
@@ -95,20 +95,21 @@ $$
 
 | 입력 | 값 | 구분 |
 |---|---|---|
-| loadAngularSpeed | 300 rpm | 제공값 |
-| loadTorque | 0.5305 N·m | 연결값: screw.loadTorque |
-| loadInertia | 0.0002 kg·m² | 제공값 |
-| ratio | 5 | 제공값 |
-| efficiency | 0.95 | 제공값 |
+| 부하 각속도 (loadAngularSpeed) | 300 rpm | 제공값 |
+| 부하 토크 (loadTorque) | 0.5305 N·m | 연결값: screw.loadTorque |
+| 부하 관성 (loadInertia) | 0.0002 kg·m² | 제공값 |
+| 비 (ratio) | 5 | 제공값 |
+| 효율 (efficiency) | 0.95 | 제공값 |
 
 | 결과 | 값 |
 |---|---|
-| motorAngularSpeed | 1500 rpm (157.1 rad/s) |
-| motorLoadTorque | 0.1117 N·m |
-| reflectedInertia | 8e-06 kg·m² |
+| 모터 각속도 (motorAngularSpeed) | 1500 rpm (157.1 rad/s) |
+| 모터 부하 토크 (motorLoadTorque) | 0.1117 N·m |
+| 환산 관성 (reflectedInertia) | 8e-06 kg·m² |
 
 **가정**
-- 없음.
+- loadAngularSpeed, loadTorque, loadInertia 중 필요한 것만 넣으면 그에 맞는 출력만 나옵니다. efficiency는 loadTorque를 넣을 때만 필요합니다.
+- 이 공식은 부하 쪽 값을 모터 쪽으로 환산한다. 모터 회전수와 토크에서 출력 회전수와 토크를 구하려면 gearbox.output-from-motor.v1을 쓴다.
 
 **적용 조건**
 - 없음.
@@ -127,12 +128,12 @@ $$
 
 | 입력 | 값 | 구분 |
 |---|---|---|
-| torque | 0.1117 N·m | 연결값: gear.motorLoadTorque |
-| torqueConstant | 0.5 N·m/A | 제공값 |
+| 토크 (torque) | 0.1117 N·m | 연결값: gear.motorLoadTorque |
+| 토크 상수 (torqueConstant) | 0.5 N·m/A | 제공값 |
 
 | 결과 | 값 |
 |---|---|
-| current | 0.2234 A |
+| 전류 (current) | 0.2234 A |
 
 **가정**
 - 없음.
@@ -157,10 +158,10 @@ $$
  "schema": "mechcalc.replay.v1",
  "engine": {
   "name": "mechcalc",
-  "version": "0.2.0",
-  "formulaPackVersion": "1.8.0"
+  "version": "0.3.0",
+  "formulaPackVersion": "1.9.0"
  },
- "graphId": "calcgraph_0e3b3530f55cd9a67f43b7aff1171e1f",
+ "graphId": "calcgraph_6136e51a526f42392e856141a6fc76b0",
  "fingerprint": "sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176",
  "nodes": [
   {
@@ -232,9 +233,9 @@ $$
   }
  ],
  "formulaVersions": {
-  "screw": null,
-  "gear": null,
-  "current": null
+  "ballscrew.load-torque.v2": "v2",
+  "gearbox.kinematics.v1": "v1",
+  "servo.current-from-torque.v1": "v1"
  }
 }
 ```

@@ -98,13 +98,17 @@ A_{\mathrm{ext}}=\frac{\pi D^2}{4},\quad A_{\mathrm{ret}}=\frac{\pi(D^2-d^2)}{4}
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `boreDiameter` | 길이 | m | 필수 |  |
-| `rodDiameter` | 길이 | m | 필수 |  |
+| `rodDiameter` | 길이 | m | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `extendArea` | 면적 | m² |
 | `retractArea` | 면적 | m² |
 | `rodArea` | 면적 | m² |
+
+**가정**
+
+- rodDiameter는 선택 입력입니다. 없으면 전진 면적만 나옵니다.
 
 **적용 조건**
 
@@ -127,7 +131,7 @@ A_{\mathrm{ext}}=\frac{\pi D^2}{4},\quad A_{\mathrm{ret}}=\frac{\pi(D^2-d^2)}{4}
   "formula_id": "pneumatic.cylinder-areas.v2",
   "inputs": {
     "boreDiameter": "? mm",
-    "rodDiameter": "? mm"
+    "rodDiameter": "? mm  (optional)"
   }
 }
 ```

@@ -131,10 +131,25 @@ register_formula(
 
 def _cylinder_areas(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     bore = positive(qv(inputs, "boreDiameter", "length"), "boreDiameter")
+    extend_area = math.pi * num.pow(bore, 2) / 4
+    if "rodDiameter" not in inputs:
+        return {
+            "outputs": {"extendArea": q("area", extend_area, "mm²")},
+            "calculation": {
+                "numericExpression": f"A_ext = π×{_s(bore)}²/4 = {_s(extend_area)} m²",
+                "steps": [
+                    {
+                        "label": "extend area",
+                        "expression": "pi D^2 / 4",
+                        "value": extend_area,
+                        "unit": "m²",
+                    }
+                ],
+            },
+        }
     rod = positive(qv(inputs, "rodDiameter", "length"), "rodDiameter", True)
     if rod >= bore:
         raise num.InputRangeError("rodDiameter는 boreDiameter보다 작아야 합니다.")
-    extend_area = math.pi * num.pow(bore, 2) / 4
     rod_area = math.pi * num.pow(rod, 2) / 4
     retract_area = extend_area - rod_area
     return {
@@ -175,15 +190,18 @@ register_formula(
         "domain": "공압",
         "latex": r"A_{\mathrm{ext}}=\frac{\pi D^2}{4},\quad A_{\mathrm{ret}}=\frac{\pi(D^2-d^2)}{4}",
         "sourceIds": ["SRC-PNEUMATIC-01", "SRC-PNEUMATIC-03"],
+        "assumptions": [
+            "rodDiameter is optional: without it only the extend area is given.",
+        ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
             "boreDiameter": quantity_descriptor("length", "m"),
-            "rodDiameter": quantity_descriptor("length", "m"),
+            "rodDiameter": quantity_descriptor("length", "m", {"required": False}),
         },
         "outputs": {
             "extendArea": quantity_descriptor("area", "m²"),
-            "retractArea": quantity_descriptor("area", "m²"),
-            "rodArea": quantity_descriptor("area", "m²"),
+            "retractArea": quantity_descriptor("area", "m²", {"required": False}),
+            "rodArea": quantity_descriptor("area", "m²", {"required": False}),
         },
         "calculate": _cylinder_areas,
     }

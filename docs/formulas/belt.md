@@ -439,13 +439,16 @@ d=\frac{p\,z}{\pi},\quad z_b\approx\frac{2C}{p}+\frac{z_1+z_2}{2}+\frac{p}{4C}\l
 |---|---|---|---|---|
 | `beltPitch` | length | m | required |  |
 | `smallPulleyTeeth` | count | – | required |  |
-| `largePulleyTeeth` | count | – | required |  |
-| `centreDistance` | length | m | required |  |
+| `largePulleyTeeth` | count | – | optional |  |
+| `centreDistance` | length | m | optional |  |
+| `angularSpeed` | angularSpeed | rad/s | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `smallPitchDiameter` | length | m |
+| `beltSpeed` | speed | m/s |
 | `largePitchDiameter` | length | m |
+| `speedRatio` | ratio | – |
 | `beltTeeth` | count | – |
 | `beltPitchLength` | length | m |
 | `smallWrapAngle` | angle | rad |
@@ -457,6 +460,7 @@ d=\frac{p\,z}{\pi},\quad z_b\approx\frac{2C}{p}+\frac{z_1+z_2}{2}+\frac{p}{4C}\l
 - beltTeeth is the preliminary count at the given centre distance: choose a stock whole number of belt teeth near it, then get the matching centre distance from belt.centre-distance-from-length.v1 with pitch length zb·p.
 - teethInMesh is the real-valued arc count; round down to whole teeth. Gates reduces the belt rating when fewer than 6 teeth are in mesh; belt.tooth-engagement.v1 checks a minimum.
 - Pulley pitch radius, load torque and axis kinematics for a belt-driven linear axis are in belt.pulley-drive.v2; belt tension, tooth shear and stiffness are not covered here.
+- largePulleyTeeth and centreDistance are optional: with the small pulley alone only its pitch diameter (and belt speed, if angularSpeed of the small pulley is given) is returned; the belt length and mesh results need both.
 
 **Applies when**
 
@@ -481,8 +485,9 @@ d=\frac{p\,z}{\pi},\quad z_b\approx\frac{2C}{p}+\frac{z_1+z_2}{2}+\frac{p}{4C}\l
   "inputs": {
     "beltPitch": "? mm",
     "smallPulleyTeeth": "?",
-    "largePulleyTeeth": "?",
-    "centreDistance": "? mm"
+    "largePulleyTeeth": "?  (optional)",
+    "centreDistance": "? mm  (optional)",
+    "angularSpeed": "? rpm  (optional)"
   }
 }
 ```

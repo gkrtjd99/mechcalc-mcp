@@ -61,9 +61,12 @@ def call(name: str, arguments: dict):
             return await client.call_tool(name, arguments)
 
     result = anyio.run(body)
-    assert not result.is_error, result
     text = result.content[0].text
-    return json.loads(text) if text.startswith("{") else text
+    payload = json.loads(text) if text.startswith("{") else text
+    # A tool error is flagged as one on the wire, and only then.
+    failed = isinstance(payload, dict) and payload.get("status") == "error"
+    assert result.is_error == failed, result
+    return payload
 
 
 def test_lists_tools_and_index_resource():

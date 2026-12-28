@@ -57,11 +57,30 @@ def build(
 
 
 def _formula_versions(nodes: Any) -> dict[str, Any]:
+    """Formula id -> version for every formula the steps use, e.g.
+    ``{"ballscrew.critical-speed.v2": "v2"}``."""
     return {
-        node["id"]: (engine.get_formula(node.get("formulaId")) or {}).get("version")
+        node["formulaId"]: engine.formula_version(engine.get_formula(node["formulaId"]))
         for node in (nodes if isinstance(nodes, list) else [])
-        if isinstance(node, dict) and isinstance(node.get("id"), str)
+        if isinstance(node, dict) and isinstance(node.get("formulaId"), str)
     }
+
+
+def _changed_steps(nodes: Any, recorded: Any) -> list[str]:
+    """Steps whose formula version differs from the one recorded. A version recorded as null
+    (sheets made before versions were written) is unknown, not different."""
+    if not isinstance(recorded, dict) or not isinstance(nodes, list):
+        return []
+    current = _formula_versions(nodes)
+    changed = []
+    for node in nodes:
+        if not isinstance(node, dict) or not isinstance(node.get("formulaId"), str):
+            continue
+        formula_id = node["formulaId"]
+        was = recorded.get(formula_id, recorded.get(node.get("id")))
+        if was is not None and was != current.get(formula_id):
+            changed.append(str(node.get("id")))
+    return sorted(changed)
 
 
 def _graph_id(nodes: list[dict[str, Any]], recorded_engine: Any) -> str:
@@ -89,12 +108,7 @@ def _why_graph_differs(replay: dict[str, Any], current_graph: str) -> tuple[bool
         same_with_recorded = reproducible and _graph_id(nodes, recorded) == replay.get("graphId")
     except (KeyError, TypeError):
         reproducible = same_with_recorded = False
-    versions = replay.get("formulaVersions")
-    changed_formulas = (
-        sorted(k for k, v in _formula_versions(nodes).items() if versions.get(k) != v)
-        if isinstance(versions, dict)
-        else []
-    )
+    changed_formulas = _changed_steps(nodes, replay.get("formulaVersions"))
     if recorded != engine.ENGINE and same_with_recorded:
         return True, (
             "The engine or formula pack changed since the sheet was made (recorded "

@@ -368,33 +368,39 @@ def _calculate_basic_rating_life(inputs: dict[str, Any], context: Any = None) ->
         raise num.InputRangeError(
             "lifeExponent는 ISO 281 볼 베어링 3 또는 롤러 베어링 10/3이어야 합니다."
         )
-    speed = abs(qv(inputs, "angularSpeed", "angularSpeed"))
     life_revolutions = num.pow(num.div(rating, applied_load), exponent) * 1e6
     if not num.is_finite(life_revolutions) or life_revolutions <= 0:
         raise num.InputRangeError("bearing basic-life revolution result overflowed or underflowed.")
-    revolutions_per_second = speed / (2 * math.pi)
-    life_seconds = math.inf if speed == 0 else num.div(life_revolutions, revolutions_per_second)
-    if speed > 0 and (
-        not num.is_finite(revolutions_per_second)
-        or revolutions_per_second == 0
-        or not num.is_finite(life_seconds)
-    ):
-        raise num.InputRangeError("bearing basic-life time result overflowed.")
-    required_life = positive(qv(inputs, "requiredLife", "time"), "requiredLife", True)
-    validations = _bearing_basic_life_validations(
-        {
-            "availableSeconds": life_seconds,
-            "requiredSeconds": required_life,
-            "sourceIds": ISO_281_BASIC_LIFE_SOURCE_IDS,
-        }
-    )
+    outputs: dict[str, Any] = {
+        "lifeRevolutions": q("count", life_revolutions, "1"),
+        "appliedLoad": q("force", applied_load, "N"),
+    }
+    validations: list[dict[str, Any]] = []
+    if inputs.get("angularSpeed") is not None:
+        speed = abs(qv(inputs, "angularSpeed", "angularSpeed"))
+        revolutions_per_second = speed / (2 * math.pi)
+        life_seconds = math.inf if speed == 0 else num.div(life_revolutions, revolutions_per_second)
+        if speed > 0 and (
+            not num.is_finite(revolutions_per_second)
+            or revolutions_per_second == 0
+            or not num.is_finite(life_seconds)
+        ):
+            raise num.InputRangeError("bearing basic-life time result overflowed.")
+        outputs["lifeHours"] = q("time", life_seconds, "h")
+        if inputs.get("requiredLife") is not None:
+            required_life = positive(qv(inputs, "requiredLife", "time"), "requiredLife", True)
+            validations = _bearing_basic_life_validations(
+                {
+                    "availableSeconds": life_seconds,
+                    "requiredSeconds": required_life,
+                    "sourceIds": ISO_281_BASIC_LIFE_SOURCE_IDS,
+                }
+            )
+    elif inputs.get("requiredLife") is not None:
+        raise num.InputRangeError("requiredLife를 확인하려면 angularSpeed가 필요합니다.")
+    outputs["validation"] = validation_list_value(validations)
     return {
-        "outputs": {
-            "lifeRevolutions": q("count", life_revolutions, "1"),
-            "lifeHours": q("time", life_seconds, "h"),
-            "appliedLoad": q("force", applied_load, "N"),
-            "validation": validation_list_value(validations),
-        },
+        "outputs": outputs,
         "validations": validations,
         "calculation": {
             "numericExpression": (
@@ -425,6 +431,18 @@ register_formula(
         "title": "회전 베어링 기본 정격 수명",
         "titleEn": "Rolling bearing basic rating life",
         "domain": "베어링",
+        "keywords": [
+            "구름 베어링",
+            "볼 베어링",
+            "롤러 베어링",
+            "베어링 수명",
+            "정격 수명",
+            "L10",
+            "rolling bearing",
+            "ball bearing",
+            "bearing life",
+            "rating life",
+        ],
         "latex": r"L_{10}=\left(\frac{C}{f_wP}\right)^p10^6,\quad L_{10h}=\frac{L_{10}}{60n}",
         "sourceIds": ISO_281_BASIC_LIFE_SOURCE_IDS,
         "assumptions": [
@@ -433,6 +451,7 @@ register_formula(
             "lifeExponent allows only p=3 for ball bearings or p=10/3 for roller bearings.",
             "The equivalent load P must be calculated according to the product data for the selected bearing; this equation does not infer radial/axial load combinations or product factors.",  # noqa: E501
             "Rotational speed is assumed constant, and load magnitude and direction are assumed constant over the life calculation interval. Variable load spectra, modified life, and lubrication, contamination and alignment corrections are not included.",  # noqa: E501
+            "angularSpeed and requiredLife are optional: without angularSpeed only the life in revolutions is given, and without requiredLife no required-life check is made.",  # noqa: E501
             "In required-life verification, 1.0 or above means the required life is met and below 1.0 means it is not; 1.0 up to but not including 1.1 is shown as a warning, and 1.1 or above as a pass. The 1.1 margin criterion is a package policy, not an ISO 281 requirement.",  # noqa: E501
         ],
         "contract": {**CONTRACT_COMPLETE},
@@ -440,15 +459,17 @@ register_formula(
             "dynamicLoadRating": quantity_descriptor("force", "N"),
             "equivalentLoad": quantity_descriptor("force", "N"),
             "lifeExponent": number_descriptor({"allowedValues": ISO_281_LIFE_EXPONENTS}),
-            "angularSpeed": quantity_descriptor("angularSpeed", "rad/s"),
-            "requiredLife": quantity_descriptor("time", "s"),
+            "angularSpeed": quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
+            "requiredLife": quantity_descriptor("time", "s", {"required": False}),
             "loadFactor": quantity_descriptor(
                 "ratio", "1", {"required": False, "default": quantity_literal("ratio", "1", 1)}
             ),  # noqa: E501
         },
         "outputs": {
             "lifeRevolutions": quantity_descriptor("count", "1"),
-            "lifeHours": quantity_descriptor("time", "s", {"numericDomain": "finiteOrInfinity"}),
+            "lifeHours": quantity_descriptor(
+                "time", "s", {"required": False, "numericDomain": "finiteOrInfinity"}
+            ),
             "appliedLoad": quantity_descriptor("force", "N"),
             "validation": BEARING_VALIDATION_LIST,
         },
@@ -475,7 +496,11 @@ def _calculate_iso281_modified_life(inputs: dict[str, Any], context: Any = None)
     application_conditions_verified = is_explicitly_confirmed(
         inputs.get("applicationConditionsVerified")
     )
-    required_life = positive(qv(inputs, "requiredLife", "time"), "requiredLife", True)
+    required_life = (
+        positive(qv(inputs, "requiredLife", "time"), "requiredLife", True)
+        if inputs.get("requiredLife") is not None
+        else None
+    )
 
     applicability = [
         validation_result(
@@ -573,16 +598,19 @@ def _calculate_iso281_modified_life(inputs: dict[str, Any], context: Any = None)
     modified_life_seconds = (
         num.div(modified_life_revolutions, speed / (2 * math.pi)) if speed > 0 else math.inf
     )
-    life_check = _life_validation(
-        {
-            "id": "bearing-modified-life",
-            "title": "베어링 수정 정격 수명",
-            "availableSeconds": modified_life_seconds,
-            "requiredSeconds": required_life,
-            "sourceIds": BEARING_SOURCE_IDS,
-        }
-    )
-    validations = [*applicability, life_check]
+    validations = list(applicability)
+    if required_life is not None:
+        validations.append(
+            _life_validation(
+                {
+                    "id": "bearing-modified-life",
+                    "title": "베어링 수정 정격 수명",
+                    "availableSeconds": modified_life_seconds,
+                    "requiredSeconds": required_life,
+                    "sourceIds": BEARING_SOURCE_IDS,
+                }
+            )
+        )
     return {
         "outputs": {
             "modifiedLifeRevolutions": q("count", modified_life_revolutions, "1"),
@@ -618,7 +646,7 @@ register_formula(
             "viscosityRatio": quantity_descriptor("ratio", "1"),
             "minimumLoadRequirementVerified": boolean_descriptor(),
             "applicationConditionsVerified": boolean_descriptor(),
-            "requiredLife": quantity_descriptor("time", "s"),
+            "requiredLife": quantity_descriptor("time", "s", {"required": False}),
         },
         "outputs": {
             "modifiedLifeRevolutions": quantity_descriptor("count", "1", {"required": False}),
@@ -1018,31 +1046,44 @@ def _calculate_guide_modified_rating_life(
         raise num.InputRangeError("loadFactor는 1 이상이어야 합니다.")
     adjusted_rating = rating * hardness_factor * temperature_factor * contact_factor / load_factor
     life_distance = num.pow(adjusted_rating / load, exponent) * reference_distance
-    stroke = positive(qv(inputs, "stroke", "length"), "stroke")
-    cycles_per_second = positive(
-        qv(inputs, "cyclesPerMinute", "frequency"), "cyclesPerMinute", True
-    )
-    travel_per_second = 2 * stroke * cycles_per_second
-    life_seconds = life_distance / travel_per_second if travel_per_second > 0 else math.inf
-    required_life = positive(qv(inputs, "requiredLife", "time"), "requiredLife", True)
-    validation = _life_validation(
-        {
-            "id": "linear-guide-life",
-            "title": "LM 가이드 수정 정격 수명",
-            "availableSeconds": life_seconds,
-            "requiredSeconds": required_life,
-            "sourceIds": GUIDE_SOURCE_IDS,
-        }
-    )
-    return {
-        "outputs": {
-            "adjustedDynamicLoadRating": q("force", adjusted_rating, "N"),
-            "lifeDistance": q("length", life_distance, "km"),
-            "lifeHours": q("time", life_seconds, "h"),
-            "validation": validation_list_value([validation]),
-        },
-        "validations": [validation],
+    outputs: dict[str, Any] = {
+        "adjustedDynamicLoadRating": q("force", adjusted_rating, "N"),
+        "lifeDistance": q("length", life_distance, "km"),
     }
+    has_stroke = inputs.get("stroke") is not None
+    has_cycles = inputs.get("cyclesPerMinute") is not None
+    if has_stroke != has_cycles:
+        raise num.InputRangeError(
+            "lifeHours를 구하려면 stroke와 cyclesPerMinute가 모두 필요합니다."
+        )
+    validations = []
+    if has_stroke:
+        stroke = positive(qv(inputs, "stroke", "length"), "stroke")
+        cycles_per_second = positive(
+            qv(inputs, "cyclesPerMinute", "frequency"), "cyclesPerMinute", True
+        )
+        travel_per_second = 2 * stroke * cycles_per_second
+        life_seconds = life_distance / travel_per_second if travel_per_second > 0 else math.inf
+        outputs["lifeHours"] = q("time", life_seconds, "h")
+        if inputs.get("requiredLife") is not None:
+            required_life = positive(qv(inputs, "requiredLife", "time"), "requiredLife", True)
+            validations.append(
+                _life_validation(
+                    {
+                        "id": "linear-guide-life",
+                        "title": "LM 가이드 수정 정격 수명",
+                        "availableSeconds": life_seconds,
+                        "requiredSeconds": required_life,
+                        "sourceIds": GUIDE_SOURCE_IDS,
+                    }
+                )
+            )
+    elif inputs.get("requiredLife") is not None:
+        raise num.InputRangeError(
+            "requiredLife를 확인하려면 stroke와 cyclesPerMinute가 필요합니다."
+        )
+    outputs["validation"] = validation_list_value(validations)
+    return {"outputs": outputs, "validations": validations}
 
 
 register_formula(
@@ -1051,24 +1092,40 @@ register_formula(
         "title": "LM 가이드 수정 정격 수명",
         "titleEn": "LM guide modified rating life",
         "domain": "LM 가이드",
+        "keywords": [
+            "LM 가이드",
+            "리니어 가이드",
+            "직선 가이드",
+            "가이드 수명",
+            "리니어 가이드 수명",
+            "LM 가이드 수명",
+            "주행 수명",
+            "linear guide",
+            "LM guide",
+            "guide life",
+            "travel life",
+        ],
+        "summary": "Rated travel life in km of a ball or roller LM guide block from its basic dynamic load rating, the calculated load and the hardness, temperature, contact and load factors, with the life in hours when the stroke and cycle rate are given.",  # noqa: E501
         "latex": r"L=\left(\frac{f_Hf_Tf_C}{f_W}\frac{C}{P}\right)^pL_{\mathrm{ref}}",
         "sourceIds": GUIDE_SOURCE_IDS,
         "assumptions": [
             "Ball guide rated loads must be based on 50 km and roller guide rated loads on 100 km. Catalogue values based on other reference distances are first converted according to the manufacturer's rules.",  # noqa: E501
+            "The exponent p is 3 for ball guides and 10/3 for roller guides (guideType, default ball).",
+            "stroke and cyclesPerMinute are optional: without them only the travel life lifeDistance is given; lifeHours and the requiredLife check need both.",  # noqa: E501
             "One round trip is twice the stroke distance. If the stroke is no more than twice the block length, this life equation may not apply, so check with the manufacturer.",  # noqa: E501
             "The THK load factor f_W is at least 1. A value of 1 adds no correction for operating loads.",
             "The THK hardness, temperature and contact factors must each be greater than 0 and no greater than 1. Confirm the values to apply against the actual product and installation conditions.",  # noqa: E501
         ],
-        "contract": {**CONTRACT_REQUIRES_REVIEW},
+        "contract": {**CONTRACT_COMPLETE},
         "inputs": {
             "dynamicLoadRating": quantity_descriptor("force", "N"),
             "calculatedLoad": quantity_descriptor("force", "N"),
             "guideType": text_descriptor(
                 {"required": False, "default": literal("ball"), "allowedValues": ["ball", "roller"]}
             ),  # noqa: E501
-            "stroke": quantity_descriptor("length", "m"),
-            "cyclesPerMinute": quantity_descriptor("frequency", "Hz"),
-            "requiredLife": quantity_descriptor("time", "s"),
+            "stroke": quantity_descriptor("length", "m", {"required": False}),
+            "cyclesPerMinute": quantity_descriptor("frequency", "Hz", {"required": False}),
+            "requiredLife": quantity_descriptor("time", "s", {"required": False}),
             "hardnessFactor": quantity_descriptor("ratio", "1"),
             "temperatureFactor": quantity_descriptor("ratio", "1"),
             "contactFactor": quantity_descriptor("ratio", "1"),
@@ -1077,7 +1134,9 @@ register_formula(
         "outputs": {
             "adjustedDynamicLoadRating": quantity_descriptor("force", "N"),
             "lifeDistance": quantity_descriptor("length", "m"),
-            "lifeHours": quantity_descriptor("time", "s", {"numericDomain": "finiteOrInfinity"}),
+            "lifeHours": quantity_descriptor(
+                "time", "s", {"required": False, "numericDomain": "finiteOrInfinity"}
+            ),
             "validation": validation_list_descriptor(),
         },
         "calculate": _calculate_guide_modified_rating_life,

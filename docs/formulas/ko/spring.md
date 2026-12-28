@@ -222,8 +222,9 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
 | `shearModulus` | 응력 | Pa | 필수 |  |
 | `totalCoils` | 개수 | – | 필수 |  |
 | `endType` | 텍스트 | – | 필수 | `plain`, `plain-ground`, `squared`, `squared-ground` |
-| `torsionalYieldStrength` | 응력 | Pa | 필수 |  |
+| `torsionalYieldStrength` | 응력 | Pa | 선택 |  |
 | `workingForce` | 힘 | N | 선택; 기본값 0 N |  |
+| `deflection` | 길이 | m | 선택; 기본값 0 m |  |
 | `freeLength` | 길이 | m | 선택; 기본값 0 m |  |
 
 | 출력 | 물리량 | 단위 |
@@ -240,6 +241,7 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
 | `forceAtSolid` | 힘 | N |
 | `stressAtSolid` | 응력 | Pa |
 | `safetyFactorAtSolid` | 비율 | – |
+| `workingForceUsed` | 힘 | N |
 | `workingStress` | 응력 | Pa |
 | `workingDeflection` | 길이 | m |
 | `workingSafetyFactor` | 비율 | – |
@@ -251,6 +253,7 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
 - torsionalYieldStrength는 정하중 허용 전단 응력이며, 예를 들어 spring.wire-strength.v1의 compressionAllowableShear입니다.
 - freeLength의 기본값은 밀착해도 안전한 길이 Ls + Fsy/k로, 이 길이에서 스프링을 밀착시키면 응력이 정확히 허용 응력에 이릅니다(밀착 시 안전율 1).
 - 권장 범위: 스프링 지수 4~12, 유효 감김수 3~15, 밀착까지의 여유 비율 0.15 이상, 밀착 시 안전율 1.2 이상.
+- torsionalYieldStrength는 선택입니다. 없으면 항복 하중, 밀착 안전 자유 길이, 안전율을 빼고, 자유 길이 관련 결과는 freeLength가 있어야 나옵니다. workingForce 대신 deflection을 줄 수 있으며, 이때 하중은 k·y입니다.
 - Bergsträsser 계수는 직접 전단과 곡률 효과를 모두 포함합니다. 스프링 상수만 필요하면 spring.compression-rate.v1, 좌굴은 spring.compression-buckling.v1, 서징은 spring.surge-frequency.v1, 변동 하중은 spring.compression-fatigue.v1을 쓰십시오.
 
 **적용 조건**
@@ -285,8 +288,9 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
     "shearModulus": "? MPa",
     "totalCoils": "?",
     "endType": "plain | plain-ground | squared | squared-ground",
-    "torsionalYieldStrength": "? MPa",
+    "torsionalYieldStrength": "? MPa  (optional)",
     "workingForce": "0 N  (optional; default 0 N)",
+    "deflection": "0 m  (optional; default 0 m)",
     "freeLength": "0 m  (optional; default 0 m)"
   }
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Z-axis drive check · CALC-Z-001 · A</title>
-<meta name="generator" content="mechcalc 0.2.0">
+<meta name="generator" content="mechcalc 0.3.0">
 <script>window.MathJax = {tex: {inlineMath: [['\\(', '\\)']]}, svg: {fontCache: 'global'}};</script>
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
 <style>
@@ -45,8 +45,8 @@
 </head>
 <body>
 <h1>Z-axis drive check</h1>
-<div class="titleblock"><div><b>Project</b>Gantry line 2</div><div><b>Document</b>CALC-Z-001</div><div><b>Revision</b>A</div><div><b>Date</b>2026-12-28</div><div><b>Prepared</b></div><div><b>Checked</b></div><div><b>Approved</b></div><div><b>Engine</b>mechcalc 0.2.0 · pack 1.8.0</div></div>
-<p class="meta">graph <code>calcgraph_d6ef6d8ab86326655eeb7ecb983bbb20</code> · fingerprint <code>sha256:67fdf4c24c6a…</code></p>
+<div class="titleblock"><div><b>Project</b>Gantry line 2</div><div><b>Document</b>CALC-Z-001</div><div><b>Revision</b>A</div><div><b>Date</b>2026-12-28</div><div><b>Prepared</b></div><div><b>Checked</b></div><div><b>Approved</b></div><div><b>Engine</b>mechcalc 0.3.0 · pack 1.9.0</div></div>
+<p class="meta">graph <code>calcgraph_1d909479950c3a439ecc40bdf8494cef</code> · fingerprint <code>sha256:67fdf4c24c6a…</code></p>
 <h2>1. Key results</h2>
 <table class="key">
 <tr><th>step</th><th>result</th><th>value</th><th>check</th></tr>
@@ -93,7 +93,7 @@
 <tr><th>result</th><th>value</th></tr>
 <tr><td>motorAngularSpeed</td><td class="num">1500 rpm (157.1 rad/s)</td></tr><tr><td>motorLoadTorque</td><td class="num">0.1117 N·m</td></tr><tr><td>reflectedInertia</td><td class="num">8e-06 kg·m²</td></tr>
 </table>
-<b>Assumptions</b><ul><li class="none">None.</li></ul>
+<b>Assumptions</b><ul><li>Give any of loadAngularSpeed, loadTorque and loadInertia; only the matching outputs are given. efficiency is needed only with loadTorque.</li><li>This converts load-side values to the motor side. For output speed and torque from the motor speed and torque, use gearbox.output-from-motor.v1.</li></ul>
 <b>Applicability</b><ul><li class="none">None.</li></ul>
 <b>Limitations</b><ul><li>Do not use this formula for release decisions until an equation-level review is complete.</li><li>Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy.</li></ul>
 </section>
@@ -121,10 +121,10 @@
  &quot;schema&quot;: &quot;mechcalc.replay.v1&quot;,
  &quot;engine&quot;: {
   &quot;name&quot;: &quot;mechcalc&quot;,
-  &quot;version&quot;: &quot;0.2.0&quot;,
-  &quot;formulaPackVersion&quot;: &quot;1.8.0&quot;
+  &quot;version&quot;: &quot;0.3.0&quot;,
+  &quot;formulaPackVersion&quot;: &quot;1.9.0&quot;
  },
- &quot;graphId&quot;: &quot;calcgraph_d6ef6d8ab86326655eeb7ecb983bbb20&quot;,
+ &quot;graphId&quot;: &quot;calcgraph_1d909479950c3a439ecc40bdf8494cef&quot;,
  &quot;fingerprint&quot;: &quot;sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176&quot;,
  &quot;nodes&quot;: [
   {
@@ -196,11 +196,11 @@
   }
  ],
  &quot;formulaVersions&quot;: {
-  &quot;screw&quot;: null,
-  &quot;gear&quot;: null,
-  &quot;current&quot;: null
+  &quot;ballscrew.load-torque.v2&quot;: &quot;v2&quot;,
+  &quot;gearbox.kinematics.v1&quot;: &quot;v1&quot;,
+  &quot;servo.current-from-torque.v1&quot;: &quot;v1&quot;
  }
 }</pre>
-<footer>mechcalc 0.2.0 · a sizing aid, not a certified design tool · fingerprint sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176</footer>
+<footer>mechcalc 0.3.0 · a sizing aid, not a certified design tool · fingerprint sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176</footer>
 </body>
 </html>

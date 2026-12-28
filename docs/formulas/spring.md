@@ -222,8 +222,9 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
 | `shearModulus` | stress | Pa | required |  |
 | `totalCoils` | count | – | required |  |
 | `endType` | text | – | required | `plain`, `plain-ground`, `squared`, `squared-ground` |
-| `torsionalYieldStrength` | stress | Pa | required |  |
+| `torsionalYieldStrength` | stress | Pa | optional |  |
 | `workingForce` | force | N | optional; default 0 N |  |
+| `deflection` | length | m | optional; default 0 m |  |
 | `freeLength` | length | m | optional; default 0 m |  |
 
 | Output | Quantity | Unit |
@@ -240,6 +241,7 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
 | `forceAtSolid` | force | N |
 | `stressAtSolid` | stress | Pa |
 | `safetyFactorAtSolid` | ratio | – |
+| `workingForceUsed` | force | N |
 | `workingStress` | stress | Pa |
 | `workingDeflection` | length | m |
 | `workingSafetyFactor` | ratio | – |
@@ -251,6 +253,7 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
 - torsionalYieldStrength is the static allowable shear stress, for example compressionAllowableShear from spring.wire-strength.v1.
 - freeLength defaults to the solid-safe length Ls + Fsy/k, at which closing the spring solid just reaches the allowable stress (safety factor at solid 1).
 - Recommended: spring index 4 to 12, 3 to 15 active coils, fractional overrun to closure at least 0.15 and safety factor at solid at least 1.2.
+- torsionalYieldStrength is optional: without it the yield force, solid-safe length and safety factors are left out, and the free-length results need freeLength. deflection may be given instead of workingForce; the force is then k·y.
 - The Bergsträsser factor includes direct shear and curvature. Use spring.compression-rate.v1 for the rate alone, spring.compression-buckling.v1 for buckling, spring.surge-frequency.v1 for surge and spring.compression-fatigue.v1 for fluctuating loads.
 
 **Applies when**
@@ -285,8 +288,9 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
     "shearModulus": "? MPa",
     "totalCoils": "?",
     "endType": "plain | plain-ground | squared | squared-ground",
-    "torsionalYieldStrength": "? MPa",
+    "torsionalYieldStrength": "? MPa  (optional)",
     "workingForce": "0 N  (optional; default 0 N)",
+    "deflection": "0 m  (optional; default 0 m)",
     "freeLength": "0 m  (optional; default 0 m)"
   }
 }

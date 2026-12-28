@@ -5,6 +5,7 @@
 
 - [진공 흡착 필요 유효 면적](#vacuumrequired-areav1)
 - [진공 흡착 필요 유지력](#vacuumrequired-holding-forcev1)
+- [진공 패드 이론 흡착력 (F = Δp·A)](#vacuumsuction-cup-holding-forcev1)
 
 <a id="vacuumrequired-areav1"></a>
 ### 진공 흡착 필요 유효 면적 (Required effective suction area for vacuum gripping)
@@ -106,6 +107,70 @@ F_{\mathrm{TH}}=m\left(g+\frac{a_t}{\mu}+a_n\right)S
     "frictionCoefficient": "?",
     "safetyFactor": "?",
     "horizontalSuctionConfirmed": "true | false"
+  }
+}
+```
+
+</details>
+
+<a id="vacuumsuction-cup-holding-forcev1"></a>
+### 진공 패드 이론 흡착력 (F = Δp·A) (Theoretical holding force of vacuum suction cups)
+
+`vacuum.suction-cup-holding-force.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+패드 지름과 진공도(대기압과의 압력차)로 패드 하나 이상의 이론 흡착력을 구하고, 안전율을 나눈 허용 흡착력도 냅니다.
+
+```math
+F=\Delta p\,A\,n,\quad A=\frac{\pi d^2}{4},\quad F_{\mathrm{allow}}=\frac{F}{S}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `cupDiameter` | 길이 | m | 필수 |  |
+| `vacuumPressureDifference` | 압력 | Pa (differential) | 필수 |  |
+| `cupCount` | 개수 | – | 선택; 기본값 1 |  |
+| `safetyFactor` | 비율 | – | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `effectiveArea` | 면적 | m² |
+| `theoreticalHoldingForce` | 힘 | N |
+| `allowableHoldingForce` | 힘 | N |
+
+**가정**
+
+- vacuumPressureDifference는 대기압과 패드 안 압력의 차이를 양의 차압으로 씁니다. 진공 -60 kPa(g)는 60 kPa(d)입니다.
+- cupDiameter로 유효 면적 π·d²/4를 구합니다. 실제 패드의 진공 시 유효 면적은 공칭 지름과 다르므로, 제조사가 유효 지름을 주면 그 값을 씁니다.
+- 매끄럽고 밀폐된 공작물을 면에 수직으로 당길 때의 힘입니다. 전단, 벗겨짐, 다공성·거친 면, 누설은 힘을 낮추므로 패드는 vacuum.required-holding-force.v1의 필요 유지력으로 선정합니다.
+- safetyFactor는 선택 입력입니다. Schmalz는 매끄럽고 치밀한 공작물에 1.5 이상, 까다롭거나 다공성·거칠거나 기름 묻은 공작물에 2 이상을 씁니다.
+
+**적용 조건**
+
+- 매끄럽고 밀폐된 면에 수직으로 당기는 경우
+- 패드 유효 지름을 알고 있음
+
+**한계**
+
+- 전단, 벗겨짐, 누설, 다공성 공작물은 흡착력을 낮춤
+- 패드의 공칭 지름과 유효 지름은 다름
+
+**근거**
+
+- 흡착력은 압력차와 유효 흡착 면적의 곱 F = Δp × A이며 패드 n개에 적용합니다. 안전율 값은 두 번째 출처가 선정용으로 제시한 값입니다.
+- `SRC-SCHMALZ-SUCTION-CUPS-01`: https://www.schmalz.com/en/support/know-how/vacuum-knowledge/the-vacuum-system-and-its-components/vacuum-suction-cups, 흡착력 F = Δp × A
+- `SRC-VACUUM-01`: https://www.schmalz.com/en-at/support/know-how/vacuum-knowledge/the-vacuum-system-and-its-components/system-design-calculation-example/theoretical-holding-force-of-a-suction-cup, 안전율 S ≥ 1.5, 까다로운 공작물은 ≥ 2.0
+- 기준 테스트: `test_suction_cup_holding_force`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "vacuum.suction-cup-holding-force.v1",
+  "inputs": {
+    "cupDiameter": "? mm",
+    "vacuumPressureDifference": "? kPa(d)",
+    "cupCount": "1  (optional; default 1)",
+    "safetyFactor": "?  (optional)"
   }
 }
 ```

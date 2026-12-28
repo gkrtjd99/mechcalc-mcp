@@ -179,7 +179,11 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Fatigue and base-metal strength are not checked",
             "Normal stress on the throat of transverse fillets is ignored",
         ],
-        "goldenTests": ["test_fillet_direct_shear_example_9_1_primary"],
+        "goldenTests": [
+            "test_fillet_direct_shear_example_9_1_primary",
+            "test_fillet_weld_from_throat_thickness",
+            "test_fillet_weld_needs_exactly_one_size",
+        ],
     },
     "weld.fillet-group-torsion.v1": {
         "status": "source_verified",

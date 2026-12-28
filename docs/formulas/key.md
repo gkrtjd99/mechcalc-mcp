@@ -24,7 +24,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
 | `keyWidth` | length | m | required |  |
 | `keyHeight` | length | m | required |  |
 | `keyLength` | length | m | required |  |
-| `keyYieldStrength` | stress | Pa | required |  |
+| `keyYieldStrength` | stress | Pa | optional |  |
 | `bearingYieldStrength` | stress | Pa | optional; defaults to `keyYieldStrength` |  |
 | `designSafetyFactor` | ratio | – | optional; default 1 |  |
 
@@ -47,6 +47,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
 - Shear strength is taken as 0.577·Sy (distortion-energy theory). designSafetyFactor (default 1) sets the minimum lengths; choose it for the load, for example 2 to 3 when shock is not known.
 - Key length should not exceed the hub length, and as a rule not much more than 1.5·D; stress concentration in the shaft keyseat is a shaft check (fatigue.stress-concentration.v1).
 - Static or steady torque. Woodruff keys, tapered and gib-head keys, and splines are not covered.
+- The strengths are optional: without keyYieldStrength the shear safety factor and length are left out, without either strength only the stresses are returned, and governingSafetyFactor and minimumKeyLength need both.
 
 **Applies when**
 
@@ -74,7 +75,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
     "keyWidth": "? mm",
     "keyHeight": "? mm",
     "keyLength": "? mm",
-    "keyYieldStrength": "? MPa",
+    "keyYieldStrength": "? MPa  (optional)",
     "bearingYieldStrength": "? MPa  (optional; defaults to keyYieldStrength)",
     "designSafetyFactor": "1  (optional; default 1)"
   }
