@@ -226,10 +226,12 @@ def _input_entry(
     note = None
     if provenance == "assumed":
         note = item.get("assumption")
+    elif item.get("source") == "catalog_spec":
+        note = item.get("sourceId")
     elif provenance == "linked" and isinstance(node_input, dict):
         note = f"{node_input.get('fromNode')}.{node_input.get('output')}"
     elif provenance == "standard":
-        note = item.get("note") or item.get("standard") or item.get("assumption")
+        note = item.get("sourceId") or item.get("assumption")
     return {
         "step": step,
         "name": name,

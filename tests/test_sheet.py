@@ -136,3 +136,20 @@ def test_cli_report_and_verify(tmp_path, capsys):
     with pytest.raises(SystemExit) as done:
         m.main(["report", str(bad)])
     assert done.value.code != 0
+
+
+def test_standard_values_are_labelled_standard_on_every_format():
+    row = m.lookup_standard("metric-thread", "M10")["values"]
+    step = {
+        "id": "thread",
+        "formula_id": "joint.metric-thread-stress-area.v1",
+        "inputs": {"nominalDiameter": row["nominalDiameter"], "pitch": row["pitch"]},
+    }
+    nodes = adapter.build_nodes([step])
+    built = report.build(nodes, "M10", fmt="csv")
+    rows = list(csv.DictReader(io.StringIO(built["text"].lstrip("\ufeff"))))
+    pitch = next(r for r in rows if r["section"] == "input" and r["item"] == "pitch")
+    assert pitch["provenance"] == "standard" and "ISO 261/262 coarse pitch" in pitch["note"]
+    assert not [r for r in rows if r["section"] == "confirm"]
+    korean = report.build(nodes, "M10", lang="ko")["text"]
+    assert "규격값: ISO 261/262 coarse pitch, M10" in korean

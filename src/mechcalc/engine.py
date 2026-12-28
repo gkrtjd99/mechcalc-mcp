@@ -42,8 +42,15 @@ MAX_INPUTS = 100
 MAX_NODES = 32
 MAX_CHAIN_JSON = 65_536
 
-SOURCES = ("user_message", "explicit_assumption", "catalog_spec", "derived_result")
-"""Where an input value came from. ``formula_default`` is added by the engine itself."""
+SOURCES = (
+    "user_message",
+    "explicit_assumption",
+    "catalog_spec",
+    "standard_table",
+    "derived_result",
+)
+"""Where an input value came from. ``standard_table`` is a value read from a standard-part
+table (``sourceId`` names the table row). ``formula_default`` is added by the engine itself."""
 
 _TEXT_LIMITS = {"unit": 64, "sourceId": 256, "assumption": 1000}
 _INPUT_TYPES = ("quantity", "number", "text", "boolean", "object", "validationList")
@@ -254,7 +261,9 @@ def prepare_inputs(formula: dict[str, Any], submitted: dict[str, Any]) -> dict[s
         source = entry.get("source")
         if source == "explicit_assumption" and _blank(entry.get("assumption")):
             return error("invalid_input", f"{name} needs an explicit assumption description.")
-        if source in ("catalog_spec", "derived_result") and _blank(entry.get("sourceId")):
+        if source in ("catalog_spec", "standard_table", "derived_result") and _blank(
+            entry.get("sourceId")
+        ):
             return error("invalid_input", f"{name} needs sourceId for {source}.")
         problem = _check_value(name, descriptor, entry["value"], entry.get("unit"))
         if problem:

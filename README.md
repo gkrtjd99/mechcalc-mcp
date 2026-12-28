@@ -110,8 +110,13 @@ Inputs are written the way an engineer writes them on paper, not as nested JSON:
 | `calculation_report(steps, title?, format?, language?, header?)` | calculation sheet with a replay block, as Markdown, HTML (prints to PDF), CSV or JSON, in English or Korean |
 | `verify_calculation(replay)` | recompute a sheet's replay block; report whether inputs and exact outputs still match |
 | `convert_unit(value, to_unit)` | `"10 kgf*cm"` → `N·m`; gauge and absolute pressure kept apart |
+| `lookup_standard(table?, key?)` | standard-part rows with their source: metric threads, parallel keys, roller chains, timing belts, V-belts |
 
 Resource `mechcalc://formulas` lists every formula on one line each: `id | title | inputs[unit] -> outputs`.
+
+`lookup_standard("metric-thread", "M10")` returns `"1.5 mm (standard: ISO 261/262 coarse pitch, M10)"`;
+paste it into `calculate` and the sheet lists it as a standard value, not an assumption. Each row
+cites the openly accessible document and page or table it was read from.
 
 ### Example: a chain and its sheet
 
