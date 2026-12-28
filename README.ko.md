@@ -106,8 +106,13 @@ uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp --http --ho
 | `calculation_report(steps, title?)` | 재현 블록이 붙은 Markdown 계산서 |
 | `verify_calculation(replay)` | 계산서의 재현 블록을 다시 계산해 입력과 정확한 출력이 그대로인지 확인 |
 | `convert_unit(value, to_unit)` | `"10 kgf*cm"` → `N·m`. 게이지압과 절대압은 따로 다룸 |
+| `lookup_standard(table?, key?)` | 규격 부품 표(미터나사, 평행키, 롤러체인, 타이밍벨트, V벨트)를 출처와 함께 조회 |
 
 리소스 `mechcalc://formulas`는 모든 공식을 한 줄씩 보여줍니다: `id | 제목 | 입력[단위] -> 출력`.
+
+`lookup_standard("metric-thread", "M10")`은 `"1.5 mm (standard: ISO 261/262 coarse pitch, M10)"`을
+돌려줍니다. 이 값을 `calculate`에 그대로 넣으면 계산서에 가정값이 아닌 규격값으로 표시됩니다.
+행마다 공개 문서와 읽은 페이지·표가 출처로 붙습니다.
 
 ### 예시: 체인과 계산서
 

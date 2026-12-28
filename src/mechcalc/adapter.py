@@ -6,11 +6,13 @@ A model writes an input as one string, the way an engineer would write it on pap
     "10 mm"                         a quantity in any unit of its kind
     "0.9"                           a dimensionless or plain number
     "0.9 (assumed: typical ball screw efficiency)"   a value the model chose itself
+    "1.5 mm (standard: ISO 261 coarse pitch, M10)"   a value read from a standard table
     "fixed-free"                    an option of a choice input
     "=screw.loadTorque"             in a chain: the output of an earlier step
 
-The object form ``{"value", "unit", "assumption"}`` is accepted as well. Nothing in this module
-computes an engineering number; it only parses, names and formats what the engine returns.
+The object form ``{"value", "unit", "assumption"}`` (or ``"standard"``) is accepted as well.
+Nothing in this module computes an engineering number; it only parses, names and formats what
+the engine returns.
 """
 
 from __future__ import annotations
@@ -181,6 +183,9 @@ _THOUSANDS = re.compile(r"^([-+]?\d{1,3}(?:,\d{3})+)(?![\d,])")
 _ASSUMED = re.compile(
     r"\s*[(\[]\s*(?:assumed|assumption|assume|가정)\s*[:：]?\s*(.*?)\s*[)\]]\s*$", re.IGNORECASE
 )
+_STANDARD = re.compile(
+    r"\s*[(\[]\s*(?:standard|std|규격|표준)\s*[:：]\s*(.*?)\s*[)\]]\s*$", re.IGNORECASE
+)
 STEP_ID = re.compile(r"^[\w-]{1,64}$")
 _REFERENCE = re.compile(r"^=\s*([\w-]{1,64})\.([A-Za-z0-9_]{1,128})\s*$")
 
@@ -250,6 +255,7 @@ def parse_input(formula_id: str, name: str, raw: Any, *, allow_reference: bool) 
     descriptor = input_descriptor(formula_id, name)
     kind = descriptor.get("type")
     assumption = None
+    standard = None
     unit = None
 
     written = None
@@ -268,6 +274,11 @@ def parse_input(formula_id: str, name: str, raw: Any, *, allow_reference: bool) 
         value = raw["value"]
         unit = raw.get("unit")
         assumption = raw.get("assumption")
+        standard = raw.get("standard")
+        if assumption and standard:
+            raise InputError(
+                f"{name}: a value is either assumed or read from a standard, not both."
+            )
         if unit is not None and not isinstance(unit, str):
             raise InputError(f"{name}: unit must be text, e.g. 'mm', got {unit!r}.")
         if unit is not None and not unit.strip():
@@ -276,7 +287,9 @@ def parse_input(formula_id: str, name: str, raw: Any, *, allow_reference: bool) 
             return parse_input(
                 formula_id,
                 name,
-                value + (f" (assumed: {assumption})" if assumption else ""),
+                value
+                + (f" (assumed: {assumption})" if assumption else "")
+                + (f" (standard: {standard})" if standard else ""),
                 allow_reference=allow_reference,
             )
     elif isinstance(raw, str):
@@ -290,6 +303,15 @@ def parse_input(formula_id: str, name: str, raw: Any, *, allow_reference: bool) 
         if assumed:
             assumption = assumed.group(1) or "assumed"
             text = text[: assumed.start()].strip()
+        else:
+            from_table = _STANDARD.search(text)
+            if from_table:
+                standard = from_table.group(1)
+                if not standard:
+                    raise InputError(
+                        f"{name}: say which standard, e.g. '1.5 mm (standard: ISO 261, M10)'."
+                    )
+                text = text[: from_table.start()].strip()
         if kind == "text":
             value = text
         elif kind == "boolean":
@@ -333,6 +355,9 @@ def parse_input(formula_id: str, name: str, raw: Any, *, allow_reference: bool) 
     if assumption:
         out["source"] = "explicit_assumption"
         out["assumption"] = str(assumption)[:1000]
+    elif standard:
+        out["source"] = "standard_table"
+        out["sourceId"] = str(standard)[:256]
     else:
         out["source"] = "user_message"
     return out
@@ -522,6 +547,8 @@ def input_note(item: dict[str, Any]) -> str:
     source = item.get("source")
     if source == "explicit_assumption":
         return f"assumed: {item.get('assumption')}"
+    if source == "standard_table":
+        return f"standard: {item.get('sourceId')}"
     if source == "formula_default":
         return "formula default"
     if source == "derived_result":

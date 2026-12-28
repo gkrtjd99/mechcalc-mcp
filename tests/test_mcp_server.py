@@ -83,6 +83,7 @@ def test_lists_tools_and_index_resource():
         "calculation_report",
         "verify_calculation",
         "convert_unit",
+        "lookup_standard",
     }
     assert "ballscrew.load-torque.v2 |" in index
 

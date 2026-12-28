@@ -89,6 +89,8 @@ class _Chain:
     def run(self, x: float) -> dict[str, Any]:
         nodes = copy.deepcopy(self.nodes)
         value = {k: v for k, v in self.source.items() if k in ("source", "assumption")}
+        if value.get("source") == "standard_table":  # a swept value is no longer the table's
+            value = {"source": "user_message"}
         value["value"] = x
         if self.unit:
             value["unit"] = self.unit

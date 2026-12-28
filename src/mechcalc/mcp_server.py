@@ -15,7 +15,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
 from pydantic import BaseModel, Field
 
-from . import adapter, catalog, engine, report
+from . import adapter, catalog, engine, report, standards
 from . import sweep as sweeps
 from .engine import ENGINE_VERSION, FORMULA_PACK_VERSION
 
@@ -27,7 +27,9 @@ Do not work out engineering numbers yourself; use these tools and quote their re
 1. search_formulas("ball screw critical speed") returns formula ids with a fill-in template.
 2. Fill the template: every '?' becomes a value with its unit, e.g. "800 mm". Mark a value you
    chose yourself: "0.9 (assumed: typical ball screw efficiency)". describe_formula explains
-   an input when the template is not enough.
+   an input when the template is not enough. For a standard part ("M10 bolt", "key on a
+   30 mm shaft", "08B chain") take its dimensions from lookup_standard instead of choosing
+   them; paste the values as given, e.g. "1.5 mm (standard: ISO 261/262 coarse pitch, M10)".
 3. calculate for one formula; calculate_chain when one result feeds the next, writing
    "=step.output" for that input.
 4. sweep to see how results change over a range of one input and where a limit is crossed.
@@ -278,6 +280,32 @@ def verify_calculation(
     """Recompute a calculation sheet from its replay block and say whether the inputs and the
     exact outputs still match."""
     return adapter.json_safe(report.verify(replay))
+
+
+@server.tool(annotations=READ_ONLY)
+def lookup_standard(
+    table: Annotated[
+        str | None,
+        Field(
+            description="metric-thread, parallel-key, roller-chain, timing-belt or v-belt; "
+            "leave out to list the tables."
+        ),
+    ] = None,
+    key: Annotated[
+        str | None,
+        Field(
+            description="Row to return, e.g. 'M10', 'M10x1.25', '30 mm' (shaft diameter, for a "
+            "parallel key), '08B', '40' (ANSI chain), 'HTD 5M', 'SPA'. Leave out for the whole "
+            "table."
+        ),
+    ] = None,
+) -> dict[str, Any]:
+    """Standard-part data: ISO metric threads, parallel keys by shaft diameter, roller chains,
+    timing belt profiles and V-belt sections. Each row cites its source document and the
+    page or table it was read from. Values come back ready for calculate, e.g.
+    "1.5 mm (standard: ISO 261/262 coarse pitch, M10)", and are then shown as standard values,
+    not assumptions; 'use_with' lists the formula inputs a row fills."""
+    return standards.lookup_standard(table, key)
 
 
 @server.tool(annotations=READ_ONLY)
