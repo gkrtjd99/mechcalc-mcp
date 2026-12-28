@@ -162,13 +162,13 @@ register_formula(
         "title": "명령 펄스 주파수",
         "titleEn": "Command pulse frequency",
         "domain": "모션 프로파일",
-        "summary": "선형 이송 속도와 명령 펄스 하나당 이동거리로 명령 펄스 주파수를 계산합니다.",
+        "summary": "Calculates the command pulse frequency from the linear feed speed and the travel per command pulse.",
         "latex": r"f=\frac{v}{\Delta l}",
         "sourceIds": ["SRC-MITSUBISHI-COMMAND-PULSE-01"],
         "assumptions": [
-            "속도는 방향이 아닌 0 이상의 크기입니다. 방향 신호는 별도로 제어합니다.",
-            "입력 이동거리는 명령 펄스 하나에 대응하며 감속비와 전자 기어를 이미 반영한 양입니다.",
-            "계산된 주파수는 이상 명령값이며 드라이브의 실제 주파수 한계나 입력 사양 검증을 포함하지 않습니다.",
+            "Speed is a non-negative magnitude, not a direction. The direction signal is controlled separately.",
+            "The input travel corresponds to one command pulse and already reflects the reduction ratio and electronic gearing.",
+            "The calculated frequency is an ideal command value and does not include verification of the drive's actual frequency limits or input specifications.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -266,13 +266,13 @@ register_formula(
         "title": "정지-정지 사다리꼴·삼각형 운동 프로파일",
         "titleEn": "Rest-to-rest trapezoidal/triangular motion profile",
         "domain": "모션 프로파일",
-        "summary": "거리, 제한 속도, 가속도와 감속도로 정지-정지 운동 구간을 계산합니다.",
+        "summary": "Calculates a stop-to-stop motion segment from distance, speed limit, acceleration and deceleration.",
         "latex": r"s_a=\frac{v_p^2}{2a},\quad s_d=\frac{v_p^2}{2d},\quad s=s_a+s_c+s_d",
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-MOTION-02"],
         "assumptions": [
-            "시작 속도와 종료 속도는 0입니다.",
-            "가속 구간과 감속 구간의 가속도는 일정합니다.",
-            "저크 제한은 적용하지 않습니다.",
+            "Start and end velocities are zero.",
+            "Acceleration in the acceleration and deceleration segments is constant.",
+            "Jerk limits are not applied.",
         ],
         "contract": {
             **CONTRACT_COMPLETE,
@@ -327,12 +327,12 @@ register_formula(
         "title": "직선 이동의 부호 있는 수직 변위",
         "titleEn": "Signed vertical displacement of a linear move",
         "domain": "모션 프로파일",
-        "summary": "양의 이동 방향의 경사각으로 이동 전후 높이 차를 계산합니다.",
+        "summary": "Calculates the height difference between before and after travel from the incline angle of the positive direction of travel.",
         "latex": r"\Delta h=s\sin\theta",
         "sourceIds": ["SRC-MOTOR-01"],
         "assumptions": [
-            "incline은 양의 이동 방향에 대한 부호 있는 경사각입니다.",
-            "+90°는 상승, -90°는 하강, 0°는 수평입니다.",
+            "incline is the signed inclination angle relative to the positive direction of travel.",
+            "+90° is rising, -90° is falling, and 0° is horizontal.",
         ],
         "contract": {
             **CONTRACT_COMPLETE,
@@ -437,7 +437,10 @@ register_formula(
         "domain": "모션 프로파일",
         "latex": r"\theta_a=\frac{\omega_p^2}{2\alpha},\quad \theta_d=\frac{\omega_p^2}{2\delta}",
         "sourceIds": ["SRC-MOTION-02", "SRC-MOTOR-01", "SRC-BALLSCREW-01"],
-        "assumptions": ["시작 속도와 종료 속도는 0입니다.", "가속도와 감속도는 일정합니다."],
+        "assumptions": [
+            "Start and end velocities are zero.",
+            "Acceleration and deceleration are constant.",
+        ],
         "contract": {
             **CONTRACT_COMPLETE,
         },
@@ -525,10 +528,12 @@ register_formula(
         "title": "평균 속도·시간·거리 일관성 검증",
         "titleEn": "Average speed, time and distance consistency check",
         "domain": "모션 프로파일",
-        "summary": "입력 속도를 편도 평균 속도로 정의하고 거리/시간 항등식을 강제합니다.",
+        "summary": "The input speed is defined as the one-way average speed, and the distance/time identity is enforced.",
         "latex": r"v_{\mathrm{mean}} = \frac{s}{t},\quad s_{\mathrm{implied}}=v_{\mathrm{mean}}t",
         "sourceIds": ["SRC-MOTION-02", "SRC-PNEUMATIC-02", "SRC-MOTOR-01"],
-        "assumptions": ["averageSpeed는 최고속도나 종단속도가 아니라 편도 평균 속도입니다."],
+        "assumptions": [
+            "averageSpeed is the one-way average speed, not the maximum or terminal speed."
+        ],
         "contract": {
             **CONTRACT_COMPLETE,
         },
@@ -631,15 +636,15 @@ register_formula(
         "title": "왕복 사이클 구성 계획",
         "titleEn": "Reciprocating cycle plan",
         "domain": "모션 프로파일",
-        "summary": "편도/왕복 운전 방식에서 1 사이클의 구간 수, 정지 시간 합, 사이클 시간과 주행거리를 정하고 복로(역방향) 하중 생성 방식을 결정합니다.",  # noqa: E501
+        "summary": "For one-way or reciprocating operation, determines the number of segments, total dwell time, cycle time and travel distance per cycle, and how the return (reverse) load is generated.",  # noqa: E501
         "latex": r"t_{\mathrm{cycle}}=k(t_a+t_c+t_d)+n_wt_w,\quad \ell_{\mathrm{cycle}}=k\,\ell_s,\quad k=\begin{cases}1&\text{one-way}\\2&\text{round-trip}\end{cases}",  # noqa: E501
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-BALLSCREW-05", "SRC-MOTOR-01"],
         "assumptions": [
-            "cycleMode='one-way'는 편도 3구간 + 정지 1구간(기존 동작)이고, 'round-trip'은 왕로 3구간 + 복로 3구간 + 정지 구간입니다.",  # noqa: E501
-            "returnStrokeMode 출력은 ballscrew.equivalent-mean-load.v2 의 returnStroke 입력으로 그대로 사용합니다('none' 또는 'reverse-resistance').",  # noqa: E501
-            "dwellCount 는 1 사이클 중 정지 횟수입니다. 예시 수평 고속 반송장치 선정예는 양단 정지 2회(각 2.6 s), 수직 반송장치 선정예는 정지 1회(7.6 s)로 사이클 시간이 각각 7.5 s(8왕복/분), 12 s(5왕복/분)가 됩니다.",  # noqa: E501
-            "편도 운전에서는 정지 횟수를 1회로 고정합니다.",
-            "사이클 주행거리는 수명 계산의 분모(왕복이면 2·ℓs)와 같습니다.",
+            "cycleMode='one-way' uses three one-way segments plus one dwell segment (existing behaviour); 'round-trip' uses three outbound segments plus three return segments plus the dwell segment.",  # noqa: E501
+            "The returnStrokeMode output is used directly as the returnStroke input of ballscrew.equivalent-mean-load.v2 ('none' or 'reverse-resistance').",  # noqa: E501
+            "dwellCount is the number of stops per cycle. The example horizontal high-speed conveyor selection has two stops, one at each end (2.6 s each), and the vertical conveyor selection has one stop (7.6 s), giving cycle times of 7.5 s (8 round trips/min) and 12 s (5 round trips/min) respectively.",  # noqa: E501
+            "In one-way operation the number of stops is fixed at 1.",
+            "The cycle travel distance equals the denominator of the life calculation (2·ℓs for a reciprocating cycle).",
         ],
         "contract": {
             **CONTRACT_REQUIRES_REVIEW,

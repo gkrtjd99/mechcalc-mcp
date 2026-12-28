@@ -44,9 +44,9 @@ V_N=V_w\frac{P_{\mathrm{abs}}}{P_N}\frac{T_N}{T_w}
 
 **Assumptions**
 
-- 이상기체와 등온 충전을 사용합니다. 표준 상태와 작동 온도를 입력 또는 명시적 기본 상수로 둡니다.
-- deadVolume은 한 사이클의 추가 체적을 신장·복귀에 절반씩 나눠 그 전체를 작동 절대압 상태로 환산합니다. 잔류 공기와 배관의 초기압력·배기 조건은 모델링하지 않습니다.
-- 배관 등 잔류 공기가 있는 실제 공급 소비량과 다를 수 있으므로 이 추가 체적의 의미와 충전 조건을 별도 검토해야 합니다.
+- Uses an ideal gas and isothermal filling. Standard conditions and operating temperature are set as inputs or explicit default constants.
+- deadVolume splits the additional volume per cycle equally between extension and retraction and converts all of it to the absolute working pressure state. Residual air and the initial pressure and exhaust conditions of the piping are not modelled.
+- This may differ from actual supply consumption where residual air remains in piping and the like, so the meaning of this additional volume and the filling conditions must be reviewed separately.
 
 **Applies when**
 
@@ -139,7 +139,7 @@ A_{\mathrm{ext}}=\frac{\pi D^2}{4},\quad A_{\mathrm{ret}}=\frac{\pi(D^2-d^2)}{4}
 
 `pneumatic.flow-speed-upper-bound.v2` · indicative · **estimate_only** (rough sizing estimate only)
 
-표준 유량을 챔버 상태의 체적 유량으로 환산해 면적으로 나눈 조건부 이상 속도입니다.
+A conditional ideal velocity obtained by converting the standard flow to volumetric flow at chamber conditions and dividing by the area.
 
 ```math
 Q_w=Q_N\frac{P_N}{P_m}\frac{T_m}{T_N},\quad v_{\mathrm{ideal}}=\frac{Q_w}{A},\quad t_{\mathrm{ideal}}=\frac{h}{v_{\mathrm{ideal}}}
@@ -164,9 +164,9 @@ Q_w=Q_N\frac{P_N}{P_m}\frac{T_m}{T_N},\quad v_{\mathrm{ideal}}=\frac{Q_w}{A},\qu
 
 **Assumptions**
 
-- 챔버 압력과 온도가 일정한 준정상 상태이며 유입 기체의 체적 유량이 피스톤 체적 변화에 대응합니다.
-- 압축 기체의 팽창·저장, 배출측 압력 변화, 배관 동특성, 쿠션, 마찰, stick-slip을 포함하지 않습니다.
-- 출력 이름에 upper/lower가 남아 있지만 이 결과는 실제 속도의 보편적 상한이나 이동시간의 하한이 아니며, 그 자체로 설계 요구사항의 합격·기각에 사용할 수 없습니다.
+- Quasi-steady state with constant chamber pressure and temperature; the volumetric flow of incoming gas corresponds to the change in piston volume.
+- Expansion and storage of the compressed gas, exhaust-side pressure changes, piping dynamics, cushioning, friction and stick-slip are not included.
+- Although the output names retain upper/lower, these results are not universal upper limits on actual speed or lower limits on travel time, and cannot on their own be used to accept or reject design requirements.
 
 **Applies when**
 
@@ -225,8 +225,8 @@ Q_w=Q_N\frac{P_N}{P_m}\frac{T_m}{T_N},\quad v_{\mathrm{ideal}}=\frac{Q_w}{A},\qu
 
 **Assumptions**
 
-- 열량적으로 완전한 이상기체의 등엔트로피 유동이며 목에서 마하 수는 1입니다.
-- 압력비의 분모는 상류 정체 절대압입니다.
+- Isentropic flow of a calorically perfect ideal gas, with a Mach number of 1 at the throat.
+- The denominator of the pressure ratio is the upstream stagnation absolute pressure.
 
 **Applies when**
 
@@ -283,9 +283,9 @@ Q=600C(P_1+0.1)\sqrt{\frac{293}{273+t}}\,\phi(r,b)
 
 **Assumptions**
 
-- P1과 P2는 MPa 게이지 압력입니다.
-- C는 dm³/(s·bar)입니다.
-- 출력은 dm³/min(ANR)입니다.
+- P1 and P2 are gauge pressures in MPa.
+- C is in dm³/(s·bar).
+- The output is in dm³/min (ANR).
 
 **Applies when**
 
@@ -486,8 +486,8 @@ F_{\mathrm{th}}=p_gA
 
 **Assumptions**
 
-- 게이지 압력과 대기 배기를 사용합니다.
-- 마찰, 배압, 동적 압력 강하는 포함하지 않습니다.
+- Uses gauge pressure and exhaust to atmosphere.
+- Friction, back pressure and dynamic pressure drop are not included.
 
 **Applies when**
 

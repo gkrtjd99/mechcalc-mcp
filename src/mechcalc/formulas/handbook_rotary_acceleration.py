@@ -36,10 +36,10 @@ _contract = {
     "inputGroups": [],
 }
 _common_assumptions = [
-    "정지 상태에서 목표 속도까지 일정한 각가속도로 가속하며, 입력 속도는 0 이상의 회전 크기입니다.",
-    "부하 관성과 토크는 입력 속도와 같은 모터 축을 기준으로 합니다. 기어가 있으면 관성과 토크의 축 환산은 입력 전에 수행합니다.",
-    "직결 또는 이상적인 무손실 전달 모델입니다. 효율, 외력, 마찰, 기어 손실 및 전기적 손실은 별도로 평가합니다.",
-    "회전 방향이나 구동기의 정격·피크 제한을 판정하지 않습니다. 적용 조건을 입력자가 확인해야 합니다.",
+    "Accelerates from standstill to the target speed at constant angular acceleration; the input speed is a non-negative rotational magnitude.",
+    "Load inertia and torque are referred to the motor shaft, the same shaft as the input speed. If there is a gear, refer inertia and torque to that shaft before input.",
+    "Direct-drive or ideal lossless transmission model. Efficiency, external forces, friction, gear losses and electrical losses are evaluated separately.",
+    "Rotation direction and the drive's rated and peak limits are not assessed. The user must confirm the conditions of application.",
 ]
 
 
@@ -119,13 +119,13 @@ register_formula(
         "title": "정지에서 목표 회전속도까지의 관성 가속 토크",
         "titleEn": "Inertial acceleration torque from rest to target rotational speed",
         "domain": "공통 역학",
-        "summary": "정지에서 일정하게 가속하는 부하 관성과 모터 로터 관성의 각 축 토크를 분리합니다.",
+        "summary": "Separates the shaft torques of the load inertia and the motor rotor inertia when accelerating uniformly from standstill.",
         "latex": r"T_{a,L}=J_L\frac{\omega}{t_a},\qquad T_{a,\mathrm{total}}=(J_L+J_M)\frac{\omega}{t_a}",
         "sourceIds": ["SRC-THK-ACCELERATION-TORQUE-01", "SRC-UTK-ROTATIONAL-POWER-01"],
         "contract": _contract,
         "assumptions": [
             *_common_assumptions,
-            "모터 관성 및 부하 관성은 중복 없이 각각 모터축 기준입니다. 산출 토크는 관성 성분만이며 저항 부하 토크가 아닙니다.",
+            "Motor inertia and load inertia are each referred to the motor shaft without double counting. The calculated torque is the inertial component only, not the resisting load torque.",
         ],
         "inputs": {**_common_inputs, "motorRotorInertia": _quantity_descriptor("inertia", "kg·m²")},
         "outputs": {
@@ -183,15 +183,15 @@ register_formula(
         "title": "회전 부하 출력과 가속 종료 시 부하 관성 출력",
         "titleEn": "Rotary load power and load inertia power at the end of acceleration",
         "domain": "공통 역학",
-        "summary": "목표 속도에서 저항 부하 출력과 가속 종료 순간의 부하 관성 출력을 구분합니다.",
+        "summary": "Separates the resisting load power at the target speed from the load inertia power at the instant acceleration ends.",
         "latex": r"P_L=T_L\omega,\qquad P_{a,\mathrm{end}}=J_L\omega^2/t_a",
         "sourceIds": ["SRC-THK-ACCELERATION-TORQUE-01", "SRC-UTK-ROTATIONAL-POWER-01"],
         "contract": _contract,
         "assumptions": [
             *_common_assumptions,
-            "부하 토크는 회전에 저항하는 음이 아닌 크기이며 목표 속도에서의 기계 출력으로 계산합니다.",
-            "관성 출력은 가속이 끝나는 순간의 부하 관성 성분입니다. 가속 구간 평균 출력이 아닙니다.",
-            "부하 관성 출력에는 모터 로터 관성, 저항 부하 출력 및 손실이 포함되지 않으며 장치의 총 정격 출력을 의미하지 않습니다.",
+            "Load torque is a non-negative magnitude that resists rotation; the mechanical power is calculated at the target speed.",
+            "The inertial power output is the load inertia component at the instant acceleration ends. It is not the average power over the acceleration segment.",
+            "The load inertia power output excludes motor rotor inertia, resisting load power and losses, and does not represent the total rated power of the machine.",
         ],
         "inputs": {**_common_inputs, "loadTorqueMagnitude": _quantity_descriptor("torque", "N·m")},
         "outputs": {

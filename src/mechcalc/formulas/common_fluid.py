@@ -89,8 +89,8 @@ register_formula(
         "latex": r"Re=\frac{vD_h}{\nu},\quad D_h=4A/P_{\mathrm{wet}}",
         "sourceIds": ["SRC-NASA-REYNOLDS-01", "SRC-NASA-HYDRAULIC-DIAMETER-01"],
         "assumptions": [
-            "평균속도와 수력직경, 같은 유체 상태의 동점도를 입력합니다. 원형관 내경은 수력직경과 같습니다.",
-            "비원형 유로에서 이 Reynolds 수를 다른 상관식에 사용할 때 그 상관식의 적용 범위를 별도로 확인합니다.",
+            "Enter the mean velocity, the hydraulic diameter and the kinematic viscosity at the same fluid state. For a circular pipe, the inner diameter equals the hydraulic diameter.",
+            "When this Reynolds number for a non-circular passage is used in another correlation, check that correlation's range of applicability separately.",
         ],
         "contract": _contract(),
         "inputs": {
@@ -143,9 +143,9 @@ register_formula(
         "latex": r"y_{\mathrm{sat}}=p_{\mathrm{sat}}/P",
         "sourceIds": ["SRC-CDC-SATURATED-VAPOR-01"],
         "assumptions": [
-            "순수 물질의 증기와 액체가 같은 온도에서 평형이고 기체 혼합물을 이상기체로 근사합니다.",
-            "입력 포화 증기압과 전체 압력은 같은 상태의 절대압입니다. 결과 0–1은 부피분율이며 100을 곱하면 부피 퍼센트입니다.",
-            "포화 분율은 실제 측정 농도, 노출량, 가연한계 또는 안전 판정이 아닙니다.",
+            "The vapour and liquid of a pure substance are in equilibrium at the same temperature, and the gas mixture is approximated as an ideal gas.",
+            "The input saturation vapour pressure and total pressure are absolute pressures at the same state. The result, 0–1, is a volume fraction; multiply by 100 for volume percent.",
+            "The saturation fraction is not an actual measured concentration, exposure, flammability limit or safety determination.",
         ],
         "contract": _contract(),
         "inputs": {
@@ -196,9 +196,9 @@ register_formula(
         "latex": r"f_D=\frac{64}{Re_D}",
         "sourceIds": ["SRC-NASA-LAMINAR-DARCY-01"],
         "assumptions": [
-            "단상 정상 완전발달 원형관 층류에서 관 내경 기준 Reynolds 수를 사용합니다.",
-            "결과는 Darcy 마찰계수이며 Fanning 마찰계수가 아닙니다.",
-            "0 < Re < 2300 범위만 허용합니다. 천이·난류와 국부 손실은 계산하지 않습니다.",
+            "Uses the Reynolds number based on the pipe inner diameter for single-phase steady fully developed laminar flow in a circular pipe.",
+            "The result is the Darcy friction factor, not the Fanning friction factor.",
+            "Only the range 0 < Re < 2300 is allowed. Transitional and turbulent flow and local losses are not calculated.",
         ],
         "contract": _contract(),
         "inputs": {"reynoldsNumber": quantity_descriptor("ratio", "1")},
@@ -256,9 +256,9 @@ register_formula(
         "latex": r"L_t\approx0.05Re_D Pr D",
         "sourceIds": ["SRC-NASA-THERMAL-ENTRY-01"],
         "assumptions": [
-            "단상 원형관 층류의 열적 입구 길이에 대한 근사식입니다.",
-            "Reynolds 수와 Prandtl 수는 같은 유체 상태에서 구하며 내경 기준 0 < Re ≤ 2300에만 사용합니다.",
-            "입구 및 벽면 조건과 완전 발달의 정의에 따라 실제 길이는 달라질 수 있습니다.",
+            "An approximation for the thermal entrance length of single-phase laminar flow in a circular pipe.",
+            "The Reynolds and Prandtl numbers are evaluated at the same fluid state, and the equation is used only for 0 < Re ≤ 2300 based on the inner diameter.",
+            "The actual length may vary depending on the inlet and wall conditions and the definition of fully developed flow.",
         ],
         "contract": _contract(),
         "inputs": {
@@ -335,9 +335,9 @@ register_formula(
         "latex": r"\frac{1}{\sqrt{f_D}}=-2\log_{10}\!\left(\frac{\epsilon}{3.7D}+\frac{2.51}{Re_D\sqrt{f_D}}\right)",
         "sourceIds": ["SRC-NASA-COLEBROOK-01", "SRC-COLEBROOK-RANGE-01"],
         "assumptions": [
-            "단상 정상 완전발달 원형관 난류에서 내경 기준 Reynolds 수와 절대 조도를 사용합니다.",
-            "4000 < Re < 10⁸, 0 ≤ 조도/내경 ≤ 0.05 범위에만 적용합니다. 천이·극단 조도는 제외합니다.",
-            "결과는 Darcy 계수이며 Fanning 계수나 국부 손실 계수가 아닙니다.",
+            "Uses the Reynolds number based on inner diameter and the absolute roughness for single-phase steady fully developed turbulent flow in a circular pipe.",
+            "Applies only within 4000 < Re < 10⁸ and 0 ≤ roughness/inner diameter ≤ 0.05. Transitional flow and extreme roughness are excluded.",
+            "The result is the Darcy factor, not the Fanning factor or a local loss coefficient.",
         ],
         "contract": _contract(),
         "inputs": {
@@ -407,10 +407,10 @@ register_formula(
         "latex": r"\Delta p=f_D\frac{L}{D}\frac{\rho v^2}{2}",
         "sourceIds": ["SRC-DOE-DARCY-01"],
         "assumptions": [
-            "일정한 내경의 직관, 단면 평균 유속 및 구간에서 일정한 밀도와 Darcy 마찰계수를 사용합니다.",
-            "유속과 내경은 같은 원형관 단면에 대응해야 합니다. 이 식은 단면적과 내경의 일치 여부를 자동 확인하지 않습니다.",
-            "입력 마찰계수는 Fanning 마찰계수가 아닌 Darcy 마찰계수입니다.",
-            "굴곡·밸브 등 국부손실, 고도차, 급격한 밀도 변화는 포함하지 않습니다.",
+            "Uses a straight pipe of constant inner diameter, the cross-section mean velocity, and a density and Darcy friction factor that are constant over the section.",
+            "Velocity and inner diameter must correspond to the same circular pipe cross-section. This equation does not automatically check that the cross-sectional area and inner diameter are consistent.",
+            "The input friction factor is the Darcy friction factor, not the Fanning friction factor.",
+            "Local losses from bends, valves and the like, elevation differences and abrupt density changes are not included.",
         ],
         "contract": _contract(),
         "inputs": {
@@ -482,9 +482,9 @@ register_formula(
         "latex": r"R_h=\frac{wh}{2(w+h)},\quad D_h=4R_h",
         "sourceIds": ["SRC-FHWA-HYDRAULIC-RADIUS-01", "SRC-NASA-HYDRAULIC-DIAMETER-01"],
         "assumptions": [
-            "직사각 유로가 완전히 충만하여 네 변 모두 유체에 접촉합니다.",
-            "수력반경은 유동 단면적을 젖은 둘레로 나눈 값이며 수력직경은 그 네 배입니다.",
-            "수력직경을 다른 유동 상관식에 사용할 때 해당 식의 비원형 유로 적용 범위를 별도로 확인해야 합니다.",
+            "The rectangular passage is completely full, with fluid in contact with all four sides.",
+            "The hydraulic radius is the flow area divided by the wetted perimeter, and the hydraulic diameter is four times that value.",
+            "When the hydraulic diameter is used in another flow correlation, that correlation's applicability to non-circular passages must be checked separately.",
         ],
         "contract": _contract(),
         "inputs": {
@@ -548,9 +548,9 @@ register_formula(
         "latex": r"\rho=\frac{pM}{R_uT}",
         "sourceIds": ["SRC-NASA-IDEAL-GAS-01", "SRC-NIST-MOLAR-GAS-CONSTANT-01"],
         "assumptions": [
-            "이상기체 또는 이상기체 근사가 유효한 단일 기체 상태에만 적용합니다.",
-            "압력은 절대압이며 온도는 절대온도입니다. 혼합물은 상태에 해당하는 평균 몰질량을 입력합니다.",
-            "범용 몰 기체상수는 8.31446261815324 J/(mol·K)를 사용합니다.",
+            "Applies only to a single gas state that is ideal or for which the ideal gas approximation is valid.",
+            "Pressure is absolute pressure and temperature is absolute temperature. For mixtures, enter the mean molar mass corresponding to the state.",
+            "The universal molar gas constant is taken as 8.31446261815324 J/(mol·K).",
         ],
         "contract": _contract(),
         "inputs": {
@@ -602,8 +602,8 @@ register_formula(
         "latex": r"\dot m=\rho Q",
         "sourceIds": ["SRC-NASA-VOLUME-FLOW-01"],
         "assumptions": [
-            "체적유량은 해당 유체의 밀도와 같은 압력·온도·조성에서 측정한 실제 유량입니다.",
-            "표준 체적유량은 실제 상태로 변환한 뒤 입력합니다.",
+            "The volumetric flow rate is the actual flow measured at the same pressure, temperature and composition as the fluid density.",
+            "Convert standard volumetric flow to actual conditions before input.",
         ],  # noqa: E501
         "contract": _contract(),
         "inputs": {
@@ -653,8 +653,8 @@ register_formula(
         "latex": r"Q=\frac{\dot m}{\rho}",
         "sourceIds": ["SRC-NASA-VOLUME-FLOW-01"],
         "assumptions": [
-            "밀도는 구하려는 체적유량의 압력·온도·조성과 동일한 상태의 밀도입니다.",
-            "출력은 이 상태의 실제 체적유량이며 표준 체적유량은 아닙니다.",
+            "The density is at the same pressure, temperature and composition as the volumetric flow rate to be determined.",
+            "The output is the actual volumetric flow rate at this state, not a standard volumetric flow rate.",
         ],  # noqa: E501
         "contract": _contract(),
         "inputs": {
@@ -714,9 +714,9 @@ register_formula(
         "latex": r"Re=\frac{\rho vD}{\mu}",
         "sourceIds": ["SRC-NASA-REYNOLDS-01"],
         "assumptions": [
-            "관의 내경을 특성 길이로, 해당 단면 평균 유속의 크기를 사용합니다.",
-            "밀도와 동적 점도는 같은 유체의 같은 운전 상태에 대응합니다.",
-            "동적 점도 μ와 동점도 ν를 혼동하지 않습니다.",
+            "Uses the pipe inner diameter as the characteristic length and the magnitude of the cross-sectional mean velocity.",
+            "Density and dynamic viscosity correspond to the same fluid at the same operating state.",
+            "Do not confuse dynamic viscosity μ with kinematic viscosity ν.",
         ],  # noqa: E501
         "contract": _contract(),
         "inputs": {
@@ -772,8 +772,8 @@ register_formula(
         "latex": r"Pr=\frac{c_p\mu}{k}",
         "sourceIds": ["SRC-NASA-PRANDTL-01"],
         "assumptions": [
-            "비열 cp는 질량 기준 정압 비열이며 점도 μ는 동적 점도입니다.",
-            "비열·점도·열전도율은 같은 유체의 같은 온도와 압력에 대응합니다.",
+            "Specific heat cp is the mass-based specific heat at constant pressure, and viscosity μ is the dynamic viscosity.",
+            "Specific heat, viscosity and thermal conductivity correspond to the same fluid at the same temperature and pressure.",
         ],  # noqa: E501
         "contract": _contract(),
         "inputs": {
@@ -846,10 +846,10 @@ register_formula(
         "latex": r"\dot m_*=A_*p_t\sqrt{\frac{\gamma}{R T_t}}\left(\frac{2}{\gamma+1}\right)^{\frac{\gamma+1}{2(\gamma-1)}}",
         "sourceIds": ["SRC-NASA-CHOKED-MASS-FLOW-01"],
         "assumptions": [
-            "열량적으로 완전한 이상기체의 등엔트로피 유동이며 목에서 마하 수가 1인 이상 노즐입니다.",
-            "압력과 온도는 상류 정체 절대압과 정체 절대온도, 면적은 초크된 목의 단면적입니다.",
-            "손실과 열전달은 무시합니다. 실제 노즐 유출계수나 밸브의 ISO 6358 실측 계수는 포함하지 않습니다.",
-            "γ는 정압·정적 비열비이며 R은 해당 기체의 질량 기준 비기체상수입니다.",
+            "Isentropic flow of a calorically perfect ideal gas through an ideal nozzle with a Mach number of 1 at the throat.",
+            "Pressure and temperature are the upstream stagnation absolute pressure and stagnation absolute temperature; area is the cross-sectional area of the choked throat.",
+            "Losses and heat transfer are neglected. Actual nozzle discharge coefficients and measured ISO 6358 valve coefficients are not included.",
+            "γ is the ratio of specific heats at constant pressure and constant volume, and R is the specific gas constant of the gas on a mass basis.",
         ],
         "contract": _contract(),
         "inputs": {
@@ -911,9 +911,9 @@ register_formula(
         "latex": r"\dot Q_{\mathrm{fluid}}=\dot m\,c_p(T_{\mathrm{out}}-T_{\mathrm{in}})",
         "sourceIds": ["SRC-MIT-HEAT-EXCHANGER-01"],
         "assumptions": [
-            "단상 정상유동이며 정압 비열은 일정하거나 지정한 온도 범위의 평균값입니다.",
-            "유체가 얻는 열을 양수로 정의합니다. MIT 원문의 벽으로 전달되는 열은 반대 부호입니다.",
-            "운동·위치 에너지 변화와 상변화, 축일·전기일 등 별도 일률은 무시합니다.",
+            "Single-phase steady flow; the specific heat at constant pressure is constant or is the mean value over the specified temperature range.",
+            "Heat gained by the fluid is defined as positive. The heat transferred to the wall in the MIT source has the opposite sign.",
+            "Changes in kinetic and potential energy, phase change, and separate power terms such as shaft work and electrical work are neglected.",
         ],
         "contract": _contract(),
         "inputs": {
@@ -968,9 +968,9 @@ register_formula(
         "latex": r"h=\frac{Nu\,k}{D}",
         "sourceIds": ["SRC-NASA-NUSSELT-TRANSFER-01"],
         "assumptions": [
-            "D는 동일 원형관의 내경, k는 해당 유체 및 온도·압력의 열전도율입니다.",
-            "입력 Nu는 해당 단면·유체상태·유동 및 열 경계조건에 맞는 Nusselt 수입니다.",
-            "이 식은 Nu 상관식을 선택하거나 그 상관식의 적용 가능성·정확성을 보증하지 않습니다.",
+            "D is the inner diameter of the same circular pipe, and k is the thermal conductivity of the fluid at the relevant temperature and pressure.",
+            "Input Nu is the Nusselt number matching the cross-section, fluid state, and flow and thermal boundary conditions concerned.",
+            "This equation does not select a Nu correlation or guarantee that correlation's applicability or accuracy.",
         ],
         "contract": _contract(),
         "inputs": {
@@ -1024,9 +1024,9 @@ register_formula(
         "latex": r"\mu=10^{-6}\sum_{i=1}^4 a_i\left(\frac{T}{300\,\mathrm K}\right)^{b_i}\ \mathrm{Pa\,s}",
         "sourceIds": ["SRC-NIST-WATER-VISCOSITY-01"],
         "assumptions": [
-            "순수한 물, 절대압력 0.1 MPa의 안정 액체 영역에 대한 식입니다.",
-            "사용 범위는 273.16 K 이상 372.75 K 이하로 원문 액체 안정 영역 내로 제한합니다.",
-            "이 범위에서 원문은 약 1% 확장 불확도(k=2)를 제시합니다. 다른 압력·유체·상태에 적용하지 않습니다.",
+            "This equation is for pure water in the stable liquid region at an absolute pressure of 0.1 MPa.",
+            "The range of use is limited to 273.16 K to 372.75 K inclusive, within the stable liquid region of the source.",
+            "Over this range the source gives an expanded uncertainty of about 1% (k=2). Do not apply to other pressures, fluids or states.",
         ],  # noqa: E501
         "contract": _contract(),
         "inputs": {"absoluteTemperature": quantity_descriptor("temperature", "K")},
@@ -1077,8 +1077,8 @@ register_formula(
         "latex": r"v_{\mathrm{avg}}=\frac{Q}{A}",
         "sourceIds": ["SRC-NASA-VOLUME-FLOW-01"],
         "assumptions": [
-            "Q는 해당 유로 단면의 실제 상태에서 측정한 체적유량입니다. 표준·기준 상태 체적유량은 변환 후 입력합니다.",
-            "결과는 단면 평균 유속의 크기이며 국부 최대 유속이나 유속 분포가 아닙니다.",
+            "Q is the volumetric flow rate measured at the actual conditions in the relevant flow cross-section. Convert standard or reference-condition volumetric flow rates before input.",
+            "The result is the magnitude of the cross-sectional mean velocity, not the local maximum velocity or the velocity distribution.",
         ],
         "contract": _contract(),
         "inputs": {

@@ -219,16 +219,16 @@ register_formula(
         "title": "서보 구간별 피크·실효 토크",
         "titleEn": "Servo peak and RMS torque by segment",
         "domain": "서보 모터",
-        "summary": "저항 부하 토크와 전체 관성의 가속·감속 토크를 분리해 구간별 토크와 RMS 토크를 계산합니다.",
+        "summary": "Separates the resisting load torque from the acceleration and deceleration torque of the total inertia and calculates the torque for each segment and the RMS torque.",
         "latex": r"T_a=T_L+J_T\alpha_a,\quad T_c=T_L,\quad T_d=T_L-J_T\alpha_d,\quad T_{\mathrm{rms}}=\sqrt{\frac{T_a^2t_a+T_c^2t_c+T_d^2t_d+T_h^2t_h}{t_a+t_c+t_d+t_h}}",  # noqa: E501
         "sourceIds": ["SRC-MOTOR-01", "SRC-MOTOR-02", "SRC-DRIVE-01"],
         "assumptions": [
-            "각 구간의 토크는 일정한 값으로 근사합니다.",
-            "loadTorque에는 관성 가속 성분이 포함되지 않습니다.",
-            "angularAcceleration과 angularDeceleration은 크기로 사용하며 입력 부호는 운동 방향을 지정하지 않습니다.",
-            "externalInertia와 motorInertia는 0 이상이며 전체 주기 시간은 0보다 커야 합니다.",
-            "피크 토크는 지속 시간이 0보다 큰 실제 구간에서만 계산합니다.",
-            "최종 선정에서는 제공된 토크-속도 곡선과 듀티 제한을 별도 검증합니다.",
+            "The torque in each segment is approximated as constant.",
+            "loadTorque does not include the inertial acceleration component.",
+            "angularAcceleration and angularDeceleration are used as magnitudes; the sign of the input does not set the direction of motion.",
+            "externalInertia and motorInertia are at least 0, and the total cycle time must be greater than 0.",
+            "Peak torque is calculated only over actual segments with a duration greater than zero.",
+            "In final selection, the supplied torque-speed curve and duty limits are verified separately.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -325,8 +325,8 @@ register_formula(
         "latex": r"V = IR + L\frac{dI}{dt} + K_e\omega",
         "sourceIds": ["SRC-MOTOR-03", "SRC-DRIVE-04"],
         "assumptions": [
-            "단순 등가 권선 모델입니다.",
-            "AC 서보의 실제 전압 검증은 제공된 드라이브 모델을 우선합니다.",
+            "Simple equivalent winding model.",
+            "For actual voltage verification of AC servos, the supplied drive model takes precedence.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -406,13 +406,13 @@ register_formula(
         "title": "감속·수직 이동 회생 가능 에너지",
         "titleEn": "Recoverable regenerative energy from deceleration and vertical motion",
         "domain": "서보 드라이버",
-        "summary": "회전 운동에너지 감소와 부호가 있는 중력 위치에너지 변화를 합산합니다.",
+        "summary": "Sums the decrease in rotational kinetic energy and the signed change in gravitational potential energy.",
         "latex": r"E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm{regen}}=\max(0,E_{\mathrm{removed}})\eta_r",
         "sourceIds": ["SRC-DRIVE-01", "SRC-DRIVE-02"],
         "assumptions": [
-            "verticalDisplacement는 종료 높이에서 시작 높이를 뺀 값입니다.",
-            "하강은 음수이고 상승은 양수입니다.",
-            "DC 버스, 저항기, 공유 버스의 실제 허용 에너지는 제공된 자료로 별도 검증합니다.",
+            "verticalDisplacement is the end height minus the start height.",
+            "Descent is negative and ascent is positive.",
+            "The actual allowable energy of the DC bus, resistor and shared bus is verified separately using the supplied data.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -508,18 +508,18 @@ register_formula(
         "title": "수직축 브레이크·정지 유지 토크",
         "titleEn": "Vertical axis brake and holding torque",
         "domain": "서보 모터",
-        "summary": "수직축을 정지 상태로 유지하는 데 필요한 축 토크를 계산합니다. 안내면 저항을 입력하면 제공된(예시) 정지 유지 토크식 Ts=(mg−f)Ph/(2πη)와 같은 형태가 됩니다.",  # noqa: E501
+        "summary": "Calculates the shaft torque required to hold a vertical axis at standstill. If guide resistance is entered, the result takes the same form as the provided (example) holding torque equation Ts=(mg−f)Ph/(2πη).",  # noqa: E501
         "latex": r"T_b = \frac{\max(0,mg|\sin\theta|-f)P_h}{2\pi i\eta}S",
         "sourceIds": ["SRC-MOTOR-05", "SRC-DRIVE-01", "SRC-BALLSCREW-03"],
         "assumptions": [
-            "브레이크는 정지 유지용입니다. 동적 제동 능력은 별도 검증합니다.",
-            "guideResistance(f)는 정지 상태에서 확실히 인정할 수 있는 안내면 저항입니다. 기본값 0 은 저항 크레딧을 인정하지 않는 보수적 설정입니다.",  # noqa: E501
-            "예시 선정예(수직 반송장치, 정지 유지 토크 Ts=658 N·mm)는 f 를 빼고 S=1 로 계산합니다. 같은 입력을 주면 엔진도 동일한 값을 냅니다.",  # noqa: E501
-            "mg·|sinθ| − f 가 음수면 명시된 저항을 인정하는 이 모델에서 순 유지력은 0 으로 처리합니다.",
-            "incline(θ)은 선택 입력이며 기본값 90°(수직축)입니다. 기본값에서 sinθ=1 이므로 기존 동작과 완전히 같습니다. 수평축(0°)에서는 유지 토크가 0 이 됩니다.",  # noqa: E501
-            "holdingMass 는 정지 상태에서 실제로 걸리는 질량입니다(예: 워크를 내려놓아 테이블 질량만 남는 조건). 0 이거나 지정하지 않으면 mass 를 사용합니다. 예시 수직 선정예는 워크 질량 m2=0 인 40 kg 조건으로 Ts 를 계산합니다.",  # noqa: E501
-            "η는 정방향 효율이며 분모에 두는 이 값은 역구동 토크를 직접 계산한 값이 아니라 보수적 추정입니다. 실제 역구동에는 제조사의 역효율과 기어 전달 조건이 필요합니다.",  # noqa: E501
-            "이 식은 중력과 명시된 안내 저항만 다룹니다. 외력, 정지 후 하중 변화, 충격, 브레이크의 실제 장착 축·마모·동작 조건과 비상 제동은 별도 검토합니다.",  # noqa: E501
+            "The brake is for holding at standstill. Dynamic braking capability is verified separately.",
+            "guideResistance(f) is the guide resistance that can be reliably credited at standstill. The default of 0 is a conservative setting that takes no credit for resistance.",  # noqa: E501
+            "The example selection case (vertical conveyor, holding torque Ts=658 N·mm) is calculated with f omitted and S=1. Given the same inputs, the engine produces the same value.",  # noqa: E501
+            "If mg·|sinθ| − f is negative, the net holding force is treated as 0 in this model, which credits the stated resistance.",
+            "incline(θ) is an optional input with a default of 90° (vertical axis). At the default sinθ=1, so the behaviour is exactly the same as before. On a horizontal axis (0°) the holding torque becomes 0.",  # noqa: E501
+            "holdingMass is the mass actually carried at standstill (for example, when the workpiece has been set down and only the table mass remains). If it is 0 or not given, mass is used. The example vertical selection calculates Ts for the 40 kg condition with workpiece mass m2=0.",  # noqa: E501
+            "η is the forward efficiency; placing it in the denominator gives a conservative estimate, not a direct calculation of back-driving torque. Actual back-driving requires the manufacturer's reverse efficiency and gear transmission conditions.",  # noqa: E501
+            "This equation covers only gravity and the stated guide resistance. External forces, load changes after stopping, shock, the brake's actual mounting shaft, wear and operating conditions, and emergency braking are reviewed separately.",  # noqa: E501
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -682,17 +682,17 @@ register_formula(
         "title": "왕복 사이클 실효(RMS) 토크",
         "titleEn": "Reciprocating cycle effective (RMS) torque",
         "domain": "서보 모터",
-        "summary": "왕로 3구간, 복로 3구간, 정지 구간을 하나의 사이클로 묶어 제곱-시간 가중 실효 토크와 피크 토크를 계산합니다. 편도 모드에서는 복로 구간을 제외해 기존 servo.torque-profile.v2 와 같은 4구간 결과를 냅니다.",  # noqa: E501
-        "latex": r"T_{\mathrm{rms}}=\sqrt{\frac{\sum_i T_i^2 t_i}{\sum_i t_i}},\quad i \in \{\text{왕로 3구간},\ \text{복로 3구간},\ \text{정지}\}",  # noqa: E501
+        "summary": "Combines three forward-stroke segments, three return-stroke segments and a dwell segment into one cycle and calculates the squared-time-weighted RMS torque and the peak torque. In one-way mode the return-stroke segments are excluded, giving the same four-segment result as the existing servo.torque-profile.v2.",  # noqa: E501
+        "latex": r"T_{\mathrm{rms}}=\sqrt{\frac{\sum_i T_i^2 t_i}{\sum_i t_i}},\quad i \in \{\text{3 outbound},\ \text{3 return},\ \text{dwell}\}",  # noqa: E501
         "sourceIds": ["SRC-MOTOR-01", "SRC-MOTOR-02", "SRC-BALLSCREW-01"],
         "assumptions": [
-            "각 구간의 토크는 그 구간에서 일정한 값으로 근사합니다.",
-            "cycleMode='round-trip' 이면 복로(하강·복귀) 3구간을 포함해 7구간(왕로 3 + 복로 3 + 정지 1)으로 계산합니다. 예시 수직 반송장치 선정예의 실효토크 산출 구간 구성과 같습니다. 복로 3구간 토크는 0으로 가정하지 않으므로 이 모드에서는 모두 입력해야 하며, 실제로 0이면 0을 명시합니다.",  # noqa: E501
-            "cycleMode='one-way' 이면 복로 구간을 제외하고 왕로 3구간 + 정지 1구간만 사용합니다(기존 동작).",
-            "dwellTime 은 1 사이클 전체의 정지 시간 합입니다. 양단 정지처럼 정지가 2회면 motion.duty-cycle-plan.v1 이 dwellTime×dwellCount 로 합산한 값을 넣습니다.",  # noqa: E501
-            "holdingTorque는 정지 중 모터가 실제로 내는 토크이며 기계 브레이크의 정격 토크와 다릅니다. 독립 브레이크가 하중을 유지하고 모터가 무여자되면 모터의 holdingTorque는 0입니다.",  # noqa: E501
-            "복로 구간 토크의 부호는 그대로 제곱되므로 왕로·복로 구간 라벨의 가·감속 대응 관계가 바뀌어도 결과는 같습니다.",
-            "전체 주기는 0초보다 커야 하며 피크는 시간이 0보다 큰 실제 구간에서만 계산합니다.",
+            "The torque in each segment is approximated as constant over that segment.",
+            "With cycleMode='round-trip', the calculation uses seven segments (3 outbound + 3 return + 1 dwell), including the three return (descent/return) segments. This matches the segment layout used to derive RMS torque in the example vertical conveyor selection. The return-segment torques are not assumed to be 0, so all of them must be entered in this mode; if one is actually 0, enter 0 explicitly.",  # noqa: E501
+            "With cycleMode='one-way', the return segments are excluded and only the three outbound segments plus one dwell segment are used (existing behaviour).",
+            "dwellTime is the total dwell time over one full cycle. When there are two stops, as with a stop at each end, enter the value that motion.duty-cycle-plan.v1 sums as dwellTime×dwellCount.",  # noqa: E501
+            "holdingTorque is the torque the motor actually produces while stationary and differs from the rated torque of a mechanical brake. If an independent brake holds the load and the motor is de-energised, the motor's holdingTorque is 0.",  # noqa: E501
+            "The sign of the return-stroke torque is squared as is, so the result is the same even if the mapping of acceleration and deceleration to the forward- and return-stroke segment labels changes.",
+            "The total period must be greater than 0 s, and the peak is calculated only over actual segments with a time greater than zero.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {

@@ -420,3 +420,63 @@ def test_sn_example_1045_cd() -> None:
     # The notes round b to −0.0779 (unrounded −0.07783); life is that sensitive to b, so the
     # unrounded line gives 46.46×10³, within 1 % of the published 46.14×10³.
     assert math.isclose(cycles, 46.14e3, rel_tol=1e-2)
+
+
+# --- bracing ------------------------------------------------------------------------------
+
+
+def test_diagonal_brace_stiffness() -> None:
+    """A 20×20×2 mm steel tube diagonal (A = 144 mm²) across a 1.5 m × 2 m bay: Ld = 2.5 m,
+    cos θ = 0.6, k = 205e9·144e-6/2.5·0.36 = 4.25 kN/mm."""
+    out = exact(
+        "brace.diagonal-lateral-stiffness.v1",
+        braceArea="144 mm²", elasticModulus="205 GPa", bayWidth="1.5 m", bayHeight="2 m",
+        frameStiffness="276 N/mm", lateralLoad="150 N",
+    )  # fmt: skip
+    brace = 205e9 * 144e-6 / 2.5 * 0.36
+    assert close(out["braceLength"], 2.5)
+    assert close(out["braceStiffness"], brace)
+    assert close(out["totalStiffness"], brace + 276e3)
+    assert close(out["lateralDeflection"], 150 / (brace + 276e3))
+    assert close(out["braceAxialForce"], 150 * brace / (brace + 276e3) / 0.6)
+    two = exact(
+        "brace.diagonal-lateral-stiffness.v1",
+        braceArea="144 mm²",
+        elasticModulus="205 GPa",
+        bayWidth="1.5 m",
+        bayHeight="2 m",
+        effectiveBraces="2",
+    )
+    assert close(two["braceStiffness"], 2 * brace)
+    bad = mcp_server.calculate(
+        "brace.diagonal-lateral-stiffness.v1",
+        {
+            "braceArea": "144 mm²",
+            "elasticModulus": "205 GPa",
+            "bayWidth": "1.5 m",
+            "bayHeight": "2 m",
+            "effectiveBraces": "1.5",
+        },
+    )
+    assert bad["status"] == "error"
+
+
+def test_braced_gantry_chain() -> None:
+    """The gantry from test_gantry_frame_chain with one diagonal per side raises the natural
+    frequency from 9.4 Hz to above 30 Hz."""
+    S = mcp_server.Step
+    result = mcp_server.calculate_chain(
+        [
+            S(id="sec", formula_id="section.rectangular-tube.v1", inputs={"outerWidth": "130 mm", "outerHeight": "130 mm", "wallThickness": "4 mm"}),
+            S(id="post", formula_id="beam.cantilever-end-load.v1", inputs={"load": "75 N", "length": "2 m", "elasticModulus": "69 GPa", "secondMoment": "=sec.secondMoment"}),
+            S(id="frame", formula_id="structure.equivalent-stiffness.v1", inputs={"load": "150 N", "deflection": "=post.maximumDeflection"}),
+            S(id="brace", formula_id="brace.diagonal-lateral-stiffness.v1", inputs={"braceArea": "144 mm²", "elasticModulus": "205 GPa", "bayWidth": "1.5 m", "bayHeight": "2 m", "frameStiffness": "=frame.stiffness"}),
+            S(id="fn", formula_id="structure.single-dof-frequency.v1", inputs={"stiffness": "=brace.totalStiffness", "mass": "80 kg"}),
+        ]
+    )  # fmt: skip
+    k = 2 * 3 * 69e9 * 5_339_712e-12 / 2**3 + 205e9 * 144e-6 / 2.5 * 0.36
+    assert close(
+        result["steps"]["fn"]["exact"]["naturalFrequency"]["value"],
+        math.sqrt(k / 80) / (2 * math.pi),
+    )
+    assert result["steps"]["fn"]["exact"]["naturalFrequency"]["value"] > 30

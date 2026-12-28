@@ -166,15 +166,15 @@ register_formula(
         "title": "직선축 저항력·관성력·필요 힘",
         "titleEn": "Linear axis resisting force, inertial force and required force",
         "domain": "공통 역학",
-        "summary": "중력, 마찰, 외력의 저항 성분과 질량 가속 성분을 분리해 계산합니다.",
+        "summary": "Calculates the resisting components of gravity, friction and external force separately from the mass acceleration component.",
         "latex": r"F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F_{\mathrm{req}}=F_r+F_i",
         "sourceIds": ["SRC-MOTOR-01", "SRC-BALLSCREW-03", "SRC-BALLSCREW-01"],
         "assumptions": [
-            "집중 질량 모델을 사용합니다.",
-            "마찰계수는 등가 쿨롱 마찰계수입니다.",
-            "gravitySign과 frictionSign은 양의 이동 방향에 대한 저항력 부호입니다.",
-            "externalForceSign은 안내면 저항 등 방향 의존 외력의 부호입니다. 기본값 1은 기존 동작(양의 이동 방향 저항)과 같습니다. 복로(역방향) 구간은 frictionSign과 함께 −1로 두면 F' = 2·F_gravity − F 관계를 만족합니다.",  # noqa: E501
-            "가속 성분은 전달기구 토크에 직접 포함하지 않고 환산 관성으로 한 번만 계산합니다.",
+            "Uses a lumped-mass model.",
+            "The friction coefficient is an equivalent Coulomb friction coefficient.",
+            "gravitySign and frictionSign are the signs of the resisting forces relative to the positive direction of travel.",
+            "externalForceSign is the sign of direction-dependent external forces such as guide resistance. The default of 1 matches the existing behaviour (resistance in the positive direction of travel). For return (reverse) segments, setting it to −1 together with frictionSign satisfies F' = 2·F_gravity − F.",  # noqa: E501
+            "The acceleration component is not included directly in the transmission torque; it is calculated only once through the reflected inertia.",
         ],
         "contract": {
             **CONTRACT_COMPLETE,
@@ -363,10 +363,10 @@ register_formula(
         "title": "직선 운동의 회전 운동 변환",
         "titleEn": "Linear-to-rotary motion conversion",
         "domain": "공통 역학",
-        "summary": "리드 또는 1회전 이동량으로 회전 속도와 각가속도를 계산합니다.",
+        "summary": "Calculates rotational speed and angular acceleration from the lead or the travel per revolution.",
         "latex": r"\omega = \frac{2\pi v}{p},\quad n = \frac{60v}{p},\quad \alpha = \frac{2\pi a}{p}",
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-MOTOR-01"],
-        "assumptions": ["미끄럼이 없습니다.", "p는 회전 1회당 직선 이동량입니다."],
+        "assumptions": ["No slip.", "p is the linear travel per revolution."],
         "contract": {
             **CONTRACT_COMPLETE,
         },
@@ -470,12 +470,12 @@ register_formula(
         "title": "직선 기계 동력",
         "titleEn": "Linear mechanical power",
         "domain": "공통 역학",
-        "summary": "1차원 작용점의 부호 있는 힘 성분과 속력으로 순간 기계 동력을 계산합니다. 양수는 힘이 운동 방향으로 에너지를 전달하고, 음수는 힘이 에너지를 흡수함을 뜻합니다.",  # noqa: E501
+        "summary": "Calculates instantaneous mechanical power from the signed force component and speed at a one-dimensional point of application. A positive value means the force delivers energy in the direction of motion; a negative value means the force absorbs energy.",  # noqa: E501
         "latex": r"P = F_{\parallel}v",
         "sourceIds": ["SRC-OPENSTAX-POWER-01"],
         "assumptions": [
-            "force는 운동 방향 축에 투영한 부호 있는 힘 성분이고 speed는 같은 축의 0 이상 속력입니다.",
-            "힘과 속도는 같은 작용점에서 평가하며, 이 식은 그 작용점의 순간 기계 동력만 계산합니다.",
+            "force is the signed force component projected onto the axis of motion, and speed is the non-negative speed along the same axis.",
+            "Force and velocity are evaluated at the same point of application; this equation calculates only the instantaneous mechanical power at that point.",
         ],
         "contract": {
             **CONTRACT_COMPLETE,
@@ -636,8 +636,8 @@ register_formula(
         "latex": r"M = \frac{A_{\mathrm{available}}}{A_{\mathrm{required}}}",
         "sourceIds": [],
         "assumptions": [
-            "두 값은 동일한 기준의 0 이상 크기입니다. 출력은 제공/요구 비율이며, 비율에서 1을 뺀 일반적인 margin of safety와는 다릅니다.",
-            "1.1 이상 통과 및 1 이상 경고는 이 함수의 정책이며 적용 설계기준을 대신하지 않습니다.",
+            "Both values are non-negative magnitudes on the same basis. The output is the provided/required ratio, which differs from the usual margin of safety (the ratio minus 1).",
+            "Passing at 1.1 or above and warning at 1 or above are policies of this function and do not replace the applicable design standard.",
         ],  # noqa: E501
         "contract": {
             **CONTRACT_REQUIRES_REVIEW,
@@ -741,7 +741,7 @@ register_formula(
         "latex": r"F=kx",
         "sourceIds": ["SRC-SPRING-01"],
         "assumptions": [
-            "선형 탄성 범위에서 x와 같은 양의 방향으로 변형을 유지하는 외력을 반환합니다. 스프링 복원력은 이 값의 반대 부호입니다."
+            "Returns the external force that holds the deformation in the same positive direction as x within the linear elastic range. The spring restoring force has the opposite sign."
         ],  # noqa: E501
         "contract": {
             **CONTRACT_COMPLETE,
@@ -784,10 +784,10 @@ register_formula(
         "title": "회전 관성 합산",
         "titleEn": "Sum of rotational inertias",
         "domain": "공통 역학",
-        "summary": "같은 회전축 기준으로 환산한 관성을 합산합니다.",
+        "summary": "Sums inertias referred to the same axis of rotation.",
         "latex": r"J_T=J_1+J_2",
         "sourceIds": ["SRC-MOTOR-01", "SRC-MOTOR-02"],
-        "assumptions": ["두 관성은 같은 회전축 기준입니다."],
+        "assumptions": ["Both inertias are referred to the same axis of rotation."],
         "contract": {
             **CONTRACT_COMPLETE,
         },

@@ -46,4 +46,5 @@ from . import (  # noqa: F401 - imported for their registration side effects
     shaft,
     fatigue,
     vibration,
+    brace,
 )

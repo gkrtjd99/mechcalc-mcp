@@ -3,7 +3,7 @@
 `python -m mechcalc.docs`로 공식 카탈로그에서 생성한 문서입니다. 직접 고치지 마세요.
 [English](../README.md)
 
-31개 분야, 공식 163개입니다. 공식마다 무엇을 계산하는지, 식, 입력별 단위와
+32개 분야, 공식 164개입니다. 공식마다 무엇을 계산하는지, 식, 입력별 단위와
 필수 여부, 출력, 가정과 한계, 출처, 채워 넣는 템플릿을 정리했습니다.
 
 검증 상태:
@@ -69,6 +69,12 @@
 | 공식 | 계산 결과 | 검증 |
 |---|---|---|
 | [타이밍 벨트축 저항 토크와 운동학](belt.md#beltpulley-drivev2)<br>`belt.pulley-drive.v2` | `pitchRadius`, `pulleyLoadTorque`, `pulleyAngularSpeed`, `pulleyAngularAcceleration` | golden_tested |
+
+## [브레이스 보강](brace.md)
+
+| 공식 | 계산 결과 | 검증 |
+|---|---|---|
+| [대각 브레이스 보강 횡강성](brace.md#bracediagonal-lateral-stiffnessv1)<br>`brace.diagonal-lateral-stiffness.v1` | `braceLength`, `braceAngle`, `braceStiffness`, `totalStiffness`, `lateralDeflection`, `braceAxialForce` | golden_tested |
 
 ## [기둥·좌굴](column.md)
 

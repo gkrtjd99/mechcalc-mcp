@@ -195,7 +195,7 @@ I = \frac{T}{K_t}
 왕로 3구간, 복로 3구간, 정지 구간을 하나의 사이클로 묶어 제곱-시간 가중 실효 토크와 피크 토크를 계산합니다. 편도 모드에서는 복로 구간을 제외해 기존 servo.torque-profile.v2 와 같은 4구간 결과를 냅니다.
 
 ```math
-T_{\mathrm{rms}}=\sqrt{\frac{\sum_i T_i^2 t_i}{\sum_i t_i}},\quad i \in \{\text{왕로 3구간},\ \text{복로 3구간},\ \text{정지}\}
+T_{\mathrm{rms}}=\sqrt{\frac{\sum_i T_i^2 t_i}{\sum_i t_i}},\quad i \in \{\text{3 outbound},\ \text{3 return},\ \text{dwell}\}
 ```
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |

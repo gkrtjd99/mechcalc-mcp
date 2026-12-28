@@ -226,7 +226,7 @@ register_formula(
         "title": "타이밍 벨트축 저항 토크와 운동학",
         "titleEn": "Timing belt axis resisting torque and kinematics",
         "domain": "타이밍 벨트",
-        "summary": "저항력만 부하 토크로 변환하고 질량 가속 성분은 환산 관성 계산에 남깁니다.",
+        "summary": "Only the resisting force is converted to load torque; the mass acceleration component is left to the reflected inertia calculation.",
         "latex": r"r_p=\frac{pz}{2\pi},\quad T_L=\frac{F_rr_p}{\eta},\quad \omega=\frac{v}{r_p},\quad \alpha=\frac{a}{r_p}",
         "sourceIds": ["SRC-BELT-01", "SRC-BELT-02", "SRC-MOTOR-01"],
         "contract": {**CONTRACT_COMPLETE},
@@ -364,7 +364,7 @@ register_formula(
         "title": "랙·피니언축 저항 토크와 운동학",
         "titleEn": "Rack-and-pinion axis resisting torque and kinematics",
         "domain": "랙·피니언",
-        "summary": "모듈과 잇수로 피치 지름과 반경을 계산하고, 피치 반경을 토크·관성·운동학에 사용합니다.",
+        "summary": "Calculates pitch diameter and radius from module and number of teeth, and uses the pitch radius for torque, inertia and kinematics.",
         "latex": r"d=mz,\quad r=\frac{d}{2},\quad T_L=\frac{F_rr}{\eta},\quad \omega=\frac{v}{r}",
         "sourceIds": ["SRC-GEAR-01", "SRC-GEAR-02", "SRC-MOTOR-01"],
         "contract": {**CONTRACT_COMPLETE},
@@ -416,7 +416,7 @@ register_formula(
         "title": "회전축 저항 부하 토크",
         "titleEn": "Rotary axis resisting load torque",
         "domain": "회전축",
-        "summary": "마찰 토크와 외부 토크를 합산합니다. 관성 가속 토크는 서보 토크 프로파일에서 별도 계산합니다.",
+        "summary": "Sums friction torque and external torque. Inertial acceleration torque is calculated separately in the servo torque profile.",
         "latex": r"T_L=T_f+T_{\mathrm{ext}}",
         "sourceIds": ["SRC-MOTOR-01", "SRC-DRIVE-01"],
         "contract": {**CONTRACT_COMPLETE},
@@ -470,7 +470,7 @@ register_formula(
         "latex": r"T_{\mathrm{req}}\le T_{\mathrm{allow}},\quad n_{\mathrm{req}}\le n_{\mathrm{allow}}",
         "sourceIds": ["SRC-GEARBOX-01", "SRC-COUPLING-01"],
         "assumptions": [
-            "요구 토크와 회전수의 부호는 방향이며 크기를 한계와 비교합니다. 한계는 0 이상인 해당 축의 값입니다."
+            "The signs of the required torque and rotational speed indicate direction, and their magnitudes are compared with the limits. The limits are non-negative values for the shaft concerned."
         ],
         "contract": {**CONTRACT_REQUIRES_REVIEW},
         "inputs": {

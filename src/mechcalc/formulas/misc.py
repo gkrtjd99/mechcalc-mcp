@@ -203,13 +203,13 @@ register_formula(
         "title": "컨베이어 저항력·관성력·구동 토크",
         "titleEn": "Conveyor resisting force, inertial force and drive torque",
         "domain": "컨베이어",
-        "summary": "정속 저항력과 가속 관성력을 분리하고 서보 부하 토크에는 저항 성분만 포함합니다.",
+        "summary": "Separates the constant-velocity resisting force from the accelerating inertial force; only the resisting component is included in the servo load torque.",
         "latex": r"F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\eta",
         "sourceIds": ["SRC-CONVEYOR-01", "SRC-CONVEYOR-02", "SRC-MOTOR-01"],
         "assumptions": [
-            "정방향으로 수평 또는 오르막 이동하는 구간에서 질량과 마찰계수를 사용합니다. 경사각은 0~90°, 속도와 외부 저항은 0 이상입니다.",  # noqa: E501
-            "가속 성분은 서보 환산 관성과 각가속도에서 한 번만 계산합니다. maximumForce는 입력된 가속도의 순간 힘이며 전체 주기의 최대값이 아닙니다.",  # noqa: E501
-            "내리막 회생, 역방향 운동, 벨트·풀리의 별도 회전 관성 및 기계별 마찰과 효율은 별도 평가합니다.",
+            "Uses mass and friction coefficient for segments travelling horizontally or uphill in the forward direction. The incline angle is 0–90°, and speed and external resistance are non-negative.",  # noqa: E501
+            "The acceleration component is calculated only once, from the servo-referred inertia and the angular acceleration. maximumForce is the instantaneous force at the entered acceleration, not the maximum over the whole cycle.",  # noqa: E501
+            "Downhill regeneration, reverse motion, separate rotational inertia of belts and pulleys, and machine-specific friction and efficiency are assessed separately.",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {

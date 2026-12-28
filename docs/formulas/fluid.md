@@ -48,8 +48,8 @@ Q=\frac{\dot m}{\rho}
 
 **Assumptions**
 
-- 밀도는 구하려는 체적유량의 압력·온도·조성과 동일한 상태의 밀도입니다.
-- 출력은 이 상태의 실제 체적유량이며 표준 체적유량은 아닙니다.
+- The density is at the same pressure, temperature and composition as the volumetric flow rate to be determined.
+- The output is the actual volumetric flow rate at this state, not a standard volumetric flow rate.
 
 **Applies when**
 
@@ -100,9 +100,9 @@ h=\frac{Nu\,k}{D}
 
 **Assumptions**
 
-- D는 동일 원형관의 내경, k는 해당 유체 및 온도·압력의 열전도율입니다.
-- 입력 Nu는 해당 단면·유체상태·유동 및 열 경계조건에 맞는 Nusselt 수입니다.
-- 이 식은 Nu 상관식을 선택하거나 그 상관식의 적용 가능성·정확성을 보증하지 않습니다.
+- D is the inner diameter of the same circular pipe, and k is the thermal conductivity of the fluid at the relevant temperature and pressure.
+- Input Nu is the Nusselt number matching the cross-section, fluid state, and flow and thermal boundary conditions concerned.
+- This equation does not select a Nu correlation or guarantee that correlation's applicability or accuracy.
 
 **Applies when**
 
@@ -155,9 +155,9 @@ Re=\frac{\rho vD}{\mu}
 
 **Assumptions**
 
-- 관의 내경을 특성 길이로, 해당 단면 평균 유속의 크기를 사용합니다.
-- 밀도와 동적 점도는 같은 유체의 같은 운전 상태에 대응합니다.
-- 동적 점도 μ와 동점도 ν를 혼동하지 않습니다.
+- Uses the pipe inner diameter as the characteristic length and the magnitude of the cross-sectional mean velocity.
+- Density and dynamic viscosity correspond to the same fluid at the same operating state.
+- Do not confuse dynamic viscosity μ with kinematic viscosity ν.
 
 **Applies when**
 
@@ -195,7 +195,7 @@ Re=\frac{\rho vD}{\mu}
 
 `fluid.constant-wall-temperature-pipe-length.v1` · sizing · **golden_tested** (tested against worked reference cases)
 
-일정한 벽온의 원형관에서 지정된 벌크 출구온도에 도달하기 위한 관 길이입니다.
+The pipe length required to reach a specified bulk outlet temperature in a circular pipe at constant wall temperature.
 
 ```math
 L=\frac{\dot m c_p}{h\pi D}\ln\left(\frac{T_w-T_{\mathrm{in}}}{T_w-T_{\mathrm{out}}}\right)
@@ -217,10 +217,10 @@ L=\frac{\dot m c_p}{h\pi D}\ln\left(\frac{T_w-T_{\mathrm{in}}}{T_w-T_{\mathrm{ou
 
 **Assumptions**
 
-- 단상 정상 유동이며 벽온, 관 내경, 질량유량, 정압비열 및 대류 열전달계수는 일정합니다.
-- 유체의 벌크 입출구 온도는 벽온의 같은 편에 있고, 출구 온도는 입구보다 벽온에 가깝거나 같아야 합니다.
-- 유체가 입구나 출구에서 벽온과 같으면 이 식을 사용하지 않습니다. 실제 물성 변화, 상변화, 축방향 전도 및 열손실은 별도 평가합니다.
-- 입력 h는 해당 유동·형상·열 경계조건에 맞게 이미 결정된 계수입니다. 이 식은 열전달 상관식의 타당성을 확인하지 않습니다.
+- Single-phase steady flow; the wall temperature, pipe inner diameter, mass flow rate, specific heat at constant pressure and convective heat transfer coefficient are constant.
+- The bulk inlet and outlet fluid temperatures lie on the same side of the wall temperature, and the outlet temperature must be closer to the wall temperature than the inlet temperature, or equal to it.
+- Do not use this equation if the fluid is at the wall temperature at the inlet or outlet. Actual property variation, phase change, axial conduction and heat loss are evaluated separately.
+- Input h is a coefficient already determined for the flow, geometry and thermal boundary conditions concerned. This equation does not check the validity of the heat transfer correlation.
 
 **Applies when**
 
@@ -277,8 +277,8 @@ v_{\mathrm{avg}}=\frac{Q}{A}
 
 **Assumptions**
 
-- Q는 해당 유로 단면의 실제 상태에서 측정한 체적유량입니다. 표준·기준 상태 체적유량은 변환 후 입력합니다.
-- 결과는 단면 평균 유속의 크기이며 국부 최대 유속이나 유속 분포가 아닙니다.
+- Q is the volumetric flow rate measured at the actual conditions in the relevant flow cross-section. Convert standard or reference-condition volumetric flow rates before input.
+- The result is the magnitude of the cross-sectional mean velocity, not the local maximum velocity or the velocity distribution.
 
 **Applies when**
 
@@ -333,10 +333,10 @@ v_{\mathrm{avg}}=\frac{Q}{A}
 
 **Assumptions**
 
-- 일정한 내경의 직관, 단면 평균 유속 및 구간에서 일정한 밀도와 Darcy 마찰계수를 사용합니다.
-- 유속과 내경은 같은 원형관 단면에 대응해야 합니다. 이 식은 단면적과 내경의 일치 여부를 자동 확인하지 않습니다.
-- 입력 마찰계수는 Fanning 마찰계수가 아닌 Darcy 마찰계수입니다.
-- 굴곡·밸브 등 국부손실, 고도차, 급격한 밀도 변화는 포함하지 않습니다.
+- Uses a straight pipe of constant inner diameter, the cross-section mean velocity, and a density and Darcy friction factor that are constant over the section.
+- Velocity and inner diameter must correspond to the same circular pipe cross-section. This equation does not automatically check that the cross-sectional area and inner diameter are consistent.
+- The input friction factor is the Darcy friction factor, not the Fanning friction factor.
+- Local losses from bends, valves and the like, elevation differences and abrupt density changes are not included.
 
 **Applies when**
 
@@ -375,7 +375,7 @@ v_{\mathrm{avg}}=\frac{Q}{A}
 
 `fluid.dittus-boelter-heating-nusselt.v1` · sizing · **estimate_only** (rough sizing estimate only)
 
-완전 발달한 원형관 난류의 유체 가열에 대한 제한된 경험 상관식입니다.
+A limited empirical correlation for fluid heating in fully developed turbulent flow in a circular pipe.
 
 ```math
 Nu_D=0.023Re_D^{0.8}Pr^{0.4}
@@ -397,10 +397,10 @@ Nu_D=0.023Re_D^{0.8}Pr^{0.4}
 
 **Assumptions**
 
-- 단상 정상 강제대류, 매끈한 직선 원형관, 수력학적·열적으로 발달한 난류 조건을 입력자가 확인해야 합니다.
-- 유체가 가열될 때의 지수 0.4만 지원하며 벽면의 대표 온도는 평균 벌크 유체 온도보다 높아야 합니다. 유체 냉각에 적용하지 않습니다.
-- Re와 Pr은 내경과 평균 벌크 온도에서의 유체 물성으로 계산합니다. 물성의 큰 변화 또는 상변화는 이 식으로 평가하지 않습니다.
-- Argonne 표 6.1의 10000<Re<120000, 0.7<Pr<100, L/D>60 범위를 엄격히 적용합니다. 경험적 근사이며 실제 완전 발달을 숫자 조건만으로 보장하지 않습니다.
+- The user must confirm single-phase steady forced convection in a smooth straight circular pipe under hydrodynamically and thermally developed turbulent conditions.
+- Only the exponent 0.4 for fluid heating is supported, and the representative wall temperature must be higher than the mean bulk fluid temperature. Not applicable to fluid cooling.
+- Re and Pr are calculated from the inner diameter and the fluid properties at the mean bulk temperature. Large property variations or phase change are not assessed with this equation.
+- Strictly applies the ranges 10000<Re<120000, 0.7<Pr<100 and L/D>60 from Argonne Table 6.1. This is an empirical approximation, and the numeric conditions alone do not guarantee that the flow is actually fully developed.
 
 **Applies when**
 
@@ -459,9 +459,9 @@ R_h=\frac{wh}{2(w+h)},\quad D_h=4R_h
 
 **Assumptions**
 
-- 직사각 유로가 완전히 충만하여 네 변 모두 유체에 접촉합니다.
-- 수력반경은 유동 단면적을 젖은 둘레로 나눈 값이며 수력직경은 그 네 배입니다.
-- 수력직경을 다른 유동 상관식에 사용할 때 해당 식의 비원형 유로 적용 범위를 별도로 확인해야 합니다.
+- The rectangular passage is completely full, with fluid in contact with all four sides.
+- The hydraulic radius is the flow area divided by the wetted perimeter, and the hydraulic diameter is four times that value.
+- When the hydraulic diameter is used in another flow correlation, that correlation's applicability to non-circular passages must be checked separately.
 
 **Applies when**
 
@@ -498,7 +498,7 @@ R_h=\frac{wh}{2(w+h)},\quad D_h=4R_h
 
 `fluid.fully-developed-laminar-constant-wall-nusselt.v1` · sizing · **golden_tested** (tested against worked reference cases)
 
-일정 벽면온도에서 수력학적·열적으로 완전 발달한 원형관 층류의 누셀트 수입니다.
+Nusselt number for hydrodynamically and thermally fully developed laminar flow in a circular pipe at constant wall temperature.
 
 ```math
 Nu_D=3.66
@@ -516,10 +516,10 @@ Nu_D=3.66
 
 **Assumptions**
 
-- 단상 정상 강제대류이며 원형관 유동과 열경계층이 모두 완전히 발달했습니다. 이 상태는 Reynolds 수만으로 보장되지 않습니다.
-- 관 벽 온도는 축 방향 일정하고 유체 물성은 일정합니다. 일정 열유속 벽면의 값 4.36과 혼동하지 않습니다.
-- 축방향 열전도 및 점성 발열은 무시하며, 이를 포함해 입력자가 조건 확인을 명시해야 합니다.
-- 보수적으로 0<Re<2000만 허용하며 Pr>0입니다. 입구 영역과 천이는 계산하지 않습니다.
+- Single-phase steady forced convection, with both the circular pipe flow and the thermal boundary layer fully developed. This state is not guaranteed by the Reynolds number alone.
+- The tube wall temperature is uniform along the axis and the fluid properties are constant. Do not confuse this with the value 4.36 for a uniform heat flux wall.
+- Axial heat conduction and viscous heating are neglected, and the user must explicitly confirm the conditions, including these.
+- Conservatively, only 0<Re<2000 is accepted, with Pr>0. The entrance region and transition are not calculated.
 
 **Applies when**
 
@@ -573,8 +573,8 @@ Re=\frac{vD_h}{\nu},\quad D_h=4A/P_{\mathrm{wet}}
 
 **Assumptions**
 
-- 평균속도와 수력직경, 같은 유체 상태의 동점도를 입력합니다. 원형관 내경은 수력직경과 같습니다.
-- 비원형 유로에서 이 Reynolds 수를 다른 상관식에 사용할 때 그 상관식의 적용 범위를 별도로 확인합니다.
+- Enter the mean velocity, the hydraulic diameter and the kinematic viscosity at the same fluid state. For a circular pipe, the inner diameter equals the hydraulic diameter.
+- When this Reynolds number for a non-circular passage is used in another correlation, check that correlation's range of applicability separately.
 
 **Applies when**
 
@@ -628,9 +628,9 @@ Re=\frac{vD_h}{\nu},\quad D_h=4A/P_{\mathrm{wet}}
 
 **Assumptions**
 
-- 이상기체 또는 이상기체 근사가 유효한 단일 기체 상태에만 적용합니다.
-- 압력은 절대압이며 온도는 절대온도입니다. 혼합물은 상태에 해당하는 평균 몰질량을 입력합니다.
-- 범용 몰 기체상수는 8.31446261815324 J/(mol·K)를 사용합니다.
+- Applies only to a single gas state that is ideal or for which the ideal gas approximation is valid.
+- Pressure is absolute pressure and temperature is absolute temperature. For mixtures, enter the mean molar mass corresponding to the state.
+- The universal molar gas constant is taken as 8.31446261815324 J/(mol·K).
 
 **Applies when**
 
@@ -687,10 +687,10 @@ Re=\frac{vD_h}{\nu},\quad D_h=4A/P_{\mathrm{wet}}
 
 **Assumptions**
 
-- 열량적으로 완전한 이상기체의 등엔트로피 유동이며 목에서 마하 수가 1인 이상 노즐입니다.
-- 압력과 온도는 상류 정체 절대압과 정체 절대온도, 면적은 초크된 목의 단면적입니다.
-- 손실과 열전달은 무시합니다. 실제 노즐 유출계수나 밸브의 ISO 6358 실측 계수는 포함하지 않습니다.
-- γ는 정압·정적 비열비이며 R은 해당 기체의 질량 기준 비기체상수입니다.
+- Isentropic flow of a calorically perfect ideal gas through an ideal nozzle with a Mach number of 1 at the throat.
+- Pressure and temperature are the upstream stagnation absolute pressure and stagnation absolute temperature; area is the cross-sectional area of the choked throat.
+- Losses and heat transfer are neglected. Actual nozzle discharge coefficients and measured ISO 6358 valve coefficients are not included.
+- γ is the ratio of specific heats at constant pressure and constant volume, and R is the specific gas constant of the gas on a mass basis.
 
 **Applies when**
 
@@ -744,9 +744,9 @@ f_D=\frac{64}{Re_D}
 
 **Assumptions**
 
-- 단상 정상 완전발달 원형관 층류에서 관 내경 기준 Reynolds 수를 사용합니다.
-- 결과는 Darcy 마찰계수이며 Fanning 마찰계수가 아닙니다.
-- 0 < Re < 2300 범위만 허용합니다. 천이·난류와 국부 손실은 계산하지 않습니다.
+- Uses the Reynolds number based on the pipe inner diameter for single-phase steady fully developed laminar flow in a circular pipe.
+- The result is the Darcy friction factor, not the Fanning friction factor.
+- Only the range 0 < Re < 2300 is allowed. Transitional and turbulent flow and local losses are not calculated.
 
 **Applies when**
 
@@ -798,9 +798,9 @@ L_t\approx0.05Re_D Pr D
 
 **Assumptions**
 
-- 단상 원형관 층류의 열적 입구 길이에 대한 근사식입니다.
-- Reynolds 수와 Prandtl 수는 같은 유체 상태에서 구하며 내경 기준 0 < Re ≤ 2300에만 사용합니다.
-- 입구 및 벽면 조건과 완전 발달의 정의에 따라 실제 길이는 달라질 수 있습니다.
+- An approximation for the thermal entrance length of single-phase laminar flow in a circular pipe.
+- The Reynolds and Prandtl numbers are evaluated at the same fluid state, and the equation is used only for 0 < Re ≤ 2300 based on the inner diameter.
+- The actual length may vary depending on the inlet and wall conditions and the definition of fully developed flow.
 
 **Applies when**
 
@@ -853,8 +853,8 @@ L_t\approx0.05Re_D Pr D
 
 **Assumptions**
 
-- 체적유량은 해당 유체의 밀도와 같은 압력·온도·조성에서 측정한 실제 유량입니다.
-- 표준 체적유량은 실제 상태로 변환한 뒤 입력합니다.
+- The volumetric flow rate is the actual flow measured at the same pressure, temperature and composition as the fluid density.
+- Convert standard volumetric flow to actual conditions before input.
 
 **Applies when**
 
@@ -889,7 +889,7 @@ L_t\approx0.05Re_D Pr D
 
 `fluid.orifice-us-cv-reference.v1` · sizing · **estimate_only** (rough sizing estimate only)
 
-물 60°F·차압 1 psi의 해당 오리피스 계수로 정의상 미국식 Cv 수치를 계산합니다.
+Calculates the US Cv value by definition from the coefficient of the given orifice with water at 60°F and a differential pressure of 1 psi.
 
 ```math
 C_{v,\mathrm{US}}=\frac{C_{d,\mathrm{ref}}\pi d^2}{4(3.785411784\cdot10^{-3}/60)}\sqrt{\frac{2\cdot6894.757293168361}{\rho_{60F}}}
@@ -907,10 +907,10 @@ C_{v,\mathrm{US}}=\frac{C_{d,\mathrm{ref}}\pi d^2}{4(3.785411784\cdot10^{-3}/60)
 
 **Assumptions**
 
-- Cd_ref는 동일 오리피스와 차압 탭의 물 60°F, 차압 1 psi에서 이 단순식에 적합하게 실험 또는 지정된 기준 유출계수입니다. 운전점 Cd와 같다고 추정하지 않습니다.
-- 입력 밀도는 해당 60°F 기준 물의 밀도여야 하며 그 상태와 값의 적합성은 사용자가 확인합니다. 이 함수는 물성이나 실험 조건을 검증하지 않습니다.
-- 접근유속 및 지름비 β 보정이 중요하면 별도 검증된 모델이 필요합니다. β를 자동 보정하지 않고 제조사 공인 Cv나 밸브 크기 선정을 보장하지 않습니다.
-- 출력은 차압 1 psi 물 60°F의 US gallon/min 유량 수치로 정의된 미국식 Cv입니다. 계수의 수치가 단위 규약에 의존한다는 점에 주의합니다.
+- Cd_ref is the reference discharge coefficient, measured or specified for this simplified equation, for the same orifice and differential-pressure taps with water at 60°F and a differential pressure of 1 psi. It is not assumed to equal the Cd at the operating point.
+- The input density must be the density of water at the 60°F reference, and the user confirms the suitability of that state and value. This function does not verify properties or test conditions.
+- If approach velocity and diameter ratio β corrections matter, a separately validated model is needed. β is not corrected automatically, and a manufacturer-certified Cv or valve sizing is not guaranteed.
+- The output is the US Cv, defined as the flow in US gallon/min of 60°F water at a differential pressure of 1 psi. Note that the numerical value of the coefficient depends on the unit convention.
 
 **Applies when**
 
@@ -965,8 +965,8 @@ Pr=\frac{c_p\mu}{k}
 
 **Assumptions**
 
-- 비열 cp는 질량 기준 정압 비열이며 점도 μ는 동적 점도입니다.
-- 비열·점도·열전도율은 같은 유체의 같은 온도와 압력에 대응합니다.
+- Specific heat cp is the mass-based specific heat at constant pressure, and viscosity μ is the dynamic viscosity.
+- Specific heat, viscosity and thermal conductivity correspond to the same fluid at the same temperature and pressure.
 
 **Applies when**
 
@@ -1018,9 +1018,9 @@ y_{\mathrm{sat}}=p_{\mathrm{sat}}/P
 
 **Assumptions**
 
-- 순수 물질의 증기와 액체가 같은 온도에서 평형이고 기체 혼합물을 이상기체로 근사합니다.
-- 입력 포화 증기압과 전체 압력은 같은 상태의 절대압입니다. 결과 0–1은 부피분율이며 100을 곱하면 부피 퍼센트입니다.
-- 포화 분율은 실제 측정 농도, 노출량, 가연한계 또는 안전 판정이 아닙니다.
+- The vapour and liquid of a pure substance are in equilibrium at the same temperature, and the gas mixture is approximated as an ideal gas.
+- The input saturation vapour pressure and total pressure are absolute pressures at the same state. The result, 0–1, is a volume fraction; multiply by 100 for volume percent.
+- The saturation fraction is not an actual measured concentration, exposure, flammability limit or safety determination.
 
 **Applies when**
 
@@ -1057,7 +1057,7 @@ y_{\mathrm{sat}}=p_{\mathrm{sat}}/P
 
 `fluid.sensible-cooling-airflow.v1` · sizing · **golden_tested** (tested against worked reference cases)
 
-정상 현열 수지와 사용자가 지정한 여유율로 실제 상태의 냉각 체적유량을 계산합니다.
+Calculates the actual-state cooling volumetric flow rate from a steady sensible heat balance and a user-specified margin factor.
 
 ```math
 \dot V=SF\frac{P}{\rho c_p\Delta T}
@@ -1077,11 +1077,11 @@ y_{\mathrm{sat}}=p_{\mathrm{sat}}/P
 
 **Assumptions**
 
-- 정상 단상 현열 수지이며 밀도와 정압비열은 실제 운전 조건과 온도 범위에 적합한 평균값입니다.
-- 온도상승은 냉각 유체의 출구온도에서 입구온도를 뺀 값입니다. 0보다 커야 하며 절대온도가 아닌 온도차입니다.
-- 여유율은 사용자가 선택한 무차원 값으로 1 이상입니다. 1은 여유를 더하지 않은 기본 현열 수지입니다.
-- 잠열, 누출, 미입력 열원 및 축일·전기일은 따로 고려해야 합니다. 이 계산은 설비의 안전 승인이나 최소 환기량 판정이 아닙니다.
-- 결과는 실제 상태의 m³/s입니다. m³/h로 표시할 때는 3600을 곱합니다. 기준 상태나 표준 체적유량이 아닙니다.
+- Steady single-phase sensible heat balance; density and specific heat at constant pressure are mean values suited to the actual operating conditions and temperature range.
+- Temperature rise is the coolant outlet temperature minus the inlet temperature. It must be greater than zero and is a temperature difference, not an absolute temperature.
+- The margin factor is a user-selected dimensionless value of at least 1. A value of 1 is the basic sensible heat balance without added margin.
+- Latent heat, leakage, heat sources not entered, and shaft and electrical work must be considered separately. This calculation is not a safety approval of the equipment or a determination of the minimum ventilation rate.
+- The result is in m³/s at actual conditions. Multiply by 3600 to express it in m³/h. It is not a reference-condition or standard volumetric flow rate.
 
 **Applies when**
 
@@ -1138,9 +1138,9 @@ y_{\mathrm{sat}}=p_{\mathrm{sat}}/P
 
 **Assumptions**
 
-- 단상 정상유동이며 정압 비열은 일정하거나 지정한 온도 범위의 평균값입니다.
-- 유체가 얻는 열을 양수로 정의합니다. MIT 원문의 벽으로 전달되는 열은 반대 부호입니다.
-- 운동·위치 에너지 변화와 상변화, 축일·전기일 등 별도 일률은 무시합니다.
+- Single-phase steady flow; the specific heat at constant pressure is constant or is the mean value over the specified temperature range.
+- Heat gained by the fluid is defined as positive. The heat transferred to the wall in the MIT source has the opposite sign.
+- Changes in kinetic and potential energy, phase change, and separate power terms such as shaft work and electrical work are neglected.
 
 **Applies when**
 
@@ -1177,7 +1177,7 @@ y_{\mathrm{sat}}=p_{\mathrm{sat}}/P
 
 `fluid.single-orifice-incompressible-flow.v1` · sizing · **estimate_only** (rough sizing estimate only)
 
-측정 위치와 형상에 적용되는 유출계수와 유효 차압으로 원형 오리피스 유량을 추산합니다.
+Estimates circular orifice flow from the discharge coefficient and effective differential pressure applicable to the measurement location and geometry.
 
 ```math
 Q=C_d\frac{\pi d^2}{4}\sqrt{\frac{2\Delta P}{\rho}}
@@ -1196,10 +1196,10 @@ Q=C_d\frac{\pi d^2}{4}\sqrt{\frac{2\Delta P}{\rho}}
 
 **Assumptions**
 
-- 정상 단상 비압축성 액체와 일정 밀도를 가정합니다. 차압은 압력 측정점의 높이가 같거나 위치수두를 반영한 유효 구동 차압이어야 합니다.
-- Cd는 이 식의 형상·압력 탭 위치·유동 및 측정 조건에 적합하게 실험 또는 지정한 유출계수입니다. 어떤 보정이 계수에 포함되는지 확인합니다.
-- 접근유속 및 지름비 β 보정이 중요하면 이 단순식을 적용하지 말고 해당 조건에 맞는 별도 오리피스 모델과 보정을 사용합니다.
-- 이 함수는 1/sqrt(1−β⁴) 보정이나 ISO 오리피스 유량계를 자동으로 구현하지 않으며, 압축성·기포 발생·캐비테이션·점도 및 설치 영향도 검증하지 않습니다.
+- Assumes a steady, single-phase, incompressible liquid with constant density. The differential pressure must be measured at points of equal height or be the effective driving differential pressure accounting for elevation head.
+- Cd is the discharge coefficient measured or specified to suit this equation's geometry, pressure tap locations, and flow and measurement conditions. Check which corrections are included in the coefficient.
+- If approach velocity and diameter ratio β corrections matter, do not apply this simple equation; use a separate orifice model and correction suited to those conditions.
+- This function does not automatically implement the 1/sqrt(1−β⁴) correction or ISO orifice flowmeters, and does not verify compressibility, gas bubble formation, cavitation, viscosity or installation effects.
 
 **Applies when**
 
@@ -1254,9 +1254,9 @@ Q=C_d\frac{\pi d^2}{4}\sqrt{\frac{2\Delta P}{\rho}}
 
 **Assumptions**
 
-- 단상 정상 완전발달 원형관 난류에서 내경 기준 Reynolds 수와 절대 조도를 사용합니다.
-- 4000 < Re < 10⁸, 0 ≤ 조도/내경 ≤ 0.05 범위에만 적용합니다. 천이·극단 조도는 제외합니다.
-- 결과는 Darcy 계수이며 Fanning 계수나 국부 손실 계수가 아닙니다.
+- Uses the Reynolds number based on inner diameter and the absolute roughness for single-phase steady fully developed turbulent flow in a circular pipe.
+- Applies only within 4000 < Re < 10⁸ and 0 ≤ roughness/inner diameter ≤ 0.05. Transitional flow and extreme roughness are excluded.
+- The result is the Darcy factor, not the Fanning factor or a local loss coefficient.
 
 **Applies when**
 
@@ -1295,7 +1295,7 @@ Q=C_d\frac{\pi d^2}{4}\sqrt{\frac{2\Delta P}{\rho}}
 
 `fluid.us-liquid-cv-unchoked-flow.v1` · sizing · **estimate_only** (rough sizing estimate only)
 
-미국식 밸브 Cv와 물 60°F 기준 비중으로 실제 체적유량을 계산합니다.
+Calculates the actual volumetric flow rate from the US valve Cv and the specific gravity relative to water at 60°F.
 
 ```math
 Q[\mathrm{US\ gal/min}]=C_v\sqrt{\Delta P[\mathrm{psi}]/G}
@@ -1313,11 +1313,11 @@ Q[\mathrm{US\ gal/min}]=C_v\sqrt{\Delta P[\mathrm{psi}]/G}
 
 **Assumptions**
 
-- Cv는 물 60°F, 차압 1 psi에서의 US liquid gallon/min 수치로 정의된 미국식 밸브 유량계수입니다. 숫자는 기준 단위에 의존하므로 무차원 물리상수로 취급하지 않습니다.
-- 유동은 정상 단상 비압축성 액체의 비초크 조건이며, 점성 보정이 무시될 수 있어야 합니다.
-- G는 같은 기준의 물 60°F 밀도 대비 유체 비중입니다. 밀도 kg/m³ 수치를 그대로 비중에 넣지 않습니다.
-- 캐비테이션, 초크 여부, 밸브 압력 회복, 배관 영향 및 점도 보정은 판정하거나 계산하지 않습니다. 제조사 절차로 별도 확인해야 합니다.
-- 출력은 실제 상태의 m³/s입니다. Cv의 정의 및 유체 상태를 확인하지 않은 표준·기준 체적유량이 아닙니다.
+- Cv is the US valve flow coefficient, defined as a value in US liquid gallon/min of water at 60°F with a differential pressure of 1 psi. Its numeric value depends on the reference units, so it is not treated as a dimensionless physical constant.
+- The flow is a steady, single-phase, incompressible liquid under non-choked conditions, and viscosity correction must be negligible.
+- G is the fluid specific gravity relative to the density of water at 60°F on the same basis. Do not enter a density value in kg/m³ directly as specific gravity.
+- Cavitation, choking, valve pressure recovery, piping effects and viscosity correction are neither assessed nor calculated. These must be checked separately using the manufacturer's procedure.
+- The output is in m³/s at actual conditions. It is not a standard or reference volumetric flow rate, and the Cv definition and fluid state are not checked.
 
 **Applies when**
 
@@ -1370,9 +1370,9 @@ Q[\mathrm{US\ gal/min}]=C_v\sqrt{\Delta P[\mathrm{psi}]/G}
 
 **Assumptions**
 
-- 순수한 물, 절대압력 0.1 MPa의 안정 액체 영역에 대한 식입니다.
-- 사용 범위는 273.16 K 이상 372.75 K 이하로 원문 액체 안정 영역 내로 제한합니다.
-- 이 범위에서 원문은 약 1% 확장 불확도(k=2)를 제시합니다. 다른 압력·유체·상태에 적용하지 않습니다.
+- This equation is for pure water in the stable liquid region at an absolute pressure of 0.1 MPa.
+- The range of use is limited to 273.16 K to 372.75 K inclusive, within the stable liquid region of the source.
+- Over this range the source gives an expanded uncertainty of about 1% (k=2). Do not apply to other pressures, fluids or states.
 
 **Applies when**
 

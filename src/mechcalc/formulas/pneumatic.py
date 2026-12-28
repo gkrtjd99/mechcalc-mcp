@@ -115,8 +115,8 @@ register_formula(
         "latex": r"\frac{p_*}{p_t}=\left(\frac{2}{\gamma+1}\right)^{\frac{\gamma}{\gamma-1}}",
         "sourceIds": ["SRC-NASA-ISENTROPIC-01"],
         "assumptions": [
-            "열량적으로 완전한 이상기체의 등엔트로피 유동이며 목에서 마하 수는 1입니다.",
-            "압력비의 분모는 상류 정체 절대압입니다.",
+            "Isentropic flow of a calorically perfect ideal gas, with a Mach number of 1 at the throat.",
+            "The denominator of the pressure ratio is the upstream stagnation absolute pressure.",
         ],  # noqa: E501
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {"specificHeatRatio": quantity_descriptor("ratio", "1")},
@@ -233,8 +233,8 @@ register_formula(
         "latex": r"F_{\mathrm{th}}=p_gA",
         "sourceIds": ["SRC-PNEUMATIC-01", "SRC-PNEUMATIC-03"],
         "assumptions": [
-            "게이지 압력과 대기 배기를 사용합니다.",
-            "마찰, 배압, 동적 압력 강하는 포함하지 않습니다.",
+            "Uses gauge pressure and exhaust to atmosphere.",
+            "Friction, back pressure and dynamic pressure drop are not included.",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -436,9 +436,9 @@ register_formula(
         "latex": r"V_N=V_w\frac{P_{\mathrm{abs}}}{P_N}\frac{T_N}{T_w}",
         "sourceIds": ["SRC-PNEUMATIC-01", "SRC-PNEUMATIC-02", "SRC-PNEUMATIC-05"],
         "assumptions": [
-            "이상기체와 등온 충전을 사용합니다. 표준 상태와 작동 온도를 입력 또는 명시적 기본 상수로 둡니다.",
-            "deadVolume은 한 사이클의 추가 체적을 신장·복귀에 절반씩 나눠 그 전체를 작동 절대압 상태로 환산합니다. 잔류 공기와 배관의 초기압력·배기 조건은 모델링하지 않습니다.",  # noqa: E501
-            "배관 등 잔류 공기가 있는 실제 공급 소비량과 다를 수 있으므로 이 추가 체적의 의미와 충전 조건을 별도 검토해야 합니다.",  # noqa: E501
+            "Uses an ideal gas and isothermal filling. Standard conditions and operating temperature are set as inputs or explicit default constants.",
+            "deadVolume splits the additional volume per cycle equally between extension and retraction and converts all of it to the absolute working pressure state. Residual air and the initial pressure and exhaust conditions of the piping are not modelled.",  # noqa: E501
+            "This may differ from actual supply consumption where residual air remains in piping and the like, so the meaning of this additional volume and the filling conditions must be reviewed separately.",  # noqa: E501
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -610,9 +610,9 @@ register_formula(
         "latex": r"Q=600C(P_1+0.1)\sqrt{\frac{293}{273+t}}\,\phi(r,b)",
         "sourceIds": ["SRC-STD-03", "SRC-PNEUMATIC-06"],
         "assumptions": [
-            "P1과 P2는 MPa 게이지 압력입니다.",
-            "C는 dm³/(s·bar)입니다.",
-            "출력은 dm³/min(ANR)입니다.",
+            "P1 and P2 are gauge pressures in MPa.",
+            "C is in dm³/(s·bar).",
+            "The output is in dm³/min (ANR).",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -727,13 +727,13 @@ register_formula(
         "title": "일정 챔버 상태를 가정한 실린더 이상 속도",
         "titleEn": "Ideal cylinder speed assuming constant chamber conditions",
         "domain": "공압",
-        "summary": "표준 유량을 챔버 상태의 체적 유량으로 환산해 면적으로 나눈 조건부 이상 속도입니다.",
+        "summary": "A conditional ideal velocity obtained by converting the standard flow to volumetric flow at chamber conditions and dividing by the area.",
         "latex": r"Q_w=Q_N\frac{P_N}{P_m}\frac{T_m}{T_N},\quad v_{\mathrm{ideal}}=\frac{Q_w}{A},\quad t_{\mathrm{ideal}}=\frac{h}{v_{\mathrm{ideal}}}",  # noqa: E501
         "sourceIds": ["SRC-PNEUMATIC-02"],
         "assumptions": [
-            "챔버 압력과 온도가 일정한 준정상 상태이며 유입 기체의 체적 유량이 피스톤 체적 변화에 대응합니다.",
-            "압축 기체의 팽창·저장, 배출측 압력 변화, 배관 동특성, 쿠션, 마찰, stick-slip을 포함하지 않습니다.",
-            "출력 이름에 upper/lower가 남아 있지만 이 결과는 실제 속도의 보편적 상한이나 이동시간의 하한이 아니며, 그 자체로 설계 요구사항의 합격·기각에 사용할 수 없습니다.",
+            "Quasi-steady state with constant chamber pressure and temperature; the volumetric flow of incoming gas corresponds to the change in piston volume.",
+            "Expansion and storage of the compressed gas, exhaust-side pressure changes, piping dynamics, cushioning, friction and stick-slip are not included.",
+            "Although the output names retain upper/lower, these results are not universal upper limits on actual speed or lower limits on travel time, and cannot on their own be used to accept or reject design requirements.",
         ],  # noqa: E501
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -827,7 +827,7 @@ register_formula(
         "latex": r"F_{\mathrm{allow}}=\frac{\pi^2EI}{(KL)^2S},\quad I=\frac{\pi d^4}{64}",
         "sourceIds": ["SRC-PNEUMATIC-01"],
         "assumptions": [
-            "안전계수는 1 이상입니다. 1은 이상 탄성 좌굴하중에 여유를 더하지 않으며 설치·설계기준의 만족을 보장하지 않습니다."
+            "The safety factor is at least 1. A value of 1 adds no margin to the ideal elastic buckling load and does not guarantee compliance with installation or design standards."
         ],  # noqa: E501
         "contract": _contract(CONTRACT_REQUIRES_REVIEW),
         "inputs": {

@@ -47,10 +47,10 @@ _contract = {
     "inputGroups": [],
 }
 _common_assumptions = [
-    "ASME BPVC VIII-1 2025판의 내부압력에 대한 해당 부위 압력항입니다. 모든 하중 또는 전체 압력용기 설계·검사·운전 승인이 아닙니다.",
-    "허용응력은 해당 재질과 설계온도의 값이며 효율은 해당 이음과 개구 사이 리가먼트 효율 중 적용되는 더 작은 값입니다.",
-    "유효두께는 압력 저항에 사용할 두께로 부식·가공 등 적용 여유를 반영했습니다. 반경은 해당 부위의 내측 반경입니다.",
-    "전단, 노즐·개구, 외력, 외압, 접합부 상세, 다른 형상 및 해당 코드의 나머지 요건은 별도 검토합니다. 입력자는 적용 조건을 확인해야 합니다.",
+    "This is the pressure term for the relevant part under internal pressure in ASME BPVC VIII-1 2025 edition. It is not an approval for all loads or for the design, inspection or operation of the whole pressure vessel.",
+    "Allowable stress is the value for the material and design temperature concerned, and efficiency is the smaller applicable value of the joint efficiency and the ligament efficiency between openings.",
+    "The effective thickness is the thickness used for pressure resistance, with applicable allowances such as corrosion and machining accounted for. The radius is the inside radius of the part concerned.",
+    "Shear, nozzles and openings, external forces, external pressure, joint details, other geometries and the remaining requirements of the applicable code are reviewed separately. The user must confirm the conditions of application.",
 ]
 
 
@@ -136,7 +136,7 @@ for _config in [
         "thicknessLimit": 0.5,
         "pressureLimit": 0.385,
         "stepLabel": "UG-27(c)(1) circumferential stress pressure term",
-        "shapeAssumption": "원통 쉘의 원주응력과 관련된 세로 이음 또는 개구 리가먼트의 효율을 사용합니다.",
+        "shapeAssumption": "Uses the efficiency of the longitudinal joint or opening ligament associated with the circumferential stress of a cylindrical shell.",
     },
     {
         "id": "pressure.asme-2025-cylindrical-longitudinal-term.v1",
@@ -150,7 +150,7 @@ for _config in [
         "thicknessLimit": 0.5,
         "pressureLimit": 1.25,
         "stepLabel": "UG-27(c)(2) longitudinal stress pressure term",
-        "shapeAssumption": "원통 쉘의 길이응력과 관련된 원주 이음 또는 개구 리가먼트의 효율을 사용합니다. 원주응력 항도 별도 평가합니다.",
+        "shapeAssumption": "Uses the efficiency of the circumferential joint or opening ligament associated with the longitudinal stress of a cylindrical shell. The circumferential stress term is also evaluated separately.",
     },
     {
         "id": "pressure.asme-2025-spherical-or-hemispherical-term.v1",
@@ -165,7 +165,7 @@ for _config in [
         "pressureLimit": 0.665,
         "shape": True,
         "stepLabel": "UG-27(d) sphere or UG-32(e) hemispherical head pressure term",
-        "shapeAssumption": "형상은 전체 구형 쉘 또는 압력에 대해 오목한 반구형 헤드만 지원합니다. 반구형 헤드의 반경은 내측 크라운 반경입니다.",
+        "shapeAssumption": "Only complete spherical shells or hemispherical heads concave to pressure are supported. The radius of a hemispherical head is the inside crown radius.",
     },
 ]:
     register_formula(
@@ -175,7 +175,7 @@ for _config in [
             "titleEn": _config["titleEn"],
             "domain": "압력 용기",
             "latex": _config["latex"],
-            "summary": "ASME 2025판의 한 부위에 대한 내부 압력차 계산항입니다.",
+            "summary": "This is the internal pressure-difference calculation term for one part under the ASME 2025 edition.",
             "sourceIds": _config["sourceIds"],
             "contract": _contract,
             "assumptions": [*_common_assumptions, _config["shapeAssumption"]],

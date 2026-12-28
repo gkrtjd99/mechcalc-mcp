@@ -96,14 +96,14 @@ register_formula(
         "title": "3상 모터 부하 전력과 선전류",
         "titleEn": "Three-phase motor load power and line current",
         "domain": "전기",
-        "summary": "주어진 실제 축 출력, 운전 효율, 실제 역률과 선간 RMS 전압으로 모터 단자의 정상상태 입력 전력·피상전력·선전류를 계산합니다.",  # noqa: E501
+        "summary": "Calculates the steady-state input power, apparent power and line current at the motor terminals from the given actual shaft output, operating efficiency, actual power factor and line-to-line RMS voltage.",  # noqa: E501
         "latex": r"P_{\mathrm{in}}=P_{\mathrm{shaft}}/\eta,\quad S=P_{\mathrm{in}}/PF,\quad I=S/(\sqrt{3}V_{\mathrm{LL}})",
         "sourceIds": ["SRC-ELECTRICAL-01"],
         "assumptions": [
-            "평형 3상 정상상태이며 선간 전압은 RMS이고 역률은 해당 운전점의 실제 역률입니다.",
-            "축 출력, 효율 및 역률은 같은 운전점의 실측값 또는 타당한 추정값이어야 합니다.",
-            "결과는 모터 단자의 전기 입력이며 인버터·변압기·배선 손실과 기동전류를 포함하지 않습니다.",
-            "계산값은 보호기기, 케이블 또는 변압기 정격의 최종 선정이 아닙니다.",
+            "Balanced three-phase steady state; the line-to-line voltage is RMS and the power factor is the actual power factor at that operating point.",
+            "Shaft output, efficiency and power factor must be measured or reasonably estimated values at the same operating point.",
+            "The result is the electrical input at the motor terminals and excludes inverter, transformer and wiring losses and starting current.",
+            "The calculated value is not a final selection of protective device, cable or transformer ratings.",
         ],
         "contract": {
             "schemaVersion": CONTRACT_SCHEMA_VERSION,
@@ -196,16 +196,16 @@ register_formula(
         "title": "광속법 조명 기구 수와 소비 전력",
         "titleEn": "Luminaire count and power consumption by the lumen method",
         "domain": "조명",
-        "summary": "면적, 목표 평균 유지조도, 등기구 광속, 이용률과 유지율로 최소 정수 기구 수 및 연결 전력을 계산합니다.",
+        "summary": "Calculates the minimum whole number of luminaires and the connected power from area, target maintained average illuminance, luminaire luminous flux, utilisation factor and maintenance factor.",
         "latex": r"N=\left\lceil\frac{E_{\mathrm{target}}A}{\Phi_{\mathrm{luminaire}}UF\,MF}\right\rceil,\quad P=N P_{\mathrm{luminaire}}",
         "sourceIds": ["SRC-LIGHTING-01", "SRC-LIGHTING-02"],
         "assumptions": [
-            "목표는 작업면의 평균 유지조도이며 등기구가 균일하게 배치되고 같은 광도 특성을 갖는 광속법의 예비 추정입니다.",
-            "광속은 램프가 아닌 등기구 전체에서 방출되는 초기 광속이며 이용률은 이 등기구 광속에 대한 room utilization factor입니다. 램프 기준 CU를 그대로 혼용하지 않습니다.",  # noqa: E501
-            "이용률은 선택한 기구와 공간의 반사·배치 조건에 맞는 광도 자료에서 가져옵니다. 반사 조건에 따라 1을 넘는 이용률도 일률적으로 배제하지 않습니다.",  # noqa: E501
-            "유지율은 선택된 광속의 초기 값에 적용되며 이미 감가된 유지 광속을 넣을 경우 감가를 중복해서는 안 됩니다.",
-            "기구당 전력은 드라이버를 포함한 해당 운전 조건의 입력 전력입니다. 조광이나 배선·제어 손실은 별도로 반영해야 합니다.",  # noqa: E501
-            "균제도, 눈부심, 배광, 비상조명, 자연광·국부조명 및 배선·제어 손실은 평가하지 않습니다.",
+            "The target is the maintained average illuminance on the working plane; this is a preliminary lumen-method estimate in which luminaires are evenly arranged and have the same luminous intensity characteristics.",
+            "The luminous flux is the initial flux emitted by the whole luminaire, not the lamp, and the utilisation factor is the room utilization factor relative to that luminaire flux. Do not mix in a lamp-based CU as is.",  # noqa: E501
+            "The utilisation factor is taken from photometric data matching the chosen luminaire and the room's reflectance and layout conditions. Utilisation factors above 1 are not excluded across the board, since they can occur depending on reflectance conditions.",  # noqa: E501
+            "The maintenance factor is applied to the initial value of the selected luminous flux; if an already depreciated maintained flux is entered, depreciation must not be applied twice.",
+            "Power per luminaire is the input power at the relevant operating condition, including the driver. Dimming and wiring and control losses must be accounted for separately.",  # noqa: E501
+            "Uniformity, glare, light distribution, emergency lighting, daylight and local lighting, and wiring and control losses are not assessed.",
         ],
         "contract": {
             "schemaVersion": CONTRACT_SCHEMA_VERSION,

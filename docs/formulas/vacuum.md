@@ -74,9 +74,9 @@ F_{\mathrm{TH}}=m\left(g+\frac{a_t}{\mu}+a_n\right)S
 
 **Assumptions**
 
-- 흡착면은 수평이며 중력은 흡착면의 법선 방향으로 작용합니다. 수직 또는 기울어진 흡착면에는 이 식을 적용하지 않습니다.
-- 가속도 성분은 패드 법선과 전단 방향으로 분리합니다.
-- 마찰계수는 실제 워크와 패드 조합으로 확인합니다.
+- The suction surface is horizontal, and gravity acts normal to the suction surface. Do not apply this equation to vertical or inclined suction surfaces.
+- Acceleration components are split into the pad-normal and shear directions.
+- Confirm the friction coefficient with the actual workpiece and pad combination.
 
 **Applies when**
 

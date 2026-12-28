@@ -114,13 +114,13 @@ register_formula(
         "title": "발열에 의한 열변위",
         "titleEn": "Thermal displacement from heat generation",
         "domain": "구조",
-        "summary": "선팽창계수, 온도 상승, 대상 길이로 축방향 열변위를 계산합니다.",
+        "summary": "Calculates axial thermal displacement from the linear expansion coefficient, temperature rise and length concerned.",
         "latex": r"\Delta\ell = \rho\,\Delta t\,\ell",
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-STRUCTURE-01"],
         "assumptions": [
-            "expansionCoefficient(ρ)는 1/K 단위의 순수 수치입니다. 강재 볼나사축은 12×10⁻⁶ /K 를 사용합니다.",
-            "temperatureRise(Δt)는 온도 차이(K = ℃ 차이)의 순수 수치입니다. 절대온도가 아니므로 물리량 온도 kind 를 사용하지 않습니다.",  # noqa: E501
-            "축 전체가 균일하게 승온한다고 가정하며, 구배가 있는 경우 구간별로 나누어 합산해야 합니다.",
+            "expansionCoefficient(ρ) is a pure number in 1/K. For steel ball screw shafts, use 12×10⁻⁶ /K.",
+            "temperatureRise(Δt) is a pure number for a temperature difference (K = ℃ difference). It is not an absolute temperature, so the physical-quantity temperature kind is not used.",  # noqa: E501
+            "The whole shaft is assumed to heat uniformly; if there is a temperature gradient, divide it into segments and sum.",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -165,13 +165,13 @@ register_formula(
         "title": "자세 변화(피칭·요잉)에 의한 위치 오차",
         "titleEn": "Position error from attitude change (pitching/yawing)",
         "domain": "구조",
-        "summary": "테이블 각도 오차와 측정점까지의 오프셋 거리로 위치결정 오차 성분을 계산합니다.",
+        "summary": "Calculates the positioning error component from the table angular error and the offset distance to the measurement point.",
         "latex": r"\Delta a = \ell \sin\theta",
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-LMG-03"],
         "assumptions": [
-            "offsetDistance는 회전 중심에서 위치를 평가하는 점까지의 거리입니다.",
-            "angularError는 부호 있는 각도 물리량이며 초(arcsec) 단위 입력도 deg 로 환산해 넣습니다(1″ = 1/3600°).",
-            "미소각이면 Δa ≈ ℓ·θ 로 근사할 수 있지만 여기서는 sin 을 그대로 계산합니다.",
+            "offsetDistance is the distance from the centre of rotation to the point at which position is evaluated.",
+            "angularError is a signed angular quantity; inputs in arcseconds (arcsec) are also converted to deg before entry (1″ = 1/3600°).",
+            "For small angles this can be approximated as Δa ≈ ℓ·θ, but here sin is calculated as is.",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -308,7 +308,7 @@ register_formula(
         "latex": r"\sigma = \frac{M}{W},\quad \sigma_{\mathrm{allow}}=\frac{R_{p0.2}}{S}",
         "sourceIds": ["SRC-STRUCTURE-01"],
         "assumptions": [
-            "안전계수는 1 이상입니다. 1은 여유를 더하지 않은 계산이며 해당 설계기준의 만족을 보장하지 않습니다."
+            "The safety factor is at least 1. A value of 1 is a calculation without added margin and does not guarantee compliance with the applicable design standard."
         ],
         "contract": _contract(CONTRACT_REQUIRES_REVIEW),
         "inputs": {
@@ -371,7 +371,7 @@ register_formula(
         "latex": r"P_{\mathrm{cr}}=\frac{\pi^2EI}{(KL)^2},\quad P_{\mathrm{allow}}=\frac{P_{\mathrm{cr}}}{S}",
         "sourceIds": ["SRC-STRUCTURE-01"],
         "assumptions": [
-            "안전계수는 1 이상입니다. 1은 이상 탄성 좌굴하중에 여유를 더하지 않으며 설계기준의 만족을 보장하지 않습니다."
+            "The safety factor is at least 1. A value of 1 adds no margin to the ideal elastic buckling load and does not guarantee compliance with design standards."
         ],  # noqa: E501
         "contract": _contract(CONTRACT_REQUIRES_REVIEW),
         "inputs": {

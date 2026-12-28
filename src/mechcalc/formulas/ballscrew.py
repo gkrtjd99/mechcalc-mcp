@@ -235,15 +235,15 @@ register_formula(
         "title": "볼스크류 저항 부하 토크",
         "titleEn": "Ball screw resisting load torque",
         "domain": "볼스크류",
-        "summary": "축방향 저항력을 토크로 변환합니다. 전달효율이 가속 하중에도 적용되면 accelerationForce를 별도 입력하여 (F_r+F_a)P/(2πη)를 계산합니다.",  # noqa: E501
+        "summary": "Converts the axial resisting force into torque. If the transmission efficiency also applies to the acceleration load, enter accelerationForce separately to calculate (F_r+F_a)P/(2πη).",  # noqa: E501
         "latex": r"T_L=\frac{(F_r+F_a)P_h}{2\pi\eta}+T_p",
         "sourceIds": ["SRC-BALLSCREW-03", "SRC-MOTOR-01"],
         "assumptions": [
-            "resistingForce에는 중력, 마찰, 외력만 포함합니다.",
-            "accelerationForce 기본값은 0이므로 기존 저항 토크 계산은 유지됩니다.",
-            "accelerationForce를 입력하면 해당 직선 질량의 가속 토크가 이미 포함됩니다. 같은 질량의 Jα를 다시 더하지 않습니다.",  # noqa: E501
-            "직선 하중 전달효율은 저항력과 가속력 모두에 적용합니다. 모터축 측 회전 관성 토크는 이 효율 경계 밖에서 별도로 더합니다.",  # noqa: E501
-            "효율은 선택한 운전 방향의 값입니다.",
+            "resistingForce includes only gravity, friction and external forces.",
+            "accelerationForce defaults to 0, so the existing resisting torque calculation is unchanged.",
+            "When accelerationForce is entered, the acceleration torque of that linear mass is already included. Do not add Jα for the same mass again.",  # noqa: E501
+            "The linear load transmission efficiency applies to both the resisting and acceleration forces. Rotational inertia torque on the motor shaft side is added separately, outside this efficiency boundary.",  # noqa: E501
+            "Efficiency is the value for the selected operating direction.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -341,13 +341,13 @@ register_formula(
         "title": "볼스크류 등가 평균 축하중 (deprecated)",
         "titleEn": "Ball screw equivalent mean axial load (deprecated)",
         "domain": "볼스크류",
-        "summary": "[deprecated — ballscrew.equivalent-mean-load.v2 사용] 가속, 정속, 감속 3구간의 이동거리로 하중 절대값을 세제곱 평균합니다. 분모가 입력한 3구간 거리 합으로 고정되어 있어 왕복(6구간) 사이클과 부호가 바뀌는 하중을 전체 사이클 규약대로 처리하지 못합니다.",  # noqa: E501
+        "summary": "[deprecated — use ballscrew.equivalent-mean-load.v2] Takes the cube mean of absolute load values, weighted by travel distance, over three segments: acceleration, constant speed and deceleration. Because the denominator is fixed to the sum of the three entered segment distances, round-trip (six-segment) cycles and loads that change sign cannot be handled according to the full-cycle convention.",  # noqa: E501
         "latex": r"F_m=\sqrt[3]{\frac{|F_a|^3s_a+|F_c|^3s_c+|F_d|^3s_d}{s_a+s_c+s_d}}",
         "sourceIds": ["SRC-BALLSCREW-01"],
         "assumptions": [
-            "동일한 볼스크류 리드를 사용하므로 이동거리 가중은 회전수 가중과 같습니다.",
-            "정지 구간은 회전 수명 가중에서 제외합니다.",
-            "DEPRECATED: 이 단순식은 왕복 전체 구간과 하중 방향을 표현하지 않으므로 ballscrew.equivalent-mean-load.v2를 사용하십시오.",  # noqa: E501
+            "Because the same ball screw lead is used, travel-distance weighting is equivalent to rotational-speed weighting.",
+            "Dwell segments are excluded from the rotational life weighting.",
+            "DEPRECATED: this simplified equation does not represent the full round-trip sequence or the load direction; use ballscrew.equivalent-mean-load.v2 instead.",  # noqa: E501
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -557,16 +557,16 @@ register_formula(
         "title": "볼스크류 등가 평균 축하중 (사이클 전체·하중 방향별)",
         "titleEn": "Ball screw equivalent mean axial load (full cycle, by load direction)",
         "domain": "볼스크류",
-        "summary": "사이클 전체 구간을 하중 부호별 두 그룹으로 나누어 각각 세제곱 평균을 구하고, 분모는 항상 사이클 전체 주행거리를 사용합니다. 최종 평균 축하중은 두 그룹 중 큰 값입니다.",  # noqa: E501
+        "summary": "The whole cycle is divided into two groups by load sign and a cubic mean is taken for each; the denominator is always the total cycle travel distance. The final mean axial load is the larger of the two groups.",  # noqa: E501
         "latex": r"F_{\mathrm{am}1}=\sqrt[3]{\frac{\sum_{F_i>0}F_i^3\ell_i}{\sum_i \ell_i}},\quad F_{\mathrm{am}2}=\sqrt[3]{\frac{\sum_{F_i<0}|F_i|^3\ell_i}{\sum_i \ell_i}},\quad F_{\mathrm{am}}=\max(F_{\mathrm{am}1},F_{\mathrm{am}2})",  # noqa: E501
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-BALLSCREW-05"],
         "assumptions": [
-            "동일한 볼스크류 리드를 사용하므로 이동거리 가중은 회전수 가중과 같습니다.",
-            "분모는 사이클 전체 주행거리입니다. 왕복 사이클이면 Σℓ = 2·ℓs 가 됩니다.",
-            "하중 방향이 바뀌면 너트의 반대쪽 볼 궤도가 하중을 받으므로 부호별로 분리해 평균합니다. 반대 부호 구간은 해당 그룹에서 0으로 처리합니다.",  # noqa: E501
-            "각 이동거리는 음수가 될 수 없습니다. 전체 이동거리를 별도로 입력하면 구간 거리의 합 이상이어야 하며, 입력하지 않은 나머지 이동구간의 축하중은 0으로 가정합니다.",  # noqa: E501
-            "returnStroke='reverse-resistance'는 복로(역방향) 구간을 F' = 2·F_gravity − F 로 생성합니다. 방향이 바뀌면 마찰·저항·관성력의 부호가 모두 반전되고 중력 성분만 유지되기 때문입니다.",  # noqa: E501
-            "segments 배열의 각 항목은 물리량이거나 canonical SI 스칼라(force=N, distance=m)입니다.",
+            "Because the same ball screw lead is used, travel-distance weighting is equivalent to rotational-speed weighting.",
+            "The denominator is the total travel distance of the cycle. For a reciprocating cycle, Σℓ = 2·ℓs.",
+            "When the load direction reverses, the opposite ball track of the nut carries the load, so averaging is done separately by sign. Segments of the opposite sign are treated as zero in each group.",  # noqa: E501
+            "Each travel distance cannot be negative. If a total travel distance is entered separately, it must be at least the sum of the segment distances, and the axial load over the remaining travel not entered is assumed to be 0.",  # noqa: E501
+            "returnStroke='reverse-resistance' generates the return (reverse) segments as F' = 2·F_gravity − F. This is because, when the direction reverses, the signs of friction, resistance and inertial forces all reverse while only the gravity component stays the same.",  # noqa: E501
+            "Each item in the segments array is either a physical quantity or a canonical SI scalar (force=N, distance=m).",
         ],
         "contract": {**CONTRACT_REQUIRES_REVIEW},
         "inputs": {
@@ -633,10 +633,10 @@ register_formula(
         "latex": r"L_{10m}=\left(\frac{C_a}{f_w F_m}\right)^3 10^6,\quad L_h=\frac{L_{10m}}{60n}",
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-BALLSCREW-05"],
         "assumptions": [
-            "지수 3은 볼 접촉(점 접촉) 기준입니다.",
-            "angularSpeed는 사이클 평균 회전수 N_m 이어야 합니다. 운전 회전수(N_max)를 넣으면 정지·가감속 시간이 반영되지 않아 수명시간이 과소평가됩니다. N_m 은 ballscrew.mean-rotation-speed.v1 로 계산합니다.",  # noqa: E501
-            "loadFactor f_w 는 1 이상이며 운전 속도와 적용 조건에 따라 선택하는 명시적 정책 입력입니다. 1은 운전 하중 보정을 더하지 않습니다.",  # noqa: E501
-            "THK에서는 하중계수를 적용한 수명을 수정 정격 수명 L10m이라 부릅니다. f_w=1이면 기본 정격 수명과 일치합니다. 예압 등의 제품별 영향은 별도 검토합니다.",  # noqa: E501
+            "The exponent 3 is for ball contact (point contact).",
+            "angularSpeed must be the cycle-average rotational speed N_m. Entering the operating speed (N_max) ignores dwell and acceleration/deceleration time and underestimates the life in hours. Calculate N_m with ballscrew.mean-rotation-speed.v1.",  # noqa: E501
+            "loadFactor f_w is at least 1 and is an explicit policy input chosen according to the operating speed and application conditions. A value of 1 adds no correction for operating loads.",  # noqa: E501
+            "THK calls the life with the load factor applied the modified rating life L10m. With f_w=1 it equals the basic rating life. Product-specific effects such as preload are reviewed separately.",  # noqa: E501
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -687,13 +687,13 @@ register_formula(
         "title": "볼스크류 사이클 평균 회전수",
         "titleEn": "Ball screw cycle mean rotational speed",
         "domain": "볼스크류",
-        "summary": "분당 왕복 횟수와 스트로크로 사이클 평균 회전수를 계산합니다. 1왕복은 2·ℓs 만큼 나사축이 회전합니다.",
+        "summary": "Calculates the cycle-average rotational speed from the number of round trips per minute and the stroke. One round trip corresponds to screw shaft rotation over a travel of 2·ℓs.",
         "latex": r"N_m=\frac{2 n \ell_s}{P_h}",
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-BALLSCREW-05"],
         "assumptions": [
-            "1 사이클은 스트로크 왕복 1회입니다.",
-            "정지 시간과 가감속 시간은 이미 분당 왕복 횟수에 포함되어 있습니다.",
-            "편도 운전에는 계수 2가 맞지 않으므로 이 공식을 사용하지 않습니다.",
+            "One cycle is one stroke round trip.",
+            "Dwell time and acceleration and deceleration times are already included in the number of round trips per minute.",
+            "This formula is not used for one-way operation because the factor 2 does not apply.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -741,10 +741,10 @@ register_formula(
         "title": "볼스크류 정격수명 시간 (평균 회전수 기준)",
         "titleEn": "Ball screw rated life in hours (based on mean rotational speed)",
         "domain": "볼스크류",
-        "summary": "회전 정격수명을 사이클 평균 회전수로 나누어 수명시간으로 환산합니다.",
+        "summary": "Converts the rotational rated life to life in hours by dividing by the cycle-average rotational speed.",
         "latex": r"L_h=\frac{L_{10}}{60 N_m}",
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-BALLSCREW-05"],
-        "assumptions": ["N_m 은 정지 시간을 포함한 사이클 평균 회전수입니다."],
+        "assumptions": ["N_m is the cycle-average rotational speed including dwell time."],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
             "lifeRevolutions": _quantity_descriptor("count", "1"),
@@ -784,10 +784,12 @@ register_formula(
         "title": "볼스크류 주행수명",
         "titleEn": "Ball screw travel life",
         "domain": "볼스크류",
-        "summary": "회전 정격수명에 리드를 곱해 주행거리 수명으로 환산합니다.",
+        "summary": "Converts the rotational rated life to travel-distance life by multiplying by the lead.",
         "latex": r"L_s = L_{10}\,P_h\times10^{-6}\ [\mathrm{km}]",
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-BALLSCREW-05"],
-        "assumptions": ["10^-6 은 mm → km 환산 계수입니다. 엔진 내부는 SI(m)로 계산합니다."],
+        "assumptions": [
+            "10^-6 is the mm → km conversion factor. The engine calculates internally in SI (m)."
+        ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
             "lifeRevolutions": _quantity_descriptor("count", "1"),
@@ -847,13 +849,13 @@ register_formula(
         "title": "볼스크류 예압 기준토크",
         "titleEn": "Ball screw reference preload torque",
         "domain": "볼스크류",
-        "summary": "예압하중과 리드각으로 정위치 예압 너트의 기준 예압토크를 계산합니다.",
+        "summary": "Calculates the reference preload torque of a fixed-position preload nut from the preload and lead angle.",
         "latex": r"\tan\beta=\frac{P_h}{\pi D},\quad T_p = k_p\,(\tan\beta)^{-0.5}\,\frac{F_{a0}P_h}{2\pi}",
         "sourceIds": ["SRC-BALLSCREW-03"],
         "assumptions": [
-            "D는 볼 중심경입니다(나사축 외경이 아닙니다).",
-            "예압토크 계수 k_p는 호출자가 선택한 검증된 정책에서 명시적으로 제공합니다.",
-            "결과는 기준토크이며 실제 허용 범위는 제품 자료의 토크 변동율 조건으로 별도 결정합니다.",
+            "D is the ball centre diameter (not the screw shaft outer diameter).",
+            "The preload torque coefficient k_p is supplied explicitly from a verified policy chosen by the caller.",
+            "The result is a reference torque; the actual allowable range is determined separately from the torque variation conditions in the product data.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -924,13 +926,13 @@ register_formula(
         "title": "볼스크류 축 종합 위치결정정도",
         "titleEn": "Ball screw axis total positioning accuracy",
         "domain": "볼스크류",
-        "summary": "리드정도 오차, 자세변화(피칭·요잉) 오차, 열변위를 산술 합산해 종합 위치결정정도를 계산합니다.",
+        "summary": "Calculates overall positioning accuracy by arithmetically summing lead accuracy error, attitude-change (pitching/yawing) error and thermal displacement.",
         "latex": r"\Delta p = \Delta_{\mathrm{lead}} + \Delta_a + \Delta\ell",
         "sourceIds": ["SRC-BALLSCREW-01"],
         "assumptions": [
-            "indicative reference model 선정예는 각 성분을 제곱합평방근(RSS)이 아니라 산술 합으로 더합니다(최악값 기준).",
-            "리드정도 오차는 정도등급표의 이동량 오차를 실제 이송 거리로 환산한 값입니다.",
-            "통계적 합성이 정당화되는 경우에만 rootSumSquareComparison 값을 참고로 사용할 수 있습니다.",
+            "The indicative reference model selection example adds the components arithmetically (worst case), not as a root sum of squares (RSS).",
+            "Lead accuracy error is the travel error from the accuracy-grade table converted to the actual feed distance.",
+            "The rootSumSquareComparison value may be used for reference only where statistical combination is justified.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -1018,13 +1020,13 @@ register_formula(
         "title": "볼스크류 위험속도 경간 운전영역",
         "titleEn": "Ball screw critical speed envelope by span",
         "domain": "볼스크류",
-        "summary": "위험속도를 경간별로 계산합니다. 고정-고정은 A와 B 중 작은 값을 사용합니다.",
+        "summary": "Critical speed is calculated for each span. For fixed-fixed, the smaller of A and B is used.",
         "latex": r"N_{1,i}=\lambda_2\frac{d_1}{\ell_i^2}\times10^7,\quad N_1=\min_i N_{1,i}",
         "sourceIds": ["SRC-BALLSCREW-02", "SRC-BALLSCREW-07"],
         "assumptions": [
-            "d₁과 각 경간은 mm 단위입니다.",
-            "지지 계수는 선택한 source pack의 안전 정책을 포함한 명시적 입력입니다.",
-            "입력 경간은 설치 형상에서 식별한 실제 장착면 거리입니다.",
+            "d₁ and each span are in mm.",
+            "The support factor is an explicit input that includes the safety policy of the selected source pack.",
+            "The input span is the actual mounting surface distance identified from the installation geometry.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -1093,13 +1095,13 @@ register_formula(
         "title": "볼스크류 좌굴 허용하중 경간 운전영역",
         "titleEn": "Ball screw allowable buckling load envelope by span",
         "domain": "볼스크류",
-        "summary": "좌굴 허용하중을 경간별로 계산합니다. 고정-고정은 A와 B 중 작은 값을 사용합니다.",
+        "summary": "The allowable buckling load is calculated for each span. For fixed-fixed, the smaller of A and B is used.",
         "latex": r"P_{1,i}=\eta_2\frac{d_1^4}{\ell_i^2}\times10^4,\quad P_1=\min_i P_{1,i}",
         "sourceIds": ["SRC-BALLSCREW-04", "SRC-BALLSCREW-07"],
         "assumptions": [
-            "d₁과 각 경간은 mm 단위입니다.",
-            "지지 계수는 선택한 source pack의 안전 정책을 포함한 명시적 입력입니다.",
-            "압축 하중이 작용하는 설치 경간을 입력합니다.",
+            "d₁ and each span are in mm.",
+            "The support factor is an explicit input that includes the safety policy of the selected source pack.",
+            "Enter the installation span over which the compressive load acts.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -1185,14 +1187,14 @@ register_formula(
         "title": "볼스크류 좌굴 허용하중 (완전형 오일러식)",
         "titleEn": "Ball screw allowable buckling load (full Euler formula)",
         "domain": "볼스크류",
-        "summary": "축약 계수식이 아니라 오일러 좌굴 완전형으로 허용 좌굴하중을 계산합니다. 축약식(η₂·d₁⁴/ℓ²×10⁴)의 검증용 기준식입니다.",  # noqa: E501
+        "summary": "Calculates the allowable buckling load from the full Euler buckling form rather than the abbreviated coefficient equation. This is the reference equation for verifying the abbreviated equation (η₂·d₁⁴/ℓ²×10⁴).",  # noqa: E501
         "latex": r"I=\frac{\pi d_1^4}{64},\quad P_{\mathrm{cr}}=\frac{n\pi^2EI}{\ell^2},\quad P_1 = P_{\mathrm{cr}}\,S",
         "sourceIds": ["SRC-BALLSCREW-04", "SRC-STRUCTURE-01"],
         "assumptions": [
-            "단면은 나사축 곡경(d₁) 기준 중실 원형으로 봅니다.",
-            "n은 호출자가 선택한 지지 조건 정책에서 명시적으로 제공하는 단부 구속 계수입니다.",
-            "허용 안전비 S와 탄성계수 E는 호출자가 선택한 검증된 정책에서 명시적으로 제공합니다.",
-            "축약식과의 비교는 실행 정책의 계수와 완전형 결과를 함께 기록하는 경우에만 수행합니다.",
+            "The cross-section is treated as a solid circle based on the screw shaft root diameter (d₁).",
+            "n is the end-fixity factor given explicitly by the support-condition policy chosen by the caller.",
+            "The allowable safety ratio S and elastic modulus E are supplied explicitly from a verified policy chosen by the caller.",
+            "Comparison with the abbreviated equation is performed only when the execution policy's coefficients and the full-form result are recorded together.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -1277,14 +1279,14 @@ register_formula(
         "title": "볼스크류 위험속도 (완전형 Rayleigh식)",
         "titleEn": "Ball screw critical speed (full Rayleigh formula)",
         "domain": "볼스크류",
-        "summary": "축약 계수식이 아니라 균일단면 보의 횡진동 고유진동수 완전형으로 허용 회전수를 계산합니다. 축약식(λ₂·d₁/ℓ²×10⁷)의 검증용 기준식입니다.",  # noqa: E501
+        "summary": "Calculates the allowable rotational speed from the full-form natural frequency of lateral vibration of a uniform-section beam rather than the abbreviated coefficient equation. This is the reference equation for verifying the abbreviated equation (λ₂·d₁/ℓ²×10⁷).",  # noqa: E501
         "latex": r"N_1=\frac{60\lambda^2}{2\pi\ell^2}\sqrt{\frac{EI}{\gamma A}}\,S",
         "sourceIds": ["SRC-BALLSCREW-02", "SRC-STRUCTURE-01"],
         "assumptions": [
-            "λ는 선택한 지지 조건 정책에서 명시적으로 제공하는 진동 모드 상수입니다.",
-            "단면은 나사축 곡경(d₁) 기준 중실 원형이며 I/A = d₁²/16 입니다.",
-            "S는 선택한 source pack에서 명시적으로 제공하는 안전비입니다.",
-            "축약식과의 관계는 실행 시 제공된 모드 상수, 탄성계수, 밀도, 안전비로 유도합니다.",
+            "λ is the vibration mode constant given explicitly by the selected support-condition policy.",
+            "The cross-section is a solid circle based on the screw shaft root diameter (d₁), and I/A = d₁²/16.",
+            "S is the safety ratio given explicitly by the selected source pack.",
+            "The relationship with the abbreviated equation is derived from the mode constant, elastic modulus, density and safety ratio supplied at run time.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -1326,9 +1328,9 @@ register_formula(
         "latex": r"P_2 = k_m d_1^2",
         "sourceIds": ["SRC-BALLSCREW-04"],
         "assumptions": [
-            "d₁은 mm 단위입니다.",
-            "허용하중 계수는 호출자가 선택한 검증된 정책에서 명시적으로 제공합니다.",
-            "완전형 재료 응력식과 축약 계수식의 비교는 실행 정책의 계수와 함께 기록하는 경우에만 수행합니다.",
+            "d₁ is in mm.",
+            "The allowable load factor is supplied explicitly from a verified policy chosen by the caller.",
+            "Comparison of the full material stress equation with the abbreviated coefficient equation is performed only when it is recorded together with the execution policy's coefficients.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -1369,14 +1371,14 @@ register_formula(
         "title": "볼스크류 DN 한계 회전수",
         "titleEn": "Ball screw DN-limited rotational speed",
         "domain": "볼스크류",
-        "summary": "제품 사양에 제공된 볼 중심지름으로 DN 제한 회전수를 계산합니다.",
+        "summary": "Calculates the DN-limited rotational speed from the ball centre diameter given in the product specification.",
         "latex": r"n_{\mathrm{DN}}=\frac{DN_{\mathrm{lim}}}{D}",
         "sourceIds": ["SRC-BALLSCREW-02"],
         "assumptions": [
-            "D는 제품 사양에 제공된 볼 중심 간 지름입니다(호칭 지름이 아닙니다).",
-            "DN 한계값은 제품군과 적용 조건에 따라 다르며 dnLimit 입력으로 받습니다. 값의 출처는 선택한 source pack 또는 사실 입력이어야 합니다.",  # noqa: E501
-            "예시 source pack은 제품군별 DN 한계 범위를 제공할 수 있으며, 이 값은 해당 pack의 자격과 적용 조건 안에서만 사용합니다.",  # noqa: E501
-            "제품군과 적용 조건을 확인하지 않은 채 단일 DN 값을 보편적인 기본값처럼 사용하면 허용 회전수를 과대평가할 수 있습니다.",  # noqa: E501
+            "D is the ball centre-to-centre diameter given in the product specification (not the nominal diameter).",
+            "The DN limit depends on the product family and application conditions and is taken from the dnLimit input. The value must come from the selected source pack or a factual input.",  # noqa: E501
+            "The example source pack may provide DN limit ranges by product family; use these values only within that pack's qualifications and conditions of application.",  # noqa: E501
+            "Using a single DN value as a universal default without checking the product family and conditions of application may overestimate the allowable rotational speed.",  # noqa: E501
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -1613,9 +1615,9 @@ register_formula(
         "latex": r"(\lambda_2,\eta_2)=f(\text{support condition})",
         "sourceIds": ["SRC-BALLSCREW-02", "SRC-BALLSCREW-04"],
         "assumptions": [
-            "지지 계수는 호출자가 선택한 검증된 정책에서 명시적으로 제공합니다.",
-            "지원 조건별 계수와 검토 항목별 overrideSupportType은 호출자의 계산 컨텍스트에서 결정합니다.",
-            "overrideSupportType을 비우거나 'inherit'로 지정하면 supportType을 그대로 사용합니다.",
+            "The support factor is supplied explicitly from a verified policy chosen by the caller.",
+            "Coefficients by support condition and overrideSupportType per check item are determined in the caller's calculation context.",
+            "If overrideSupportType is left empty or set to 'inherit', supportType is used as is.",
         ],
         "contract": {**CONTRACT_REQUIRES_REVIEW},
         "inputs": {

@@ -43,12 +43,12 @@ register_formula(
         "title": "단축 평균 법선응력으로부터 축력",
         "titleEn": "Axial force from uniaxial average normal stress",
         "domain": "구조",
-        "summary": "단면 평균 법선응력과 단면적으로 단축 하중을 계산합니다.",
+        "summary": "Calculates uniaxial load from the cross-sectional mean normal stress and the cross-sectional area.",
         "latex": r"F=\sigma A",
         "sourceIds": ["SRC-DOE-AXIAL-STRESS-01"],
         "assumptions": [
-            "평균 법선응력이며 단면은 힘의 방향에 수직입니다. 국부 최대응력이나 굽힘·전단은 계산하지 않습니다.",
-            "응력에 사용한 단면적 정의와 입력 단면적이 일치해야 합니다. 응력과 축력은 인장 양수, 압축 음수입니다.",
+            "Average normal stress, with the section perpendicular to the direction of the force. Local maximum stress, bending and shear are not calculated.",
+            "The cross-sectional area definition used for the stress must match the input area. Stress and axial force are positive in tension and negative in compression.",
         ],
         "contract": dict(CONTRACT_COMPLETE),
         "inputs": {
@@ -90,13 +90,13 @@ register_formula(
         "title": "완전 구속 막대의 열응력 크기",
         "titleEn": "Thermal stress magnitude in a fully restrained bar",
         "domain": "구조",
-        "summary": "균일 온도 변화로 양끝이 완전히 구속된 막대의 단축 열응력 크기를 계산합니다.",
+        "summary": "Calculates the magnitude of uniaxial thermal stress in a bar fully restrained at both ends under a uniform temperature change.",
         "latex": r"|\sigma|=E|\alpha\Delta T|",
         "sourceIds": ["SRC-DOE-THERMAL-STRESS-01"],
         "assumptions": [
-            "양끝의 축방향 변위가 완전히 구속되고, 온도 변화는 균일하며 재료는 선형 탄성입니다.",
-            "선팽창계수는 지정된 온도 변화 범위의 일정한 값입니다. 온도차는 절대온도가 아닙니다.",
-            "결과는 열응력의 크기이며 인장·압축 방향과 항복, 국부 구속 및 온도 구배는 별도로 평가해야 합니다.",
+            "Axial displacement at both ends is fully restrained, the temperature change is uniform and the material is linear elastic.",
+            "The linear expansion coefficient is constant over the specified temperature change range. The temperature difference is not an absolute temperature.",
+            "The result is the magnitude of thermal stress; the tension/compression direction, yielding, local restraint and temperature gradients must be assessed separately.",
         ],
         "contract": dict(CONTRACT_COMPLETE),
         "inputs": {

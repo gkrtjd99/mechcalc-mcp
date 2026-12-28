@@ -30,9 +30,9 @@ P_{\mathrm{abs}}=P_{\mathrm{gauge}}+P_{\mathrm{ambient}}
 
 **Assumptions**
 
-- 게이지압은 입력한 주변 절대압을 기준으로 측정한 값입니다.
-- 주변 절대압은 해당 측정 장소와 시간의 값이며 자동으로 표준 대기압을 가정하지 않습니다.
-- 게이지압은 음수일 수 있지만 계산된 절대압은 0 이상이어야 합니다.
+- Gauge pressure is measured relative to the entered ambient absolute pressure.
+- The ambient absolute pressure is the value for the measurement location and time concerned; standard atmospheric pressure is not assumed automatically.
+- Gauge pressure may be negative, but the calculated absolute pressure must be at least 0.
 
 **Applies when**
 
@@ -68,7 +68,7 @@ P_{\mathrm{abs}}=P_{\mathrm{gauge}}+P_{\mathrm{ambient}}
 
 `pressure.asme-2025-cylindrical-hoop-term.v1` · sizing · **golden_tested** (tested against worked reference cases)
 
-ASME 2025판의 한 부위에 대한 내부 압력차 계산항입니다.
+This is the internal pressure-difference calculation term for one part under the ASME 2025 edition.
 
 ```math
 P_c=\frac{SEt}{R+0.6t}
@@ -88,11 +88,11 @@ P_c=\frac{SEt}{R+0.6t}
 
 **Assumptions**
 
-- ASME BPVC VIII-1 2025판의 내부압력에 대한 해당 부위 압력항입니다. 모든 하중 또는 전체 압력용기 설계·검사·운전 승인이 아닙니다.
-- 허용응력은 해당 재질과 설계온도의 값이며 효율은 해당 이음과 개구 사이 리가먼트 효율 중 적용되는 더 작은 값입니다.
-- 유효두께는 압력 저항에 사용할 두께로 부식·가공 등 적용 여유를 반영했습니다. 반경은 해당 부위의 내측 반경입니다.
-- 전단, 노즐·개구, 외력, 외압, 접합부 상세, 다른 형상 및 해당 코드의 나머지 요건은 별도 검토합니다. 입력자는 적용 조건을 확인해야 합니다.
-- 원통 쉘의 원주응력과 관련된 세로 이음 또는 개구 리가먼트의 효율을 사용합니다.
+- This is the pressure term for the relevant part under internal pressure in ASME BPVC VIII-1 2025 edition. It is not an approval for all loads or for the design, inspection or operation of the whole pressure vessel.
+- Allowable stress is the value for the material and design temperature concerned, and efficiency is the smaller applicable value of the joint efficiency and the ligament efficiency between openings.
+- The effective thickness is the thickness used for pressure resistance, with applicable allowances such as corrosion and machining accounted for. The radius is the inside radius of the part concerned.
+- Shear, nozzles and openings, external forces, external pressure, joint details, other geometries and the remaining requirements of the applicable code are reviewed separately. The user must confirm the conditions of application.
+- Uses the efficiency of the longitudinal joint or opening ligament associated with the circumferential stress of a cylindrical shell.
 
 **Applies when**
 
@@ -132,7 +132,7 @@ P_c=\frac{SEt}{R+0.6t}
 
 `pressure.asme-2025-cylindrical-longitudinal-term.v1` · sizing · **golden_tested** (tested against worked reference cases)
 
-ASME 2025판의 한 부위에 대한 내부 압력차 계산항입니다.
+This is the internal pressure-difference calculation term for one part under the ASME 2025 edition.
 
 ```math
 P_l=\frac{2SEt}{R-0.4t}
@@ -152,11 +152,11 @@ P_l=\frac{2SEt}{R-0.4t}
 
 **Assumptions**
 
-- ASME BPVC VIII-1 2025판의 내부압력에 대한 해당 부위 압력항입니다. 모든 하중 또는 전체 압력용기 설계·검사·운전 승인이 아닙니다.
-- 허용응력은 해당 재질과 설계온도의 값이며 효율은 해당 이음과 개구 사이 리가먼트 효율 중 적용되는 더 작은 값입니다.
-- 유효두께는 압력 저항에 사용할 두께로 부식·가공 등 적용 여유를 반영했습니다. 반경은 해당 부위의 내측 반경입니다.
-- 전단, 노즐·개구, 외력, 외압, 접합부 상세, 다른 형상 및 해당 코드의 나머지 요건은 별도 검토합니다. 입력자는 적용 조건을 확인해야 합니다.
-- 원통 쉘의 길이응력과 관련된 원주 이음 또는 개구 리가먼트의 효율을 사용합니다. 원주응력 항도 별도 평가합니다.
+- This is the pressure term for the relevant part under internal pressure in ASME BPVC VIII-1 2025 edition. It is not an approval for all loads or for the design, inspection or operation of the whole pressure vessel.
+- Allowable stress is the value for the material and design temperature concerned, and efficiency is the smaller applicable value of the joint efficiency and the ligament efficiency between openings.
+- The effective thickness is the thickness used for pressure resistance, with applicable allowances such as corrosion and machining accounted for. The radius is the inside radius of the part concerned.
+- Shear, nozzles and openings, external forces, external pressure, joint details, other geometries and the remaining requirements of the applicable code are reviewed separately. The user must confirm the conditions of application.
+- Uses the efficiency of the circumferential joint or opening ligament associated with the longitudinal stress of a cylindrical shell. The circumferential stress term is also evaluated separately.
 
 **Applies when**
 
@@ -196,7 +196,7 @@ P_l=\frac{2SEt}{R-0.4t}
 
 `pressure.asme-2025-hemispherical-thickness-term.v1` · sizing · **golden_tested** (tested against worked reference cases)
 
-반구형 헤드에 대한 내부압력 유효 두께의 한 항을 계산하며 전체 압력용기 적합성은 판정하지 않습니다.
+Calculates one term of the effective thickness for internal pressure on a hemispherical head; overall pressure vessel compliance is not assessed.
 
 ```math
 t=\frac{PR}{2SE-0.2P}
@@ -216,11 +216,11 @@ t=\frac{PR}{2SE-0.2P}
 
 **Assumptions**
 
-- ASME BPVC VIII-1 2025판 UG-32(e)의 압력에 대해 오목한 반구형 헤드에서 내부 차압에 의한 두께 항만 계산합니다.
-- R은 반구형 헤드의 내측 크라운 반경입니다. 구형 전체, 타원형·접시형 헤드와 다른 방향의 하중에 적용하지 않습니다.
-- 허용응력은 설계온도와 재질에 해당하며 효율은 해당 이음 또는 개구 리가먼트 중 적용되는 작은 값입니다.
-- 결과는 압력에 대한 최소 유효 두께 항입니다. 부식·마모 여유, 제조 최소두께, 기타 하중, 개구·접합·전단 및 다른 규정은 별도입니다.
-- 두께 또는 압력의 조항별 적용 범위, 입력값의 의미와 판본, 해당 헤드의 조건을 확인해야 합니다. 전체 용기 설계·검사·운전의 승인을 뜻하지 않습니다.
+- Calculates only the thickness term due to internal differential pressure for a hemispherical head with pressure on the concave side, per ASME BPVC VIII-1 2025 edition UG-32(e).
+- R is the inside crown radius of the hemispherical head. Do not apply it to a full sphere, to ellipsoidal or torispherical heads, or to loads in other directions.
+- Allowable stress corresponds to the design temperature and material, and efficiency is the smaller applicable value for the joint or opening ligament concerned.
+- The result is the minimum effective thickness term for pressure. Corrosion and wear allowances, manufacturing minimum thickness, other loads, openings, joints, shear and other rules are dealt with separately.
+- Check the clause-specific applicability for thickness or pressure, the meaning and edition of the input values, and the conditions of the head. This does not imply approval of the design, inspection or operation of the whole vessel.
 
 **Applies when**
 
@@ -260,7 +260,7 @@ t=\frac{PR}{2SE-0.2P}
 
 `pressure.asme-2025-spherical-or-hemispherical-term.v1` · sizing · **golden_tested** (tested against worked reference cases)
 
-ASME 2025판의 한 부위에 대한 내부 압력차 계산항입니다.
+This is the internal pressure-difference calculation term for one part under the ASME 2025 edition.
 
 ```math
 P_s=\frac{2SEt}{R+0.2t}
@@ -281,11 +281,11 @@ P_s=\frac{2SEt}{R+0.2t}
 
 **Assumptions**
 
-- ASME BPVC VIII-1 2025판의 내부압력에 대한 해당 부위 압력항입니다. 모든 하중 또는 전체 압력용기 설계·검사·운전 승인이 아닙니다.
-- 허용응력은 해당 재질과 설계온도의 값이며 효율은 해당 이음과 개구 사이 리가먼트 효율 중 적용되는 더 작은 값입니다.
-- 유효두께는 압력 저항에 사용할 두께로 부식·가공 등 적용 여유를 반영했습니다. 반경은 해당 부위의 내측 반경입니다.
-- 전단, 노즐·개구, 외력, 외압, 접합부 상세, 다른 형상 및 해당 코드의 나머지 요건은 별도 검토합니다. 입력자는 적용 조건을 확인해야 합니다.
-- 형상은 전체 구형 쉘 또는 압력에 대해 오목한 반구형 헤드만 지원합니다. 반구형 헤드의 반경은 내측 크라운 반경입니다.
+- This is the pressure term for the relevant part under internal pressure in ASME BPVC VIII-1 2025 edition. It is not an approval for all loads or for the design, inspection or operation of the whole pressure vessel.
+- Allowable stress is the value for the material and design temperature concerned, and efficiency is the smaller applicable value of the joint efficiency and the ligament efficiency between openings.
+- The effective thickness is the thickness used for pressure resistance, with applicable allowances such as corrosion and machining accounted for. The radius is the inside radius of the part concerned.
+- Shear, nozzles and openings, external forces, external pressure, joint details, other geometries and the remaining requirements of the applicable code are reviewed separately. The user must confirm the conditions of application.
+- Only complete spherical shells or hemispherical heads concave to pressure are supported. The radius of a hemispherical head is the inside crown radius.
 
 **Applies when**
 
@@ -327,7 +327,7 @@ P_s=\frac{2SEt}{R+0.2t}
 
 `pressure.conical-knuckle-limiting-pressure.v1` · sizing · **golden_tested** (tested against worked reference cases)
 
-원뿔부와 너클부의 이미 계산된 허용 차압 중 작은 값을 선택합니다.
+Selects the smaller of the already calculated allowable differential pressures for the cone and the knuckle.
 
 ```math
 P_{\mathrm{two\ parts}}=\min(P_{\mathrm{cone}},P_{\mathrm{knuckle}})
@@ -344,9 +344,9 @@ P_{\mathrm{two\ parts}}=\min(P_{\mathrm{cone}},P_{\mathrm{knuckle}})
 
 **Assumptions**
 
-- 두 입력은 모두 차압이며 같은 압력 기준점과 지정 온도로 사전에 환산되어야 합니다. 이 계산은 기준점·온도가 같은지 검증하지 않습니다.
-- 각 부위의 압력 한도는 별도 계산·검증된 값입니다. 입력된 두 부위의 제한만 동시에 고려합니다.
-- 다른 부위, 부식·정수두, 작동 조건 및 적용 기준은 다루지 않으며 전체 용기 허용압력이나 설계 적합성 판단이 아닙니다.
+- Both inputs are differential pressures and must first be converted to the same pressure reference point and specified temperature. This calculation does not verify that the reference point and temperature are the same.
+- The pressure limit of each part is a separately calculated and verified value. Only the limits of the two entered parts are considered together.
+- Other parts, corrosion and hydrostatic head, operating conditions and applicable standards are not addressed; this is not the allowable pressure of the whole vessel or a judgement of design compliance.
 
 **Applies when**
 

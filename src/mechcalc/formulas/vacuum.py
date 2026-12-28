@@ -86,9 +86,9 @@ register_formula(
         "latex": r"F_{\mathrm{TH}}=m\left(g+\frac{a_t}{\mu}+a_n\right)S",
         "sourceIds": ["SRC-VACUUM-01", "SRC-VACUUM-03"],
         "assumptions": [
-            "흡착면은 수평이며 중력은 흡착면의 법선 방향으로 작용합니다. 수직 또는 기울어진 흡착면에는 이 식을 적용하지 않습니다.",
-            "가속도 성분은 패드 법선과 전단 방향으로 분리합니다.",
-            "마찰계수는 실제 워크와 패드 조합으로 확인합니다.",
+            "The suction surface is horizontal, and gravity acts normal to the suction surface. Do not apply this equation to vertical or inclined suction surfaces.",
+            "Acceleration components are split into the pad-normal and shear directions.",
+            "Confirm the friction coefficient with the actual workpiece and pad combination.",
         ],  # noqa: E501
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -207,9 +207,9 @@ register_formula(
         "latex": r"t=\frac{V_G\ln(P_a/P_e)k}{Q}",
         "sourceIds": ["SRC-VACUUM-02"],
         "assumptions": [
-            "Pa와 Pe는 절대압입니다. 누설이 없는 등온 근사입니다.",
-            "입력 배기속도는 챔버에서의 유효 배기속도이며 전체 압력 구간에서 일정하다고 가정합니다. 배관 컨덕턴스와 압력에 따른 펌프 성능 변화는 별도 검토합니다.",  # noqa: E501
-            "펌프의 극한압은 목표압보다 충분히 낮아 무시할 수 있어야 합니다. 탈기, 누설 및 실제 펌프 성능을 확인하지 않으므로 시간 판정은 이 근사에 한정됩니다.",  # noqa: E501
+            "Pa and Pe are absolute pressures. Isothermal approximation with no leakage.",
+            "The input pumping speed is the effective pumping speed at the chamber and is assumed constant over the whole pressure range. Piping conductance and pressure-dependent changes in pump performance are reviewed separately.",  # noqa: E501
+            "The pump's ultimate pressure must be sufficiently below the target pressure to be negligible. Degassing, leakage and actual pump performance are not checked, so the time estimate is limited to this approximation.",  # noqa: E501
         ],
         "contract": _contract(CONTRACT_REQUIRES_REVIEW),
         "inputs": {

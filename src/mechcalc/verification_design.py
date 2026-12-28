@@ -19,6 +19,7 @@ UW354 = "https://courses.washington.edu/me354a/chap10.pdf"
 NASA = "https://ntrs.nasa.gov/api/citations/19690016022/downloads/19690016022.pdf"
 MSU = "https://www.egr.msu.edu/classes/me451/jchoi/2014/notes/ME451_L15_Timeresp2nd.pdf"
 WPI = "https://users.wpi.edu/~cfurlong/me3901/lect11/Lect11_b.pdf"
+UNM = "https://www.unm.edu/~bgreen/ME360/Finite%20Element%20Truss.pdf"
 DOE = "https://www.energy.gov/sites/prod/files/2018/02/f48/DOE%202002_STD-1020-2002.pdf"
 
 
@@ -285,6 +286,21 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
             "The fraction f must be read from the source's chart for the material's strength"
         ],
         "goldenTests": ["test_sn_line_round_trip_and_infinite_life", "test_sn_example_1045_cd"],
+    },
+    "brace.diagonal-lateral-stiffness.v1": {
+        "status": "golden_tested",
+        "level": "sizing",
+        "method": "Horizontal term of the plane truss element stiffness matrix, (AE/L)·cos²θ, for a diagonal whose base is pinned and whose top is held vertically by the post; added in parallel to the frame's own sway stiffness.",
+        "sourceLocators": [_at("SRC-UNM-ME360-TRUSS-01", UNM, "PDF p. 5, Eq. 3.21")],
+        "applicability": [
+            "Rectangular bay with a pin-ended diagonal in the plane of sway",
+            "Posts much stiffer axially than the brace",
+        ],
+        "limitations": [
+            "Connection slip and gusset flexibility are not included",
+            "Compression diagonals must be checked for buckling before they are counted",
+        ],
+        "goldenTests": ["test_diagonal_brace_stiffness", "test_braced_gantry_chain"],
     },
     "vibration.step-force-response.v1": {
         "status": "golden_tested",

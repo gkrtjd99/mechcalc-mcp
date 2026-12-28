@@ -4,12 +4,16 @@ Search is plain keyword scoring, so the same query always gives the same order: 
 term scores by where it appears (id 7, title 6, domain and search keywords 5, inputs/outputs 4,
 summary 2, LaTeX 1). Terms of four or more characters also match word prefixes. A few synonyms map
 English and Korean words onto each other, and ``F = ma`` expands to mass and acceleration.
+A summary is searched in English and in its Korean edition from ``docs_ko.json``.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
+from functools import cache
+from pathlib import Path
 from typing import Any
 
 from . import engine
@@ -89,6 +93,17 @@ def domain_terms(domain: str) -> list[str]:
     return list(dict.fromkeys(word for alias in aliases for word in words(alias)))
 
 
+@cache
+def _korean() -> dict[str, str]:
+    """English catalog text -> its Korean edition, so Korean queries match English summaries."""
+    path = Path(__file__).with_name("docs_ko.json")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _both(text: str) -> str:
+    return f"{text} {_korean().get(text, '')}"
+
+
 def _descriptor_text(descriptors: dict[str, Any]) -> str:
     parts = []
     for name, descriptor in descriptors.items():
@@ -100,10 +115,10 @@ def _descriptor_text(descriptors: dict[str, Any]) -> str:
 def score(formula: dict[str, Any], query: list[str], domain: list[str]) -> int:
     fields = {
         "id": words(formula.get("id") or ""),
-        "title": words(formula.get("title") or ""),
+        "title": words(f"{formula.get('title') or ''} {formula.get('titleEn') or ''}"),
         "domain": words(formula.get("domain") or ""),
         "keywords": words(" ".join(formula.get("keywords") or [])),
-        "summary": words(formula.get("summary") or ""),
+        "summary": words(_both(formula.get("summary") or "")),
         "latex": words(formula.get("latex") or ""),
         "inputs": words(_descriptor_text(formula.get("inputs") or {})),
         "outputs": words(_descriptor_text(formula.get("outputs") or {})),

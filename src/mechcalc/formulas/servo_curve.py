@@ -413,13 +413,13 @@ register_formula(
         "title": "제공 곡선 기반 서보 가용 토크",
         "titleEn": "Servo available torque from supplied torque curves",
         "domain": "서보",
-        "summary": "출처가 연결된 연속·피크 토크 곡선점을 선형 보간합니다. 곡선 범위 밖 값은 외삽하지 않습니다.",
+        "summary": "Linearly interpolates source-linked continuous and peak torque curve points. Values outside the curve range are not extrapolated.",
         "latex": r"T(n)=T_i+\frac{n-n_i}{n_{i+1}-n_i}(T_{i+1}-T_i),\quad n_i\le n\le n_{i+1}",
         "sourceIds": SOURCE_IDS,
         "assumptions": [
-            "곡선점은 동일한 모터, 드라이버, 전원, 주위온도 조건의 제공 데이터입니다.",
-            "곡선점 사이의 선형 보간만 허용합니다.",
-            "최대 곡선 회전수를 넘는 외삽은 허용하지 않습니다.",
+            "The curve points are supplied data for the same motor, driver, power supply and ambient temperature conditions.",
+            "Only linear interpolation between curve points is allowed.",
+            "Extrapolation beyond the maximum curve rotational speed is not allowed.",
         ],
         "contract": {**CONTRACT_REQUIRES_REVIEW},
         "inputs": {
@@ -565,15 +565,15 @@ register_formula(
         "title": "제공 곡선 기반 서보 운전 주기 검증",
         "titleEn": "Servo duty cycle check from supplied torque curves",
         "domain": "서보",
-        "summary": "각 운전 구간의 회전수에서 곡선 토크를 보간하고 피크 부하율과 정규화 열부하율을 계산합니다.",
+        "summary": "Interpolates the curve torque at the rotational speed of each operating segment and calculates the peak load ratio and the normalised thermal load ratio.",
         "latex": r"U_{\mathrm{peak}}=\max_i\frac{|T_i|}{T_{\mathrm{peak}}(n_i)},\quad U_{\mathrm{th}}=\sqrt{\frac{\sum_i\left(\frac{T_i}{T_{\mathrm{cont}}(n_i)}\right)^2t_i}{\sum_it_i}}",  # noqa: E501
         "sourceIds": SOURCE_IDS,
         "contract": {**CONTRACT_REQUIRES_REVIEW},
         "assumptions": [
-            "각 구간의 토크와 회전수는 해당 구간의 보수적 대표값입니다.",
-            "시간이 0인 구간은 피크·최대 회전수·곡선 범위 판정에 포함하지 않습니다.",
-            "정규화 열부하율은 제공 연속 토크 곡선을 구간별 열 한계로 사용합니다.",
-            "제공가 별도 열 모델 또는 반복 운전 제한을 제공하면 그 모델을 우선합니다.",
+            "The torque and rotational speed of each segment are conservative representative values for that segment.",
+            "Segments with zero time are not included in the peak, maximum rotational speed or curve range checks.",
+            "The normalised thermal load ratio uses the supplied continuous torque curve as the thermal limit for each segment.",
+            "If the supplier provides a separate thermal model or repeated-operation limits, that model takes precedence.",
         ],
         "inputs": {
             "torqueCurve": object_descriptor({"shape": CURVE_POINTS_SHAPE}),

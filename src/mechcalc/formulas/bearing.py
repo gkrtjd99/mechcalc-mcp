@@ -303,7 +303,9 @@ register_formula(
         "domain": "베어링",
         "latex": r"P = XF_r + YF_a",
         "sourceIds": ["SRC-BEARING-01", "SRC-STD-01"],
-        "assumptions": ["X, Y 계수는 베어링 형식과 하중비에 맞는 표에서 입력합니다."],
+        "assumptions": [
+            "Enter the X and Y factors from the table matching the bearing type and load ratio."
+        ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
             "radialLoad": quantity_descriptor("force", "N"),
@@ -336,7 +338,7 @@ register_formula(
         "domain": "베어링",
         "latex": r"a_1=f(R)",
         "sourceIds": BEARING_SOURCE_IDS,
-        "assumptions": ["표에 없는 신뢰도는 보간하지 않습니다."],
+        "assumptions": ["Reliabilities not in the table are not interpolated."],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
             "reliabilityPercent": number_descriptor({"allowedValues": ISO_RELIABILITY_VALUES}),
@@ -426,12 +428,12 @@ register_formula(
         "latex": r"L_{10}=\left(\frac{C}{f_wP}\right)^p10^6,\quad L_{10h}=\frac{L_{10}}{60n}",
         "sourceIds": ISO_281_BASIC_LIFE_SOURCE_IDS,
         "assumptions": [
-            "ISO 281 기본 정격 수명은 loadFactor=1일 때 L10=(C/P)^p×10⁶ 이며, 90% 신뢰도의 기본 수명입니다.",
-            "선택적 loadFactor는 ISO 281 식에 정의된 계수가 아닙니다. 1 이외의 값은 별도 근거가 있는 응용 하중 보정으로만 사용하고, 결과를 순수 ISO 281 L10으로 표시하지 마세요.",  # noqa: E501
-            "lifeExponent는 볼 베어링 p=3 또는 롤러 베어링 p=10/3만 허용합니다.",
-            "등가하중 P는 선택한 베어링의 제품 자료에 따라 계산된 값이어야 하며 radial/axial 하중 조합이나 제품 계수는 이 식이 추론하지 않습니다.",  # noqa: E501
-            "회전 속도는 일정하고 부하 크기와 방향은 수명 계산 구간에서 일정하다고 가정합니다. 가변 부하 스펙트럼, 수정수명, 윤활·오염·정렬 보정은 포함하지 않습니다.",  # noqa: E501
-            "요구 수명 검증에서 1.0 이상은 요구 수명 충족, 1.0 미만은 미달, 1.0 이상 1.1 미만은 경고, 1.1 이상은 통과로 표시합니다. 1.1 여유 기준은 패키지 정책이며 ISO 281 요구사항이 아닙니다.",  # noqa: E501
+            "The ISO 281 basic rating life with loadFactor=1 is L10=(C/P)^p×10⁶, the basic life at 90% reliability.",
+            "The optional loadFactor is not a factor defined in the ISO 281 equation. Use values other than 1 only as an application load correction with separate justification, and do not present the result as a pure ISO 281 L10.",  # noqa: E501
+            "lifeExponent allows only p=3 for ball bearings or p=10/3 for roller bearings.",
+            "The equivalent load P must be calculated according to the product data for the selected bearing; this equation does not infer radial/axial load combinations or product factors.",  # noqa: E501
+            "Rotational speed is assumed constant, and load magnitude and direction are assumed constant over the life calculation interval. Variable load spectra, modified life, and lubrication, contamination and alignment corrections are not included.",  # noqa: E501
+            "In required-life verification, 1.0 or above means the required life is met and below 1.0 means it is not; 1.0 up to but not including 1.1 is shown as a warning, and 1.1 or above as a pass. The 1.1 margin criterion is a package policy, not an ISO 281 requirement.",  # noqa: E501
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -600,8 +602,8 @@ register_formula(
         "latex": r"L_{\mathrm{nm}}=a_1a_{\mathrm{ISO}}L_{10}",
         "sourceIds": BEARING_SOURCE_IDS,
         "assumptions": [
-            "aISO는 제공 기준 계산 또는 ISO 281 절차에서 가져옵니다.",
-            "최소 하중과 적용 환경은 사용자가 제공 기준 조건으로 확인합니다.",
+            "aISO is taken from the supplied reference calculation or the ISO 281 procedure.",
+            "The user checks the minimum load and operating environment against the supplier's reference conditions.",
         ],
         "contract": {**CONTRACT_REQUIRES_REVIEW},
         "inputs": {
@@ -666,8 +668,8 @@ register_formula(
         "latex": r"C_{\mathrm{req}}=P\left(\frac{N_{\mathrm{req}}}{10^6a_1a_{\mathrm{ISO}}}\right)^{1/p}",
         "sourceIds": ISO_281_BASIC_LIFE_SOURCE_IDS,
         "assumptions": [
-            "출력은 ISO 281 기본 정격 수명 식의 C 수학적 하한입니다. ISO 281 역산에서 lifeExponent는 볼 3 또는 롤러 10/3을 사용합니다.",
-            "출력은 카탈로그 제품 선택이나 사용 적합성 승인이 아닙니다. C₀, 한계 회전수, 최소 하중과 적용 환경은 후보별로 별도 확인합니다.",
+            "The output is the mathematical lower bound of C from the ISO 281 basic rating life equation. In ISO 281 back-calculation, lifeExponent is 3 for balls or 10/3 for rollers.",
+            "The output is not a catalogue product selection or an approval of fitness for use. C₀, limiting speed, minimum load and operating environment are checked separately for each candidate.",
         ],  # noqa: E501
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -745,10 +747,10 @@ register_formula(
         "latex": r"s_0 = \frac{C_0}{P_0}",
         "sourceIds": ISO_76_STATIC_SAFETY_SOURCE_IDS,
         "assumptions": [
-            "s₀=C₀/P₀ 입니다. 입력 C₀는 카탈로그 기본 정적 정격 하중, P₀는 제품별 radial/axial 부하식으로 환산한 등가 정적 하중입니다.",  # noqa: E501
-            "requiredSafetyFactor는 응용 조건에 맞게 호출자가 선택하는 설계 목표입니다. ISO 76이 모든 베어링에 하나의 목표값을 정하지 않습니다.",  # noqa: E501
-            "검증 status는 패키지 정책입니다: s₀/requiredSafetyFactor<1은 fail, 1 이상 1.1 미만은 warning, 1.1 이상은 pass. 10% 여유 기준은 ISO 76의 보편 규칙이 아닙니다.",  # noqa: E501
-            "이 계산은 정적 안전율만 비교합니다. 등가 정적 하중 산정, 충격/진동, 접촉 조건 및 정밀 베어링의 접촉 타원 가장자리 응력은 따로 검토해야 합니다.",  # noqa: E501
+            "s₀=C₀/P₀. The input C₀ is the catalogue basic static load rating, and P₀ is the equivalent static load converted with the product-specific radial/axial load equation.",  # noqa: E501
+            "requiredSafetyFactor is a design target chosen by the caller to suit the application. ISO 76 does not set a single target value for all bearings.",  # noqa: E501
+            "The verification status is a package policy: s₀/requiredSafetyFactor<1 is fail, at least 1 but below 1.1 is warning, and 1.1 or above is pass. The 10% margin criterion is not a universal rule of ISO 76.",  # noqa: E501
+            "This calculation compares only the static safety factor. Equivalent static load estimation, shock and vibration, contact conditions and contact-ellipse edge stresses in precision bearings must be reviewed separately.",  # noqa: E501
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -832,9 +834,9 @@ register_formula(
         "latex": r"P_i=\frac{F_z}{4}\pm\frac{M_x}{2B}\pm\frac{M_y}{2L}",
         "sourceIds": GUIDE_SOURCE_IDS,
         "assumptions": [
-            "두 레일과 각 레일의 두 블록은 대칭 배치입니다.",
-            "블록과 베드는 강체이며 동일한 수직 강성을 가집니다.",
-            "요 모멘트와 수평 방향 하중은 별도 계산합니다.",
+            "The two rails, and the two blocks on each rail, are arranged symmetrically.",
+            "The block and bed are rigid and have the same vertical stiffness.",
+            "Yaw moment and horizontal loads are calculated separately.",
         ],
         "contract": {**CONTRACT_REQUIRES_REVIEW},
         "inputs": {
@@ -872,7 +874,7 @@ register_formula(
         "domain": "LM 가이드",
         "latex": r"P_E = XP_{R(L)} + YP_T",
         "sourceIds": ["SRC-LMG-01", "SRC-STD-02"],
-        "assumptions": ["X, Y는 선택한 가이드 형식의 공식 계수입니다."],
+        "assumptions": ["X and Y are the equation factors for the selected guide type."],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
             "primaryLoad": quantity_descriptor("force", "N"),
@@ -947,14 +949,14 @@ register_formula(
         "title": "LM 가이드 모멘트 등가하중",
         "titleEn": "LM guide moment equivalent load",
         "domain": "LM 가이드",
-        "summary": "모멘트 등가계수 K로 MA·MB·MC 모멘트를 블록 하중으로 환산하고 직접 하중과 합산합니다.",
+        "summary": "Converts MA·MB·MC moments to block loads using the moment equivalent factor K and adds them to the direct loads.",
         "latex": r"P = P_{\mathrm{direct}} + K_A M_A + K_B M_B + K_C M_C",
         "sourceIds": ["SRC-LMG-03", "SRC-LMG-01"],
         "assumptions": [
-            "K는 선정한 LM 가이드/액추에이터 형번의 카탈로그 모멘트 등가계수이며 1/mm 단위의 순수 수치입니다. 적용 형번의 계수는 입력으로 명시해야 합니다.",  # noqa: E501
-            "모멘트는 같은 블록 기준으로 계산한 값이어야 합니다.",
-            "negativeLoadPolicy='zero'는 계산 결과가 음수인 하중 성분을 0 으로 처리하는 적용 규약입니다(블록이 그 방향으로 하중을 받지 않음). 기본값 'keep'은 부호를 유지합니다.",  # noqa: E501
-            "부호가 있는 하중 성분을 여러 개 합성할 때는 각 성분에 대해 이 공식을 적용한 뒤(0 처리 포함) 합산합니다.",
+            "K is the catalogue moment equivalent factor for the selected LM guide/actuator model, a pure number in units of 1/mm. The factor for the applicable model must be given explicitly as an input.",  # noqa: E501
+            "Moments must be calculated with respect to the same block.",
+            "negativeLoadPolicy='zero' is an application convention that treats load components with a negative calculated value as 0 (the block takes no load in that direction). The default 'keep' preserves the sign.",  # noqa: E501
+            "When combining several signed load components, apply this formula to each component (including the zero treatment) and then sum.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -1052,10 +1054,10 @@ register_formula(
         "latex": r"L=\left(\frac{f_Hf_Tf_C}{f_W}\frac{C}{P}\right)^pL_{\mathrm{ref}}",
         "sourceIds": GUIDE_SOURCE_IDS,
         "assumptions": [
-            "볼 가이드 정격하중은 50 km 기준, 롤러 가이드 정격하중은 100 km 기준이어야 합니다. 다른 기준 거리의 카탈로그 값은 제조사 규정에 따라 먼저 환산합니다.",  # noqa: E501
-            "1회 왕복은 스트로크의 두 배 거리입니다. 스트로크가 블록 길이의 2배 이하인 경우에는 이 수명식이 적용되지 않을 수 있으므로 제조사에 확인합니다.",  # noqa: E501
-            "THK 하중계수 f_W는 1 이상입니다. 1은 운전 하중 보정을 더하지 않습니다.",
-            "THK 경도·온도·접촉 보정계수는 각각 0보다 크고 1 이하여야 합니다. 적용할 값은 실제 제품과 설치 조건에 따라 확인합니다.",  # noqa: E501
+            "Ball guide rated loads must be based on 50 km and roller guide rated loads on 100 km. Catalogue values based on other reference distances are first converted according to the manufacturer's rules.",  # noqa: E501
+            "One round trip is twice the stroke distance. If the stroke is no more than twice the block length, this life equation may not apply, so check with the manufacturer.",  # noqa: E501
+            "The THK load factor f_W is at least 1. A value of 1 adds no correction for operating loads.",
+            "The THK hardness, temperature and contact factors must each be greater than 0 and no greater than 1. Confirm the values to apply against the actual product and installation conditions.",  # noqa: E501
         ],
         "contract": {**CONTRACT_REQUIRES_REVIEW},
         "inputs": {
@@ -1123,10 +1125,10 @@ register_formula(
         "latex": r"C_{\mathrm{req}}=\frac{f_WP}{f_Hf_Tf_C}\left(\frac{L_{\mathrm{req}}}{L_{\mathrm{ref}}}\right)^{1/p}",
         "sourceIds": GUIDE_SOURCE_IDS,
         "assumptions": [
-            "필요 정격하중은 볼 가이드 50 km, 롤러 가이드 100 km 기준이며, 다른 기준의 카탈로그 정격하중과 비교할 때는 먼저 환산합니다.",  # noqa: E501
-            "1회 왕복은 스트로크의 두 배 거리입니다. 스트로크가 블록 길이의 2배 이하인 경우에는 이 수명식이 적용되지 않을 수 있으므로 제조사에 확인합니다.",  # noqa: E501
-            "THK 하중계수 f_W는 1 이상입니다. 1은 운전 하중 보정을 더하지 않습니다.",
-            "THK 경도·온도·접촉 보정계수는 각각 0보다 크고 1 이하여야 합니다. 적용할 값은 실제 제품과 설치 조건에 따라 확인합니다.",  # noqa: E501
+            "The required rated load is based on 50 km for ball guides and 100 km for roller guides; convert first when comparing with catalogue rated loads on other bases.",  # noqa: E501
+            "One round trip is twice the stroke distance. If the stroke is no more than twice the block length, this life equation may not apply, so check with the manufacturer.",  # noqa: E501
+            "The THK load factor f_W is at least 1. A value of 1 adds no correction for operating loads.",
+            "The THK hardness, temperature and contact factors must each be greater than 0 and no greater than 1. Confirm the values to apply against the actual product and installation conditions.",  # noqa: E501
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -1200,7 +1202,7 @@ register_formula(
         "latex": r"f_s = \frac{f_H f_T f_C C_0}{P_{\mathrm{max}}}",
         "sourceIds": ["SRC-LMG-01", "SRC-LMG-02"],
         "assumptions": [
-            "THK 경도·온도·접촉 보정계수는 각각 0보다 크고 1 이하여야 합니다. 제품·설치 조건에 적합한 계수와 정적 안전율 목표는 별도 확인해야 합니다."
+            "The THK hardness, temperature and contact factors must each be greater than 0 and no greater than 1. Factors appropriate to the product and installation conditions, and the static safety factor target, must be checked separately."
         ],  # noqa: E501
         "contract": {**CONTRACT_REQUIRES_REVIEW},
         "inputs": {

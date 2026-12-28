@@ -50,9 +50,9 @@ register_formula(
         "latex": r"P_{\mathrm{abs}}=P_{\mathrm{gauge}}+P_{\mathrm{ambient}}",
         "sourceIds": ["SRC-DOE-PRESSURE-REFERENCE-01"],
         "assumptions": [
-            "게이지압은 입력한 주변 절대압을 기준으로 측정한 값입니다.",
-            "주변 절대압은 해당 측정 장소와 시간의 값이며 자동으로 표준 대기압을 가정하지 않습니다.",
-            "게이지압은 음수일 수 있지만 계산된 절대압은 0 이상이어야 합니다.",
+            "Gauge pressure is measured relative to the entered ambient absolute pressure.",
+            "The ambient absolute pressure is the value for the measurement location and time concerned; standard atmospheric pressure is not assumed automatically.",
+            "Gauge pressure may be negative, but the calculated absolute pressure must be at least 0.",
         ],
         "contract": {
             "schemaVersion": "fa.calc.graph-port-contract.v1",

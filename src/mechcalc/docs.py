@@ -129,6 +129,7 @@ FAMILIES = {
     "ballscrew": ("Ball screws", "볼스크류"),
     "beam": ("Beams", "보"),
     "bearing": ("Rolling bearings", "구름 베어링"),
+    "brace": ("Bracing", "브레이스 보강"),
     "belt": ("Timing belts", "타이밍 벨트"),
     "column": ("Columns and buckling", "기둥·좌굴"),
     "conveyor": ("Conveyors", "컨베이어"),

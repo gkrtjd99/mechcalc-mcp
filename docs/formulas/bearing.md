@@ -36,12 +36,12 @@ L_{10}=\left(\frac{C}{f_wP}\right)^p10^6,\quad L_{10h}=\frac{L_{10}}{60n}
 
 **Assumptions**
 
-- ISO 281 기본 정격 수명은 loadFactor=1일 때 L10=(C/P)^p×10⁶ 이며, 90% 신뢰도의 기본 수명입니다.
-- 선택적 loadFactor는 ISO 281 식에 정의된 계수가 아닙니다. 1 이외의 값은 별도 근거가 있는 응용 하중 보정으로만 사용하고, 결과를 순수 ISO 281 L10으로 표시하지 마세요.
-- lifeExponent는 볼 베어링 p=3 또는 롤러 베어링 p=10/3만 허용합니다.
-- 등가하중 P는 선택한 베어링의 제품 자료에 따라 계산된 값이어야 하며 radial/axial 하중 조합이나 제품 계수는 이 식이 추론하지 않습니다.
-- 회전 속도는 일정하고 부하 크기와 방향은 수명 계산 구간에서 일정하다고 가정합니다. 가변 부하 스펙트럼, 수정수명, 윤활·오염·정렬 보정은 포함하지 않습니다.
-- 요구 수명 검증에서 1.0 이상은 요구 수명 충족, 1.0 미만은 미달, 1.0 이상 1.1 미만은 경고, 1.1 이상은 통과로 표시합니다. 1.1 여유 기준은 패키지 정책이며 ISO 281 요구사항이 아닙니다.
+- The ISO 281 basic rating life with loadFactor=1 is L10=(C/P)^p×10⁶, the basic life at 90% reliability.
+- The optional loadFactor is not a factor defined in the ISO 281 equation. Use values other than 1 only as an application load correction with separate justification, and do not present the result as a pure ISO 281 L10.
+- lifeExponent allows only p=3 for ball bearings or p=10/3 for roller bearings.
+- The equivalent load P must be calculated according to the product data for the selected bearing; this equation does not infer radial/axial load combinations or product factors.
+- Rotational speed is assumed constant, and load magnitude and direction are assumed constant over the life calculation interval. Variable load spectra, modified life, and lubrication, contamination and alignment corrections are not included.
+- In required-life verification, 1.0 or above means the required life is met and below 1.0 means it is not; 1.0 up to but not including 1.1 is shown as a warning, and 1.1 or above as a pass. The 1.1 margin criterion is a package policy, not an ISO 281 requirement.
 
 **Applies when**
 
@@ -102,7 +102,7 @@ P = XF_r + YF_a
 
 **Assumptions**
 
-- X, Y 계수는 베어링 형식과 하중비에 맞는 표에서 입력합니다.
+- Enter the X and Y factors from the table matching the bearing type and load ratio.
 
 **Limitations**
 
@@ -148,7 +148,7 @@ a_1=f(R)
 
 **Assumptions**
 
-- 표에 없는 신뢰도는 보간하지 않습니다.
+- Reliabilities not in the table are not interpolated.
 
 **Applies when**
 
@@ -202,8 +202,8 @@ C_{\mathrm{req}}=P\left(\frac{N_{\mathrm{req}}}{10^6a_1a_{\mathrm{ISO}}}\right)^
 
 **Assumptions**
 
-- 출력은 ISO 281 기본 정격 수명 식의 C 수학적 하한입니다. ISO 281 역산에서 lifeExponent는 볼 3 또는 롤러 10/3을 사용합니다.
-- 출력은 카탈로그 제품 선택이나 사용 적합성 승인이 아닙니다. C₀, 한계 회전수, 최소 하중과 적용 환경은 후보별로 별도 확인합니다.
+- The output is the mathematical lower bound of C from the ISO 281 basic rating life equation. In ISO 281 back-calculation, lifeExponent is 3 for balls or 10/3 for rollers.
+- The output is not a catalogue product selection or an approval of fitness for use. C₀, limiting speed, minimum load and operating environment are checked separately for each candidate.
 
 **Applies when**
 
@@ -259,10 +259,10 @@ s_0 = \frac{C_0}{P_0}
 
 **Assumptions**
 
-- s₀=C₀/P₀ 입니다. 입력 C₀는 카탈로그 기본 정적 정격 하중, P₀는 제품별 radial/axial 부하식으로 환산한 등가 정적 하중입니다.
-- requiredSafetyFactor는 응용 조건에 맞게 호출자가 선택하는 설계 목표입니다. ISO 76이 모든 베어링에 하나의 목표값을 정하지 않습니다.
-- 검증 status는 패키지 정책입니다: s₀/requiredSafetyFactor<1은 fail, 1 이상 1.1 미만은 warning, 1.1 이상은 pass. 10% 여유 기준은 ISO 76의 보편 규칙이 아닙니다.
-- 이 계산은 정적 안전율만 비교합니다. 등가 정적 하중 산정, 충격/진동, 접촉 조건 및 정밀 베어링의 접촉 타원 가장자리 응력은 따로 검토해야 합니다.
+- s₀=C₀/P₀. The input C₀ is the catalogue basic static load rating, and P₀ is the equivalent static load converted with the product-specific radial/axial load equation.
+- requiredSafetyFactor is a design target chosen by the caller to suit the application. ISO 76 does not set a single target value for all bearings.
+- The verification status is a package policy: s₀/requiredSafetyFactor<1 is fail, at least 1 but below 1.1 is warning, and 1.1 or above is pass. The 10% margin criterion is not a universal rule of ISO 76.
+- This calculation compares only the static safety factor. Equivalent static load estimation, shock and vibration, contact conditions and contact-ellipse edge stresses in precision bearings must be reviewed separately.
 
 **Applies when**
 

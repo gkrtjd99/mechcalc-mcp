@@ -11,9 +11,9 @@ formula and under which conditions, which inputs were given and which the model 
 where the formula comes from, how far the result can be trusted, and a way to get the same
 answer next week.
 
-`mechcalc` gives the model 163 machine-design and factory-automation formulas (ball screws,
+`mechcalc` gives the model 164 machine-design and factory-automation formulas (ball screws,
 servo sizing, bearings, linear guides, gearboxes, pneumatics, vacuum, fluids, pressure vessels,
-beams, sections, columns, shafts, fatigue, frame vibration),
+beams, sections, columns, shafts, fatigue, frame vibration, bracing),
 each with a declared contract, and three things a chat answer cannot provide:
 
 - **Calculation sheets you can recompute.** One call turns a chain of formulas into a
@@ -131,7 +131,7 @@ Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
   | status | formulas | meaning |
   |---|---|---|
   | `source_verified` | 25 | equation checked against its cited source |
-  | `golden_tested` | 106 | tested against worked reference cases |
+  | `golden_tested` | 107 | tested against worked reference cases |
   | `review_required` | 24 | implemented, equation-level review pending |
   | `estimate_only` | 8 | rough sizing estimate only |
 
@@ -191,6 +191,7 @@ A Korean edition is in [docs/formulas/ko](docs/formulas/ko/README.md).
 | [beams](docs/formulas/beam.md) | 8 | [section properties](docs/formulas/section.md) | 4 |
 | [shaft design](docs/formulas/shaft.md) | 5 | [fatigue](docs/formulas/fatigue.md) | 5 |
 | [vibration](docs/formulas/vibration.md) | 3 | [columns and buckling](docs/formulas/column.md) | 2 |
+| [bracing](docs/formulas/brace.md) | 1 | | |
 
 The machine-design families (beams to vibration) chain into questions a chat answer usually
 only guesses at, such as *"will this gantry frame shake when the axis stops?"*:
@@ -204,8 +205,8 @@ vibration.residual-after-pulse  150 N for a 0.2 s ramp      → 0.43 mm ringing
 vibration.settling-time   3 % damping (assumed), 0.05 mm   → 1.2 s to settle
 ```
 
-Every formula has an English title. Summaries and assumptions are partly in Korean, which
-models handle without trouble. The catalog holds 21 more formulas whose input contract is
+Titles, summaries and assumptions are in English, with Korean titles alongside; search
+matches English or Korean words. The catalog holds 21 more formulas whose input contract is
 not complete yet; they are not offered to the model.
 
 ## Repository layout
@@ -235,7 +236,7 @@ mechcalc-mcp/
 │   ├── registry.py         formula registration and lookup
 │   ├── verification.py     per-formula verification status, sources, applicability, limits
 │   ├── verification_design.py   the same records for beams, sections, columns, shafts,
-│   │                       fatigue and vibration, with page-level source locators
+│   │                       fatigue, vibration and bracing, with page-level locators
 │   └── numeric.py          total arithmetic (no exceptions) and exact number printing
 └── tests/
     ├── test_mcp_server.py  end to end over stdio: every tool, input parsing, unit spellings
@@ -267,7 +268,7 @@ the hash of its exact outputs, so a recomputed sheet either matches or shows wha
 
 ```bash
 uv sync
-uv run pytest -q        # recorded calls + MCP end to end over stdio (102 tests)
+uv run pytest -q        # recorded calls + MCP end to end over stdio (104 tests)
 uv run ruff check .
 ```
 

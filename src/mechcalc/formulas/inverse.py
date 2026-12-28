@@ -176,13 +176,13 @@ register_formula(
         "title": "제공 곡선 부재 시 서보 토크 상한 근사",
         "titleEn": "Approximate servo torque limit without supplied torque curves",
         "domain": "서보",
-        "summary": "제공 곡선이 없을 때만 정격속도 이하 정토크와 정출력 가정을 적용합니다. 결과는 예비 비교용 근사입니다.",
+        "summary": "Constant torque below the rated speed and constant power are assumed only when no supplied curve is available. The result is an approximation for preliminary comparison.",
         "latex": r"T(n)=\begin{cases}T_0,&n\le n_r\\T_0\frac{n_r}{n},&n_r<n\le n_{\mathrm{max}}\\0,&n>n_{\mathrm{max}}\end{cases}",
         "sourceIds": ["SRC-MOTOR-01", "SRC-MOTOR-02"],
         "assumptions": [
-            "제공 토크-속도 곡선이 제공되지 않은 예비 산정 모델입니다.",
-            "정격속도 이하에서는 입력 토크를 유지하고, 정격속도 초과 구간은 정출력으로 근사합니다.",
-            "최종 선정은 제공 토크-속도 곡선의 연속·피크 운전영역으로 다시 검증해야 합니다.",
+            "Preliminary estimation model for use when no supplied torque-speed curve is provided.",
+            "The input torque is maintained up to the rated speed, and the region above the rated speed is approximated as constant power.",
+            "The final selection must be re-verified against the continuous and peak operating regions of the supplied torque-speed curve.",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -285,12 +285,12 @@ register_formula(
         "title": "볼스크류축 최대 회전수·이송속도",
         "titleEn": "Ball screw shaft maximum rotational speed and feed speed",
         "domain": "볼스크류",
-        "summary": "모터, 위험속도, DN, 카탈로그, 커플링과 감속기 회전수 제한 중 가장 작은 값을 적용합니다.",
+        "summary": "Applies the smallest of the motor, critical speed, DN, catalogue, coupling and gearbox rotational speed limits.",
         "latex": r"n_{s,\mathrm{max}}=\min\left(\frac{n_{m,\mathrm{max}}}{i},n_{\mathrm{cr}},n_{\mathrm{DN}},n_{\mathrm{cat}},n_c,\frac{n_{g,\mathrm{in}}}{i}\right),\quad v_{\mathrm{max}}=\frac{P_h n_{s,\mathrm{max}}}{60}",  # noqa: E501
         "sourceIds": ["SRC-BALLSCREW-02", "SRC-MOTOR-02", "SRC-GEARBOX-01", "SRC-COUPLING-01"],
         "assumptions": [
-            "감속비 i는 모터 회전수/스크류 회전수입니다.",
-            "커플링은 스크류축에 위치한다고 가정합니다.",
+            "The reduction ratio i is motor rotational speed / screw rotational speed.",
+            "The coupling is assumed to be located on the screw shaft.",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -403,15 +403,15 @@ register_formula(
         "title": "볼스크류 허용 축하중 운전영역",
         "titleEn": "Ball screw allowable axial load envelope",
         "domain": "볼스크류",
-        "summary": "정적 안전율, 정격수명, 좌굴과 재료 허용하중 중 가장 작은 축하중을 계산합니다.",
+        "summary": "Calculates the smallest axial load among the static safety factor, rated life, buckling and material allowable load limits.",
         "latex": r"F_{\mathrm{life}}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_{\mathrm{allow}}=\min\left(\frac{C_{0a}}{f_s},F_{\mathrm{life}},P_1,P_2\right)",  # noqa: E501
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-BALLSCREW-04", "SRC-BALLSCREW-05"],
         "assumptions": [
-            "속도와 축하중은 요구 수명 동안 일정한 등가값입니다.",
-            "수명 식은 L10 기준입니다.",
-            "여기서 나오는 F_life 는 '이 값이 사이클 등가 평균 축하중(Fam)일 때' 요구 수명을 만족한다는 뜻입니다. 구간별로 하중이 변하거나 왕복으로 부호가 바뀌는 실제 사이클은 ballscrew.equivalent-mean-load.v2 로 Fam 을 먼저 구해 이 상한과 비교하십시오(분모는 사이클 전체 주행거리).",  # noqa: E501
-            "allowableAxialLoad에 하나의 하중값을 비교하는 방식은 해당 값이 일정한 축하중일 때만 각 한계를 함께 확인합니다. 변동 하중에서는 Fam을 lifeAllowableLoad와 비교하고, 최대 정적하중·최대 압축하중을 각각 정적 정격 및 좌굴·재료 한계와 별도로 비교해야 합니다.",  # noqa: E501
-            "loadFactor(f_w)는 1 이상이며 볼나사 수명식과 같은 규약입니다. 1은 운전 하중 보정을 더하지 않습니다.",
+            "Speed and axial load are equivalent values that are constant over the required life.",
+            "The life equation is on an L10 basis.",
+            "F_life here means the required life is met 'when this value is the cycle-equivalent mean axial load (Fam)'. For real cycles in which the load varies by segment or changes sign on reciprocation, first obtain Fam with ballscrew.equivalent-mean-load.v2 and compare it with this upper limit (the denominator is the total cycle travel distance).",  # noqa: E501
+            "Comparing a single load value against allowableAxialLoad checks all the limits together only when that value is a constant axial load. For varying loads, compare Fam with lifeAllowableLoad, and compare the maximum static load and maximum compressive load separately against the static rating and the buckling and material limits.",  # noqa: E501
+            "loadFactor(f_w) is at least 1 and follows the same convention as the ball screw life equation. A value of 1 adds no correction for operating loads.",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -584,15 +584,15 @@ register_formula(
         "title": "모터 토크·볼스크류 제약 기반 최대 적재량",
         "titleEn": "Maximum payload from motor torque and ball screw limits",
         "domain": "볼스크류",
-        "summary": "가용 모터 토크와 볼스크류 허용 축하중에서 지정 속도·가속도의 최대 이동 질량을 역산합니다.",
+        "summary": "Back-calculates the maximum moving mass at the specified speed and acceleration from the available motor torque and the allowable axial load of the ball screw.",
         "latex": r"m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\frac{F_{\mathrm{allow}}-F_{\mathrm{ext}}}{g(\sin\theta+\mu\cos\theta)+a}\right),\quad T_m=\frac{P_h}{2\pi\,i\,\eta_g}\left[\frac{g(\sin\theta+\mu\cos\theta)}{\eta_s}+a\right]",  # noqa: E501
         "sourceIds": ["SRC-BALLSCREW-03", "SRC-MOTOR-01", "SRC-MOTOR-02", "SRC-GEARBOX-01"],
         "assumptions": [
-            "양의 이동 방향은 수평에서 위쪽으로 측정한 0~90도 경사입니다.",
-            "가이드 저항은 Coulomb 마찰계수로 근사합니다.",
-            "이동 질량의 관성 토크와 저항 부하 토크를 한 번씩만 포함합니다.",
-            "스크류 효율 η_s는 저항력에만 적용하고, 가속 항은 THK·Oriental Motor 선정식처럼 반사 관성 m(P_h/2π)²α로 효율 없이 더합니다. ballscrew.load-torque.v2에 accelerationForce를 넣는 경로(가속력에도 η_s 적용)보다 가반하중이 최대 1/η_s배 크게 나올 수 있습니다.",
-            "감속비 i는 모터 회전수/스크류 회전수입니다.",
+            "The positive direction of travel is an incline of 0–90 degrees measured upward from horizontal.",
+            "Guide resistance is approximated with a Coulomb friction coefficient.",
+            "The inertia torque of the moving mass and the resisting load torque are each included only once.",
+            "Screw efficiency η_s is applied only to the resisting force; the acceleration term is added without efficiency as the reflected inertia m(P_h/2π)²α, as in the THK and Oriental Motor selection equations. The payload can come out up to 1/η_s times larger than via the path that enters accelerationForce into ballscrew.load-torque.v2 (where η_s is also applied to the acceleration force).",
+            "The reduction ratio i is motor rotational speed / screw rotational speed.",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {

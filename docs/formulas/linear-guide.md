@@ -29,7 +29,7 @@ P_E = XP_{R(L)} + YP_T
 
 **Assumptions**
 
-- X, Y는 선택한 가이드 형식의 공식 계수입니다.
+- X and Y are the equation factors for the selected guide type.
 
 **Limitations**
 
@@ -60,7 +60,7 @@ P_E = XP_{R(L)} + YP_T
 
 `linear-guide.moment-equivalent-load.v1` · sizing · **golden_tested** (tested against worked reference cases)
 
-모멘트 등가계수 K로 MA·MB·MC 모멘트를 블록 하중으로 환산하고 직접 하중과 합산합니다.
+Converts MA·MB·MC moments to block loads using the moment equivalent factor K and adds them to the direct loads.
 
 ```math
 P = P_{\mathrm{direct}} + K_A M_A + K_B M_B + K_C M_C
@@ -85,10 +85,10 @@ P = P_{\mathrm{direct}} + K_A M_A + K_B M_B + K_C M_C
 
 **Assumptions**
 
-- K는 선정한 LM 가이드/액추에이터 형번의 카탈로그 모멘트 등가계수이며 1/mm 단위의 순수 수치입니다. 적용 형번의 계수는 입력으로 명시해야 합니다.
-- 모멘트는 같은 블록 기준으로 계산한 값이어야 합니다.
-- negativeLoadPolicy='zero'는 계산 결과가 음수인 하중 성분을 0 으로 처리하는 적용 규약입니다(블록이 그 방향으로 하중을 받지 않음). 기본값 'keep'은 부호를 유지합니다.
-- 부호가 있는 하중 성분을 여러 개 합성할 때는 각 성분에 대해 이 공식을 적용한 뒤(0 처리 포함) 합산합니다.
+- K is the catalogue moment equivalent factor for the selected LM guide/actuator model, a pure number in units of 1/mm. The factor for the applicable model must be given explicitly as an input.
+- Moments must be calculated with respect to the same block.
+- negativeLoadPolicy='zero' is an application convention that treats load components with a negative calculated value as 0 (the block takes no load in that direction). The default 'keep' preserves the sign.
+- When combining several signed load components, apply this formula to each component (including the zero treatment) and then sum.
 
 **Applies when**
 
@@ -153,10 +153,10 @@ C_{\mathrm{req}}=\frac{f_WP}{f_Hf_Tf_C}\left(\frac{L_{\mathrm{req}}}{L_{\mathrm{
 
 **Assumptions**
 
-- 필요 정격하중은 볼 가이드 50 km, 롤러 가이드 100 km 기준이며, 다른 기준의 카탈로그 정격하중과 비교할 때는 먼저 환산합니다.
-- 1회 왕복은 스트로크의 두 배 거리입니다. 스트로크가 블록 길이의 2배 이하인 경우에는 이 수명식이 적용되지 않을 수 있으므로 제조사에 확인합니다.
-- THK 하중계수 f_W는 1 이상입니다. 1은 운전 하중 보정을 더하지 않습니다.
-- THK 경도·온도·접촉 보정계수는 각각 0보다 크고 1 이하여야 합니다. 적용할 값은 실제 제품과 설치 조건에 따라 확인합니다.
+- The required rated load is based on 50 km for ball guides and 100 km for roller guides; convert first when comparing with catalogue rated loads on other bases.
+- One round trip is twice the stroke distance. If the stroke is no more than twice the block length, this life equation may not apply, so check with the manufacturer.
+- The THK load factor f_W is at least 1. A value of 1 adds no correction for operating loads.
+- The THK hardness, temperature and contact factors must each be greater than 0 and no greater than 1. Confirm the values to apply against the actual product and installation conditions.
 
 **Applies when**
 
