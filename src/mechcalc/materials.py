@@ -6,7 +6,7 @@ at runtime. Every value names the page it was read from (``locator``) and whethe
 only approximately; the table says so where it pairs them.
 
 ``lookup`` returns values written the way ``calculate`` reads them, e.g.
-``"68.9 GPa (assumed: A6061-T6 typical, NASA 6061 handbook)"``. Where the source prints a
+``"68.9 GPa (standard: A6061-T6 typical, NASA 6061 handbook)"``. Where the source prints a
 range, the value is its lower end and ``range`` gives both ends.
 """
 
@@ -19,9 +19,9 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-PROVENANCE = "assumed"
-"""The word put in front of a table value's note. ``calculate`` reads "(assumed: ...)" today;
-switch this to "standard" once "(standard: ...)" is parsed as table provenance."""
+PROVENANCE = "standard"
+"""The word put in front of a table value's note: ``calculate`` reads "(standard: ...)" as a
+value taken from a sourced table, so the sheet lists it as a standard value, not an assumption."""
 
 PROPERTIES: dict[str, str] = {
     "elasticModulus": "elastic (Young's) modulus E",

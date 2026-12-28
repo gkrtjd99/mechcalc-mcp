@@ -115,13 +115,13 @@ Inputs are written the way an engineer writes them on paper, not as nested JSON:
 | `lookup_standard(table?, key?)` | standard-part rows with their source: metric threads, parallel keys, roller chains, timing belts, V-belts |
 | `lookup_material(name?, property?)` | sourced E, yield/tensile strength, density and more for common steels, stainless, aluminium, brass, cast iron and plastics, as input-ready values |
 
-`lookup_material("S45C", "yieldStrength")` returns values like `"… MPa (assumed: S45C-N minimum, …)"`: each says whether it is a data-sheet typical or a specified minimum, its condition and the page it came from. KS/JIS and AISI/AA grades are only approximately equivalent.
-
 Resource `mechcalc://formulas` lists every formula on one line each: `id | title | inputs[unit] -> outputs`.
 
 `lookup_standard("metric-thread", "M10")` returns `"1.5 mm (standard: ISO 261/262 coarse pitch, M10)"`;
 paste it into `calculate` and the sheet lists it as a standard value, not an assumption. Each row
 cites the openly accessible document and page or table it was read from.
+
+`lookup_material("S45C", "yieldStrength")` returns values like `"… MPa (standard: S45C-N minimum, …)"`: each says whether it is a data-sheet typical or a specified minimum, its condition and the page it came from. KS/JIS and AISI/AA grades are only approximately equivalent.
 
 ### Example: a chain and its sheet
 
@@ -334,7 +334,7 @@ the hash of its exact outputs, so a recomputed sheet either matches or shows wha
 
 ```bash
 uv sync
-uv run pytest -q        # recorded calls + MCP end to end over stdio (247 tests)
+uv run pytest -q        # recorded calls + MCP end to end over stdio (405 tests)
 uv run ruff check .
 ```
 

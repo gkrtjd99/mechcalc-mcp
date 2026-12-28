@@ -61,7 +61,7 @@ def test_one_property_by_short_name():
     result = materials.lookup("A6061-T6", "E")
     assert result["property"] == "elasticModulus"
     value = result["values"][0]
-    assert value["value"].startswith(f"{value['value'].split()[0]} GPa (assumed: A6061-T6 ")
+    assert value["value"].startswith(f"{value['value'].split()[0]} GPa (standard: A6061-T6 ")
     assert value["source"] in result["sources"]
 
 
@@ -84,9 +84,9 @@ def _entries():
 def test_every_quantity_value_has_a_unit_the_engine_reads():
     for material_id, prop, text in _entries():
         if prop in ("hardness", "elongation"):
-            assert "(assumed" not in text
+            assert "(standard" not in text
             continue
-        match = re.match(r"^(\S+)(?: (.+?))? \(assumed: (.+)\)$", text)
+        match = re.match(r"^(\S+)(?: (.+?))? \(standard: (.+)\)$", text)
         assert match, (material_id, prop, text)
         assert match.group(3).startswith(material_id)
         unit = match.group(2)
@@ -118,7 +118,7 @@ def test_values_feed_calculate_and_stay_marked():
             "effectiveLengthFactor": "1",
         },
     )
-    assert "[assumed: A6061-T6 typical" in result["inputs"]["elasticModulus"]
+    assert "[standard: A6061-T6 typical" in result["inputs"]["elasticModulus"]
     gpa = float(e.split()[0])
     expected = math.pi**2 * gpa * 1e9 * 1000e-12 / 0.5**2
     assert math.isclose(result["exact"]["criticalLoad"]["value"], expected, rel_tol=1e-12)
@@ -136,5 +136,5 @@ def test_strength_and_density_parse_in_their_inputs(prop):
             continue
         for entry in materials.lookup(material["id"], prop)["values"]:
             parsed = adapter.parse_input(*formula, entry["value"], allow_reference=False)
-            assert parsed["source"] == "explicit_assumption"
-            assert parsed["assumption"].startswith(material["id"])
+            assert parsed["source"] == "standard_table"
+            assert parsed["sourceId"].startswith(material["id"])

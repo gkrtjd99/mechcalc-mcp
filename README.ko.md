@@ -111,13 +111,13 @@ uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp --http --ho
 | `lookup_standard(table?, key?)` | 규격 부품 표(미터나사, 평행키, 롤러체인, 타이밍벨트, V벨트)를 출처와 함께 조회 |
 | `lookup_material(name?, property?)` | 탄소강, 스테인리스, 알루미늄, 황동, 주철, 플라스틱의 E, 항복·인장강도, 밀도 등을 출처와 함께 입력 그대로 쓸 수 있는 값으로 |
 
-`lookup_material("S45C", "yieldStrength")`는 `"… MPa (assumed: S45C-N minimum, …)"` 같은 값을 돌려줍니다. 값마다 데이터시트 대표값(typical)인지 규격 최솟값(minimum)인지, 조건, 출처 페이지가 붙습니다. KS/JIS와 AISI/AA 강종의 대응은 근사입니다.
-
 리소스 `mechcalc://formulas`는 모든 공식을 한 줄씩 보여줍니다: `id | 제목 | 입력[단위] -> 출력`.
 
 `lookup_standard("metric-thread", "M10")`은 `"1.5 mm (standard: ISO 261/262 coarse pitch, M10)"`을
 돌려줍니다. 이 값을 `calculate`에 그대로 넣으면 계산서에 가정값이 아닌 규격값으로 표시됩니다.
 행마다 공개 문서와 읽은 페이지·표가 출처로 붙습니다.
+
+`lookup_material("S45C", "yieldStrength")`는 `"… MPa (standard: S45C-N minimum, …)"` 같은 값을 돌려줍니다. 값마다 데이터시트 대표값(typical)인지 규격 최솟값(minimum)인지, 조건, 출처 페이지가 붙습니다. KS/JIS와 AISI/AA 강종의 대응은 근사입니다.
 
 ### 예시: 체인과 계산서
 
@@ -319,7 +319,7 @@ NPTEL, KHK, Gates 등. 공식 60개가 인쇄된 예제를 재현)를 모델이 
 
 ```bash
 uv sync
-uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(247개)
+uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(405개)
 uv run ruff check .
 ```
 

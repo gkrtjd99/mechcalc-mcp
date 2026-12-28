@@ -153,3 +153,23 @@ def test_standard_values_are_labelled_standard_on_every_format():
     assert not [r for r in rows if r["section"] == "confirm"]
     korean = report.build(nodes, "M10", lang="ko")["text"]
     assert "규격값: ISO 261/262 coarse pitch, M10" in korean
+
+
+def test_material_values_are_labelled_standard_not_assumed():
+    found = m.lookup_material("6061-T6", "E")
+    step = {
+        "id": "column",
+        "formula_id": "column.euler-critical-load.v1",
+        "inputs": {
+            "elasticModulus": found["values"][0]["value"],
+            "secondMoment": "1000 mm^4",
+            "length": "500 mm",
+            "effectiveLengthFactor": "1",
+        },
+    }
+    nodes = adapter.build_nodes([step])
+    built = report.build(nodes, "Column", fmt="csv")
+    rows = list(csv.DictReader(io.StringIO(built["text"].lstrip("\ufeff"))))
+    modulus = next(r for r in rows if r["section"] == "input" and r["item"] == "elasticModulus")
+    assert modulus["provenance"] == "standard" and "A6061-T6 typical" in modulus["note"]
+    assert not [r for r in rows if r["section"] == "confirm"]
