@@ -6,6 +6,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from .verification_belt_chain import RECORDS as _BELT_CHAIN
+from .verification_fastening import RECORDS as _FASTENING
+from .verification_friction_drive import RECORDS as _FRICTION_DRIVE
+from .verification_gear import RECORDS as _GEAR
+from .verification_spring_fit import RECORDS as _SPRING_FIT
+
 AWC = "https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf"
 MST = "https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf"
 AISC = "https://enme.umd.edu/~ccfu/ref/a360-16-spec-and-commentary.pdf"
@@ -347,6 +353,13 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
         "goldenTests": ["test_settling_time"],
     },
 }
+
+
+DESIGN_RECORDS.update(_GEAR)
+DESIGN_RECORDS.update(_BELT_CHAIN)
+DESIGN_RECORDS.update(_FASTENING)
+DESIGN_RECORDS.update(_SPRING_FIT)
+DESIGN_RECORDS.update(_FRICTION_DRIVE)
 
 
 def sources(formula_id: str) -> list[str]:

@@ -1,0 +1,231 @@
+# 끼워맞춤·공차
+
+`python -m mechcalc.docs`로 공식 카탈로그에서 생성한 문서입니다. 직접 고치지 마세요.
+[전체 공식](README.md) · [English](../fit.md)
+
+- [억지 끼워맞춤 면압·응력·전달 토크 (라메 두꺼운 원통)](#fitinterference-pressurev1)
+- [ISO 286 기본 공차 (IT 등급 계산식)](#fitiso286-standard-tolerancev1)
+- [열박음 조립 가열 온도](#fitshrink-assembly-temperaturev1)
+
+<a id="fitinterference-pressurev1"></a>
+### 억지 끼워맞춤 면압·응력·전달 토크 (라메 두꺼운 원통) (Interference fit contact pressure, stresses and holding torque (Lamé))
+
+`fit.interference-pressure.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+서로 다른 재료의 허브와 중실 또는 중공 축 사이 압입·열박음 끼워맞춤의 접촉 압력을 라메의 두꺼운 원통 이론으로 구하고, 허브와 축 구멍면의 응력, 그리고 접촉면 마찰로 전달할 수 있는 축방향 힘과 토크를 계산합니다.
+
+```math
+p=\frac{\delta}{d\left[\frac{1}{E_o}\left(\frac{d_o^2+d^2}{d_o^2-d^2}+\nu_o\right)+\frac{1}{E_i}\left(\frac{d^2+d_i^2}{d^2-d_i^2}-\nu_i\right)\right]},\quad \sigma_{t,\mathrm{hub}}=p\frac{d_o^2+d^2}{d_o^2-d^2},\quad \sigma_{t,\mathrm{shaft}}=-p\frac{d^2+d_i^2}{d^2-d_i^2},\quad F_a=\mu p\pi dL,\quad T=\frac{\mu p\pi d^2L}{2}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `fitDiameter` | 길이 | m | 필수 |  |
+| `hubOuterDiameter` | 길이 | m | 필수 |  |
+| `shaftInnerDiameter` | 길이 | m | 선택; 기본값 0 m |  |
+| `diametralInterference` | 길이 | m | 필수 |  |
+| `hubElasticModulus` | 응력 | Pa | 필수 |  |
+| `hubPoissonRatio` | 비율 | – | 필수 |  |
+| `shaftElasticModulus` | 응력 | Pa | 필수 |  |
+| `shaftPoissonRatio` | 비율 | – | 필수 |  |
+| `fitLength` | 길이 | m | 필수 |  |
+| `frictionCoefficient` | 비율 | – | 필수 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `contactPressure` | 압력 | Pa |
+| `hubTangentialStress` | 응력 | Pa |
+| `hubRadialStress` | 응력 | Pa |
+| `hubVonMisesStress` | 응력 | Pa |
+| `shaftTangentialStress` | 응력 | Pa |
+| `shaftVonMisesStress` | 응력 | Pa |
+| `hubBoreExpansion` | 길이 | m |
+| `shaftContraction` | 길이 | m |
+| `axialForceCapacity` | 힘 | N |
+| `torqueCapacity` | 토크 | N·m |
+
+**가정**
+
+- diametralInterference δ는 축 지름과 구멍 지름의 차(반지름 죔새의 두 배)입니다. 체결력 확인에는 끼워맞춤의 최소 죔새를, 응력 확인에는 최대 죔새를 쓰십시오.
+- 허브와 축의 길이가 같고 평면 응력으로 볼 수 있을 만큼 길다고 봅니다. 축이 더 길면 허브 끝단의 면압과 응력이 커지므로 응력 집중 계수를 적용해야 합니다.
+- 응력은 가장 큰 접촉면에서 계산합니다. 허브는 원주 방향 인장 p·Co와 반지름 방향 −p, 축은 원주 방향 −p·Ci(중실 축이면 −p)입니다. 폰 미세스 응력을 각 부품의 항복 강도와 비교하십시오.
+- frictionCoefficient에는 기본값이 없습니다. 건조한 강재는 보통 0.1~0.2 정도이며, 기름을 바르고 압입하면 더 낮습니다. 전달 능력은 접촉 압력이 끼워맞춤 길이 전체에 고르게 작용한다고 가정합니다.
+- 열박음 조립에 필요한 가열·냉각 온도는 fit.shrink-assembly-temperature.v1로, ISO 공차 폭은 fit.iso286-standard-tolerance.v1로 이어서 계산하십시오.
+
+**적용 조건**
+
+- 길이가 같은 허브와 축, 선형 탄성, 평면 응력
+- 지름에 비해 작은 죔새
+
+**한계**
+
+- 축이 허브보다 길면 허브 끝단에서 면압과 응력이 커지므로 그곳에 응력 집중 계수를 적용하십시오
+- 표면 평탄화, 원심력에 의한 풀림, 사용 중 온도차는 포함하지 않습니다
+
+**근거**
+
+- 재료가 다른 허브와 중실 또는 중공 축의 라메 두꺼운 원통 압입: 반지름 죔새와 부재 상수 Ko, Ki로 구한 접촉 압력, 구멍면 응력, 마찰로 버틸 수 있는 축방향 힘과 토크입니다. 출처 튜토리얼의 예제와 강의 풀이의 두 문항을 모두 재현합니다.
+- `SRC-SHIGLEY-TUT-3-16-01`: https://highered.mheducation.com/sites/dl/free/0071311130/365764/Ch03_Section16_Press_and_Shrink_Fits.pdf, 2~3쪽, 식 T-1, T-2와 수정된 식 3-56
+- `SRC-SHIGLEY-TUT-3-16-01`: https://highered.mheducation.com/sites/dl/free/0071311130/365764/Ch03_Section16_Press_and_Shrink_Fits.pdf, 4~6쪽, 예제 T3.16.1
+- `SRC-PITT-MEMS1029-HW02-01`: https://jinliuchao.github.io//files/Course_Materials/Undergraduate_Course/MEMS1029/HW02_Solution.pdf, 1~2쪽, 접촉 압력, 허브 응력과 전달 토크
+- `SRC-PITT-MEMS1029-HW02-01`: https://jinliuchao.github.io//files/Course_Materials/Undergraduate_Course/MEMS1029/HW02_Solution.pdf, 4~5쪽, 접촉 압력, 허브 응력과 마찰력
+- 기준 테스트: `test_interference_fit_shigley_tutorial`, `test_interference_fit_course_solution_mixed_materials`, `test_interference_fit_course_solution_si`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fit.interference-pressure.v1",
+  "inputs": {
+    "fitDiameter": "? mm",
+    "hubOuterDiameter": "? mm",
+    "shaftInnerDiameter": "0 m  (optional; default 0 m)",
+    "diametralInterference": "? mm",
+    "hubElasticModulus": "? MPa",
+    "hubPoissonRatio": "?",
+    "shaftElasticModulus": "? MPa",
+    "shaftPoissonRatio": "?",
+    "fitLength": "? mm",
+    "frictionCoefficient": "?"
+  }
+}
+```
+
+</details>
+
+<a id="fitiso286-standard-tolerancev1"></a>
+### ISO 286 기본 공차 (IT 등급 계산식) (ISO 286 standard tolerance (IT grade formula))
+
+`fit.iso286-standard-tolerance.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+기준 치수와 공차 등급 IT5~IT18에 대한 ISO 286 기본 공차의 폭을 치수 구간 기하 평균에서의 공차 단위로 계산합니다. 값을 반올림하지 않으므로 규격 표의 값이 우선합니다.
+
+```math
+i=0.45\sqrt[3]{D}+0.001D\ (D\le 500\,\mathrm{mm}),\quad I=0.004D+2.1\ (500<D\le 3150\,\mathrm{mm}),\quad D=\sqrt{D_1D_2},\quad \mathrm{IT}=k\,i,\ k=7,10,16,25,40,64,100,\ldots
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `nominalSize` | 길이 | m | 필수 |  |
+| `grade` | 텍스트 | – | 필수 | `IT5`, `IT6`, `IT7`, `IT8`, `IT9`, `IT10`, `IT11`, `IT12`, `IT13`, `IT14`, `IT15`, `IT16`, `IT17`, `IT18` |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `sizeStepFrom` | 길이 | m |
+| `sizeStepTo` | 길이 | m |
+| `geometricMeanDiameter` | 길이 | m |
+| `toleranceFactor` | 길이 | m |
+| `gradeMultiplier` | 비율 | – |
+| `standardTolerance` | 길이 | m |
+
+**가정**
+
+- 치수 구간은 ISO 286-1 표 4의 주 구간(하한 초과, 상한 이하)입니다. 3 mm 이하의 첫 구간은 D = √(1·3) = 1.732 mm를 씁니다.
+- 등급 배수: IT5 7, IT6 10, IT7 16, IT8 25, IT9 40, IT10 64, IT11 100, IT12 160, IT13 250, IT14 400, IT15 640, IT16 1000, IT17 1600, IT18 2500이며, 두 치수 범위에 모두 같습니다.
+- 결과는 반올림하지 않습니다. ISO 286-1 표 1은 이 값을 반올림하며(IT6의 3~6 mm처럼 몇몇 작은 치수에서는 계산값과 다르기도 함), 도면에는 표 값을 쓰십시오. 이 식은 표 사이의 치수나 등급, 그리고 확인용입니다.
+- IT01~IT4(500 mm 이하에서 단일 식이 없음)와 공차역의 위치를 정하는 기초 편차는 다루지 않습니다. IT14~IT18은 1 mm 이하 치수에는 쓰지 않으므로 거부합니다.
+
+**적용 조건**
+
+- 기준 치수 3150 mm 이하, 공차 등급 IT5~IT18
+
+**한계**
+
+- 계산값은 반올림하지 않으며, ISO 286-1의 표 값이 우선합니다
+- IT01~IT4와 기초 편차는 다루지 않습니다
+
+**근거**
+
+- 공차 단위 i = 0.45∛D + 0.001D(500 mm 이하) 또는 I = 0.004D + 2.1(500~3150 mm)을 주 치수 구간의 기하 평균에서 구하고 등급 배수를 곱합니다. 이 값을 반올림한 규격 자체의 공차 표로 확인했습니다.
+- `SRC-IS919-1-ISO286-1-01`: https://law.resource.org/pub/in/bis/S01/is.919.1.1993.pdf, 17~18쪽(PDF 22~23쪽), A.2항과 표 4
+- `SRC-IS919-1-ISO286-1-01`: https://law.resource.org/pub/in/bis/S01/is.919.1.1993.pdf, 18쪽(PDF 23쪽), A.3.2.2항
+- `SRC-IS919-1-ISO286-1-01`: https://law.resource.org/pub/in/bis/S01/is.919.1.1993.pdf, 19쪽(PDF 24쪽), A.3.3항과 표 7, 8
+- `SRC-IS919-1-ISO286-1-01`: https://law.resource.org/pub/in/bis/S01/is.919.1.1993.pdf, 11쪽(PDF 16쪽), 표 1
+- 기준 테스트: `test_iso286_matches_table_1`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fit.iso286-standard-tolerance.v1",
+  "inputs": {
+    "nominalSize": "? mm",
+    "grade": "IT5 | IT6 | IT7 | IT8 | IT9 | IT10 | IT11 | IT12 | IT13 | IT14 | IT15 | IT16 | IT17 | IT18"
+  }
+}
+```
+
+</details>
+
+<a id="fitshrink-assembly-temperaturev1"></a>
+### 열박음 조립 가열 온도 (Shrink-fit assembly heating temperature)
+
+`fit.shrink-assembly-temperature.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+끼워맞춤의 최대 죔새에서 허브 구멍이 조립 틈새만큼 축보다 커지도록 허브를 가열해야 하는 온도이며, 축을 냉각해 돕는 경우도 계산합니다.
+
+```math
+\Delta T_h=\frac{\delta_{\max}+s-\alpha_s d\,\Delta T_s}{\alpha_h d},\quad s=c\,d,\quad T_h=T_0+\Delta T_h
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `fitDiameter` | 길이 | m | 필수 |  |
+| `maximumDiametralInterference` | 길이 | m | 필수 |  |
+| `hubExpansionCoefficient` | 선팽창계수 | 1/K | 필수 |  |
+| `joiningClearanceRatio` | 비율 | – | 선택; 기본값 0.001 |  |
+| `shaftExpansionCoefficient` | 선팽창계수 | 1/K | 선택; 기본값 0 1/K |  |
+| `shaftCooling` | 온도차 | K | 선택; 기본값 0 K |  |
+| `ambientTemperature` | 온도 | K | 선택; 기본값 293.15 K |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `joiningClearance` | 길이 | m |
+| `shaftContraction` | 길이 | m |
+| `requiredBoreGrowth` | 길이 | m |
+| `hubTemperatureRise` | 온도차 | K |
+| `hubTemperature` | 온도 | K |
+| `shaftTemperature` | 온도 | K |
+
+**가정**
+
+- maximumDiametralInterference는 공차가 주어진 끼워맞춤에서 가장 큰 죔새(최대 축, 최소 구멍)입니다.
+- joiningClearanceRatio c의 기본값은 0.001로, DIN 7190-1이 개별 조립에 제안하는 0.001·d의 조립 틈새입니다. 틈새 없이 계산하려면 0을 넣으십시오.
+- shaftCooling(기본값 0)은 축을 주위 온도보다 낮춘 온도차이며, shaftExpansionCoefficient는 축의 열팽창 계수입니다. 축 냉각만으로 충분하면 허브 온도 상승은 0입니다.
+- 열팽창 계수가 일정한 선형 팽창으로 봅니다(강은 약 11~13 ppm/K). 허브는 뜨임 온도 아래로 유지하고, 옮기는 동안의 열 손실을 고려해 여유를 두십시오.
+- 끼워맞춤의 면압과 전달 토크는 fit.interference-pressure.v1에서 구합니다.
+
+**적용 조건**
+
+- 허브를 가열해 조립하는 원통 열박음, 필요하면 축 냉각 병행
+
+**한계**
+
+- 열팽창 계수는 일정하다고 봅니다. 온도 범위가 크면 평균 열팽창 계수를 쓰십시오
+- 허브 재료의 뜨임 한계와 옮기는 동안의 열 손실은 확인하지 않습니다
+
+**근거**
+
+- 선형 열팽창: 허브 구멍은 최대 죔새에 조립 틈새를 더하고 냉각한 축의 수축량을 뺀 만큼 커져야 합니다. 출처 논문의 열박음 예제를 재현합니다. 논문에 인쇄된 식은 허브의 열팽창 계수를 축 온도와 짝지었지만, 논문의 수치는 여기서처럼 각 계수를 그 부품의 온도와 짝지어야 나옵니다.
+- `SRC-ETB-SHRINK-FITS-01`: https://engineeringtoolbox.com/assembly-shrink-fits-d_951.html, 식 1과 2
+- `SRC-MDPI-MACHINES-13-776-01`: https://www.mdpi.com/2075-1702/13/9/776, 4.1.2절, 식 4와 5
+- 기준 테스트: `test_shrink_temperature_reproduces_mdpi_example`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fit.shrink-assembly-temperature.v1",
+  "inputs": {
+    "fitDiameter": "? mm",
+    "maximumDiametralInterference": "? mm",
+    "hubExpansionCoefficient": "? 1/K",
+    "joiningClearanceRatio": "0.001  (optional; default 0.001)",
+    "shaftExpansionCoefficient": "0 1/K  (optional; default 0 1/K)",
+    "shaftCooling": "0 K  (optional; default 0 K)",
+    "ambientTemperature": "293.15 K  (optional; default 293.15 K)"
+  }
+}
+```
+
+</details>

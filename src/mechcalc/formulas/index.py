@@ -47,4 +47,9 @@ from . import (  # noqa: F401 - imported for their registration side effects
     fatigue,
     vibration,
     brace,
+    gear,
+    belt_chain,
+    fastening,
+    spring_fit,
+    friction_drive,
 )

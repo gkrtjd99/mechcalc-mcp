@@ -61,6 +61,9 @@ _FIELD_WEIGHTS = (
 )  # fmt: skip
 
 
+_HANGUL_SYLLABLE = re.compile("[가-힣]")
+
+
 def words(text: str) -> list[str]:
     """Lower-case words of ``text``: camelCase is split, and anything but letters and digits
     separates words."""
@@ -70,7 +73,12 @@ def words(text: str) -> list[str]:
 
 
 def query_terms(query: str) -> list[str]:
-    terms = dict.fromkeys(word for word in words(query) if len(word) > 1 and word not in STOPWORDS)
+    # A one-syllable Korean word is a whole noun (키 key, 축 shaft, 핀 pin), so it stays.
+    terms = dict.fromkeys(
+        word
+        for word in words(query)
+        if (len(word) > 1 or _HANGUL_SYLLABLE.fullmatch(word)) and word not in STOPWORDS
+    )
     for canonical, aliases in SYNONYMS.items():
         alias_words = [word for alias in aliases for word in words(alias)]
         if canonical in terms or any(word in terms for word in alias_words):

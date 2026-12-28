@@ -3,6 +3,12 @@
 **Mechanical-design calculations your LLM can cite, sweep and hand over as a calculation
 sheet. An MCP server.**
 
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![MCP server](https://img.shields.io/badge/MCP-server-6E56CF)](https://modelcontextprotocol.io)
+![formulas](https://img.shields.io/badge/formulas-212-orange)
+![dependencies](https://img.shields.io/badge/runtime%20deps-mcp%20only-lightgrey)
+
 [한국어](README.ko.md)
 
 Ask a chat model to size a ball screw and it will write some Python and give you a number.
@@ -11,9 +17,10 @@ formula and under which conditions, which inputs were given and which the model 
 where the formula comes from, how far the result can be trusted, and a way to get the same
 answer next week.
 
-`mechcalc` gives the model 164 machine-design and factory-automation formulas (ball screws,
+`mechcalc` gives the model 212 machine-design and factory-automation formulas (ball screws,
 servo sizing, bearings, linear guides, gearboxes, pneumatics, vacuum, fluids, pressure vessels,
-beams, sections, columns, shafts, fatigue, frame vibration, bracing),
+beams, sections, columns, shafts, fatigue, frame vibration, bracing, gears, belts and chains,
+power screws, bolted joints, keys, welds, springs, fits, clutches, brakes, flywheels, plain bearings),
 each with a declared contract, and three things a chat answer cannot provide:
 
 - **Calculation sheets you can recompute.** One call turns a chain of formulas into a
@@ -30,6 +37,38 @@ each with a declared contract, and three things a chat answer cannot provide:
 
 It works with Claude (Desktop, Code, claude.ai connectors), ChatGPT connectors and any other
 MCP client.
+
+**Contents:** [Install](#install) · [Made to be easy for a model to use](#made-to-be-easy-for-a-model-to-use) · [Tools](#tools) · [What the engine guarantees](#what-the-engine-guarantees) · [Formula reference](#formula-reference) · [Repository layout](#repository-layout) · [How it was verified](#how-it-was-verified) · [Contributing](#contributing)
+
+## Install
+
+Requires [uv](https://docs.astral.sh/uv/). Python 3.11+.
+
+**Claude Code**
+
+```bash
+claude mcp add mechcalc -- uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp
+```
+
+**Claude Desktop** (`claude_desktop_config.json`)
+
+```json
+{
+  "mcpServers": {
+    "mechcalc": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/gkrtjd99/mechcalc-mcp", "mechcalc-mcp"]
+    }
+  }
+}
+```
+
+**ChatGPT and other remote clients**: run the streamable HTTP transport and expose it over HTTPS
+(behind a reverse proxy or a tunnel), then add `https://<host>/mcp` as a connector.
+
+```bash
+uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp --http --host 0.0.0.0 --port 8000
+```
 
 ## Made to be easy for a model to use
 
@@ -130,44 +169,14 @@ Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
 
   | status | formulas | meaning |
   |---|---|---|
-  | `source_verified` | 25 | equation checked against its cited source |
-  | `golden_tested` | 107 | tested against worked reference cases |
+  | `source_verified` | 60 | equation checked against its cited source |
+  | `golden_tested` | 120 | tested against worked reference cases |
   | `review_required` | 24 | implemented, equation-level review pending |
   | `estimate_only` | 8 | rough sizing estimate only |
 
 - **Deterministic and offline.** Pure Python with no dependencies apart from the MCP SDK. It
   makes no network calls, reads no files and needs no API keys. The same input always gives
   the same output, which is what makes the replay block work.
-
-## Install
-
-Requires [uv](https://docs.astral.sh/uv/). Python 3.11+.
-
-**Claude Code**
-
-```bash
-claude mcp add mechcalc -- uvx --from git+https://github.com/<you>/mechcalc-mcp mechcalc-mcp
-```
-
-**Claude Desktop** (`claude_desktop_config.json`)
-
-```json
-{
-  "mcpServers": {
-    "mechcalc": {
-      "command": "uvx",
-      "args": ["--from", "git+https://github.com/<you>/mechcalc-mcp", "mechcalc-mcp"]
-    }
-  }
-}
-```
-
-**ChatGPT and other remote clients**: run the streamable HTTP transport and expose it over HTTPS
-(behind a reverse proxy or a tunnel), then add `https://<host>/mcp` as a connector.
-
-```bash
-uvx --from git+https://github.com/<you>/mechcalc-mcp mechcalc-mcp --http --host 0.0.0.0 --port 8000
-```
 
 ## Formula reference
 
@@ -180,18 +189,27 @@ A Korean edition is in [docs/formulas/ko](docs/formulas/ko/README.md).
 
 | family | formulas | family | formulas |
 |---|---|---|---|
-| [fluids and piping](docs/formulas/fluid.md) | 24 | [bearings](docs/formulas/bearing.md) | 5 |
-| [general mechanics](docs/formulas/mechanics.md) | 24 | [geometry](docs/formulas/geometry.md), [bolted joints](docs/formulas/joint.md) | 8 |
-| [ball screws](docs/formulas/ballscrew.md) | 19 | [linear guides](docs/formulas/linear-guide.md) | 3 |
-| [pneumatics](docs/formulas/pneumatic.md) | 9 | [gearboxes](docs/formulas/gearbox.md), [vacuum](docs/formulas/vacuum.md) | 4 |
-| [motion profiles](docs/formulas/motion.md) | 8 | belts, conveyors, couplings, springs, shock, … | 11 |
-| [servo motors and drives](docs/formulas/servo.md) | 8 | | |
-| [structures](docs/formulas/structure.md) | 7 | | |
-| [pressure vessels](docs/formulas/pressure.md) | 6 | | |
-| [beams](docs/formulas/beam.md) | 8 | [section properties](docs/formulas/section.md) | 4 |
-| [shaft design](docs/formulas/shaft.md) | 5 | [fatigue](docs/formulas/fatigue.md) | 5 |
-| [vibration](docs/formulas/vibration.md) | 3 | [columns and buckling](docs/formulas/column.md) | 2 |
-| [bracing](docs/formulas/brace.md) | 1 | | |
+| [fluids and piping](docs/formulas/fluid.md) | 24 | [roller chains](docs/formulas/chain.md) | 3 |
+| [general mechanics](docs/formulas/mechanics.md) | 24 | [vibration](docs/formulas/vibration.md) | 3 |
+| [ball screws](docs/formulas/ballscrew.md) | 19 | [clutches](docs/formulas/clutch.md) | 2 |
+| [gears](docs/formulas/gear.md) | 9 | [columns and buckling](docs/formulas/column.md) | 2 |
+| [pneumatics](docs/formulas/pneumatic.md) | 9 | [flywheels](docs/formulas/flywheel.md) | 2 |
+| [beams](docs/formulas/beam.md) | 8 | [gearboxes](docs/formulas/gearbox.md) | 2 |
+| [belts and pulleys](docs/formulas/belt.md) | 8 | [keys and pins](docs/formulas/key.md) | 2 |
+| [motion profiles](docs/formulas/motion.md) | 8 | [plain bearings](docs/formulas/plain-bearing.md) | 2 |
+| [servo motors and drives](docs/formulas/servo.md) | 8 | [power screws](docs/formulas/screw.md) | 2 |
+| [springs](docs/formulas/spring.md) | 8 | [vacuum](docs/formulas/vacuum.md) | 2 |
+| [bolted joints](docs/formulas/joint.md) | 7 | [welds](docs/formulas/weld.md) | 2 |
+| [structures and vibration](docs/formulas/structure.md) | 7 | [bracing](docs/formulas/brace.md) | 1 |
+| [pressure vessels](docs/formulas/pressure.md) | 6 | [conveyors](docs/formulas/conveyor.md) | 1 |
+| [fatigue](docs/formulas/fatigue.md) | 5 | [couplings](docs/formulas/coupling.md) | 1 |
+| [rolling bearings](docs/formulas/bearing.md) | 5 | [electrical](docs/formulas/electrical.md) | 1 |
+| [shaft design](docs/formulas/shaft.md) | 5 | [grippers](docs/formulas/gripper.md) | 1 |
+| [brakes](docs/formulas/brake.md) | 4 | [lighting](docs/formulas/lighting.md) | 1 |
+| [geometry](docs/formulas/geometry.md) | 4 | [optics](docs/formulas/optics.md) | 1 |
+| [section properties](docs/formulas/section.md) | 4 | [rack and pinion](docs/formulas/rack-pinion.md) | 1 |
+| [fits and tolerances](docs/formulas/fit.md) | 3 | [rotary shafts](docs/formulas/rotary.md) | 1 |
+| [linear guides](docs/formulas/linear-guide.md) | 3 | [shock absorbers](docs/formulas/shock.md) | 1 |
 
 The machine-design families (beams to vibration) chain into questions a chat answer usually
 only guesses at, such as *"will this gantry frame shake when the axis stops?"*:
@@ -237,12 +255,15 @@ mechcalc-mcp/
 │   ├── verification.py     per-formula verification status, sources, applicability, limits
 │   ├── verification_design.py   the same records for beams, sections, columns, shafts,
 │   │                       fatigue, vibration and bracing, with page-level locators
+│   ├── verification_*.py   records for gears, belts and chains, fastening, springs and fits,
+│   │                       clutches, brakes, flywheels and plain bearings
 │   └── numeric.py          total arithmetic (no exceptions) and exact number printing
 └── tests/
     ├── test_mcp_server.py  end to end over stdio: every tool, input parsing, unit spellings
     ├── test_golden.py      replays ~10,800 recorded calls to every formula and helper
     ├── test_engine.py      defaults, conditional inputs, allowed values, unit prefixes, limits
     ├── test_design_formulas.py  hand-worked and published examples for the machine-design formulas
+    ├── test_*_formulas.py  the same for gears, belt_chain, fastening, spring_fit, friction_drive
     ├── test_docs.py        docs/formulas matches what the catalog generates
     ├── test_baseline.py    replays ~4,600 recorded evaluations, chains, searches, conversions
     └── fixtures/           the recordings, gzip JSON
@@ -259,18 +280,27 @@ recorded. `tests/test_golden.py` replays about 10,800 of them (each formula and 
 value and check helpers, including the inputs that must be rejected) and compares results
 to 1e-11 relative. `tests/test_baseline.py` replays about 4,600 full evaluations, chains,
 searches and unit conversions, down to the input provenance and the substituted expression
-of each step. The machine-design formulas are checked by `tests/test_design_formulas.py`
-against hand-worked cases and published examples (Shigley Example 7-1, an S–N line example
-from course notes on Shigley Ch. 6), through the same MCP tools a model calls.
+of each step. The machine-design formulas are checked by `tests/test_design_formulas.py` and
+`tests/test_*_formulas.py` against hand-worked cases and published worked examples (Shigley,
+NPTEL, KHK, Gates and others: 60 formulas reproduce a printed example), through the same MCP
+tools a model calls. Where a source's printed number disagrees with its own equation, the
+record's method says so.
 
 Chain ids are sha256 hashes of the canonical JSON of the inputs, and a sheet's fingerprint is
 the hash of its exact outputs, so a recomputed sheet either matches or shows what changed.
 
 ```bash
 uv sync
-uv run pytest -q        # recorded calls + MCP end to end over stdio (104 tests)
+uv run pytest -q        # recorded calls + MCP end to end over stdio (236 tests)
 uv run ruff check .
 ```
+
+## Contributing
+
+Issues and pull requests are welcome: a wrong result, a unit that is not accepted, a formula
+you need. Please include the call that went wrong. A new formula needs a verification record
+with page-level sources in `verification_design.py` and a hand-worked test; run
+`uv run pytest -q`, `uv run ruff check .` and `uv run python -m mechcalc.docs` before sending it.
 
 ## Disclaimer
 
@@ -280,4 +310,4 @@ attention to results marked `review_required` or `estimate_only`.
 
 ## License
 
-MIT
+[MIT](LICENSE)

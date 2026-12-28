@@ -2,6 +2,12 @@
 
 **LLM이 근거를 대고, 범위를 탐색하고, 계산서로 넘겨줄 수 있는 기계설계 계산. MCP 서버입니다.**
 
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![MCP server](https://img.shields.io/badge/MCP-server-6E56CF)](https://modelcontextprotocol.io)
+![formulas](https://img.shields.io/badge/formulas-212-orange)
+![dependencies](https://img.shields.io/badge/runtime%20deps-mcp%20only-lightgrey)
+
 [English](README.md)
 
 채팅 모델에 볼스크류 선정을 맡기면 파이썬을 조금 짜서 숫자를 줍니다. 그 숫자는 맞을 수도
@@ -9,8 +15,9 @@
 어떤 입력이 주어진 값이고 어떤 값을 모델이 정했는지, 공식의 출처가 어디인지, 결과를 어디까지
 믿을 수 있는지, 다음 주에 다시 해도 같은 답이 나오는지는 채팅 답변에 남지 않습니다.
 
-`mechcalc`는 기계설계·공장 자동화용 공식 164개(볼스크류, 서보 선정, 베어링, LM 가이드, 감속기,
-공압, 진공, 유체, 압력용기, 보, 단면, 기둥, 축, 피로, 프레임 진동, 브레이스 보강)를 공식마다 입출력 계약을 정해 모델에 제공합니다. 그리고
+`mechcalc`는 기계설계·공장 자동화용 공식 212개(볼스크류, 서보 선정, 베어링, LM 가이드, 감속기,
+공압, 진공, 유체, 압력용기, 보, 단면, 기둥, 축, 피로, 프레임 진동, 브레이스 보강, 기어, 벨트·체인, 이송 나사, 볼트 체결, 키, 용접, 스프링,
+끼워맞춤, 클러치, 브레이크, 플라이휠, 미끄럼 베어링)를 공식마다 입출력 계약을 정해 모델에 제공합니다. 그리고
 채팅 답변으로는 얻을 수 없는 세 가지를 줍니다.
 
 - **다시 계산할 수 있는 계산서.** 호출 한 번으로 공식 체인을 Markdown 계산서로 만듭니다.
@@ -26,6 +33,38 @@
 
 Claude(Desktop, Code, claude.ai 커넥터), ChatGPT 커넥터를 비롯해 MCP를 지원하는 클라이언트라면
 어디든 붙일 수 있습니다.
+
+**목차:** [설치](#설치) · [모델이 쓰기 쉽게](#모델이-쓰기-쉽게) · [도구](#도구) · [엔진이 보장하는 것](#엔진이-보장하는-것) · [공식 레퍼런스](#공식-레퍼런스) · [레포 구조](#레포-구조) · [검증 방법](#검증-방법) · [기여하기](#기여하기)
+
+## 설치
+
+[uv](https://docs.astral.sh/uv/)가 필요합니다. Python 3.11 이상.
+
+**Claude Code**
+
+```bash
+claude mcp add mechcalc -- uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp
+```
+
+**Claude Desktop** (`claude_desktop_config.json`)
+
+```json
+{
+  "mcpServers": {
+    "mechcalc": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/gkrtjd99/mechcalc-mcp", "mechcalc-mcp"]
+    }
+  }
+}
+```
+
+**ChatGPT 등 원격 클라이언트**: streamable HTTP로 띄우고 HTTPS로 노출한 뒤(리버스 프록시나
+터널), `https://<host>/mcp`를 커넥터로 추가합니다.
+
+```bash
+uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp --http --host 0.0.0.0 --port 8000
+```
 
 ## 모델이 쓰기 쉽게
 
@@ -124,44 +163,14 @@ Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
 
   | 등급 | 공식 수 | 뜻 |
   |---|---|---|
-  | `source_verified` | 25 | 인용한 출처와 식을 대조함 |
-  | `golden_tested` | 107 | 기준 예제로 시험함 |
+  | `source_verified` | 60 | 인용한 출처와 식을 대조함 |
+  | `golden_tested` | 120 | 기준 예제로 시험함 |
   | `review_required` | 24 | 구현됨, 식 단위 검토 대기 |
   | `estimate_only` | 8 | 대략적인 선정용 추정 |
 
 - **결정적이고 오프라인입니다.** MCP SDK 말고는 의존성이 없는 순수 Python입니다. 네트워크를
   쓰지 않고, 파일을 읽지 않고, API 키도 필요 없습니다. 같은 입력은 항상 같은 결과를 내고,
   재현 블록은 이 성질 덕분에 동작합니다.
-
-## 설치
-
-[uv](https://docs.astral.sh/uv/)가 필요합니다. Python 3.11 이상.
-
-**Claude Code**
-
-```bash
-claude mcp add mechcalc -- uvx --from git+https://github.com/<you>/mechcalc-mcp mechcalc-mcp
-```
-
-**Claude Desktop** (`claude_desktop_config.json`)
-
-```json
-{
-  "mcpServers": {
-    "mechcalc": {
-      "command": "uvx",
-      "args": ["--from", "git+https://github.com/<you>/mechcalc-mcp", "mechcalc-mcp"]
-    }
-  }
-}
-```
-
-**ChatGPT 등 원격 클라이언트**: streamable HTTP로 띄우고 HTTPS로 노출한 뒤(리버스 프록시나
-터널), `https://<host>/mcp`를 커넥터로 추가합니다.
-
-```bash
-uvx --from git+https://github.com/<you>/mechcalc-mcp mechcalc-mcp --http --host 0.0.0.0 --port 8000
-```
 
 ## 공식 레퍼런스
 
@@ -172,18 +181,27 @@ uvx --from git+https://github.com/<you>/mechcalc-mcp mechcalc-mcp --http --host 
 
 | 분야 | 공식 수 | 분야 | 공식 수 |
 |---|---|---|---|
-| [유체·배관](docs/formulas/ko/fluid.md) | 24 | [베어링](docs/formulas/ko/bearing.md) | 5 |
-| [일반 역학](docs/formulas/ko/mechanics.md) | 24 | [형상](docs/formulas/ko/geometry.md), [체결](docs/formulas/ko/joint.md) | 8 |
-| [볼스크류](docs/formulas/ko/ballscrew.md) | 19 | [LM 가이드](docs/formulas/ko/linear-guide.md) | 3 |
-| [공압](docs/formulas/ko/pneumatic.md) | 9 | [감속기](docs/formulas/ko/gearbox.md), [진공](docs/formulas/ko/vacuum.md) | 4 |
-| [운동 프로파일](docs/formulas/ko/motion.md) | 8 | 벨트, 컨베이어, 커플링, 스프링, 완충기 등 | 11 |
-| [서보 모터·드라이버](docs/formulas/ko/servo.md) | 8 | | |
-| [구조](docs/formulas/ko/structure.md) | 7 | | |
-| [압력용기](docs/formulas/ko/pressure.md) | 6 | | |
-| [보](docs/formulas/ko/beam.md) | 8 | [단면 성질](docs/formulas/ko/section.md) | 4 |
-| [축 설계](docs/formulas/ko/shaft.md) | 5 | [피로](docs/formulas/ko/fatigue.md) | 5 |
-| [진동](docs/formulas/ko/vibration.md) | 3 | [기둥·좌굴](docs/formulas/ko/column.md) | 2 |
-| [브레이스 보강](docs/formulas/ko/brace.md) | 1 | | |
+| [유체·배관](docs/formulas/ko/fluid.md) | 24 | [롤러 체인](docs/formulas/ko/chain.md) | 3 |
+| [일반 역학](docs/formulas/ko/mechanics.md) | 24 | [진동](docs/formulas/ko/vibration.md) | 3 |
+| [볼스크류](docs/formulas/ko/ballscrew.md) | 19 | [클러치](docs/formulas/ko/clutch.md) | 2 |
+| [기어](docs/formulas/ko/gear.md) | 9 | [기둥·좌굴](docs/formulas/ko/column.md) | 2 |
+| [공압](docs/formulas/ko/pneumatic.md) | 9 | [플라이휠](docs/formulas/ko/flywheel.md) | 2 |
+| [보](docs/formulas/ko/beam.md) | 8 | [감속기](docs/formulas/ko/gearbox.md) | 2 |
+| [벨트·풀리](docs/formulas/ko/belt.md) | 8 | [키·핀](docs/formulas/ko/key.md) | 2 |
+| [운동 프로파일](docs/formulas/ko/motion.md) | 8 | [미끄럼 베어링](docs/formulas/ko/plain-bearing.md) | 2 |
+| [서보 모터·드라이버](docs/formulas/ko/servo.md) | 8 | [이송 나사](docs/formulas/ko/screw.md) | 2 |
+| [스프링](docs/formulas/ko/spring.md) | 8 | [진공](docs/formulas/ko/vacuum.md) | 2 |
+| [볼트 체결](docs/formulas/ko/joint.md) | 7 | [용접](docs/formulas/ko/weld.md) | 2 |
+| [구조·진동](docs/formulas/ko/structure.md) | 7 | [브레이스 보강](docs/formulas/ko/brace.md) | 1 |
+| [압력용기](docs/formulas/ko/pressure.md) | 6 | [컨베이어](docs/formulas/ko/conveyor.md) | 1 |
+| [피로](docs/formulas/ko/fatigue.md) | 5 | [커플링](docs/formulas/ko/coupling.md) | 1 |
+| [구름 베어링](docs/formulas/ko/bearing.md) | 5 | [전기](docs/formulas/ko/electrical.md) | 1 |
+| [축 설계](docs/formulas/ko/shaft.md) | 5 | [그리퍼](docs/formulas/ko/gripper.md) | 1 |
+| [브레이크](docs/formulas/ko/brake.md) | 4 | [조명](docs/formulas/ko/lighting.md) | 1 |
+| [형상](docs/formulas/ko/geometry.md) | 4 | [광학](docs/formulas/ko/optics.md) | 1 |
+| [단면 성질](docs/formulas/ko/section.md) | 4 | [랙·피니언](docs/formulas/ko/rack-pinion.md) | 1 |
+| [끼워맞춤·공차](docs/formulas/ko/fit.md) | 3 | [회전축](docs/formulas/ko/rotary.md) | 1 |
+| [LM 가이드](docs/formulas/ko/linear-guide.md) | 3 | [완충기](docs/formulas/ko/shock.md) | 1 |
 
 기계설계 분야(보부터 진동까지)는 서로 이어져서, 채팅 답변이 보통 짐작으로 끝내는 질문에
 계산으로 답합니다. 예를 들어 *"축이 멈출 때 이 문형 프레임이 흔들리나?"*:
@@ -227,12 +245,14 @@ mechcalc-mcp/
 │   ├── registry.py         공식 등록과 조회
 │   ├── verification.py     공식별 검증 상태, 출처, 적용 조건, 한계
 │   ├── verification_design.py   보·단면·기둥·축·피로·진동·브레이스 공식의 검증 기록(쪽 단위 출처)
+│   ├── verification_*.py   기어, 벨트·체인, 체결, 스프링·끼워맞춤, 클러치·브레이크·플라이휠·미끄럼 베어링의 검증 기록
 │   └── numeric.py          예외 없는 산술과 정확한 숫자 표기
 └── tests/
     ├── test_mcp_server.py  stdio로 도구 전체, 입력 해석, 단위 표기를 끝까지 확인
     ├── test_golden.py      모든 공식과 보조 함수 호출 약 10,800건 재생
     ├── test_engine.py      기본값, 조건부 입력, 허용값, 단위 접두어, 한계 처리
     ├── test_design_formulas.py  기계설계 공식의 손계산·공개 예제 대조
+    ├── test_*_formulas.py  기어, 벨트·체인, 체결, 스프링·끼워맞춤, 마찰 전동 공식의 같은 대조
     ├── test_docs.py        docs/formulas가 카탈로그 생성 결과와 같은지 확인
     ├── test_baseline.py    단일 계산, 체인, 검색, 단위 환산 약 4,600건 재생
     └── fixtures/           녹화한 호출(gzip JSON)
@@ -248,17 +268,25 @@ mechcalc-mcp/
 그중 약 10,800건(공식 전부와 단위·값·판정 보조 함수, 거부해야 하는 입력 포함)을 재생해
 상대오차 1e-11 안에서 비교합니다. `tests/test_baseline.py`는 단일 계산, 체인, 검색, 단위 환산
 약 4,600건을 재생하며, 입력 출처와 단계마다 값을 대입한 식까지 비교합니다. 기계설계 공식은
-`tests/test_design_formulas.py`가 손계산 예제와 공개 예제(Shigley 예제 7-1, Shigley 6장 강의자료의
-S–N 예제)를 모델이 부르는 MCP 도구 그대로 대조합니다.
+`tests/test_design_formulas.py`와 `tests/test_*_formulas.py`가 손계산 예제와 공개 예제(Shigley,
+NPTEL, KHK, Gates 등. 공식 60개가 인쇄된 예제를 재현)를 모델이 부르는 MCP 도구 그대로 대조합니다.
+출처에 인쇄된 숫자가 그 출처의 식과 어긋나면 검증 기록의 method에 적어 두었습니다.
 
 체인 ID는 입력을 정규화한 JSON의 sha256 해시이고, 계산서의 지문(fingerprint)은 정확한 출력의
 해시입니다. 그래서 다시 계산한 계산서는 그대로 일치하거나, 무엇이 바뀌었는지 드러납니다.
 
 ```bash
 uv sync
-uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(104개)
+uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(236개)
 uv run ruff check .
 ```
+
+## 기여하기
+
+이슈와 PR 모두 환영합니다. 틀린 결과, 받아들이지 않는 단위, 필요한 공식 무엇이든 좋습니다.
+문제가 된 호출을 함께 적어 주세요. 새 공식에는 `verification_design.py`의 쪽 단위 출처 검증
+기록과 손계산 테스트가 필요합니다. 보내기 전에 `uv run pytest -q`, `uv run ruff check .`,
+`uv run python -m mechcalc.docs`를 돌려 주세요.
 
 ## 주의
 
@@ -268,4 +296,4 @@ uv run ruff check .
 
 ## 라이선스
 
-MIT
+[MIT](LICENSE)
