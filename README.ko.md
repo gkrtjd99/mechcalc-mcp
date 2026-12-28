@@ -103,6 +103,8 @@ uvx --from git+https://github.com/gkrtjd99/mechcalc-mcp mechcalc-mcp --http --ho
 | `calculate(formula_id, inputs)` | 공식 하나 계산 |
 | `calculate_chain(steps)` | 앞 단계 출력이 다음 입력으로 이어지는 공식 최대 32개 계산. 단위는 정확히 이어짐 |
 | `sweep(steps, vary, start, stop, points?, scale?, track?, checks?)` | 입력 하나의 범위에 걸쳐 체인을 다시 계산하고 표로 정리. 검사마다 성립이 바뀌는 지점을 찾음 |
+| `solve(steps, vary, output, target, low, high, relation?, tolerance?, points?)` | [low, high] 안에서 출력이 목표값과 같아지는(또는 at_most / at_least 조건이 성립하기 시작하는) 입력값을 모두 찾음. 근마다 구간과 `calculation_report`에 바로 넣을 체인을 줌 |
+| `sweep_grid(steps, vary_x, x_range, vary_y, y_range, track, checks?)` | 입력 두 개의 2차원 격자(최대 400점)로 체인을 다시 계산. 출력마다 표(행 y, 열 x), 검사마다 ✓/✗ 지도 |
 | `calculation_report(steps, title?)` | 재현 블록이 붙은 Markdown 계산서 |
 | `verify_calculation(replay)` | 계산서의 재현 블록을 다시 계산해 입력과 정확한 출력이 그대로인지 확인 |
 | `convert_unit(value, to_unit)` | `"10 kgf*cm"` → `N·m`. 게이지압과 절대압은 따로 다룸 |
@@ -151,6 +153,16 @@ Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
 | 1200 | 1258 | ✗ |
 
 `boundaries: ["777.1744 mm"]`, `brackets: [[777.17436…, 777.17436…]]`. 격자에서 어림한 값이 아니라 엔진이 이분법으로 찾은 경계입니다.
+
+### 예시: 역산(solve)과 2차원 격자
+
+```text
+→ solve  vary "b.loadPosition", output "b.maximumBendingMoment", target "160 N*m", 10..990 mm
+  roots: 200 mm, 800 mm (근마다 구간과 계산서에 바로 쓸 steps)
+→ sweep_grid  x cs.supportSpanA 400..1200 mm (5), y cs.rootDiameter 10..16 mm (4),
+              check cs.criticalSpeed at_least "3000 rpm"
+  map: ["✓✓✗✗✗", "✓✓✗✗✗", "✓✓✓✗✗", "✓✓✓✗✗"]   (행 y, 열 x)
+```
 
 ## 엔진이 보장하는 것
 

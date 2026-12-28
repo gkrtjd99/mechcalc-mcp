@@ -86,13 +86,29 @@ class _Chain:
                 raise SweepError(f"Give the unit of the range for {step}.{name}.")
         self.source = current or {"source": "user_message"}
 
-    def run(self, x: float) -> dict[str, Any]:
-        nodes = copy.deepcopy(self.nodes)
+    def place(self, nodes: list[dict[str, Any]], x: float) -> None:
+        """Write ``x`` into this input of ``nodes`` (a copy of the chain)."""
         value = {k: v for k, v in self.source.items() if k in ("source", "assumption")}
         value["value"] = x
         if self.unit:
             value["unit"] = self.unit
         nodes[self.index]["inputs"][self.name] = value
+
+    def check_unit(self) -> None:
+        """Refuse a range whose unit is not a unit of this input's quantity."""
+        descriptor = adapter.input_descriptor(self.nodes[self.index]["formulaId"], self.name)
+        si = descriptor.get("unit")
+        if not self.unit or not si or self.unit in (si, "1") or si == "1":
+            return
+        if adapter.convert(self.kind, 1.0, self.unit, si) is None:
+            raise SweepError(
+                f"{self.nodes[self.index]['id']}.{self.name} is a {self.kind}; "
+                f"{self.unit!r} is not a unit of it."
+            )
+
+    def run(self, x: float) -> dict[str, Any]:
+        nodes = copy.deepcopy(self.nodes)
+        self.place(nodes, x)
         return engine.evaluate_chain(nodes)
 
 
@@ -112,6 +128,37 @@ def _finite(out: dict[str, Any] | None) -> bool:
 def _numeric(out: dict[str, Any] | None) -> bool:
     value = (out or {}).get("value")
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _sample(first_ok: dict[str, Any], results: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """One output record per key, taken where its value is finite, to choose display units."""
+    sample = _outputs(first_ok)
+    for result in results:
+        if result.get("status") == "ok":
+            for key, out in _outputs(result).items():
+                if key in sample and _finite(out) and not _finite(sample[key]):
+                    sample[key] = out
+    return sample
+
+
+def _shown_unit(out: dict[str, Any]) -> str:
+    shown = adapter.display(out)
+    return shown[1] if shown else (out.get("unit") or "")
+
+
+def _shown_value(out: dict[str, Any] | None, unit: str, digits: int = 6) -> float | None:
+    """An output in ``unit`` (the unit shown for it), to ``digits`` significant digits."""
+    if not _numeric(out):
+        return None
+    if not math.isfinite(out["value"]):  # type: ignore[index]
+        return out["value"]  # type: ignore[index]
+    value = adapter.in_unit(out, unit) if out.get("type") == "quantity" else None  # type: ignore[union-attr]
+    value = out["value"] if value is None else value  # type: ignore[index]
+    return float(f"{value:.{digits}g}")
+
+
+def _label(name: str, unit: str | None) -> str:
+    return f"{name} [{unit}]" if unit and unit != "1" else name
 
 
 class _Check:
@@ -204,13 +251,7 @@ def run(
             failed = adapter.error(runs[0][1])
             failed["message"] = f"Every point failed; at {start}: {failed.get('message')}"
             return failed
-        # One output record per key, taken where its value is finite, to choose display units.
-        sample = _outputs(first_ok)
-        for _, result in runs:
-            if result.get("status") == "ok":
-                for key, out in _outputs(result).items():
-                    if key in sample and _finite(out) and not _finite(sample[key]):
-                        sample[key] = out
+        sample = _sample(first_ok, [r for _, r in runs])
         parsed_checks = [_Check(spec, sample) for spec in checks or []]
         if track:
             tracked = [t.strip().removeprefix("=") for t in track]
@@ -230,24 +271,13 @@ def run(
         return adapter.input_error(exc)
 
     # Show each tracked output in the unit an engineer reads it in, the same unit on every row.
-    shown_unit: dict[str, str] = {}
-    for key in tracked:
-        shown = adapter.display(sample[key])
-        shown_unit[key] = shown[1] if shown else (sample[key].get("unit") or "")
+    shown_unit = {key: _shown_unit(sample[key]) for key in tracked}
 
     def shown_value(out: dict[str, Any] | None, key: str) -> float | None:
-        if not _numeric(out):
-            return None
-        if not math.isfinite(out["value"]):
-            return out["value"]
-        value = adapter.in_unit(out, shown_unit[key]) if out.get("type") == "quantity" else None
-        value = out["value"] if value is None else value
-        return float(f"{value:.6g}")
+        return _shown_value(out, shown_unit[key])
 
-    x_label = f"{name} [{chain.unit}]" if chain.unit and chain.unit != "1" else name
-    columns = [x_label] + [
-        f"{key} [{shown_unit[key]}]" if shown_unit[key] not in ("", "1") else key for key in tracked
-    ]
+    x_label = _label(name, chain.unit)
+    columns = [x_label] + [_label(key, shown_unit[key]) for key in tracked]
     if parsed_checks:
         columns.append("checks ok")
     rows, errors, states = [], [], []
@@ -325,5 +355,128 @@ def run(
             "checks": summaries,
             "errors": errors,
             "table": markdown,
+        }
+    )
+
+
+MAX_GRID_POINTS = 400
+MAX_GRID_TRACK = 5
+MAX_GRID_ERRORS = 10
+
+
+def run_grid(
+    nodes: list[dict[str, Any]],
+    vary_x: str,
+    x_range: dict[str, Any],
+    vary_y: str,
+    y_range: dict[str, Any],
+    track: list[str],
+    checks: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Recompute the chain on a grid of two inputs. Each tracked output comes back as a table
+    with one row per y value and one column per x value; each check as a map, one string per
+    row with one character per column."""
+    try:
+        axes = []
+        for vary, spec, what in ((vary_x, x_range, "x_range"), (vary_y, y_range, "y_range")):
+            step, name = _split(vary, "vary_x" if what == "x_range" else "vary_y")
+            a, unit_a = _quantity(spec.get("start"), f"{what}.start")
+            b, unit_b = _quantity(spec.get("stop"), f"{what}.stop")
+            if unit_a and unit_b and unit_a != unit_b:
+                raise SweepError(f"{what}: give start and stop in the same unit.")
+            points = int(spec.get("points") or 11)
+            if points < 1:
+                raise SweepError(f"{what}: points must be at least 1.")
+            chain = _Chain(nodes, step, name, unit_a or unit_b)
+            chain.check_unit()
+            axes.append((f"{step}.{name}", chain, _grid(a, b, points, "linear")))
+        (x_key, cx, xs), (y_key, cy, ys) = axes
+        if x_key == y_key:
+            raise SweepError("vary_x and vary_y must be different inputs.")
+        if len(xs) * len(ys) > MAX_GRID_POINTS:
+            raise SweepError(
+                f"{len(xs)} x {len(ys)} = {len(xs) * len(ys)} points; at most "
+                f"{MAX_GRID_POINTS} (e.g. 20 x 20)."
+            )
+        if not track or len(track) > MAX_GRID_TRACK:
+            raise SweepError(f"track 1..{MAX_GRID_TRACK} outputs as 'step.output'.")
+        if len(checks or []) > MAX_CHECKS:
+            raise SweepError(f"At most {MAX_CHECKS} checks.")
+
+        def at(x: float, y: float) -> dict[str, Any]:
+            chain_nodes = copy.deepcopy(nodes)
+            cx.place(chain_nodes, x)
+            cy.place(chain_nodes, y)
+            return engine.evaluate_chain(chain_nodes)
+
+        runs = [[at(x, y) for x in xs] for y in ys]
+        flat = [r for row in runs for r in row]
+        first_ok = next((r for r in flat if r.get("status") == "ok"), None)
+        if first_ok is None:
+            failed = adapter.error(flat[0])
+            failed["message"] = f"Every point failed; at the first point: {failed.get('message')}"
+            return failed
+        sample = _sample(first_ok, flat)
+        tracked = [t.strip().removeprefix("=") for t in track]
+        missing = [t for t in tracked if t not in sample or not _numeric(sample[t])]
+        if missing:
+            raise SweepError(f"Not numeric outputs of the chain: {', '.join(missing)}.")
+        parsed_checks = [_Check(spec, sample) for spec in checks or []]
+    except SweepError as exc:
+        return {"status": "error", "code": "invalid_input", "message": str(exc)}
+    except adapter.InputError as exc:
+        return adapter.input_error(exc)
+
+    shown_unit = {key: _shown_unit(sample[key]) for key in tracked}
+    outputs = [[_outputs(r) if r.get("status") == "ok" else None for r in row] for row in runs]
+    tables = {
+        _label(key, shown_unit[key]): [
+            [_shown_value(o.get(key), shown_unit[key]) if o else None for o in row]
+            for row in outputs
+        ]
+        for key in tracked
+    }
+    maps = []
+    for check in parsed_checks:
+        cells = [[None if o is None else check.margin(o) for o in row] for row in outputs]
+        rows = ["".join("·" if m is None else "✓" if m >= 0 else "✗" for m in row) for row in cells]
+        held = [m >= 0 for row in cells for m in row if m is not None]
+        maps.append(
+            {
+                "check": check.text,
+                "holds": "everywhere" if all(held) else "nowhere" if not any(held) else "partly",
+                "passing": f"{sum(held)} of {len(xs) * len(ys)}",
+                "map": rows,
+            }
+        )
+    errors = []
+    for y, row in zip(ys, runs, strict=True):
+        for x, result in zip(xs, row, strict=True):
+            if result.get("status") != "ok":
+                failed = adapter.error(result)
+                failed.pop("status", None)
+                errors.append(
+                    {"at": f"{x_key}={adapter.fmt(x)}, {y_key}={adapter.fmt(y)}", **failed}
+                )
+    return adapter.compact(
+        {
+            "status": "ok",
+            "columns": _label(x_key, cx.unit),
+            "x": [float(f"{x:.6g}") for x in xs],
+            "rows": _label(y_key, cy.unit),
+            "y": [float(f"{y:.6g}") for y in ys],
+            "tables": tables,
+            "checks": maps,
+            "legend": "tables[output][i][j] is the value at y[i], x[j]"
+            + ("; null: not evaluated" if errors else "")
+            + (
+                "; a check map has one string per row y[i], one character per column x[j]: "
+                "✓ holds, ✗ fails, · not evaluated"
+                if maps
+                else ""
+            )
+            + ".",
+            "errors": errors[:MAX_GRID_ERRORS],
+            "more_errors": len(errors) - MAX_GRID_ERRORS if len(errors) > MAX_GRID_ERRORS else None,
         }
     )
