@@ -234,6 +234,102 @@
    "title": "アルミニウムとは (About Aluminum)",
    "url": "https://www.aluminum.or.jp/aluminumtoha/pdf/AboutAluminum.pdf",
    "publisher": "一般社団法人 日本アルミニウム協会 (Japan Aluminium Association)"
+  },
+  "OSAKA-MONORAIL-2018": {
+   "short": "Osaka Pref. monorail design guideline draft, 2018",
+   "title": "大阪モノレール構造物設計指針（案） 平成30年3月 (資料-2)",
+   "publisher": "Osaka Prefectural Government",
+   "url": "https://www.pref.osaka.lg.jp/documents/32681/04_4siryou2.pdf"
+  },
+  "NSSC-MLIT-HKD-2014": {
+   "short": "NSSC 2120 presentation, MLIT Hokkaido 2014",
+   "title": "省合金型二相ステンレス鋼 NSSC 2120 (北海道開発技術研究発表会, 平成26年2月18日)",
+   "publisher": "Nippon Steel & Sumikin Stainless Steel Corp.; hosted by MLIT Hokkaido Regional Development Bureau",
+   "url": "https://www.hkd.mlit.go.jp/ky/jg/gijyutu/ud49g7000000jo2w-att/01.pdf"
+  },
+  "MISUMI-PLATE-TABLE": {
+   "short": "MISUMI Metal Plates Property Table",
+   "title": "Metal Plates Property Table - Property Comparison of Metal Plate Materials (catalog p.2-1695)",
+   "publisher": "MISUMI",
+   "url": "https://stg0-my.misumi-ec.com/pdf/fa/2014/p2_1695.pdf"
+  },
+  "AISC-360-16": {
+   "short": "ANSI/AISC 360-16",
+   "title": "Specification for Structural Steel Buildings (with Commentary), July 7, 2016",
+   "publisher": "American Institute of Steel Construction",
+   "url": "https://www.aisc.org/globalassets/aisc/publications/standards/a360-16-spec-and-commentary_june-2019_linked.pdf"
+  },
+  "ONLINEMETALS-A36": {
+   "short": "Online Metals A36 Product Guide",
+   "title": "A36 Product Guide",
+   "publisher": "OnlineMetals.com (distributor)",
+   "url": "https://www.onlinemetals.com/en/product-guide/alloy/a36"
+  },
+  "KLOECKNER-A36": {
+   "short": "Kloeckner Metals, A36 plate",
+   "title": "A36 Steel: A Deep Dive into A36 Plate",
+   "publisher": "Kloeckner Metals Corporation (distributor)",
+   "url": "https://www.kloecknermetals.com/blog/a36-steel-a-deep-dive-into-a36-plate/"
+  },
+  "BFS-EPD-SECTIONS-2023": {
+   "short": "EPD Structural Steel Sections and merchant bars, 2023",
+   "title": "Environmental Product Declaration EPD-BFS-20230271-IBG1-EN: Structural Steel: Sections and merchant bars",
+   "publisher": "bauforumstahl e.V. / Institut Bauen und Umwelt e.V. (IBU)",
+   "url": "https://constructalia.arcelormittal.com/files/6_58_EPD_Structural%20Steel%20Sections%20(BFS%20EAF)--dc6f5a64798a70a240fcf0e7251ebe42.pdf"
+  },
+  "KE-GJL-EN1561": {
+   "short": "KE GJL material table",
+   "title": "KE factory standard based on EN 1561, cast iron with lamellar graphite",
+   "publisher": "Kemptener Eisengießerei Adam Hönig AG",
+   "url": "https://www.ke-ag.de/wp-content/uploads/2018/10/Werkstofftabelle-GJLver2018.pdf"
+  },
+  "DOSSMANN-GJL-250": {
+   "short": "Dossmann EN-GJL-250",
+   "title": "EN-GJL-250 (Gusseisen mit Lamellengraphit) – Werkstoffdaten",
+   "publisher": "Dossmann Eisengießerei",
+   "url": "https://www.dossmann-eisengiesserei.de/werkstoffe/gusseisen-mit-lamellengraphit/en-gjl-250-gusseisen-sorte/"
+  },
+  "MIKI-PULLEY-TECH18": {
+   "short": "Miki Pulley metal properties",
+   "title": "金属材料の物理的･機械的性質 (Physical and mechanical properties of metallic materials)",
+   "publisher": "Miki Pulley Co., Ltd.",
+   "url": "https://www.mikipulley.co.jp/JP/Services/Tech_data/tech18.html"
+  },
+  "ASM-AERO-2017-T4": {
+   "short": "ASM Aerospace 2017-T4",
+   "title": "Aluminum 2017-T4; 2017-T451",
+   "publisher": "ASM Aerospace Specification Metals Inc.",
+   "url": "https://www.aerospacemetals.com/wp-content/uploads/2023/06/Aluminum-2017-T4-2017-T451.pdf"
+  },
+  "ASM-AERO-6063-T5": {
+   "short": "ASM Aerospace 6063-T5",
+   "title": "Aluminum 6063-T5",
+   "publisher": "ASM Aerospace Specification Metals Inc.",
+   "url": "https://www.aerospacemetals.com/wp-content/uploads/2023/06/Aluminum-6063-T5.pdf"
+  },
+  "ASM-AERO-5052-H32": {
+   "short": "ASM Aerospace 5052-H32",
+   "title": "Aluminum 5052-H32",
+   "publisher": "ASM Aerospace Specification Metals Inc.",
+   "url": "https://www.aerospacemetals.com/wp-content/uploads/2023/06/Aluminum-5052-H32.pdf"
+  },
+  "SAKANE-A2017": {
+   "short": "Sakane Shoji A2017",
+   "title": "A2017 – 物理的性質",
+   "publisher": "坂根商事 (Sakane Shoji)",
+   "url": "https://www.sakane-syoji.com/products/alminium/A2017/p/4003/"
+  },
+  "ONLINEMETALS-5052": {
+   "short": "Online Metals 5052",
+   "title": "Aluminum 5052 Product Guide",
+   "publisher": "OnlineMetals.com (distributor)",
+   "url": "https://www.onlinemetals.com/en/product-guide/alloy/5052"
+  },
+  "ONLINEMETALS-360": {
+   "short": "Online Metals 360 brass",
+   "title": "Brass 360 Product Guide",
+   "publisher": "OnlineMetals.com (distributor)",
+   "url": "https://www.onlinemetals.com/en/product-guide/alloy/360"
   }
  },
  "materials": [
@@ -712,6 +808,84 @@
       "source": "CHUBU-PLATE",
       "locator": "p. 14, 'Japanese Industrial Standard (JIS) Products' – 'Rolled Steel Plates for general Structure' (SS400 row)"
      }
+    ],
+    "elasticModulus": [
+     {
+      "value": 200,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "design constant for steel; the guideline lists SS400 as a standard structural steel",
+      "source": "OSAKA-MONORAIL-2018",
+      "locator": "Part I, 1-7, Table I-4 (p. 5); SS400 in 1-6.1, Table I-1 (p. 2)",
+      "note": "Printed as 2.0×10^5 N/mm²."
+     },
+     {
+      "value": 206,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "room temperature, reference row for SS400 and SM490",
+      "source": "NSSC-MLIT-HKD-2014",
+      "locator": "Reference 4 'physical properties' table (slide p. 25)",
+      "note": "Printed as 206 kN/mm²."
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 77,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "design constant for steel; the guideline lists SS400 as a standard structural steel",
+      "source": "OSAKA-MONORAIL-2018",
+      "locator": "Part I, 1-7, Table I-4 (p. 5)",
+      "note": "Printed as 7.7×10^4 N/mm²."
+     }
+    ],
+    "poissonRatio": [
+     {
+      "value": 0.3,
+      "unit": null,
+      "basis": "typical",
+      "condition": "design constant for steel; the guideline lists SS400 as a standard structural steel",
+      "source": "OSAKA-MONORAIL-2018",
+      "locator": "Part I, 1-7, Table I-4 (p. 5)"
+     }
+    ],
+    "density": [
+     {
+      "value": 7.87,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "SS400 plate, specific gravity at 20 °C (standard, not guaranteed, value)",
+      "source": "MISUMI-PLATE-TABLE",
+      "locator": "'Property Comparison of Metal Plate Materials', row Structural Steel SS400 (p. 2-1695)"
+     },
+     {
+      "value": 7.87,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "reference row for SS400 and SM490",
+      "source": "NSSC-MLIT-HKD-2014",
+      "locator": "Reference 4 'physical properties' table, density column (slide p. 25)"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 11.7,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "SS400 plate, 20-100 °C (standard, not guaranteed, value)",
+      "source": "MISUMI-PLATE-TABLE",
+      "locator": "'Property Comparison of Metal Plate Materials', row SS400, linear expansion coefficient (p. 2-1695)"
+     },
+     {
+      "value": 12,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "design value for steel structures, temperature-change effects",
+      "source": "OSAKA-MONORAIL-2018",
+      "locator": "Part I, 3-2.8 'temperature change (TH)', item (3) 1) (p. 15)",
+      "note": "Printed as 12×10^-6."
+     }
     ]
    }
   },
@@ -767,6 +941,133 @@
       "source": "SSAB-A36",
       "locator": "'Mechanical properties' table, footnote 1"
      }
+    ],
+    "elasticModulus": [
+     {
+      "value": 200,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "modulus of steel throughout the AISC Specification, which approves ASTM A36 (A3.1a)",
+      "source": "AISC-360-16",
+      "locator": "Section E3, symbols under Eq. E3-4 (p. 16.1-35)",
+      "note": "Printed as 29,000 ksi (200 000 MPa)."
+     },
+     {
+      "value": 200,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "A36 plate",
+      "source": "KLOECKNER-A36",
+      "locator": "'Mechanical Properties' section",
+      "note": "Printed as 200 GPa (29,000 ksi)."
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 77.2,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "shear modulus of steel in the AISC Specification (covers ASTM A36)",
+      "source": "AISC-360-16",
+      "locator": "Section E4, symbol list (p. 16.1-37)",
+      "note": "Printed as 11,200 ksi (77 200 MPa)."
+     },
+     {
+      "value": 79.3,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "A36 plate",
+      "source": "KLOECKNER-A36",
+      "locator": "'Mechanical Properties' section",
+      "note": "Printed as 79.3 GPa."
+     }
+    ],
+    "poissonRatio": [
+     {
+      "value": 0.3,
+      "unit": null,
+      "basis": "typical",
+      "condition": "value used in the AISC Commentary's plate-buckling derivations for structural steel",
+      "source": "AISC-360-16",
+      "locator": "Commentary E7, below Eq. C-E7-3 (p. 16.1-318)"
+     },
+     {
+      "value": 0.26,
+      "unit": null,
+      "basis": "typical",
+      "condition": "A36",
+      "source": "ONLINEMETALS-A36",
+      "locator": "'Physical Properties A36' table"
+     },
+     {
+      "value": 0.32,
+      "unit": null,
+      "basis": "typical",
+      "condition": "A36 plate",
+      "source": "KLOECKNER-A36",
+      "locator": "'Mechanical Properties' section"
+     }
+    ],
+    "density": [
+     {
+      "value": 7850,
+      "unit": "kg/m³",
+      "basis": "typical",
+      "condition": "A36 plate",
+      "source": "KLOECKNER-A36",
+      "locator": "'Physical Properties' section",
+      "note": "Printed as 7.85 g/cm³ (7850 kg/m³)."
+     },
+     {
+      "value": 7805.7,
+      "unit": "kg/m³",
+      "basis": "typical",
+      "condition": "A36",
+      "source": "ONLINEMETALS-A36",
+      "locator": "'Physical Properties A36' table",
+      "note": "Converted from the printed 0.282 lb/in³."
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 12,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "structural steel sections and merchant bars; the EPD names ASTM A36 among its product standards; no temperature range printed",
+      "source": "BFS-EPD-SECTIONS-2023",
+      "locator": "2.3 Technical Data, 'Constructional data' table (p. 2)",
+      "note": "Printed as 12·10^-6 K^-1."
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 50.19,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "A36",
+      "source": "ONLINEMETALS-A36",
+      "locator": "'Physical Properties A36' table",
+      "note": "Converted from the printed 348 BTU·in/(h·ft²·°F)."
+     },
+     {
+      "value": 48,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "structural steel sections and merchant bars at 20 °C; the EPD names ASTM A36 among its product standards",
+      "source": "BFS-EPD-SECTIONS-2023",
+      "locator": "2.3 Technical Data, 'Constructional data' table (p. 2)"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 140,
+      "unit": "HB",
+      "basis": "typical",
+      "condition": "A36",
+      "source": "ONLINEMETALS-A36",
+      "locator": "'Physical Properties A36' table, Hardness Rockwell | Brinell",
+      "note": "Printed as B77 | 140."
+     }
     ]
    }
   },
@@ -804,6 +1105,69 @@
       "source": "HINODE-FCFCD",
       "locator": "FC vs FCD comparison text",
       "note": "Printed as 'about 90 GPa'. Grey iron has no single modulus; it falls as stress rises."
+     }
+    ],
+    "density": [
+     {
+      "value": 7200,
+      "unit": "kg/m³",
+      "basis": "typical",
+      "condition": "EN-GJL-250 (EN 1561 counterpart of FC250), 20 °C",
+      "source": "KE-GJL-EN1561",
+      "locator": "p. 1, 'Physical Properties', row 'Mass Density', EN-GJL-250 column",
+      "note": "Printed as 7,20 g/cm³."
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 11.7,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "EN-GJL-250 (counterpart of FC250), mean over 20-200 °C",
+      "source": "DOSSMANN-GJL-250",
+      "locator": "'Physikalische Eigenschaften von EN-GJL-250 -informativ-', row 'Wärmeausdehnungskoeffizient'",
+      "note": "Printed as 11,7 µm/(m·K); 13,0 over 20-400 °C (KE table)."
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 48.5,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "EN-GJL-250 (counterpart of FC250), at 100 °C",
+      "source": "KE-GJL-EN1561",
+      "locator": "p. 1, 'Physical Properties', row 'Thermal Conductivity (100-500 °C)', EN-GJL-250 column",
+      "note": "Printed as 48,5 - 44,5 over 100-500 °C."
+     }
+    ],
+    "poissonRatio": [
+     {
+      "value": 0.26,
+      "unit": null,
+      "basis": "typical",
+      "condition": "EN-GJL-250 (counterpart of FC250), separately cast Ø30 mm test bar",
+      "source": "KE-GJL-EN1561",
+      "locator": "p. 1, 'Mechanical Properties', row 'Poisson Ratio'"
+     }
+    ],
+    "hardness": [
+     {
+      "value": 241,
+      "unit": "HB",
+      "basis": "maximum",
+      "condition": "JIS FC250",
+      "source": "MIKI-PULLEY-TECH18",
+      "locator": "mechanical properties table, row FC250, hardness column",
+      "note": "Printed as '241 以下' (241 or less)."
+     },
+     {
+      "value": 180,
+      "unit": "HB",
+      "basis": "typical",
+      "condition": "EN-GJL-250 (counterpart of FC250), separately cast Ø30 mm test bar; informative range 180-255 HB, lower in thick walls",
+      "source": "KE-GJL-EN1561",
+      "locator": "p. 1, 'Mechanical Properties', row 'Brinell Hardness HB'",
+      "valueMax": 255
      }
     ]
    }
@@ -1638,6 +2002,16 @@
       "source": "ASMAERO-6063T5",
       "locator": "p. 1, 'Thermal Properties'"
      }
+    ],
+    "shearModulus": [
+     {
+      "value": 25.8,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "AA 6063-T5",
+      "source": "ASM-AERO-6063-T5",
+      "locator": "'Mechanical Properties' table, row 'Shear Modulus'"
+     }
     ]
    }
   },
@@ -1763,6 +2137,25 @@
       "condition": "H32, near room temperature",
       "source": "ASMAERO-5052H32",
       "locator": "p. 1, 'Thermal Properties'"
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 25.9,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "AA 5052-H32",
+      "source": "ASM-AERO-5052-H32",
+      "locator": "'Mechanical Properties' table, row 'Shear Modulus'"
+     },
+     {
+      "value": 25.51,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "5052-H32",
+      "source": "ONLINEMETALS-5052",
+      "locator": "'Physical Properties 5052' table, -H32 column",
+      "note": "Converted from the printed 3,700 ksi."
      }
     ]
    }
@@ -2020,6 +2413,58 @@
       "source": "ALRO",
       "locator": "p. 6-5, 'Typical Mechanical Properties' (continued)"
      }
+    ],
+    "poissonRatio": [
+     {
+      "value": 0.33,
+      "unit": null,
+      "basis": "typical",
+      "condition": "AA 2017-T4 / T451",
+      "source": "ASM-AERO-2017-T4",
+      "locator": "'Mechanical Properties' table, row 'Poisson's Ratio'",
+      "note": "The sheet says it is estimated from similar aluminium alloys."
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 27,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "AA 2017-T4 / T451",
+      "source": "ASM-AERO-2017-T4",
+      "locator": "'Mechanical Properties' table, row 'Shear Modulus'",
+      "note": "The sheet says it is estimated from similar aluminium alloys."
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 134,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "AA 2017-T4 / T451, 25 °C",
+      "source": "ASM-AERO-2017-T4",
+      "locator": "'Thermal Properties' table, row 'Thermal Conductivity'"
+     },
+     {
+      "value": 130,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "A2017-T4, 25 °C",
+      "source": "SAKANE-A2017",
+      "locator": "physical properties table, row T4, thermal conductivity column",
+      "note": "Printed as 0.13 kW/(m·℃)."
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 23.6,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "AA 2017-T4 / T451, mean over 20-100 °C",
+      "source": "ASM-AERO-2017-T4",
+      "locator": "'Thermal Properties' table, row 'CTE, linear'",
+      "note": "Sakane Shoji prints the same 23.6 for T4, 20-100 °C."
+     }
     ]
    }
   },
@@ -2151,6 +2596,16 @@
       "source": "CDA-C36000",
       "locator": "'Physical Properties': Thermal Conductivity 67 Btu/sq ft/ft hr/F at 68 F",
       "note": "Converted from the printed 67 Btu·ft/(ft²·h·°F)."
+     }
+    ],
+    "poissonRatio": [
+     {
+      "value": 0.31,
+      "unit": null,
+      "basis": "typical",
+      "condition": "free-cutting brass C36000, H02 half hard",
+      "source": "ONLINEMETALS-360",
+      "locator": "'Physical Properties 360' table, -H02 column"
      }
     ]
    }
