@@ -141,3 +141,19 @@ def q(
 
 
 G0 = 9.80665
+
+
+COUNT_SNAP_TOLERANCE = 1e-9
+
+
+def ceil_count(ratio: Any) -> int:
+    """Smallest whole count covering ``ratio``.
+
+    A ratio within a relative ``COUNT_SNAP_TOLERANCE`` of a positive integer is taken as that
+    integer, so floating-point error in decimal inputs (300/(0.3·100) = 10.000000000000002)
+    does not add one more item; any other ratio is rounded up.
+    """
+    nearest = builtins.round(ratio)
+    if nearest >= 1 and builtins.abs(ratio - nearest) <= COUNT_SNAP_TOLERANCE * nearest:
+        return int(nearest)
+    return int(math.ceil(ratio))

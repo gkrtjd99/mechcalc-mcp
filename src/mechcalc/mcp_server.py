@@ -53,7 +53,10 @@ INPUTS_DESCRIPTION = (
 
 
 class Step(BaseModel):
-    id: str = Field(description="Short step name, e.g. 'screw'.", max_length=64)
+    id: str = Field(
+        description="Short step name of letters, digits, '_' or '-', e.g. 'screw'.",
+        max_length=64,
+    )
     formula_id: str
     inputs: dict[str, InputValue] = Field(description=INPUTS_DESCRIPTION)
 
@@ -84,12 +87,14 @@ def _chain(steps: list[Step]) -> dict[str, Any]:
     result = engine.evaluate_chain(nodes)
     if result.get("status") != "ok":
         return adapter.error(result)
-    return {
-        "order": [item["nodeId"] for item in result["results"]],
-        "steps": {
-            item["nodeId"]: adapter.summarize(item["artifact"]) for item in result["results"]
-        },
-    }
+    return adapter.json_safe(
+        {
+            "order": [item["nodeId"] for item in result["results"]],
+            "steps": {
+                item["nodeId"]: adapter.summarize(item["artifact"]) for item in result["results"]
+            },
+        }
+    )
 
 
 # --- tools -------------------------------------------------------------------------------
@@ -173,6 +178,12 @@ def calculate(
 ) -> dict[str, Any]:
     """Evaluate one formula. Returns readable results (with SI values), the substituted
     expression, where each input came from, limitations and sources."""
+    if formula_id not in adapter.formulas():
+        return {
+            "status": "error",
+            "code": "not_found",
+            "message": f"Unknown formula {formula_id!r}; use search_formulas to find its id.",
+        }
     try:
         node_inputs = {
             name: adapter.parse_input(formula_id, name, raw, allow_reference=False)
@@ -183,7 +194,7 @@ def calculate(
     result = engine.evaluate(formula_id, node_inputs)
     if result.get("status") != "ok":
         return adapter.error(result)
-    return adapter.summarize(result["artifact"])
+    return adapter.json_safe(adapter.summarize(result["artifact"]))
 
 
 @server.tool(annotations=READ_ONLY)
@@ -203,7 +214,10 @@ def sweep(
     scale: Literal["linear", "log"] = "linear",
     track: Annotated[
         list[str] | None,
-        Field(description="Outputs to tabulate as 'step.output'; default: the last step's."),
+        Field(
+            description="Outputs to tabulate as 'step.output'; default: the outputs of the "
+            "step evaluated last."
+        ),
     ] = None,
     checks: Annotated[
         list[Check] | None,
@@ -211,21 +225,26 @@ def sweep(
     ] = None,
 ) -> dict[str, Any]:
     """Recompute a chain (one step is fine) over a range of one input. Returns a table and,
-    for each check, whether it holds and the exact input values where it starts or stops
-    holding, e.g. the largest lead that keeps the screw below its critical speed."""
+    for each check, whether it holds and where it starts or stops holding, located by
+    bisection between grid points (the boundary to 7 significant digits plus the numeric
+    bracket [lo, hi] around it), e.g. the largest lead that keeps the screw below its critical
+    speed. A bound without a unit is read in the unit the table shows for that output; a
+    pressure bound must name its reference, e.g. '6 bar(g)'."""
     try:
         nodes = _nodes(steps)
     except adapter.InputError as exc:
         return adapter.input_error(exc)
-    return sweeps.run(
-        nodes,
-        vary,
-        start,
-        stop,
-        points=points,
-        scale=scale,
-        track=track,
-        checks=[c.model_dump() for c in checks] if checks else None,
+    return adapter.json_safe(
+        sweeps.run(
+            nodes,
+            vary,
+            start,
+            stop,
+            points=points,
+            scale=scale,
+            track=track,
+            checks=[c.model_dump() for c in checks] if checks else None,
+        )
     )
 
 
@@ -246,7 +265,7 @@ def calculation_report(
         return f"Error: {exc}"
     result = report.build(nodes, title)
     if result.get("status") != "ok":
-        return f"Error ({result.get('code')}): {result.get('message')}"
+        return adapter.error_text(result)
     return result["markdown"]
 
 
@@ -258,7 +277,7 @@ def verify_calculation(
 ) -> dict[str, Any]:
     """Recompute a calculation sheet from its replay block and say whether the inputs and the
     exact outputs still match."""
-    return report.verify(replay)
+    return adapter.json_safe(report.verify(replay))
 
 
 @server.tool(annotations=READ_ONLY)
@@ -268,25 +287,42 @@ def convert_unit(
 ) -> dict[str, Any]:
     """Convert a value to another unit of the same quantity. Gauge and absolute pressure are
     kept apart."""
-    match = adapter.NUMBER.match(value.strip())
-    if not match or not match.group(2):
-        return {
-            "status": "error",
-            "code": "invalid_input",
-            "message": "Write the value with its unit, e.g. '10 mm'.",
-        }
-    number = float(match.group(1))
-    source = adapter.normalize_unit(match.group(2))
+    try:
+        parts = adapter.split_number(value, "value")
+    except adapter.InputError as exc:
+        return adapter.input_error(exc)
+    if not parts or not parts[1]:
+        message = "Write the value with its unit, e.g. '10 mm'."
+        if "," in value:
+            message += " Write numbers without thousands separators."
+        return {"status": "error", "code": "invalid_input", "message": message}
+    number = float(parts[0])
+    source = adapter.normalize_unit(parts[1])
     target = adapter.normalize_unit(to_unit)
+    problems = []
     for kind in adapter.CONVERT_KINDS:
-        converted = adapter.convert(kind, number, source, target)
-        if converted is not None:
+        result = engine.convert(kind, number, source, target)
+        if result["status"] == "ok":
             return {
-                "result": f"{adapter.fmt(converted)} {target}",
-                "value": converted,
-                "unit": target,
+                "result": f"{adapter.fmt(result['value'])} {result['unit']}",
+                "value": result["value"],
+                "unit": result["unit"],
                 "quantity": kind,
             }
+        if result.get("reason") == "ambiguous_unit":
+            problems.append(result["message"].split(" Supported")[0])
+        elif result.get("reason") == "pressure_reference":
+            problems.append(result["message"])
+    converted = adapter.convert("time", number, source, target)
+    if converted is not None:
+        return {
+            "result": f"{adapter.fmt(converted)} {target}",
+            "value": converted,
+            "unit": target,
+            "quantity": "time",
+        }
+    if problems:
+        return {"status": "error", "code": "invalid_units", "message": problems[0]}
     return {
         "status": "error",
         "code": "invalid_units",

@@ -40,6 +40,7 @@ r_p=\frac{pz}{2\pi},\quad T_L=\frac{F_rr_p}{\eta},\quad \omega=\frac{v}{r_p},\qu
 **Limitations**
 
 - Belt tooth strength and minimum engagement require separate catalog checks
+- Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy.
 
 **Basis**
 

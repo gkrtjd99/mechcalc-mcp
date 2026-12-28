@@ -73,10 +73,10 @@ V_N=V_w\frac{P_{\mathrm{abs}}}{P_N}\frac{T_N}{T_w}
     "extendArea": "? m²",
     "retractArea": "? m²",
     "stroke": "? mm",
-    "workingGaugePressure": "? Pa",
+    "workingGaugePressure": "? bar(g)",
     "cyclesPerMinute": "? Hz",
-    "standardAbsolutePressure": "100000 Pa  (optional; default 100000 Pa)",
-    "ambientAbsolutePressure": "101325 Pa  (optional; default 101325 Pa)",
+    "standardAbsolutePressure": "100000 Pa(a)  (optional; default 100000 Pa(a))",
+    "ambientAbsolutePressure": "101325 Pa(a)  (optional; default 101325 Pa(a))",
     "workingTemperature": "293.15 K  (optional; default 293.15 K)",
     "standardTemperature": "293.15 K  (optional; default 293.15 K)",
     "deadVolume": "0 m³  (optional; default 0 m³)"
@@ -194,10 +194,10 @@ Q_w=Q_N\frac{P_N}{P_m}\frac{T_m}{T_N},\quad v_{\mathrm{ideal}}=\frac{Q_w}{A},\qu
   "inputs": {
     "availableStandardFlow": "? m³(std)/s",
     "effectiveArea": "? m²",
-    "meanChamberGaugePressure": "? Pa",
+    "meanChamberGaugePressure": "? bar(g)",
     "stroke": "? mm",
-    "standardAbsolutePressure": "100000 Pa  (optional; default 100000 Pa)",
-    "ambientAbsolutePressure": "101325 Pa  (optional; default 101325 Pa)",
+    "standardAbsolutePressure": "100000 Pa(a)  (optional; default 100000 Pa(a))",
+    "ambientAbsolutePressure": "101325 Pa(a)  (optional; default 101325 Pa(a))",
     "chamberTemperature": "293.15 K  (optional; default 293.15 K)",
     "standardTemperature": "293.15 K  (optional; default 293.15 K)"
   }
@@ -312,8 +312,8 @@ Q=600C(P_1+0.1)\sqrt{\frac{293}{273+t}}\,\phi(r,b)
 {
   "formula_id": "pneumatic.iso6358-flow.v2",
   "inputs": {
-    "upstreamGaugePressure": "? Pa",
-    "downstreamGaugePressure": "? Pa",
+    "upstreamGaugePressure": "? bar(g)",
+    "downstreamGaugePressure": "? bar(g)",
     "sonicConductance": "?",
     "criticalPressureRatio": "?",
     "temperature": "? K"
@@ -406,8 +406,8 @@ F_{\mathrm{net}}=p_{\mathrm{drive}}A_{\mathrm{drive}}-p_{\mathrm{back}}A_{\mathr
 {
   "formula_id": "pneumatic.net-force.v2",
   "inputs": {
-    "drivePressure": "? Pa",
-    "backPressure": "? Pa",
+    "drivePressure": "? bar(g)",
+    "backPressure": "? bar(g)",
     "driveArea": "? m²",
     "backArea": "? m²",
     "frictionForce": "? N",
@@ -509,7 +509,7 @@ F_{\mathrm{th}}=p_gA
 {
   "formula_id": "pneumatic.theoretical-force.v1",
   "inputs": {
-    "gaugePressure": "? Pa",
+    "gaugePressure": "? bar(g)",
     "effectiveArea": "? m²"
   }
 }

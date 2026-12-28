@@ -493,6 +493,8 @@ def _inverse_payload(inputs: dict[str, Any], context: Any = None) -> dict[str, A
         num.div(fixed_screw_torque, gear_ratio * gear_efficiency)
         + (motor_inertia + additional_inertia) * motor_angular_acceleration
     )
+    # The acceleration term is the reflected inertia m(Ph/2π)²·α, not divided by the screw
+    # efficiency, as in the THK and Oriental Motor sizing equations.
     torque_per_mass = num.div(
         resistance_force_per_mass * lead / (2 * math.pi * screw_efficiency)
         + acceleration * lead / (2 * math.pi),
@@ -583,12 +585,13 @@ register_formula(
         "titleEn": "Maximum payload from motor torque and ball screw limits",
         "domain": "볼스크류",
         "summary": "가용 모터 토크와 볼스크류 허용 축하중에서 지정 속도·가속도의 최대 이동 질량을 역산합니다.",
-        "latex": r"m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\frac{F_{\mathrm{allow}}-F_{\mathrm{ext}}}{g(\sin\theta+\mu\cos\theta)+a}\right)",  # noqa: E501
+        "latex": r"m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\frac{F_{\mathrm{allow}}-F_{\mathrm{ext}}}{g(\sin\theta+\mu\cos\theta)+a}\right),\quad T_m=\frac{P_h}{2\pi\,i\,\eta_g}\left[\frac{g(\sin\theta+\mu\cos\theta)}{\eta_s}+a\right]",  # noqa: E501
         "sourceIds": ["SRC-BALLSCREW-03", "SRC-MOTOR-01", "SRC-MOTOR-02", "SRC-GEARBOX-01"],
         "assumptions": [
             "양의 이동 방향은 수평에서 위쪽으로 측정한 0~90도 경사입니다.",
             "가이드 저항은 Coulomb 마찰계수로 근사합니다.",
             "이동 질량의 관성 토크와 저항 부하 토크를 한 번씩만 포함합니다.",
+            "스크류 효율 η_s는 저항력에만 적용하고, 가속 항은 THK·Oriental Motor 선정식처럼 반사 관성 m(P_h/2π)²α로 효율 없이 더합니다. ballscrew.load-torque.v2에 accelerationForce를 넣는 경로(가속력에도 η_s 적용)보다 가반하중이 최대 1/η_s배 크게 나올 수 있습니다.",
             "감속비 i는 모터 회전수/스크류 회전수입니다.",
         ],
         "contract": _contract(CONTRACT_COMPLETE),

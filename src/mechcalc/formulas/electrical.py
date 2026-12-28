@@ -7,7 +7,7 @@ from typing import Any
 
 from .. import numeric as num
 from ..registry import register_formula
-from .helpers import positive, q, qv
+from .helpers import ceil_count, positive, q, qv
 
 CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
 _s = num.number_text
@@ -138,7 +138,7 @@ def _lumen_method_count(inputs: dict[str, Any], context: Any = None) -> dict[str
     luminaire_power = positive(qv(inputs, "luminairePower", "power"), "luminairePower")
     delivered_flux = finite_positive((flux * utilization) * maintenance, "deliveredFlux")
     unrounded_count = finite_positive((target / delivered_flux) * area, "unroundedCount")
-    count = float(math.ceil(unrounded_count))
+    count = float(ceil_count(unrounded_count))
     if not num.is_safe_integer(count) or count < 1:
         raise num.InputRangeError("등기구 수가 안전한 정수 범위를 벗어났습니다.")
     power = finite_positive(count * luminaire_power, "connectedPower")

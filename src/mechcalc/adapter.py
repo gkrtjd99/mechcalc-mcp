@@ -17,11 +17,14 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import math
 import re
+from decimal import Decimal
 from typing import Any
 
 from . import engine
 from .numeric import number_text
+from .units import from_canonical, normalize_unit_token, to_canonical
 
 # --- units -------------------------------------------------------------------------------
 
@@ -110,17 +113,32 @@ def _default_text(value: Any) -> str:
     return str(value)
 
 
+# The unit a template suggests for a pressure input, by the reference the input requires.
+_PRESSURE_TEMPLATE = {"gauge": "bar(g)", "absolute": "kPa(a)", "differential": "kPa(d)"}
+_PRESSURE_SUFFIX = {"gauge": "(g)", "absolute": "(a)", "differential": "(d)"}
+
+
+def _with_reference(unit: Any, descriptor: dict[str, Any]) -> Any:
+    """'Pa' -> 'Pa(a)' for a pressure that must be absolute (gauge, differential alike)."""
+    suffix = _PRESSURE_SUFFIX.get(descriptor.get("pressureReference"))
+    if descriptor.get("kind") == "pressure" and suffix and isinstance(unit, str):
+        return unit if unit.endswith(suffix) else unit + suffix
+    return unit
+
+
 def template(formula_id: str) -> dict[str, str]:
     """A fill-in form for a formula's inputs: replace each '?' with a value."""
     form: dict[str, str] = {}
     for name, d in ((formulas().get(formula_id) or {}).get("inputs") or {}).items():
         kind = d.get("type")
-        if kind == "quantity":
+        if kind in ("text", "number") and d.get("allowedValues"):
+            text = " | ".join(_default_text(v) for v in d["allowedValues"])
+        elif kind == "quantity":
             unit = d.get("unit")
+            if d.get("kind") == "pressure" and d.get("pressureReference") in _PRESSURE_TEMPLATE:
+                unit = _PRESSURE_TEMPLATE[d["pressureReference"]]
             unit = _PREFERRED.get(d.get("kind"), unit)
             text = "?" if unit in (None, "1") else f"? {unit}"
-        elif kind == "text" and d.get("allowedValues"):
-            text = " | ".join(map(str, d["allowedValues"]))
         elif kind == "boolean":
             text = "true | false"
         elif kind == "object":
@@ -137,9 +155,11 @@ def template(formula_id: str) -> dict[str, str]:
             notes.append(f"defaults to {default.get('from')}")
         elif isinstance(default, dict) and default.get("kind") == "literal":
             value = default.get("value")
+            if isinstance(value, dict) and value.get("type") == "quantity":
+                value = {**value, "unit": _with_reference(value.get("unit") or d.get("unit"), d)}
             text = _default_text(value)
             if isinstance(value, int | float) and d.get("unit") not in (None, "1"):
-                text += f" {d['unit']}"
+                text += f" {_with_reference(d['unit'], d)}"
             notes.append(f"default {text}")
         elif default is not None:
             notes.append(f"default {default}")
@@ -157,19 +177,72 @@ TEMPLATE_HINT = (
 # --- parsing inputs ----------------------------------------------------------------------
 
 NUMBER = re.compile(r"^([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)\s*(.*)$")
+_THOUSANDS = re.compile(r"^([-+]?\d{1,3}(?:,\d{3})+)(?![\d,])")
 _ASSUMED = re.compile(
     r"\s*[(\[]\s*(?:assumed|assumption|assume|가정)\s*[:：]?\s*(.*?)\s*[)\]]\s*$", re.IGNORECASE
 )
-_REFERENCE = re.compile(r"^=\s*([A-Za-z0-9_-]{1,64})\.([A-Za-z0-9_]{1,128})\s*$")
+STEP_ID = re.compile(r"^[\w-]{1,64}$")
+_REFERENCE = re.compile(r"^=\s*([\w-]{1,64})\.([A-Za-z0-9_]{1,128})\s*$")
 
 
 class InputError(ValueError):
     """An input the model wrote that cannot be read; the message says how to write it."""
 
 
+def split_number(text: str, what: str) -> tuple[str, str] | None:
+    """'1,200.5 mm' -> ('1200.5', 'mm'); None when the text does not start with a number.
+    Commas between groups of three digits are thousands separators. A number beyond the
+    float range raises InputError."""
+    text = text.strip()
+    grouped = _THOUSANDS.match(text)
+    if grouped:
+        text = grouped.group(1).replace(",", "") + text[grouped.end() :]
+    match = NUMBER.match(text)
+    if not match:
+        return None
+    if match.group(2).startswith(","):
+        raise InputError(
+            f"{what}: could not read {text!r}; write numbers with a decimal point and without "
+            "thousands separators, e.g. '1200.5 mm'."
+        )
+    if not math.isfinite(float(match.group(1))):
+        raise InputError(f"{what}: {match.group(1)} is outside the supported numeric range.")
+    return match.group(1), match.group(2).strip()
+
+
 def _number(text: str) -> int | float:
     value = float(text)
     return int(value) if value.is_integer() and abs(value) < 2**53 else value
+
+
+def _choice_key(value: Any) -> str:
+    return re.sub(r"[\s_-]+", "-", str(value).strip().lower())
+
+
+def _choice(name: str, value: Any, allowed: list[Any], written: str | None = None) -> Any:
+    """The allowed value the model meant: text compared without case, with '_' and ' ' read as
+    '-'; a number equal to an allowed value rounded to the digits written ('3.333' for 10/3)."""
+    listed = ", ".join(_default_text(v) for v in allowed)
+    if isinstance(value, bool) or any(isinstance(v, bool) for v in allowed):
+        return value
+    if all(isinstance(v, str) for v in allowed):
+        matches = [v for v in allowed if _choice_key(v) == _choice_key(value)]
+    elif isinstance(value, int | float):
+        matches = [v for v in allowed if isinstance(v, int | float) and v == value]
+        if not matches and written is not None:
+            places = -Decimal(written).normalize().as_tuple().exponent
+            matches = [
+                v
+                for v in allowed
+                if isinstance(v, int | float)
+                and places > 0
+                and Decimal(repr(float(v))).quantize(Decimal(1).scaleb(-places)) == Decimal(written)
+            ]
+    else:
+        matches = []
+    if len(matches) != 1:
+        raise InputError(f"{name}: {value!r} is not one of the allowed values: {listed}.")
+    return matches[0]
 
 
 def parse_input(formula_id: str, name: str, raw: Any, *, allow_reference: bool) -> dict[str, Any]:
@@ -179,14 +252,26 @@ def parse_input(formula_id: str, name: str, raw: Any, *, allow_reference: bool) 
     assumption = None
     unit = None
 
+    written = None
     if isinstance(raw, dict) and ("from_step" in raw or "fromNode" in raw):
         if not allow_reference:
             raise InputError(f"{name}: references to other steps work only in a chain.")
-        return {"fromNode": raw.get("from_step") or raw.get("fromNode"), "output": raw["output"]}
+        step = raw.get("from_step") or raw.get("fromNode")
+        output = raw.get("output")
+        if not isinstance(step, str) or not isinstance(output, str) or not output.strip():
+            raise InputError(
+                f"{name}: a reference needs the step and its output, e.g. "
+                f"{{'from_step': 'screw', 'output': 'loadTorque'}} or '=screw.loadTorque'."
+            )
+        return {"fromNode": step, "output": output}
     if isinstance(raw, dict) and "value" in raw and kind != "object":
         value = raw["value"]
         unit = raw.get("unit")
         assumption = raw.get("assumption")
+        if unit is not None and not isinstance(unit, str):
+            raise InputError(f"{name}: unit must be text, e.g. 'mm', got {unit!r}.")
+        if unit is not None and not unit.strip():
+            unit = None
         if isinstance(value, str) and unit is None:
             return parse_input(
                 formula_id,
@@ -212,14 +297,30 @@ def parse_input(formula_id: str, name: str, raw: Any, *, allow_reference: bool) 
                 raise InputError(f"{name}: write true or false.")
             value = text.lower() in ("true", "yes")
         else:
-            match = NUMBER.match(text)
-            if not match:
+            parts = split_number(text, name)
+            if parts is None:
                 expected = template(formula_id).get(name, "<number> <unit>")
+                if "," in text:
+                    expected += "; write numbers without thousands separators"
                 raise InputError(f"{name}: could not read {raw!r}; write it like {expected!r}.")
-            value = _number(match.group(1))
-            unit = match.group(2) or None
+            written = parts[0]
+            value = _number(written)
+            unit = parts[1] or None
     else:
         value = raw
+
+    if kind == "number" and unit:
+        if unit.strip() != "%" or not isinstance(value, int | float) or isinstance(value, bool):
+            raise InputError(f"{name} is a plain number; write it without a unit (got {unit!r}).")
+        value = float(Decimal(written if written is not None else repr(value)) / 100)
+        written, unit = None, None
+    allowed = descriptor.get("allowedValues")
+    if kind in ("text", "number") and allowed:
+        if kind == "text" and not isinstance(value, str):
+            raise InputError(
+                f"{name}: write one of: {', '.join(_default_text(v) for v in allowed)}."
+            )
+        value = _choice(name, value, allowed, written)
 
     out: dict[str, Any] = {"value": value}
     if kind == "quantity":
@@ -242,6 +343,11 @@ def build_nodes(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ids = {step["id"] for step in steps}
     nodes = []
     for step in steps:
+        if not STEP_ID.match(str(step["id"])):
+            raise InputError(
+                f"Step id {step['id']!r} cannot be referenced as '=id.output'; use 1-64 letters, "
+                "digits, '_' or '-', e.g. 'screw' or 'z_axis'."
+            )
         formula_id = step["formula_id"]
         if formula_id not in formulas():
             raise InputError(f"Unknown formula {formula_id!r}; use search_formulas.")
@@ -264,6 +370,8 @@ _PREFERRED = {"angularSpeed": "rpm", "stress": "MPa", "length": "mm", "flow": "L
 
 def fmt(value: float) -> str:
     """Four significant digits for reading; the exact value is always returned alongside."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return "NaN" if value != value else ("∞" if value > 0 else "-∞")
     if value == 0:
         return "0"
     if 1e4 <= abs(value) < 1e7:
@@ -271,44 +379,136 @@ def fmt(value: float) -> str:
     return f"{value:.4g}"
 
 
+def _finite(value: Any) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
+
+
 def convert(kind: str, value: float, unit: str, target: str) -> float | None:
+    if kind == "time" and _finite(value):
+        # The engine's convert covers linear kinds without time; units.py has time units.
+        try:
+            source = normalize_unit_token(kind, unit)["unit"]
+            result = from_canonical(kind, to_canonical(kind, value, source), target)
+        except Exception:  # noqa: BLE001 - an unknown time unit is simply not converted
+            return None
+        return result if math.isfinite(result) else None
     if kind not in CONVERT_KINDS:
         return None
     result = engine.convert(kind, value, unit, target)
     return result["value"] if result["status"] == "ok" else None
 
 
+def _reference_unit(output: dict[str, Any], unit: str) -> str:
+    """A pressure output's unit with its reference: 'Pa' -> 'Pa(a)'."""
+    return _with_reference(unit, output) if unit else unit
+
+
+def stored_unit(output: dict[str, Any]) -> str:
+    """The unit an output's exact value is in, with a pressure's reference: 'Pa(a)'."""
+    return _reference_unit(output, output.get("unit") or "")
+
+
+def display_unit(output: dict[str, Any]) -> str | None:
+    """The unit an engineer reads a quantity output in: the formula's display unit or a
+    customary one (rpm, MPa, mm, kPa(a), h for long times); None for non-quantities."""
+    if output.get("type") != "quantity":
+        return None
+    kind = output.get("kind")
+    unit = _reference_unit(output, output.get("unit") or "")
+    target = output.get("displayUnit")
+    target = "rpm" if target == "r/min" else target
+    if not target or target == unit or target == output.get("unit"):
+        target = _PREFERRED.get(kind)
+    if kind == "pressure" and _PRESSURE_SUFFIX.get(output.get("pressureReference")):
+        target = _with_reference(target or "kPa", output)
+    if kind == "time" and output.get("unit") == "s" and not target:
+        value = output.get("value")
+        target = "h" if _finite(value) and abs(value) >= 3600 else None
+    return target or unit
+
+
+def in_unit(output: dict[str, Any], target: str) -> float | None:
+    """A numeric quantity output in ``target``, converted by the engine's unit tables."""
+    value = output.get("value")
+    if not _finite(value):
+        return None
+    unit = _reference_unit(output, output.get("unit") or "")
+    if target in (unit, output.get("unit")):
+        return value
+    return convert(output.get("kind"), value, unit, target)
+
+
 def display(output: dict[str, Any]) -> tuple[float, str] | None:
-    """The value and unit an engineer reads a quantity output in: the formula's display unit
-    or a customary one (rpm, MPa, mm), converted by the engine; SI when neither applies."""
+    """The value and unit an engineer reads a quantity output in (see ``display_unit``),
+    converted by the engine; SI when the conversion is not available."""
     value = output.get("value")
     if output.get("type") != "quantity" or not isinstance(value, (int, float)):
         return None
-    unit = output.get("unit") or ""
-    target = output.get("displayUnit")
-    target = "rpm" if target == "r/min" else target
-    if not target or target == unit:
-        target = _PREFERRED.get(output.get("kind"))
+    unit = _reference_unit(output, output.get("unit") or "")
+    if not math.isfinite(value):
+        return value, unit
+    target = display_unit(output)
     if target and target != unit:
-        shown = convert(output.get("kind"), value, unit, target)
+        shown = in_unit(output, target)
         if shown is not None:
             return shown, target
     return value, unit
 
 
+def validation_lines(output: Any) -> list[str] | None:
+    """'FAIL: <title>: <message>' per verdict of a validationList output; None otherwise."""
+    if not isinstance(output, dict) or output.get("type") != "validationList":
+        return None
+    items = output.get("items") if "items" in output else output.get("value")
+    lines = []
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        status = str(item.get("status") or "unknown").upper()
+        title = item.get("title") or item.get("id") or "check"
+        message = item.get("message")
+        lines.append(f"{status}: {title}" + (f": {message}" if message else ""))
+    return lines
+
+
+def _brief(value: Any, depth: int = 0) -> str:
+    if isinstance(value, dict):
+        return "{" + ", ".join(f"{k}: {_brief(v, depth + 1)}" for k, v in value.items()) + "}"
+    if isinstance(value, list | tuple):
+        return "[" + ", ".join(_brief(v, depth + 1) for v in value) + "]"
+    if isinstance(value, float | int) and not isinstance(value, bool):
+        return fmt(value)
+    return str(value).lower() if isinstance(value, bool) else str(value)
+
+
+def object_text(value: Any, limit: int = 600) -> str:
+    """An object output, compactly: '[{id: A, spanMm: 800, rpm: 2831}]'."""
+    text = _brief(value)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
 def readable(output: Any) -> str | None:
-    """'2831 rpm (296.5 rad/s)' for a quantity output; the value as text otherwise."""
+    """'2831 rpm (296.5 rad/s)' for a quantity output, '∞ (unbounded)' for an infinite one,
+    'FAIL: title: message; …' for verdicts, compact text for an object, the value otherwise."""
+    lines = validation_lines(output)
+    if lines is not None:
+        return "; ".join(lines) if lines else "no checks"
     if not isinstance(output, dict) or "value" not in output:
         return None
     value = output["value"]
+    if isinstance(value, float) and not math.isfinite(value):
+        unit = _reference_unit(output, output.get("unit") or "")
+        if value != value:
+            return "NaN (not a number)"
+        sign = "" if value > 0 else "-"
+        return f"{sign}∞" + (f" {unit}" if unit not in ("", "1") else "") + " (unbounded)"
+    if output.get("type") == "object" or isinstance(value, dict | list):
+        return object_text(value)
     shown = display(output)
     if shown is not None:
-        si = (
-            f"{fmt(value)} {output.get('unit')}"
-            if output.get("unit") not in (None, "1")
-            else fmt(value)
-        )
-        if shown[1] != output.get("unit"):
+        unit = _reference_unit(output, output.get("unit") or "")
+        si = f"{fmt(value)} {unit}" if unit not in ("", "1") else fmt(value)
+        if shown[1] != unit:
             return f"{fmt(shown[0])} {shown[1]} ({si})"
         return si
     if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -344,7 +544,10 @@ def summarize(artifact: dict[str, Any]) -> dict[str, Any]:
     verification = artifact.get("verification") or {}
     outputs = artifact.get("outputs") or {}
     inputs = artifact.get("inputs") or {}
-    results = {name: readable(out) for name, out in outputs.items()}
+    results: dict[str, Any] = {
+        name: validation_lines(out) if validation_lines(out) is not None else readable(out)
+        for name, out in outputs.items()
+    }
     return compact(
         {
             "formula": f"{artifact.get('formulaTitleEn') or artifact.get('formulaTitle')} "
@@ -360,7 +563,7 @@ def summarize(artifact: dict[str, Any]) -> dict[str, Any]:
                 for s in verification.get("sourceLocators") or []
             ],
             "exact": {
-                name: {k: out.get(k) for k in ("value", "unit")}
+                name: {"value": json_safe(out.get("value")), "unit": out.get("unit")}
                 for name, out in outputs.items()
                 if isinstance(out, dict)
                 and isinstance(out.get("value"), (int, float))
@@ -368,6 +571,18 @@ def summarize(artifact: dict[str, Any]) -> dict[str, Any]:
             },
         }
     )
+
+
+def json_safe(value: Any) -> Any:
+    """``value`` with every non-finite number written as text ('Infinity', '-Infinity', 'NaN'),
+    so no tool result carries a number JSON cannot represent."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return number_text(value)
+    if isinstance(value, dict):
+        return {k: json_safe(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [json_safe(v) for v in value]
+    return value
 
 
 def compact(value: Any) -> Any:
@@ -380,7 +595,25 @@ def compact(value: Any) -> Any:
 
 def error(result: dict[str, Any]) -> dict[str, Any]:
     keys = ("status", "code", "message", "detail", "nodeId", "missing")
-    return {key: result[key] for key in keys if key in result}
+    return json_safe({key: result[key] for key in keys if key in result})
+
+
+def error_text(result: dict[str, Any]) -> str:
+    """An engine error as one line: code, message, detail, step and missing inputs."""
+    err = error(result)
+    text = f"Error ({err.get('code', 'error')}): {err.get('message', '')}"
+    if err.get("detail"):
+        text += f" {err['detail']}"
+    if err.get("nodeId"):
+        text += f" (step {err['nodeId']})"
+    missing = [
+        m.get("name") + (f" ({_condition(m['when'])})" if m.get("when") else "")
+        for m in err.get("missing") or []
+        if isinstance(m, dict) and isinstance(m.get("name"), str)
+    ]
+    if missing:
+        text += f" Missing: {', '.join(missing)}."
+    return text
 
 
 def input_error(exc: InputError) -> dict[str, Any]:
@@ -391,12 +624,14 @@ def input_error(exc: InputError) -> dict[str, Any]:
 
 
 def fingerprint(results: list[dict[str, Any]]) -> str:
-    """sha256 over the exact outputs of every step, in the engine's canonical JSON."""
+    """sha256 over the exact outputs of every step, in the engine's canonical JSON. An
+    infinite value enters as the text 'Infinity', so it is not confused with null; finite
+    values hash exactly as before."""
     exact = [
         {
             "step": item["nodeId"],
             "outputs": {
-                name: {"value": out.get("value"), "unit": out.get("unit")}
+                name: {"value": json_safe(out.get("value")), "unit": out.get("unit")}
                 for name, out in (item["artifact"].get("outputs") or {}).items()
                 if isinstance(out, dict)
             },

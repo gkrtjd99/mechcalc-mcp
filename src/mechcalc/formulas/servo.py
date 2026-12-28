@@ -27,7 +27,7 @@ def descriptor(type_: str, options: dict[str, Any] | None = None) -> dict[str, A
         "pressureReference": _opt(options, "pressureReference", None),
         "required": _opt(options, "required", True),
         "nullable": False,
-        "when": None,
+        "when": _opt(options, "when", None),
         "default": _opt(options, "default", None),
         "allowedValues": _opt(options, "allowedValues", None),
         "numericDomain": _opt(options, "numericDomain", "finite"),
@@ -564,8 +564,12 @@ def _calculate_cycle_rms_torque(inputs: dict[str, Any], context: Any = None) -> 
         qv(inputs, "holdingTorque", "torque") if num.truthy(inputs.get("holdingTorque")) else 0
     )
 
-    def optional(name: str) -> float:
-        return qv(inputs, name, "torque") if num.truthy(inputs.get(name)) else 0
+    def return_torque(name: str) -> float:
+        if inputs.get(name) is None:
+            raise num.InputTypeError(
+                f"cycleMode='round-trip'에는 복로 구간 토크 {name}가 필요합니다."
+            )
+        return qv(inputs, name, "torque")
 
     segments = [
         {
@@ -589,17 +593,17 @@ def _calculate_cycle_rms_torque(inputs: dict[str, Any], context: Any = None) -> 
             [
                 {
                     "label": "return-acceleration",
-                    "torque": optional("returnAccelerationTorque"),
+                    "torque": return_torque("returnAccelerationTorque"),
                     "time": ta,
                 },
                 {
                     "label": "return-constant",
-                    "torque": optional("returnConstantTorque"),
+                    "torque": return_torque("returnConstantTorque"),
                     "time": tc,
                 },
                 {
                     "label": "return-deceleration",
-                    "torque": optional("returnDecelerationTorque"),
+                    "torque": return_torque("returnDecelerationTorque"),
                     "time": td,
                 },
             ]
@@ -683,7 +687,7 @@ register_formula(
         "sourceIds": ["SRC-MOTOR-01", "SRC-MOTOR-02", "SRC-BALLSCREW-01"],
         "assumptions": [
             "각 구간의 토크는 그 구간에서 일정한 값으로 근사합니다.",
-            "cycleMode='round-trip' 이면 복로(하강·복귀) 3구간을 포함해 7구간(왕로 3 + 복로 3 + 정지 1)으로 계산합니다. 예시 수직 반송장치 선정예의 실효토크 산출 구간 구성과 같습니다.",  # noqa: E501
+            "cycleMode='round-trip' 이면 복로(하강·복귀) 3구간을 포함해 7구간(왕로 3 + 복로 3 + 정지 1)으로 계산합니다. 예시 수직 반송장치 선정예의 실효토크 산출 구간 구성과 같습니다. 복로 3구간 토크는 0으로 가정하지 않으므로 이 모드에서는 모두 입력해야 하며, 실제로 0이면 0을 명시합니다.",  # noqa: E501
             "cycleMode='one-way' 이면 복로 구간을 제외하고 왕로 3구간 + 정지 1구간만 사용합니다(기존 동작).",
             "dwellTime 은 1 사이클 전체의 정지 시간 합입니다. 양단 정지처럼 정지가 2회면 motion.duty-cycle-plan.v1 이 dwellTime×dwellCount 로 합산한 값을 넣습니다.",  # noqa: E501
             "holdingTorque는 정지 중 모터가 실제로 내는 토크이며 기계 브레이크의 정격 토크와 다릅니다. 독립 브레이크가 하중을 유지하고 모터가 무여자되면 모터의 holdingTorque는 0입니다.",  # noqa: E501
@@ -703,14 +707,20 @@ register_formula(
             "forwardConstantTorque": quantity_descriptor("torque", "N·m"),
             "forwardDecelerationTorque": quantity_descriptor("torque", "N·m"),
             "returnAccelerationTorque": quantity_descriptor(
-                "torque", "N·m", {"required": False, "default": literal_default(0)}
-            ),  # noqa: E501
+                "torque",
+                "N·m",
+                {"required": False, "when": {"equals": ["cycleMode", "round-trip"]}},
+            ),
             "returnConstantTorque": quantity_descriptor(
-                "torque", "N·m", {"required": False, "default": literal_default(0)}
-            ),  # noqa: E501
+                "torque",
+                "N·m",
+                {"required": False, "when": {"equals": ["cycleMode", "round-trip"]}},
+            ),
             "returnDecelerationTorque": quantity_descriptor(
-                "torque", "N·m", {"required": False, "default": literal_default(0)}
-            ),  # noqa: E501
+                "torque",
+                "N·m",
+                {"required": False, "when": {"equals": ["cycleMode", "round-trip"]}},
+            ),
             "holdingTorque": quantity_descriptor(
                 "torque", "N·m", {"required": False, "default": literal_default(0)}
             ),

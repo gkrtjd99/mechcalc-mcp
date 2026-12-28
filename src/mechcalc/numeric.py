@@ -47,7 +47,12 @@ def is_number(value: Any) -> bool:
 
 
 def is_finite(value: Any) -> bool:
-    return is_number(value) and math.isfinite(value)
+    if not is_number(value):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:  # an int too large for a float
+        return False
 
 
 def is_integer(value: Any) -> bool:
@@ -87,7 +92,10 @@ def type_name(value: Any) -> str:
 
 def number_text(value: float | int) -> str:
     """Shortest round-trip decimal: 300, 0.01, 1.5e-7, 2.5e+21, nan, inf."""
-    number = float(value)
+    try:
+        number = float(value)
+    except OverflowError:  # an int beyond float range
+        number = math.inf if value > 0 else -math.inf
     if number != number:
         return "NaN"
     if number == 0:
@@ -360,7 +368,7 @@ def to_json(value: Any) -> str:
     if value is None or value is True or value is False:
         return json.dumps(value)
     if is_number(value):
-        return number_text(value) if math.isfinite(value) else "null"
+        return number_text(value) if is_finite(value) else "null"
     if isinstance(value, str):
         return json.dumps(value, ensure_ascii=False)
     if isinstance(value, (list, tuple)):

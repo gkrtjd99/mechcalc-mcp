@@ -65,6 +65,7 @@ T_load = 300×0.01/(2π×0.9) + 0 = 0.5305164769729844 N·m
 **Limitations**
 
 - Add preload and seal torque separately when catalog data provides them
+- Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy.
 
 **Sources**
 
@@ -96,6 +97,7 @@ $$
 **Limitations**
 
 - Do not use this formula for release decisions until an equation-level review is complete.
+- Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy.
 
 ## 3. Motor current from torque constant
 
@@ -200,6 +202,11 @@ Recompute this sheet with the `verify_calculation` tool, or with `mechcalc.repor
     }
    }
   }
- ]
+ ],
+ "formulaVersions": {
+  "screw": null,
+  "gear": null,
+  "current": null
+ }
 }
 ```

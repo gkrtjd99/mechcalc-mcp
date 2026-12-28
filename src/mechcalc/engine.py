@@ -20,7 +20,13 @@ from typing import Any
 from . import numeric as num
 from .formulas import index as _formula_pack  # noqa: F401 - registers every formula
 from .registry import list_formulas
-from .units import from_canonical, normalize_unit_token, quantity, to_canonical
+from .units import (
+    AmbiguousUnitError,
+    from_canonical,
+    normalize_unit_token,
+    quantity,
+    to_canonical,
+)
 from .verification import get_formula_verification
 
 ENGINE_NAME = "mechcalc"
@@ -122,12 +128,12 @@ def _blank(text: Any) -> bool:
 def is_input_record(value: Any, *, strict: bool = False) -> bool:
     """``{"value": ..., "unit"?, "source", "sourceId"?, "assumption"?}``.
 
-    ``strict`` (chain inputs) refuses extra keys, null text fields and ``formula_default``.
+    ``strict`` (chain inputs) also refuses extra keys and null text fields. ``formula_default``
+    is never accepted from a caller: only the engine records it, for an input left out.
     """
     if not isinstance(value, dict) or "value" not in value:
         return False
-    source = value.get("source")
-    if source not in SOURCES and (strict or source != "formula_default"):
+    if value.get("source") not in SOURCES:
         return False
     if strict and any(
         key not in ("value", "unit", "source", "sourceId", "assumption") for key in value
@@ -162,14 +168,55 @@ def _check_value(
     if problem is None:
         return "invalid_input", f"{name} uses an unsupported input type."
     failed, message = problem
-    return ("invalid_input", f"{name} {message}.") if failed() else None
+    if failed():
+        return "invalid_input", f"{name} {message}."
+    allowed = descriptor.get("allowedValues")
+    if allowed is not None and not any(_same_choice(value, choice) for choice in allowed):
+        listed = ", ".join(num.to_text(choice) for choice in allowed)
+        return "invalid_input", f"{name} must be one of: {listed}."
+    return None
 
 
-def _literal_default(descriptor: dict[str, Any]) -> tuple[bool, Any]:
+def _same_choice(value: Any, choice: Any) -> bool:
+    if isinstance(value, bool) or isinstance(choice, bool):
+        return value is choice
+    return value == choice
+
+
+def _literal_default(descriptor: dict[str, Any]) -> tuple[bool, Any, Any]:
+    """``(has_default, value, unit)`` for a literal default. A quantity default may be a bare
+    number in the descriptor's unit or a ``{"type": "quantity", "value", "unit"}`` record; a
+    pressure default carries the descriptor's reference (``Pa(a)``)."""
     default = descriptor.get("default")
-    if isinstance(default, dict) and default.get("kind") == "literal" and "value" in default:
-        return True, default["value"]
-    return False, None
+    if not (isinstance(default, dict) and default.get("kind") == "literal" and "value" in default):
+        return False, None, None
+    value, unit = default["value"], descriptor.get("unit")
+    if isinstance(value, dict) and value.get("type") == "quantity":
+        value, unit = value.get("value"), value.get("unit") or unit
+    reference = descriptor.get("pressureReference")
+    if descriptor.get("kind") == "pressure" and reference in _PRESSURE_REFERENCES and unit == "Pa":
+        unit = _PRESSURE_REFERENCES[reference]
+    return True, value, unit
+
+
+def _copied_from(descriptor: dict[str, Any]) -> str | None:
+    default = descriptor.get("default")
+    if isinstance(default, dict) and default.get("kind") == "copy":
+        source = default.get("from")
+        return source if isinstance(source, str) else None
+    return None
+
+
+def _condition_holds(when: Any, given: dict[str, Any]) -> bool:
+    """Whether a ``when`` condition (``{"equals": [field, value]}`` or ``{"in": [field,
+    values]}``) holds for the values given or defaulted so far."""
+    if isinstance(when, dict) and isinstance(when.get("equals"), list | tuple):
+        field, expected = when["equals"]
+        return field in given and _same_choice(given[field], expected)
+    if isinstance(when, dict) and isinstance(when.get("in"), list | tuple):
+        field, choices = when["in"]
+        return field in given and any(_same_choice(given[field], c) for c in choices)
+    return False
 
 
 def prepare_inputs(formula: dict[str, Any], submitted: dict[str, Any]) -> dict[str, Any]:
@@ -179,7 +226,7 @@ def prepare_inputs(formula: dict[str, Any], submitted: dict[str, Any]) -> dict[s
     input takes the formula's literal default when it has one, recorded as ``formula_default``.
     """
     descriptors = formula.get("inputs") or {}
-    unknown = [name for name in submitted if name not in descriptors]
+    unknown = [str(name) for name in submitted if name not in descriptors]
     if unknown:
         return error("invalid_input", f"Unknown input field(s): {', '.join(unknown)}.")
 
@@ -190,22 +237,16 @@ def prepare_inputs(formula: dict[str, Any], submitted: dict[str, Any]) -> dict[s
         is_quantity = descriptor.get("type") == "quantity"
         entry = submitted.get(name)
         if entry is None:
-            has_default, fallback = _literal_default(descriptor)
+            has_default, fallback, unit = _literal_default(descriptor)
             if has_default:
-                problem = _check_value(name, descriptor, fallback, descriptor.get("unit"))
+                problem = _check_value(name, descriptor, fallback, unit)
                 if problem:
-                    return error("invalid_units" if is_quantity else "invalid_input", problem[1])
+                    return error(*problem)
                 values[name] = (
-                    quantity(descriptor.get("kind"), fallback, descriptor.get("unit"))
-                    if is_quantity
-                    else fallback
+                    quantity(descriptor.get("kind"), fallback, unit) if is_quantity else fallback
                 )
-                provenance[name] = {
-                    "source": "formula_default",
-                    "value": fallback,
-                    "unit": descriptor.get("unit"),
-                }
-            elif descriptor.get("required") is not False:
+                provenance[name] = {"source": "formula_default", "value": fallback, "unit": unit}
+            elif descriptor.get("required") is not False and not _copied_from(descriptor):
                 missing.append({"name": name, "when": descriptor.get("when")})
             continue
 
@@ -231,6 +272,27 @@ def prepare_inputs(formula: dict[str, Any], submitted: dict[str, Any]) -> dict[s
             "value": entry["value"],
             "unit": entry.get("unit"),
         }
+    # Inputs that default to another input's value, and conditional inputs whose condition
+    # holds, are settled once every plain input is known.
+    given = {
+        name: (entry.get("value") if isinstance(entry, dict) else None)
+        for name, entry in submitted.items()
+    }
+    given.update({name: provenance[name]["value"] for name in provenance if name not in given})
+    for name, descriptor in descriptors.items():
+        if name in values:
+            continue
+        source = _copied_from(descriptor)
+        if source is not None and source in values:
+            values[name] = values[source]
+            provenance[name] = {
+                "source": "formula_default",
+                "value": provenance[source]["value"],
+                "unit": provenance[source].get("unit"),
+                "copiedFrom": source,
+            }
+        elif descriptor.get("when") and _condition_holds(descriptor["when"], given):
+            missing.append({"name": name, "when": descriptor["when"]})
     if missing:
         return {"missing": missing}
     return {"values": values, "provenance": provenance}
@@ -239,16 +301,40 @@ def prepare_inputs(formula: dict[str, Any], submitted: dict[str, Any]) -> dict[s
 # --- one formula -------------------------------------------------------------------------
 
 
-def _all_finite(value: Any, depth: int = 0) -> bool:
+def _all_finite(value: Any, depth: int = 0, *, infinity: bool = False) -> bool:
+    """No nan anywhere, and no infinity unless ``infinity`` allows it."""
     if depth > 32:
         return False
     if num.is_number(value):
-        return math.isfinite(value)
+        return not math.isnan(value) and (infinity or math.isfinite(value))
     if isinstance(value, dict):
-        return all(_all_finite(item, depth + 1) for item in value.values())
+        return all(_all_finite(item, depth + 1, infinity=infinity) for item in value.values())
     if isinstance(value, list):
-        return all(_all_finite(item, depth + 1) for item in value)
+        return all(_all_finite(item, depth + 1, infinity=infinity) for item in value)
     return value is None or isinstance(value, (str, bool))
+
+
+def _allows_infinity(formula: dict[str, Any]) -> bool:
+    return any(
+        (d or {}).get("numericDomain") == "finiteOrInfinity"
+        for d in (formula.get("outputs") or {}).values()
+    )
+
+
+def _outputs_valid(formula: dict[str, Any], outputs: Any) -> bool:
+    """Outputs hold no nan; only outputs declared ``finiteOrInfinity`` may be infinite (for
+    example a life at zero speed), and so may the margins inside a validation list."""
+    if not isinstance(outputs, dict):
+        return _all_finite(outputs)
+    declared = formula.get("outputs") or {}
+    return all(
+        _all_finite(
+            value,
+            infinity=(declared.get(name) or {}).get("numericDomain") == "finiteOrInfinity"
+            or (declared.get(name) or {}).get("type") == "validationList",
+        )
+        for name, value in outputs.items()
+    )
 
 
 def evaluate(formula_id: Any, inputs: Any) -> dict[str, Any]:
@@ -257,6 +343,7 @@ def evaluate(formula_id: Any, inputs: Any) -> dict[str, Any]:
     if (
         not isinstance(inputs, dict)
         or len(inputs) > MAX_INPUTS
+        or not all(isinstance(name, str) for name in inputs)
         or not all(is_input_record(value) for value in inputs.values())
     ):
         return error("invalid_input", "Calculation inputs are invalid.")
@@ -290,7 +377,9 @@ def evaluate(formula_id: Any, inputs: Any) -> dict[str, Any]:
         )
     outputs = evaluation.get("outputs") or {}
     calculation = evaluation.get("calculation")
-    if not _all_finite(outputs) or not _all_finite(calculation):
+    if not _outputs_valid(formula, outputs) or not _all_finite(
+        calculation, infinity=_allows_infinity(formula)
+    ):
         return error("invalid_input", "The formula produced a non-finite result.")
 
     verification = get_formula_verification(formula_id)
@@ -436,7 +525,8 @@ def prepare_chain(nodes: Any) -> dict[str, Any]:
 
     ``nodes`` is ``[{"id", "formulaId", "inputs"}]``; an input is either an input record or
     ``{"fromNode": id, "output": name}``. Returns the order, the edges and ``graphId``, a hash
-    of the normalised chain and engine version that identifies the calculation.
+    of the nodes exactly as written (order, unit spellings and all) plus the engine and formula
+    versions, so the same request always gets the same id.
     """
 
     def fail(code: str, message: str, node_id: Any = None) -> dict[str, Any]:
@@ -446,10 +536,14 @@ def prepare_chain(nodes: Any) -> dict[str, Any]:
         return fail(
             "invalid_input", f"A calculation chain must contain between 1 and {MAX_NODES} nodes."
         )
-    if _text_length(stable_json(nodes)) > MAX_CHAIN_JSON:
-        return fail("invalid_input", "Calculation chain input is too large.")
     if not all(_is_node(node) for node in nodes):
         return fail("invalid_input", "Calculation chain bindings are invalid.")
+    try:
+        size = _text_length(stable_json(nodes))
+    except (num.KernelError, TypeError, ValueError, RecursionError):
+        return fail("invalid_input", "Calculation chain values must be plain JSON.")
+    if size > MAX_CHAIN_JSON:
+        return fail("invalid_input", "Calculation chain input is too large.")
 
     by_id: dict[str, dict[str, Any]] = {}
     for node in nodes:
@@ -601,12 +695,13 @@ def convert(kind: str, value: Any, from_unit: Any, to_unit: Any) -> dict[str, An
     try:
         source = normalize_unit_token(kind, from_unit)
         target = normalize_unit_token(kind, to_unit)
-    except num.KernelError:
+    except num.KernelError as exc:
         from .units import list_units_for_kind
 
-        return error(
-            "invalid_units", f"Supported {kind} units: {', '.join(list_units_for_kind(kind))}."
-        )
+        supported = f"Supported {kind} units: {', '.join(list_units_for_kind(kind))}."
+        if isinstance(exc, AmbiguousUnitError):
+            return error("invalid_units", f"{exc.message} {supported}", reason="ambiguous_unit")
+        return error("invalid_units", supported)
     if source.get("semanticDenominator") or target.get("semanticDenominator"):
         return error("invalid_units", "Units per revolution require a separate physical quantity.")
     canonical = to_canonical(kind, value, source["unit"])
@@ -619,6 +714,7 @@ def convert(kind: str, value: Any, from_unit: Any, to_unit: Any) -> dict[str, An
             "invalid_units",
             "The pressure reference differs (absolute, gauge or differential); "
             "converting between them needs the ambient pressure.",
+            reason="pressure_reference",
         )
     result = from_canonical(kind, canonical, target["unit"])
     if not math.isfinite(result):

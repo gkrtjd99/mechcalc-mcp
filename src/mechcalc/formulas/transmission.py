@@ -169,6 +169,8 @@ def _calculate_belt_pulley_drive(inputs: dict[str, Any], context: Any = None) ->
     acceleration = qv(inputs, "linearAcceleration", "acceleration")
     pitch = positive(qv(inputs, "beltPitch", "length"), "beltPitch")
     teeth = positive(qv(inputs, "pulleyTeeth", "count"), "pulleyTeeth")
+    if not num.is_integer(teeth):
+        raise num.InputRangeError("pulleyTeeth는 양의 정수여야 합니다.")
     efficiency = positive(qv(inputs, "efficiency", "ratio"), "efficiency")
     if efficiency > 1:
         raise num.InputRangeError("efficiency는 1 이하여야 합니다.")
@@ -302,6 +304,8 @@ def _calculate_rack_pinion_drive(inputs: dict[str, Any], context: Any = None) ->
     acceleration = qv(inputs, "linearAcceleration", "acceleration")
     module = positive(qv(inputs, "module", "length"), "module")
     teeth = positive(qv(inputs, "pinionTeeth", "count"), "pinionTeeth")
+    if not num.is_integer(teeth):
+        raise num.InputRangeError("pinionTeeth는 양의 정수여야 합니다.")
     efficiency = positive(qv(inputs, "efficiency", "ratio"), "efficiency")
     if efficiency > 1:
         raise num.InputRangeError("efficiency는 1 이하여야 합니다.")

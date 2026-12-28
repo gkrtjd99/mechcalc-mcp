@@ -204,9 +204,9 @@ T_{\mathrm{rms}}=\sqrt{\frac{\sum_i T_i^2 t_i}{\sum_i t_i}},\quad i \in \{\text{
 | `forwardAccelerationTorque` | torque | N·m | required |  |
 | `forwardConstantTorque` | torque | N·m | required |  |
 | `forwardDecelerationTorque` | torque | N·m | required |  |
-| `returnAccelerationTorque` | torque | N·m | optional; default 0 N·m |  |
-| `returnConstantTorque` | torque | N·m | optional; default 0 N·m |  |
-| `returnDecelerationTorque` | torque | N·m | optional; default 0 N·m |  |
+| `returnAccelerationTorque` | torque | N·m | only when `cycleMode` = `round-trip` |  |
+| `returnConstantTorque` | torque | N·m | only when `cycleMode` = `round-trip` |  |
+| `returnDecelerationTorque` | torque | N·m | only when `cycleMode` = `round-trip` |  |
 | `holdingTorque` | torque | N·m | optional; default 0 N·m |  |
 | `accelerationTime` | time | s | required |  |
 | `constantTime` | time | s | required |  |
@@ -226,7 +226,7 @@ T_{\mathrm{rms}}=\sqrt{\frac{\sum_i T_i^2 t_i}{\sum_i t_i}},\quad i \in \{\text{
 **Assumptions**
 
 - 각 구간의 토크는 그 구간에서 일정한 값으로 근사합니다.
-- cycleMode='round-trip' 이면 복로(하강·복귀) 3구간을 포함해 7구간(왕로 3 + 복로 3 + 정지 1)으로 계산합니다. 예시 수직 반송장치 선정예의 실효토크 산출 구간 구성과 같습니다.
+- cycleMode='round-trip' 이면 복로(하강·복귀) 3구간을 포함해 7구간(왕로 3 + 복로 3 + 정지 1)으로 계산합니다. 예시 수직 반송장치 선정예의 실효토크 산출 구간 구성과 같습니다. 복로 3구간 토크는 0으로 가정하지 않으므로 이 모드에서는 모두 입력해야 하며, 실제로 0이면 0을 명시합니다.
 - cycleMode='one-way' 이면 복로 구간을 제외하고 왕로 3구간 + 정지 1구간만 사용합니다(기존 동작).
 - dwellTime 은 1 사이클 전체의 정지 시간 합입니다. 양단 정지처럼 정지가 2회면 motion.duty-cycle-plan.v1 이 dwellTime×dwellCount 로 합산한 값을 넣습니다.
 - holdingTorque는 정지 중 모터가 실제로 내는 토크이며 기계 브레이크의 정격 토크와 다릅니다. 독립 브레이크가 하중을 유지하고 모터가 무여자되면 모터의 holdingTorque는 0입니다.
@@ -262,9 +262,9 @@ T_{\mathrm{rms}}=\sqrt{\frac{\sum_i T_i^2 t_i}{\sum_i t_i}},\quad i \in \{\text{
     "forwardAccelerationTorque": "? N·m",
     "forwardConstantTorque": "? N·m",
     "forwardDecelerationTorque": "? N·m",
-    "returnAccelerationTorque": "0 N·m  (optional; default 0 N·m)",
-    "returnConstantTorque": "0 N·m  (optional; default 0 N·m)",
-    "returnDecelerationTorque": "0 N·m  (optional; default 0 N·m)",
+    "returnAccelerationTorque": "? N·m  (only when cycleMode = round-trip)",
+    "returnConstantTorque": "? N·m  (only when cycleMode = round-trip)",
+    "returnDecelerationTorque": "? N·m  (only when cycleMode = round-trip)",
     "holdingTorque": "0 N·m  (optional; default 0 N·m)",
     "accelerationTime": "? s",
     "constantTime": "? s",

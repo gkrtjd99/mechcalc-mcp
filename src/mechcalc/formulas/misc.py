@@ -71,6 +71,9 @@ def _contract(base: dict[str, Any]) -> dict[str, Any]:
 # --- shock.absorption-energy.v1 ----------------------------------------------------------
 
 
+GRAVITY_SIGN_VALUES = [-1, 0, 1]
+
+
 def _gravity_sign(raw: Any) -> float:
     # gravitySign may be typed or bare; an absent sign counts as 0.
     inner = raw.get("value") if isinstance(raw, dict) else None
@@ -87,6 +90,8 @@ def _absorption_energy(inputs: dict[str, Any], context: Any = None) -> dict[str,
     force = qv(inputs, "drivingForce", "force")
     stroke = positive(qv(inputs, "absorberStroke", "length"), "absorberStroke")
     gravity_sign = _gravity_sign(inputs.get("gravitySign"))
+    if gravity_sign not in GRAVITY_SIGN_VALUES:
+        raise num.InputRangeError("gravitySign은 -1, 0, 1 중 하나여야 합니다.")
     energy = 0.5 * mass * num.pow(speed, 2) + force * stroke + gravity_sign * mass * G0 * stroke
     if not num.is_finite(gravity_sign) or not num.is_finite(energy) or energy < 0:
         raise num.InputRangeError("흡수 에너지는 0 이상의 유한한 값이어야 합니다.")
@@ -113,7 +118,9 @@ register_formula(
             "impactSpeed": quantity_descriptor("speed", "m/s"),
             "drivingForce": quantity_descriptor("force", "N"),
             "absorberStroke": quantity_descriptor("length", "m"),
-            "gravitySign": number_descriptor({"required": False, "default": literal(0)}),
+            "gravitySign": number_descriptor(
+                {"required": False, "default": literal(0), "allowedValues": GRAVITY_SIGN_VALUES}
+            ),
         },
         "outputs": {
             "absorbedEnergy": quantity_descriptor("energy", "J"),
@@ -300,6 +307,8 @@ def _compression_rate(inputs: dict[str, Any], context: Any = None) -> dict[str, 
     wire = positive(qv(inputs, "wireDiameter", "length"), "wireDiameter")
     mean = positive(qv(inputs, "meanCoilDiameter", "length"), "meanCoilDiameter")
     coils = positive(qv(inputs, "activeCoils", "count"), "activeCoils")
+    if wire >= mean:
+        raise num.InputRangeError("wireDiameter는 meanCoilDiameter보다 작아야 합니다.")
     rate = num.div(shear * num.pow(wire, 4), 8 * num.pow(mean, 3) * coils)
     return {"outputs": {"springRate": q("linearStiffness", rate, "N/mm")}}
 

@@ -70,7 +70,7 @@ L_{10}=\left(\frac{C}{f_wP}\right)^p10^6,\quad L_{10h}=\frac{L_{10}}{60n}
   "inputs": {
     "dynamicLoadRating": "? N",
     "equivalentLoad": "? N",
-    "lifeExponent": "?",
+    "lifeExponent": "3 | 3.3333333333333335",
     "angularSpeed": "? rpm",
     "requiredLife": "? s",
     "loadFactor": "1  (optional; default 1)"
@@ -170,7 +170,7 @@ a_1=f(R)
 {
   "formula_id": "bearing.reliability-factor.v1",
   "inputs": {
-    "reliabilityPercent": "?"
+    "reliabilityPercent": "90 | 95 | 96 | 97 | 98 | 99 | 99.2 | 99.4 | 99.6 | 99.8 | 99.9 | 99.92 | 99.94 | 99.95"
   }
 }
 ```
@@ -226,7 +226,7 @@ C_{\mathrm{req}}=P\left(\frac{N_{\mathrm{req}}}{10^6a_1a_{\mathrm{ISO}}}\right)^
   "formula_id": "bearing.required-dynamic-load-rating.v1",
   "inputs": {
     "equivalentLoad": "? N",
-    "lifeExponent": "?",
+    "lifeExponent": "3 | 3.3333333333333335",
     "angularSpeed": "? rpm",
     "requiredLife": "? s",
     "reliabilityFactor": "?",

@@ -22,7 +22,7 @@ each with a declared contract, and three things a chat answer cannot provide:
   check that the same engine gives exactly the same numbers. [Example sheet](docs/examples/calculation-sheet.md)
 - **Sweeps with exact limits.** Vary one input over a range, recompute the whole chain at
   every point, and find where a limit is crossed by bisection. You get "the span may be up to
-  777.2 mm", not "somewhere between 700 and 800".
+  777.17 mm", not "somewhere between 700 and 800".
 - **Assumptions kept apart from facts.** A value the model chose is written
   `"0.9 (assumed: typical ball screw efficiency)"`, and it stays marked in every result and on
   the sheet. The sheet lists those values under "Assumed values" for someone to confirm.
@@ -115,7 +115,7 @@ Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
 | 1000 | 1812 | ✗ |
 | 1200 | 1258 | ✗ |
 
-`boundaries: ["777.2 mm"]`. The engine located the crossing by bisection; it was not read off the grid.
+`boundaries: ["777.1744 mm"]`, `brackets: [[777.17436…, 777.17436…]]`. The engine located the crossing by bisection; it was not read off the grid.
 
 ## What the engine guarantees
 
@@ -222,6 +222,7 @@ mechcalc-mcp/
 └── tests/
     ├── test_mcp_server.py  end to end over stdio: every tool, input parsing, unit spellings
     ├── test_golden.py      replays ~10,800 recorded calls to every formula and helper
+    ├── test_engine.py      defaults, conditional inputs, allowed values, unit prefixes, limits
     ├── test_docs.py        docs/formulas matches what the catalog generates
     ├── test_baseline.py    replays ~4,600 recorded evaluations, chains, searches, conversions
     └── fixtures/           the recordings, gzip JSON
@@ -245,7 +246,7 @@ the hash of its exact outputs, so a recomputed sheet either matches or shows wha
 
 ```bash
 uv sync
-uv run pytest -q        # recorded calls + MCP end to end over stdio (46 tests)
+uv run pytest -q        # recorded calls + MCP end to end over stdio (73 tests)
 uv run ruff check .
 ```
 

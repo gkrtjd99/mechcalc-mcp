@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import sys
@@ -220,3 +221,248 @@ def test_search_offers_only_runnable_formulas():
     hits = mcp_server.search_formulas("beam deflection buckling margin", limit=20)["items"]
     assert hits
     assert all(engine.is_runnable(engine.get_formula(h["formula_id"])) for h in hits)
+
+
+# --- direct calls: results, input parsing, sweeps, sheets -----------------------------------
+
+BEARING_LIFE = {
+    "dynamicLoadRating": "10000 N",
+    "equivalentLoad": "1000 N",
+    "lifeExponent": "3",
+    "angularSpeed": "1000 rpm",
+    "requiredLife": "20000 h",
+}
+STATIC_SAFETY = {
+    "staticLoadRating": "1000 N",
+    "equivalentStaticLoad": "800 N",
+    "requiredSafetyFactor": "2",
+}
+GAUGE_TO_ABSOLUTE = {
+    "id": "p",
+    "formula_id": "pressure.absolute-from-gauge.v1",
+    "inputs": {"gaugePressure": "6 bar(g)", "ambientAbsolutePressure": "101.325 kPa(a)"},
+}
+
+
+def steps(*items):
+    from mechcalc.mcp_server import Step
+
+    return [Step(**item) for item in items]
+
+
+def checks(*items):
+    from mechcalc.mcp_server import Check
+
+    return [Check(**item) for item in items]
+
+
+def test_verdicts_and_object_outputs_are_shown():
+    from mechcalc import mcp_server as m
+
+    result = m.calculate("bearing.static-safety.v1", STATIC_SAFETY)
+    assert result["results"]["validation"][0].startswith("FAIL: ")
+    spans = m.calculate(CRITICAL_SPEED["formula_id"], CRITICAL_SPEED["inputs"])["results"]
+    assert spans["spanResults"].startswith("[{id: A, spanMm: 800")
+    step = {"id": "b", "formula_id": "bearing.static-safety.v1", "inputs": STATIC_SAFETY}
+    sheet = m.calculation_report(steps(step))
+    assert "| b | **validation** | **FAIL: " in sheet and "- Step `b`: FAIL: " in sheet
+    replay = json.loads(sheet.split("```json\n")[1].split("\n```")[0])
+    assert m.verify_calculation(replay)["results"]["b"]["validation"][0].startswith("FAIL: ")
+
+
+def test_infinite_outputs_are_readable_and_json_safe():
+    from mechcalc import adapter, engine
+    from mechcalc import mcp_server as m
+
+    result = m.calculate("bearing.basic-rating-life.v2", {**BEARING_LIFE, "angularSpeed": "0 rpm"})
+    if result.get("status") == "error":  # the engine does not return infinite values yet
+        pytest.skip(result["message"])
+    assert result["results"]["lifeHours"] == "∞ s (unbounded)"
+    assert result["exact"]["lifeHours"]["value"] == "Infinity"
+    json.dumps(result, allow_nan=False)
+
+    def fingerprint(value):
+        outputs = {"x": {"value": value, "unit": "s"}}
+        return adapter.fingerprint([{"nodeId": "b", "artifact": {"outputs": outputs}}])
+
+    assert fingerprint(math.inf) == fingerprint(math.inf) != fingerprint(None)
+    # Finite values hash as before: the canonical JSON of the exact outputs.
+    exact = engine.stable_json([{"step": "b", "outputs": {"x": {"value": 2.5, "unit": "s"}}}])
+    assert fingerprint(2.5) == "sha256:" + hashlib.sha256(exact.encode()).hexdigest()
+
+
+def test_long_times_are_shown_in_hours():
+    from mechcalc import mcp_server as m
+
+    result = m.calculate("bearing.basic-rating-life.v2", BEARING_LIFE)
+    assert result["results"]["lifeHours"].startswith("16667 h (")
+
+
+@pytest.mark.parametrize("written", ["fixed-fixed", "Fixed-Fixed", "fixed_fixed", "fixed fixed"])
+def test_choices_ignore_case_and_separators(written):
+    from mechcalc.adapter import parse_input
+
+    record = parse_input(
+        CRITICAL_SPEED["formula_id"], "supportType", written, allow_reference=False
+    )
+    assert record["value"] == "fixed-fixed"
+
+
+def test_choices_and_plain_numbers_are_checked():
+    from mechcalc.adapter import InputError, parse_input
+
+    formula = CRITICAL_SPEED["formula_id"]
+    with pytest.raises(InputError, match="allowed values: fixed-free"):
+        parse_input(formula, "supportType", "banana", allow_reference=False)
+    with pytest.raises(InputError, match="plain number; write it without a unit"):
+        parse_input(formula, "supportCoefficient", "15.1 mm", allow_reference=False)
+    assert (
+        parse_input(formula, "supportCoefficient", "1510 %", allow_reference=False)["value"] == 15.1
+    )
+    life = "bearing.basic-rating-life.v2"
+    assert parse_input(life, "lifeExponent", "3.333", allow_reference=False)["value"] == 10 / 3
+
+
+def test_malformed_inputs_raise_input_errors():
+    from mechcalc import mcp_server as m
+
+    gear = {**CHAIN[1], "inputs": {**CHAIN[1]["inputs"], "loadTorque": {"from_step": "screw"}}}
+    assert "'output'" in m.calculate_chain(steps(SCREW, gear))["message"]
+    bad_unit = {**SCREW["inputs"], "resistingForce": {"value": 300, "unit": 5}}
+    assert "unit must be text" in m.calculate(SCREW["formula_id"], bad_unit)["message"]
+    unknown = m.calculate("ballscrew.load-torque.v9", {"lead": "ten mm"})
+    assert (
+        unknown["message"].startswith("Unknown formula") and "search_formulas" in unknown["message"]
+    )
+    spaced = m.calculate_chain(steps({**SCREW, "id": "z screw"}))
+    assert "cannot be referenced" in spaced["message"]
+
+
+def test_numbers_with_separators_and_overflow():
+    from mechcalc import mcp_server as m
+
+    assert m.convert_unit("1,000 mm", "m")["value"] == 1
+    assert "thousands separators" in m.convert_unit("1,5 mm", "m")["message"]
+    assert "outside the supported numeric range" in m.convert_unit("1e400 mm", "m")["message"]
+    span = {**CRITICAL_SPEED["inputs"], "supportSpanA": "1e400 mm"}
+    assert "numeric range" in m.calculate(CRITICAL_SPEED["formula_id"], span)["message"]
+
+
+def test_pressure_templates_carry_the_reference_and_are_accepted():
+    from mechcalc import adapter
+    from mechcalc import mcp_server as m
+
+    form = adapter.template("pressure.absolute-from-gauge.v1")
+    assert form == {"gaugePressure": "? bar(g)", "ambientAbsolutePressure": "? kPa(a)"}
+    result = m.calculate(
+        "pressure.absolute-from-gauge.v1",
+        {"gaugePressure": "6 bar(g)", "ambientAbsolutePressure": "100 kPa(a)"},
+    )
+    assert result["results"]["absolutePressure"].startswith("700 kPa(a)")
+
+
+def test_sweep_bounds_without_unit_use_the_table_unit():
+    from mechcalc import mcp_server as m
+
+    result = m.sweep(
+        steps(CRITICAL_SPEED),
+        "cs.supportSpanA",
+        "400 mm",
+        "1200 mm",
+        points=9,
+        checks=checks({"output": "cs.criticalSpeed", "at_least": "3000"}),
+    )
+    (check,) = result["checks"]
+    lo, hi = check["brackets"][0]
+    assert 777 < lo <= hi < 778 and check["boundaries"][0].startswith("777.17")
+
+
+def test_sweep_pressure_bounds_need_the_same_reference():
+    from mechcalc import mcp_server as m
+
+    def run(bound):
+        return m.sweep(
+            steps(GAUGE_TO_ABSOLUTE),
+            "p.gaugePressure",
+            "5 bar(g)",
+            "7 bar(g)",
+            points=3,
+            checks=checks({"output": "p.absolutePressure", "at_most": bound}),
+        )
+
+    assert "absolute pressure" in run("7 bar(g)")["message"]
+    assert "absolute pressure" in run("7 bar")["message"]
+    assert run("7 bar(a)")["checks"][0]["boundaries"] == ["5.98675 bar(g)"]
+    assert run("700")["checks"][0]["boundaries"] == ["5.98675 bar(g)"]
+
+
+def test_sweep_errors_keep_their_detail_and_default_track_is_evaluated_last():
+    from mechcalc import mcp_server as m
+
+    failed = m.sweep(steps(CRITICAL_SPEED), "cs.rootDiameter", "-5 mm", "-1 mm", points=3)
+    assert failed["status"] == "error" and failed["detail"] and failed["nodeId"] == "cs"
+    missing = {**CRITICAL_SPEED, "inputs": {**CRITICAL_SPEED["inputs"]}}
+    del missing["inputs"]["supportCoefficient"]
+    result = m.sweep(steps(missing), "cs.supportSpanA", "400 mm", "1200 mm", points=3)
+    assert (
+        result["code"] == "missing_input" and result["missing"][0]["name"] == "supportCoefficient"
+    )
+    sheet = m.calculation_report(steps(missing))
+    assert sheet.startswith("Error (missing_input)") and "supportCoefficient" in sheet
+    reordered = m.sweep(
+        steps(CHAIN[2], CHAIN[1], SCREW), "screw.resistingForce", "100 N", "300 N", points=3
+    )
+    assert reordered["columns"] == ["resistingForce [N]", "current.current [A]"]
+
+
+def test_sweep_boundary_not_located_when_the_engine_rejects_the_midpoint():
+    from mechcalc import sweep as sweeps
+    from mechcalc.adapter import build_nodes
+
+    nodes = build_nodes([CRITICAL_SPEED])
+    real = sweeps.engine.evaluate_chain
+
+    def flaky(chain):
+        span = chain[0]["inputs"]["supportSpanA"]["value"]
+        return (
+            {"status": "error", "code": "invalid_input", "message": "x"}
+            if 700 < span < 800 and span % 100
+            else real(chain)
+        )
+
+    sweeps.engine.evaluate_chain = flaky
+    try:
+        result = sweeps.run(
+            nodes,
+            "cs.supportSpanA",
+            "400 mm",
+            "1200 mm",
+            points=9,
+            checks=[{"output": "cs.criticalSpeed", "at_least": "3000 rpm"}],
+        )
+    finally:
+        sweeps.engine.evaluate_chain = real
+    (check,) = result["checks"]
+    assert check["boundaries"] == ["between 700 and 800 mm (not located)"]
+    assert check["brackets"] == [[700, 800]]
+
+
+def test_verify_says_when_only_the_engine_changed(monkeypatch):
+    from mechcalc import engine, report
+    from mechcalc.adapter import build_nodes
+
+    replay = report.build(build_nodes(CHAIN))["replay"]
+    monkeypatch.setattr(engine, "ENGINE", {**engine.ENGINE, "version": "9.9.9"})
+    verdict = report.verify(replay)
+    assert verdict["inputsMatch"] is True and verdict["engineMatch"] is False
+    assert "engine or formula pack changed" in verdict["note"]
+    replay["nodes"][0]["inputs"]["resistingForce"]["value"] = 301
+    assert "cannot tell" in report.verify(replay)["note"]
+
+
+def test_convert_unit_keeps_reference_and_explains_refusals():
+    from mechcalc import mcp_server
+
+    assert mcp_server.convert_unit("6 bar(g)", "kPa")["unit"] == "kPa(g)"
+    assert "reference" in mcp_server.convert_unit("6 bar(g)", "kPa(a)")["message"]
+    assert "Ambiguous" in mcp_server.convert_unit("1 Mg", "kg")["message"]

@@ -489,7 +489,7 @@ F_m=\sqrt[3]{\frac{|F_a|^3s_a+|F_c|^3s_c+|F_d|^3s_d}{s_a+s_c+s_d}}
 가용 모터 토크와 볼스크류 허용 축하중에서 지정 속도·가속도의 최대 이동 질량을 역산합니다.
 
 ```math
-m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\frac{F_{\mathrm{allow}}-F_{\mathrm{ext}}}{g(\sin\theta+\mu\cos\theta)+a}\right)
+m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\frac{F_{\mathrm{allow}}-F_{\mathrm{ext}}}{g(\sin\theta+\mu\cos\theta)+a}\right),\quad T_m=\frac{P_h}{2\pi\,i\,\eta_g}\left[\frac{g(\sin\theta+\mu\cos\theta)}{\eta_s}+a\right]
 ```
 
 | Input | Quantity | Unit | Use | Allowed values |
@@ -524,6 +524,7 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 - 양의 이동 방향은 수평에서 위쪽으로 측정한 0~90도 경사입니다.
 - 가이드 저항은 Coulomb 마찰계수로 근사합니다.
 - 이동 질량의 관성 토크와 저항 부하 토크를 한 번씩만 포함합니다.
+- 스크류 효율 η_s는 저항력에만 적용하고, 가속 항은 THK·Oriental Motor 선정식처럼 반사 관성 m(P_h/2π)²α로 효율 없이 더합니다. ballscrew.load-torque.v2에 accelerationForce를 넣는 경로(가속력에도 η_s 적용)보다 가반하중이 최대 1/η_s배 크게 나올 수 있습니다.
 - 감속비 i는 모터 회전수/스크류 회전수입니다.
 
 **Applies when**
@@ -704,10 +705,11 @@ T_L=\frac{(F_r+F_a)P_h}{2\pi\eta}+T_p
 **Limitations**
 
 - Add preload and seal torque separately when catalog data provides them
+- Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy.
 
 **Basis**
 
-- Work balance for screw lead and mechanical efficiency. Acceleration force is excluded and represented by reflected inertia.
+- Work balance for screw lead and mechanical efficiency. Acceleration force is optional: pass accelerationForce to include it here, or leave it at 0 and add the reflected inertia torque separately.
 - `SRC-BALLSCREW-03`: Frictional torque due to an external load and separate torque required for acceleration
 - `SRC-MOTOR-01`: Ball-screw load torque and separate acceleration torque
 - Golden tests: `servo-no-double-count`

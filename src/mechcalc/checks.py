@@ -16,6 +16,30 @@ def _ratio_margin(available: float, required: float) -> float:
     return num.div(available, required)
 
 
+def _utilization(actual: float, limit: float) -> float:
+    if limit == 0:
+        return 0.0 if actual == 0 else math.inf
+    return num.div(actual, limit)
+
+
+def _at_least_status(available: float, required: float, warning_margin: float) -> str:
+    """Pass/fail by comparing the values themselves, so zero and negative targets are judged
+    correctly; the warning band applies only to a positive target."""
+    if not available >= required:
+        return "fail"
+    if required > 0 and num.div(available, required) < warning_margin:
+        return "warning"
+    return "pass"
+
+
+def _at_most_status(actual: float, limit: float, warning_margin: float) -> str:
+    if not actual <= limit:
+        return "fail"
+    if limit > 0 and num.div(actual, limit) > warning_margin:
+        return "warning"
+    return "pass"
+
+
 def _base(params: dict[str, Any]) -> dict[str, Any]:
     # ``id``/``title`` are left out when the caller leaves them out.
     return {key: params[key] for key in ("id", "title") if key in params}
@@ -56,7 +80,7 @@ def require_at_least(params: dict[str, Any]) -> dict[str, Any]:
     required_value = quantity_value(required)
     available_value = quantity_value(available)
     margin = _ratio_margin(available_value, required_value)
-    status = "fail" if margin < 1 else "warning" if margin < warning_margin else "pass"
+    status = _at_least_status(available_value, required_value, warning_margin)
     if message is None:
         message = "제공값이 요구값보다 작습니다." if status == "fail" else "요구값을 만족합니다."
     return validation_result(
@@ -101,8 +125,8 @@ def require_at_most(params: dict[str, Any]) -> dict[str, Any]:
         )
     actual_value = quantity_value(actual)
     limit_value = quantity_value(limit)
-    utilization = math.inf if limit_value == 0 else num.div(actual_value, limit_value)
-    status = "fail" if utilization > 1 else "warning" if utilization > warning_margin else "pass"
+    utilization = _utilization(actual_value, limit_value)
+    status = _at_most_status(actual_value, limit_value, warning_margin)
     if message is None:
         message = "실제값이 한계값을 초과합니다." if status == "fail" else "한계값 이내입니다."
     return validation_result(
@@ -123,8 +147,8 @@ def require_numeric_at_most(params: dict[str, Any]) -> dict[str, Any]:
     limit = params.get("limit")
     warning_margin = params.get("warningMargin")
     warning_margin = 0.9 if warning_margin is None else warning_margin
-    utilization = math.inf if limit == 0 else num.div(actual, limit)
-    status = "fail" if utilization > 1 else "warning" if utilization > warning_margin else "pass"
+    utilization = _utilization(actual, limit)
+    status = _at_most_status(actual, limit, warning_margin)
     return validation_result(
         {
             **_base(params),

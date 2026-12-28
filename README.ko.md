@@ -19,7 +19,7 @@
   같은 엔진이 정확히 같은 숫자를 내는지 확인할 수 있습니다. [계산서 예시](docs/examples/calculation-sheet.md)
 - **한계를 정확히 짚는 범위 탐색.** 입력 하나를 범위에 걸쳐 바꾸며 체인 전체를 점마다 다시
   계산하고, 한계를 넘는 지점을 이분법으로 찾습니다. "700에서 800 사이 어딘가"가 아니라
-  "경간은 777.2 mm까지 가능"이라고 답합니다.
+  "경간은 777.17 mm까지 가능"이라고 답합니다.
 - **사실과 분리된 가정.** 모델이 정한 값은 `"0.9 (assumed: 일반적인 볼스크류 효율)"`처럼
   쓰고, 모든 결과와 계산서에 그 표시가 남습니다. 계산서는 이런 값을 "Assumed values"에 모아
   확인할 사람에게 보여줍니다.
@@ -111,7 +111,7 @@ Claude:  → sweep  vary "cs.supportSpanA" from "400 mm" to "1200 mm", 9 points,
 | 1000 | 1812 | ✗ |
 | 1200 | 1258 | ✗ |
 
-`boundaries: ["777.2 mm"]`. 격자에서 어림한 값이 아니라 엔진이 이분법으로 찾은 경계입니다.
+`boundaries: ["777.1744 mm"]`, `brackets: [[777.17436…, 777.17436…]]`. 격자에서 어림한 값이 아니라 엔진이 이분법으로 찾은 경계입니다.
 
 ## 엔진이 보장하는 것
 
@@ -214,6 +214,7 @@ mechcalc-mcp/
 └── tests/
     ├── test_mcp_server.py  stdio로 도구 전체, 입력 해석, 단위 표기를 끝까지 확인
     ├── test_golden.py      모든 공식과 보조 함수 호출 약 10,800건 재생
+    ├── test_engine.py      기본값, 조건부 입력, 허용값, 단위 접두어, 한계 처리
     ├── test_docs.py        docs/formulas가 카탈로그 생성 결과와 같은지 확인
     ├── test_baseline.py    단일 계산, 체인, 검색, 단위 환산 약 4,600건 재생
     └── fixtures/           녹화한 호출(gzip JSON)
@@ -235,7 +236,7 @@ mechcalc-mcp/
 
 ```bash
 uv sync
-uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(46개)
+uv run pytest -q        # 녹화 호출 대조 + stdio MCP 전 구간 테스트(73개)
 uv run ruff check .
 ```
 

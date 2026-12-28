@@ -121,7 +121,11 @@ def score(formula: dict[str, Any], query: list[str], domain: list[str]) -> int:
 
 
 def search(query: str, domain: str = "", limit: int = 10) -> list[tuple[dict[str, Any], int]]:
-    """``(formula, score)`` pairs, best first; ties go by formula id."""
+    """``(formula, score)`` pairs, best first; ties go by formula id. The query is read in
+    NFKC form, so full-width letters and decomposed Hangul match too."""
+    query = unicodedata.normalize("NFKC", query if isinstance(query, str) else "")
+    domain = unicodedata.normalize("NFKC", domain if isinstance(domain, str) else "")
+    limit = limit if isinstance(limit, int) and not isinstance(limit, bool) and limit > 0 else 0
     terms, domains = query_terms(query), domain_terms(domain)
     scored = [(formula, score(formula, terms, domains)) for formula in engine.formulas()]
     scored = [item for item in scored if item[1] > 0]

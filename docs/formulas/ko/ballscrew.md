@@ -489,7 +489,7 @@ F_m=\sqrt[3]{\frac{|F_a|^3s_a+|F_c|^3s_c+|F_d|^3s_d}{s_a+s_c+s_d}}
 가용 모터 토크와 볼스크류 허용 축하중에서 지정 속도·가속도의 최대 이동 질량을 역산합니다.
 
 ```math
-m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\frac{F_{\mathrm{allow}}-F_{\mathrm{ext}}}{g(\sin\theta+\mu\cos\theta)+a}\right)
+m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\frac{F_{\mathrm{allow}}-F_{\mathrm{ext}}}{g(\sin\theta+\mu\cos\theta)+a}\right),\quad T_m=\frac{P_h}{2\pi\,i\,\eta_g}\left[\frac{g(\sin\theta+\mu\cos\theta)}{\eta_s}+a\right]
 ```
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
@@ -524,6 +524,7 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 - 양의 이동 방향은 수평에서 위쪽으로 측정한 0~90도 경사입니다.
 - 가이드 저항은 Coulomb 마찰계수로 근사합니다.
 - 이동 질량의 관성 토크와 저항 부하 토크를 한 번씩만 포함합니다.
+- 스크류 효율 η_s는 저항력에만 적용하고, 가속 항은 THK·Oriental Motor 선정식처럼 반사 관성 m(P_h/2π)²α로 효율 없이 더합니다. ballscrew.load-torque.v2에 accelerationForce를 넣는 경로(가속력에도 η_s 적용)보다 가반하중이 최대 1/η_s배 크게 나올 수 있습니다.
 - 감속비 i는 모터 회전수/스크류 회전수입니다.
 
 **적용 조건**
@@ -704,10 +705,11 @@ T_L=\frac{(F_r+F_a)P_h}{2\pi\eta}+T_p
 **한계**
 
 - 카탈로그에 예압 토크와 씰 토크가 제시되면 별도로 더함
+- 음의 부하(역구동)도 효율로 나눔. 모터 선정에는 보수적이지만 회생 토크를 과대평가하므로 회생·제동 에너지 계산에는 쓰지 않음
 
 **근거**
 
-- 나사 리드와 기계 효율에 대한 일(work)의 평형. 가속력은 제외하고 환산 관성 모멘트로 반영함.
+- 나사 리드와 기계 효율에 대한 일(work)의 평형. 가속력은 선택 입력: accelerationForce로 넣으면 여기서 포함하고, 0으로 두면 반사 관성 토크를 따로 더함.
 - `SRC-BALLSCREW-03`: 외부 하중에 의한 마찰 토크와 가속에 필요한 별도의 토크
 - `SRC-MOTOR-01`: 볼스크류의 부하 토크와 별도의 가속 토크
 - 기준 테스트: `servo-no-double-count`

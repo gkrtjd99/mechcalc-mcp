@@ -42,7 +42,7 @@ A_{\mathrm{req}}=\frac{F_{\mathrm{req}}}{\Delta p},\quad D=\sqrt{\frac{4A_{\math
   "formula_id": "vacuum.required-area.v1",
   "inputs": {
     "requiredHoldingForce": "? N",
-    "vacuumPressureDifference": "? Pa",
+    "vacuumPressureDifference": "? kPa(d)",
     "cupCount": "?"
   }
 }

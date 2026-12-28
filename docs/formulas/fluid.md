@@ -655,7 +655,7 @@ Re=\frac{vD_h}{\nu},\quad D_h=4A/P_{\mathrm{wet}}
 {
   "formula_id": "fluid.ideal-gas-density-from-molar-mass.v1",
   "inputs": {
-    "absolutePressure": "? Pa",
+    "absolutePressure": "? kPa(a)",
     "molarMass": "? kg/mol",
     "absoluteTemperature": "? K"
   }
@@ -715,7 +715,7 @@ Re=\frac{vD_h}{\nu},\quad D_h=4A/P_{\mathrm{wet}}
   "formula_id": "fluid.ideal-isentropic-choked-mass-flow.v1",
   "inputs": {
     "throatArea": "? m²",
-    "upstreamStagnationPressure": "? Pa",
+    "upstreamStagnationPressure": "? kPa(a)",
     "upstreamStagnationTemperature": "? K",
     "specificHeatRatio": "?",
     "specificGasConstant": "? J/(kg·K)"
@@ -1044,8 +1044,8 @@ y_{\mathrm{sat}}=p_{\mathrm{sat}}/P
 {
   "formula_id": "fluid.pure-substance-saturated-vapor-fraction.v1",
   "inputs": {
-    "saturationVaporPressure": "? Pa",
-    "totalPressure": "? Pa"
+    "saturationVaporPressure": "? kPa(a)",
+    "totalPressure": "? kPa(a)"
   }
 }
 ```
@@ -1225,7 +1225,7 @@ Q=C_d\frac{\pi d^2}{4}\sqrt{\frac{2\Delta P}{\rho}}
   "inputs": {
     "orificeDiameter": "? mm",
     "dischargeCoefficient": "?",
-    "pressureDrop": "? Pa",
+    "pressureDrop": "? kPa(d)",
     "fluidDensity": "? kg/m³"
   }
 }
@@ -1343,7 +1343,7 @@ Q[\mathrm{US\ gal/min}]=C_v\sqrt{\Delta P[\mathrm{psi}]/G}
   "formula_id": "fluid.us-liquid-cv-unchoked-flow.v1",
   "inputs": {
     "usLiquidCv": "?",
-    "pressureDrop": "? Pa",
+    "pressureDrop": "? kPa(d)",
     "specificGravity60F": "?"
   }
 }

@@ -435,7 +435,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "limitations": [
             "Does not assess fatigue, separation, bearing or fastener fracture",
-            "Ceiling uses exact IEEE input values after unit conversion",
+            "Ceiling takes a ratio within a relative 1e-9 of an integer as that integer, so floating-point error in decimal inputs does not add a fastener",
         ],
         "goldenTests": [
             "nasa-single-interface-slip-count",
@@ -457,7 +457,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "limitations": [
             "Does not assess eccentricity, bearing, fatigue, bending or combined tension",
-            "Ceiling uses exact IEEE input values after unit conversion",
+            "Ceiling takes a ratio within a relative 1e-9 of an integer as that integer, so floating-point error in decimal inputs does not add a fastener",
         ],
         "goldenTests": [
             "nasa-single-shear-fastener-count",
@@ -1760,10 +1760,22 @@ _RECORDS: dict[str, dict[str, Any]] = {
             "Do not add inertias from different shaft references without ratio conversion",
         ],
     },
+    "gearbox.kinematics.v1": {
+        "status": REVIEW,
+        "level": "indicative",
+        "method": "The source is listed, but equation-level verification is not complete for this formula.",
+        "sourceLocators": [],
+        "applicability": [],
+        "limitations": [
+            "Do not use this formula for release decisions until an equation-level review is complete.",
+            "Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy.",
+        ],
+        "goldenTests": [],
+    },
     "ballscrew.load-torque.v2": {
         "status": GOLDEN,
         "level": "sizing",
-        "method": "Work balance for screw lead and mechanical efficiency. Acceleration force is excluded and represented by reflected inertia.",
+        "method": "Work balance for screw lead and mechanical efficiency. Acceleration force is optional: pass accelerationForce to include it here, or leave it at 0 and add the reflected inertia torque separately.",
         "sourceLocators": [
             {
                 "sourceId": "SRC-BALLSCREW-03",
@@ -1780,6 +1792,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "limitations": [
             "Add preload and seal torque separately when catalog data provides them",
+            "Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy.",
         ],
         "goldenTests": [
             "servo-no-double-count",
@@ -2141,6 +2154,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "limitations": [
             "Belt tooth strength and minimum engagement require separate catalog checks",
+            "Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy.",
         ],
         "goldenTests": [
             "servo-no-double-count",
@@ -2163,6 +2177,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "limitations": [
             "Tooth-root and flank strength require ISO/AGMA/KHK checks",
+            "Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy.",
         ],
         "goldenTests": [
             "rack-radius-regression",

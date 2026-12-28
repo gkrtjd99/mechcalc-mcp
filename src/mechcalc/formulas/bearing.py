@@ -287,9 +287,11 @@ def _optional_finite_factor(inputs: dict[str, Any], name: str) -> float:
 def _calculate_equivalent_dynamic_load(
     inputs: dict[str, Any], context: Any = None
 ) -> dict[str, Any]:
-    load = number(inputs, "radialFactor") * abs(qv(inputs, "radialLoad", "force")) + number(
-        inputs, "axialFactor"
-    ) * abs(qv(inputs, "axialLoad", "force"))
+    radial_factor = positive(number(inputs, "radialFactor"), "radialFactor", True)
+    axial_factor = positive(number(inputs, "axialFactor"), "axialFactor", True)
+    load = radial_factor * abs(qv(inputs, "radialLoad", "force")) + axial_factor * abs(
+        qv(inputs, "axialLoad", "force")
+    )
     return {"outputs": {"equivalentLoad": q("force", load, "N")}}
 
 
@@ -854,9 +856,11 @@ register_formula(
 
 
 def _calculate_guide_equivalent_load(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
-    load = number(inputs, "primaryFactor") * abs(qv(inputs, "primaryLoad", "force")) + number(
-        inputs, "transverseFactor"
-    ) * abs(qv(inputs, "transverseLoad", "force"))
+    primary_factor = positive(number(inputs, "primaryFactor"), "primaryFactor", True)
+    transverse_factor = positive(number(inputs, "transverseFactor"), "transverseFactor", True)
+    load = primary_factor * abs(qv(inputs, "primaryLoad", "force")) + transverse_factor * abs(
+        qv(inputs, "transverseLoad", "force")
+    )
     return {"outputs": {"equivalentLoad": q("force", load, "N")}}
 
 

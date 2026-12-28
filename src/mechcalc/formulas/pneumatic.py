@@ -192,9 +192,20 @@ register_formula(
 
 # --- pneumatic.theoretical-force.v1 ------------------------------------------------------
 
+STANDARD_ATMOSPHERE = 101325  # Pa; a gauge pressure below -1 atm would be below absolute vacuum.
+
+
+def _gauge_pressure(inputs: dict[str, Any], name: str) -> float:
+    pressure = pressure_qv(inputs, name, "gauge")
+    if pressure < -STANDARD_ATMOSPHERE:
+        raise num.InputRangeError(
+            f"{name}는 -101325 Pa(완전 진공) 이상이어야 합니다. 게이지 압력이 진공보다 낮을 수 없습니다."
+        )
+    return pressure
+
 
 def _theoretical_force(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
-    pressure = pressure_qv(inputs, "gaugePressure", "gauge")
+    pressure = _gauge_pressure(inputs, "gaugePressure")
     area = positive(qv(inputs, "effectiveArea", "area"), "effectiveArea")
     force = pressure * area
     return {
@@ -240,10 +251,10 @@ register_formula(
 
 
 def _net_force(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
-    drive_pressure_force = pressure_qv(inputs, "drivePressure", "gauge") * positive(
+    drive_pressure_force = _gauge_pressure(inputs, "drivePressure") * positive(
         qv(inputs, "driveArea", "area"), "driveArea"
     )
-    back_pressure_force = pressure_qv(inputs, "backPressure", "gauge") * positive(
+    back_pressure_force = _gauge_pressure(inputs, "backPressure") * positive(
         qv(inputs, "backArea", "area"), "backArea"
     )
     friction = positive(qv(inputs, "frictionForce", "force"), "frictionForce", True)

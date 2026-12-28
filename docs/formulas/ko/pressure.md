@@ -55,8 +55,8 @@ P_{\mathrm{abs}}=P_{\mathrm{gauge}}+P_{\mathrm{ambient}}
 {
   "formula_id": "pressure.absolute-from-gauge.v1",
   "inputs": {
-    "gaugePressure": "? Pa",
-    "ambientAbsolutePressure": "? Pa"
+    "gaugePressure": "? bar(g)",
+    "ambientAbsolutePressure": "? kPa(a)"
   }
 }
 ```
@@ -244,7 +244,7 @@ t=\frac{PR}{2SE-0.2P}
 {
   "formula_id": "pressure.asme-2025-hemispherical-thickness-term.v1",
   "inputs": {
-    "internalPressureDifference": "? Pa",
+    "internalPressureDifference": "? kPa(d)",
     "insideCrownRadius": "? mm",
     "allowableStress": "? MPa",
     "jointOrLigamentEfficiency": "?",
@@ -370,8 +370,8 @@ P_{\mathrm{two\ parts}}=\min(P_{\mathrm{cone}},P_{\mathrm{knuckle}})
 {
   "formula_id": "pressure.conical-knuckle-limiting-pressure.v1",
   "inputs": {
-    "coneAllowablePressure": "? Pa",
-    "knuckleAllowablePressure": "? Pa"
+    "coneAllowablePressure": "? kPa(d)",
+    "knuckleAllowablePressure": "? kPa(d)"
   }
 }
 ```

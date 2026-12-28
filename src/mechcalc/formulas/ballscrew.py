@@ -264,7 +264,7 @@ register_formula(
 
 
 def _calculate_linear_mass_inertia(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
-    mass = qv(inputs, "mass", "mass")
+    mass = positive(qv(inputs, "mass", "mass"), "mass", True)
     lead = positive(qv(inputs, "lead", "length"), "lead")
     return {"outputs": {"inertia": q("inertia", mass * num.pow(lead / (2 * math.pi), 2), "kg·m²")}}
 

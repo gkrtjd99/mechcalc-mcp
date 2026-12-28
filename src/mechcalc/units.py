@@ -165,6 +165,8 @@ _UNIT_DEFINITIONS = {
     "kPa(g)": _linear(1e3, ["pressure"], {"pressureReference": "gauge"}),
     "MPa(g)": _linear(1e6, ["pressure"], {"pressureReference": "gauge"}),
     "bar(g)": _linear(1e5, ["pressure"], {"pressureReference": "gauge"}),
+    "mbar(g)": _linear(100, ["pressure"], {"pressureReference": "gauge"}),
+    "N/mm²(g)": _linear(1e6, ["pressure"], {"pressureReference": "gauge"}),
     "psi(g)": _linear(6894.757293168361, ["pressure"], {"pressureReference": "gauge"}),
     "kgf/cm²(g)": _linear(98066.5, ["pressure"], {"pressureReference": "gauge"}),
 
@@ -172,6 +174,7 @@ _UNIT_DEFINITIONS = {
     "kPa(a)": _linear(1e3, ["pressure"], {"pressureReference": "absolute"}),
     "MPa(a)": _linear(1e6, ["pressure"], {"pressureReference": "absolute"}),
     "bar(a)": _linear(1e5, ["pressure"], {"pressureReference": "absolute"}),
+    "N/mm²(a)": _linear(1e6, ["pressure"], {"pressureReference": "absolute"}),
     "mbar(a)": _linear(100, ["pressure"], {"pressureReference": "absolute"}),
     "psi(a)": _linear(6894.757293168361, ["pressure"], {"pressureReference": "absolute"}),
     "kgf/cm²(a)": _linear(98066.5, ["pressure"], {"pressureReference": "absolute"}),
@@ -180,6 +183,7 @@ _UNIT_DEFINITIONS = {
     "kPa(d)": _linear(1e3, ["pressure"], {"pressureReference": "differential"}),
     "MPa(d)": _linear(1e6, ["pressure"], {"pressureReference": "differential"}),
     "bar(d)": _linear(1e5, ["pressure"], {"pressureReference": "differential"}),
+    "N/mm²(d)": _linear(1e6, ["pressure"], {"pressureReference": "differential"}),
     "mbar(d)": _linear(100, ["pressure"], {"pressureReference": "differential"}),
     "psi(d)": _linear(6894.757293168361, ["pressure"], {"pressureReference": "differential"}),
     "kgf/cm²(d)": _linear(98066.5, ["pressure"], {"pressureReference": "differential"}),
@@ -630,6 +634,19 @@ def _is_kind(kind: Any) -> bool:
     return isinstance(kind, str) and kind in canonical_unit_by_kind
 
 
+class AmbiguousUnitError(num.InputRangeError):
+    """A unit spelling whose SI prefix could mean milli or mega."""
+
+
+def _prefix_case_conflict(raw: str, normalized: str) -> bool:
+    """A mixed-case token whose m/M prefix reads differently from the unit it matched, such as
+    ``mPa`` (millipascal) matching ``MPa`` or ``Mg`` matching ``mg``. All-lowercase and
+    all-uppercase spellings (``mpa``, ``MM``) keep their case-insensitive meaning."""
+    if raw in (raw.lower(), raw.upper()) or not raw or not normalized:
+        return False
+    return raw[0] in "mM" and normalized[0] in "mM" and raw[0] != normalized[0]
+
+
 def normalize_unit_token(kind: Any, token: Any) -> dict[str, Any]:
     if not _is_kind(kind):
         raise num.InputRangeError(f"알 수 없는 물리량 종류입니다: {num.to_text(kind)}")
@@ -658,6 +675,11 @@ def normalize_unit_token(kind: Any, token: Any) -> dict[str, Any]:
         normalized = "L/min"
     if not normalized:
         raise num.InputRangeError(f"지원하지 않는 단위 표기입니다: {raw}")
+    if _prefix_case_conflict(raw, normalized):
+        raise AmbiguousUnitError(
+            f"Ambiguous unit prefix in {raw!r}: m is milli and M is mega. "
+            f"Write {normalized!r} if that is what you mean."
+        )
     definition = _UNIT_DEFINITIONS.get(normalized)
     if not definition or kind not in definition["kinds"]:
         raise num.InputTypeError(f"{raw} 단위는 {kind} 물리량에 사용할 수 없습니다.")

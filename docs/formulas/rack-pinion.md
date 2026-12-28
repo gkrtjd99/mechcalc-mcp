@@ -41,6 +41,7 @@ d=mz,\quad r=\frac{d}{2},\quad T_L=\frac{F_rr}{\eta},\quad \omega=\frac{v}{r}
 **Limitations**
 
 - Tooth-root and flank strength require ISO/AGMA/KHK checks
+- Negative (overhauling) loads are also divided by efficiency; this is conservative for motor sizing but overstates regenerative torque, so do not use it for regeneration or braking energy.
 
 **Basis**
 

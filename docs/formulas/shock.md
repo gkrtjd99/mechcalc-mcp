@@ -20,7 +20,7 @@ E=\frac{1}{2}mv^2+Fs+s_gmgs
 | `impactSpeed` | speed | m/s | required |  |
 | `drivingForce` | force | N | required |  |
 | `absorberStroke` | length | m | required |  |
-| `gravitySign` | number | – | optional; default 0 |  |
+| `gravitySign` | number | – | optional; default 0 | `-1`, `0`, `1` |
 
 | Output | Quantity | Unit |
 |---|---|---|

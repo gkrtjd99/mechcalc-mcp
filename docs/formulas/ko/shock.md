@@ -20,7 +20,7 @@ E=\frac{1}{2}mv^2+Fs+s_gmgs
 | `impactSpeed` | 속도 | m/s | 필수 |  |
 | `drivingForce` | 힘 | N | 필수 |  |
 | `absorberStroke` | 길이 | m | 필수 |  |
-| `gravitySign` | 수 | – | 선택; 기본값 0 |  |
+| `gravitySign` | 수 | – | 선택; 기본값 0 | `-1`, `0`, `1` |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|

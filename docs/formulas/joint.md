@@ -158,7 +158,7 @@ n_{\min}=\left\lceil\frac{FS\,P_{\mathrm{sL}}}{\mu P_{p,\min}}\right\rceil
 - FS는 1 이상의 안전계수이며 미끄럼으로 영향을 받는 파손 모드에 맞게 사용자가 선정합니다. 하중에는 아직 적용되지 않았습니다.
 - 마찰계수는 접촉 재질·윤활·표면·오염과 접합 조건에 따라 근거를 갖고 선정합니다. 다중 접촉면의 수를 볼트 수와 혼동하지 않습니다.
 - 미끄럼에 대한 이 단순 기준만 계산합니다. 접합부 분리, 판재 및 볼트 파손, 피로, 예압 감소 등 다른 한계와 설계 승인은 별도입니다.
-- 볼트 수는 정규 단위로 변환된 입력의 IEEE-754 값을 정확한 정수비로 비교하여 올립니다. 십진 입력의 부동소수 변환이 정수 경계에 영향을 줄 수 있습니다.
+- 볼트 수는 정규 단위로 변환한 입력의 비를 올림합니다. 비가 정수와 상대오차 1e-9 이내이면 부동소수 반올림 오차로 보고 그 정수를 사용합니다.
 
 **Applies when**
 
@@ -168,7 +168,7 @@ n_{\min}=\left\lceil\frac{FS\,P_{\mathrm{sL}}}{\mu P_{p,\min}}\right\rceil
 **Limitations**
 
 - Does not assess fatigue, separation, bearing or fastener fracture
-- Ceiling uses exact IEEE input values after unit conversion
+- Ceiling takes a ratio within a relative 1e-9 of an integer as that integer, so floating-point error in decimal inputs does not add a fastener
 
 **Basis**
 
@@ -221,7 +221,7 @@ n_{\min}=\left\lceil\frac{SF\,V}{F_{\mathrm{su}} A_s}\right\rceil
 - F_su는 적용할 설계 안전계수로 아직 나누지 않은 체결품 재료의 허용 극한 전단강도입니다. 이미 설계 안전계수가 반영된 값을 넣으면 SF를 중복 적용하지 않아야 합니다.
 - A_s는 각 볼트의 전단면 실제 면적입니다. 나사가 전단면에 있으면 최소 나사부 직경의 면적을 쓰고, 매끈한 몸체가 있으면 해당 몸체 단면을 사용합니다.
 - 단일 전단 파손 기준에 한정되며 지압, 판재 파단, 인장과의 상호작용, 굽힘, 피로 및 전체 접합 설계 승인을 평가하지 않습니다.
-- 볼트 수는 정규 단위로 변환된 입력의 IEEE-754 값을 정확한 정수비로 비교하여 올립니다. 십진 입력의 부동소수 변환이 정수 경계에 영향을 줄 수 있습니다.
+- 볼트 수는 정규 단위로 변환한 입력의 비를 올림합니다. 비가 정수와 상대오차 1e-9 이내이면 부동소수 반올림 오차로 보고 그 정수를 사용합니다.
 
 **Applies when**
 
@@ -231,7 +231,7 @@ n_{\min}=\left\lceil\frac{SF\,V}{F_{\mathrm{su}} A_s}\right\rceil
 **Limitations**
 
 - Does not assess eccentricity, bearing, fatigue, bending or combined tension
-- Ceiling uses exact IEEE input values after unit conversion
+- Ceiling takes a ratio within a relative 1e-9 of an integer as that integer, so floating-point error in decimal inputs does not add a fastener
 
 **Basis**
 

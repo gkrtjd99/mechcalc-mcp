@@ -4,7 +4,14 @@ One input of one step is varied over a range; the chain is recomputed by the eng
 point, and the requested outputs are tabulated. A check such as "critical speed at least
 3000 rpm" is evaluated at every point, and where it changes from holding to failing between
 two grid points the boundary is located by bisection, so the answer can say "the lead may go
-up to 12.6 mm" rather than "somewhere between 12 and 13 mm".
+up to 12.6 mm" rather than "somewhere between 12 and 13 mm". Each boundary is given as text to
+7 significant digits and as the numeric bracket [lo, hi] the bisection ended with. If the
+engine rejects a point inside that interval, the bisection stops and the boundary is reported
+as "between lo and hi (not located)".
+
+A bound written without a unit is read in the unit the table shows for that output (rpm for a
+speed, kPa(a) for an absolute pressure); a pressure bound with a unit must carry the same
+reference (gauge, absolute or differential) as the output.
 """
 
 from __future__ import annotations
@@ -14,6 +21,7 @@ import math
 from typing import Any
 
 from . import adapter, engine
+from .units import normalize_unit_token
 
 MAX_POINTS = 101
 MAX_CHECKS = 5
@@ -32,10 +40,13 @@ def _split(reference: str, what: str) -> tuple[str, str]:
 
 
 def _quantity(text: Any, what: str) -> tuple[float, str | None]:
-    match = adapter.NUMBER.match(str(text).strip())
-    if not match:
+    try:
+        parts = adapter.split_number(str(text), what)
+    except adapter.InputError as exc:
+        raise SweepError(str(exc)) from None
+    if not parts:
         raise SweepError(f"{what}: write a number with its unit, e.g. '20 mm'.")
-    return float(match.group(1)), (match.group(2) or None)
+    return float(parts[0]), (parts[1] or None)
 
 
 def _grid(start: float, stop: float, points: int, scale: str) -> list[float]:
@@ -94,6 +105,10 @@ def _outputs(result: dict[str, Any]) -> dict[str, dict[str, Any]]:
     }
 
 
+def _finite(out: dict[str, Any] | None) -> bool:
+    return _numeric(out) and math.isfinite(out["value"])  # type: ignore[index]
+
+
 def _numeric(out: dict[str, Any] | None) -> bool:
     value = (out or {}).get("value")
     return isinstance(value, (int, float)) and not isinstance(value, bool)
@@ -115,17 +130,40 @@ class _Check:
             self.other = bound.removeprefix("=")
             if self.other not in sample or not _numeric(sample[self.other]):
                 raise SweepError(f"Check: {self.other!r} is not a numeric output of the chain.")
-            if sample[self.other].get("unit") != out.get("unit"):
+            other = sample[self.other]
+            if other.get("unit") != out.get("unit") or other.get("pressureReference") != out.get(
+                "pressureReference"
+            ):
                 raise SweepError(f"Check: {self.output} and {self.other} have different units.")
             self.limit = None
         else:
             self.other = None
             value, unit = _quantity(bound, f"Check on {self.output}")
-            unit = adapter.normalize_unit(unit, out.get("kind")) if unit else out.get("unit")
-            if unit != out.get("unit"):
-                converted = adapter.convert(out.get("kind"), value, unit, out.get("unit"))
+            shown = adapter.display(out)
+            column = shown[1] if shown else out.get("unit")
+            if unit is None:
+                unit = column  # a bare number is read in the unit the table shows
+            else:
+                unit = adapter.normalize_unit(unit, out.get("kind"))
+            reference = out.get("pressureReference") if out.get("kind") == "pressure" else None
+            if reference:
+                try:
+                    given = normalize_unit_token("pressure", unit).get("pressureReference")
+                except Exception:  # noqa: BLE001 - an unknown unit is reported below
+                    given = None
+                if given != reference:
+                    example = {"gauge": "6 bar(g)", "absolute": "700 kPa(a)"}.get(
+                        reference, "50 kPa(d)"
+                    )
+                    raise SweepError(
+                        f"Check on {self.output}: the output is {reference} pressure; write "
+                        f"the bound with that reference, e.g. {example!r} (got {bound!r})."
+                    )
+            stored = adapter.stored_unit(out)
+            if unit and unit not in (stored, out.get("unit"), "1"):
+                converted = adapter.convert(out.get("kind"), value, unit, stored)
                 if converted is None:
-                    raise SweepError(f"Check: cannot convert {bound!r} to {out.get('unit')}.")
+                    raise SweepError(f"Check: cannot convert {bound!r} to {column}.")
                 value = converted
             self.limit = value
 
@@ -161,13 +199,18 @@ def run(
         grid = _grid(a, b, points, scale)
 
         runs = [(x, chain.run(x)) for x in grid]
-        sample = next((_outputs(r) for _, r in runs if r.get("status") == "ok"), None)
-        if sample is None:
-            return {
-                "status": "error",
-                "code": "invalid_input",
-                "message": runs[0][1].get("message"),
-            }
+        first_ok = next((r for _, r in runs if r.get("status") == "ok"), None)
+        if first_ok is None:
+            failed = adapter.error(runs[0][1])
+            failed["message"] = f"Every point failed; at {start}: {failed.get('message')}"
+            return failed
+        # One output record per key, taken where its value is finite, to choose display units.
+        sample = _outputs(first_ok)
+        for _, result in runs:
+            if result.get("status") == "ok":
+                for key, out in _outputs(result).items():
+                    if key in sample and _finite(out) and not _finite(sample[key]):
+                        sample[key] = out
         parsed_checks = [_Check(spec, sample) for spec in checks or []]
         if track:
             tracked = [t.strip().removeprefix("=") for t in track]
@@ -175,7 +218,7 @@ def run(
             if missing:
                 raise SweepError(f"Not numeric outputs of the chain: {', '.join(missing)}.")
         else:
-            last = nodes[-1]["id"]
+            last = first_ok["results"][-1]["nodeId"]
             tracked = [k for k, out in sample.items() if k.startswith(f"{last}.") and _numeric(out)]
         for check in parsed_checks:
             for key in (check.output, check.other):
@@ -186,17 +229,19 @@ def run(
     except adapter.InputError as exc:
         return adapter.input_error(exc)
 
-    # Show each tracked output in the unit an engineer reads it in.
+    # Show each tracked output in the unit an engineer reads it in, the same unit on every row.
     shown_unit: dict[str, str] = {}
     for key in tracked:
         shown = adapter.display(sample[key])
         shown_unit[key] = shown[1] if shown else (sample[key].get("unit") or "")
 
-    def shown_value(out: dict[str, Any]) -> float | None:
+    def shown_value(out: dict[str, Any] | None, key: str) -> float | None:
         if not _numeric(out):
             return None
-        target = adapter.display(out)
-        value = target[0] if target else out["value"]
+        if not math.isfinite(out["value"]):
+            return out["value"]
+        value = adapter.in_unit(out, shown_unit[key]) if out.get("type") == "quantity" else None
+        value = out["value"] if value is None else value
         return float(f"{value:.6g}")
 
     x_label = f"{name} [{chain.unit}]" if chain.unit and chain.unit != "1" else name
@@ -208,16 +253,13 @@ def run(
     rows, errors, states = [], [], []
     for x, result in runs:
         if result.get("status") != "ok":
-            errors.append(
-                {
-                    "at": f"{adapter.fmt(x)} {chain.unit or ''}".strip(),
-                    "message": result.get("message"),
-                }
-            )
+            failed = adapter.error(result)
+            failed.pop("status", None)
+            errors.append({"at": f"{adapter.fmt(x)} {chain.unit or ''}".strip(), **failed})
             states.append(None)
             continue
         outputs = _outputs(result)
-        row: list[Any] = [float(f"{x:.6g}")] + [shown_value(outputs.get(k)) for k in tracked]
+        row: list[Any] = [float(f"{x:.6g}")] + [shown_value(outputs.get(k), k) for k in tracked]
         margins = [check.margin(outputs) for check in parsed_checks]
         state = [m is not None and m >= 0 for m in margins]
         if parsed_checks:
@@ -225,30 +267,40 @@ def run(
         rows.append(row)
         states.append(state)
 
+    unit_text = f" {chain.unit}" if chain.unit and chain.unit != "1" else ""
     summaries = []
     for index, check in enumerate(parsed_checks):
-        boundaries = []
+        boundaries, brackets = [], []
         for (x0, _), (x1, _), s0, s1 in zip(runs, runs[1:], states, states[1:], strict=False):
             if s0 is None or s1 is None or s0[index] == s1[index]:
                 continue
             lo, hi, lo_ok = x0, x1, s0[index]
+            located = True
             for _ in range(BISECTIONS):
                 mid = math.sqrt(lo * hi) if scale == "log" else (lo + hi) / 2
                 result = chain.run(mid)
                 margin = check.margin(_outputs(result)) if result.get("status") == "ok" else None
                 if margin is None:
+                    located = False
                     break
                 if (margin >= 0) == lo_ok:
                     lo = mid
                 else:
                     hi = mid
-            boundaries.append(f"{adapter.fmt((lo + hi) / 2)} {chain.unit or ''}".strip())
+            a, b = sorted((lo, hi))
+            brackets.append([a, b])
+            if located:
+                mid = math.sqrt(a * b) if scale == "log" else (a + b) / 2
+                boundaries.append(f"{mid:.7g}{unit_text}")
+            else:
+                boundaries.append(f"between {a:.7g} and {b:.7g}{unit_text} (not located)")
         held = [s[index] for s in states if s is not None]
         summaries.append(
             {
                 "check": check.text,
                 "holds": "everywhere" if all(held) else "nowhere" if not any(held) else "partly",
                 "boundaries": boundaries,
+                "brackets": brackets,
             }
         )
 
