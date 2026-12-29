@@ -28,18 +28,21 @@ T_b = \frac{\max(0,mg|\sin\theta|-f)P_h}{2\pi i\eta}S
 |---|---|---|---|---|
 | `mass` | mass | kg | required |  |
 | `travelPerRevolution` | length | m | required |  |
-| `gearRatio` | ratio | – | required |  |
+| `gearRatio` | ratio | – | optional; default 1 |  |
 | `efficiency` | ratio | – | required |  |
 | `safetyFactor` | ratio | – | required |  |
 | `guideResistance` | force | N | optional; default 0 N |  |
 | `incline` | angle | rad | optional; default 1.5707963267948966 rad |  |
 | `holdingMass` | mass | kg | optional; defaults to `mass` |  |
+| `candidateBrakeTorque` | torque | N·m | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `requiredBrakeTorque` | torque | N·m |
 | `netHoldingForce` | force | N |
 | `holdingMass` | mass | kg |
+| `candidateTorqueRatio` | ratio | – |
+| `candidateVerdict` | text | – |
 
 **Assumptions**
 
@@ -51,6 +54,8 @@ T_b = \frac{\max(0,mg|\sin\theta|-f)P_h}{2\pi i\eta}S
 - holdingMass is the mass actually carried at standstill (for example, when the workpiece has been set down and only the table mass remains). If it is 0 or not given, mass is used. The example vertical selection calculates Ts for the 40 kg condition with workpiece mass m2=0.
 - η is the forward efficiency; placing it in the denominator gives a conservative estimate, not a direct calculation of back-driving torque. Actual back-driving requires the manufacturer's reverse efficiency and gear transmission conditions.
 - This equation covers only gravity and the stated guide resistance. External forces, load changes after stopping, shock, the brake's actual mounting shaft, wear and operating conditions, and emergency braking are reviewed separately.
+- gearRatio i (motor speed / drive shaft speed) defaults to 1, a brake on a directly driven shaft.
+- To check a brake already in mind, give candidateBrakeTorque, its rated static holding torque on the same shaft as requiredBrakeTorque: the ratio T_candidate/T_b and candidateVerdict 'sufficient' when that ratio is at least 1, otherwise 'insufficient', are reported beside the required torque.
 
 **Applies when**
 
@@ -67,6 +72,7 @@ T_b = \frac{\max(0,mg|\sin\theta|-f)P_h}{2\pi i\eta}S
 - Holding-load estimate using forward drive efficiency; not a measured backdrive torque or brake qualification.
 - `SRC-BALLSCREW-03`: https://tech.thk.com/en/products/pdf/en_b15_006.pdf, printed B15-7 equations 1 and 3 distinguish driving and backdriving torque
 - `SRC-DRIVE-01`: https://www.yaskawa.com/delegate/getAttachment?cmd=documents&documentId=YEA-SIA-S800-32.2&documentName=YEA-SIA-S800-32.2.pdf, section 5.4.4 holding brake
+- Golden tests: `test_defaults_for_gear_ratio_gravity_settling_and_vertical_move`, `test_brake_candidate_torque_ratio`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -76,12 +82,13 @@ T_b = \frac{\max(0,mg|\sin\theta|-f)P_h}{2\pi i\eta}S
   "inputs": {
     "mass": "? kg",
     "travelPerRevolution": "? mm",
-    "gearRatio": "?",
+    "gearRatio": "1  (optional; default 1)",
     "efficiency": "?",
     "safetyFactor": "?",
     "guideResistance": "0 N  (optional; default 0 N)",
     "incline": "1.5707963267948966 rad  (optional; default 1.5707963267948966 rad)",
-    "holdingMass": "? kg  (optional; defaults to mass)"
+    "holdingMass": "? kg  (optional; defaults to mass)",
+    "candidateBrakeTorque": "? N·m  (optional)"
   }
 }
 ```
@@ -473,8 +480,8 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
 | `totalInertia` | inertia | kg·m² | required |  |
 | `initialAngularSpeed` | angularSpeed | rad/s | required |  |
 | `finalAngularSpeed` | angularSpeed | rad/s | required |  |
-| `movingMass` | mass | kg | required |  |
-| `verticalDisplacement` | length | m | required |  |
+| `movingMass` | mass | kg | optional |  |
+| `verticalDisplacement` | length | m | optional; default 0 m |  |
 | `recoveryEfficiency` | ratio | – | required |  |
 
 | Output | Quantity | Unit |
@@ -488,6 +495,7 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
 
 - verticalDisplacement is the end height minus the start height.
 - Descent is negative and ascent is positive.
+- verticalDisplacement defaults to 0 (a horizontal or rotary axis); movingMass is needed only when it is not 0.
 - The actual allowable energy of the DC bus, resistor and shared bus is verified separately using the supplied data.
 
 **Applies when**
@@ -503,7 +511,7 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
 
 - Decrease in kinetic plus gravitational potential energy, multiplied by recoverable efficiency and clipped at zero.
 - `SRC-DRIVE-01`: Regenerative energy sizing from decelerating inertia and vertical loads
-- Golden tests: `regen-horizontal`, `regen-descending`
+- Golden tests: `regen-horizontal`, `regen-descending`, `test_defaults_for_gear_ratio_gravity_settling_and_vertical_move`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -514,8 +522,8 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
     "totalInertia": "? kg·m²",
     "initialAngularSpeed": "? rpm",
     "finalAngularSpeed": "? rpm",
-    "movingMass": "? kg",
-    "verticalDisplacement": "? mm",
+    "movingMass": "? kg  (optional)",
+    "verticalDisplacement": "0 m  (optional; default 0 m)",
     "recoveryEfficiency": "?"
   }
 }

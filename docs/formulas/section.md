@@ -36,6 +36,7 @@ A=\frac{\pi(D^2-d^2)}{4},\quad I=\frac{\pi(D^4-d^4)}{64},\quad Z=\frac{2I}{D},\q
 **Assumptions**
 
 - Concentric bore with uniform wall; for pipe, use the actual outer diameter and wall, not the nominal size.
+- innerDiameter 0 gives the solid round section, the same as section.solid-round.v1.
 
 **Applies when**
 
@@ -50,7 +51,7 @@ A=\frac{\pi(D^2-d^2)}{4},\quad I=\frac{\pi(D^4-d^4)}{64},\quad Z=\frac{2I}{D},\q
 - Second moments from the closed-form integrals for rectangles and circles; section moduli as I divided by the extreme-fibre distance.
 - `SRC-MIT-1620-HO4A-01`: https://ocw.mit.edu/courses/16-20-structural-mechanics-fall-2002/83f69483e98fe5da25aec1ce707d6efa_ho4a.pdf, p. 1, second moments of rectangular and circular sections
 - `SRC-UW-TORSION-01`: https://faculty.washington.edu/gmiller/WebMoM/MoMpdf/TorsionI.pdf, pp. 14 and 16, polar moment of solid and hollow circles
-- Golden tests: `test_round_sections`
+- Golden tests: `test_round_sections`, `test_hollow_round_with_zero_bore_is_the_solid_section`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 

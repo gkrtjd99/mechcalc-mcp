@@ -1,7 +1,7 @@
 [project]
 name = "mechcalc-mcp"
-version = "0.3.1"
-description = "226 deterministic mechanical-design formulas (ball screws, servo sizing, bearings, pneumatics, fluids, beams, shafts, fatigue, gears, belts, chains, springs, fits, brakes...) with calculation sheets and sweeps, as an MCP server for Claude, ChatGPT and other LLM clients."
+version = "0.3.2"
+description = "230 deterministic mechanical-design formulas (ball screws, servo sizing, bearings, pneumatics, fluids, beams, shafts, fatigue, gears, belts, chains, springs, fits, brakes...) with calculation sheets and sweeps, as an MCP server for Claude, ChatGPT and other LLM clients."
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"

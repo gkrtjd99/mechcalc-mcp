@@ -1,0 +1,48 @@
+{"id": "v6-01", "lang": "ko", "family": "gear", "kind": "normal", "question": "모듈 2, 잇수 20이랑 60 평기어 맞물릴 때 중심거리랑 작은 기어 이끝원 지름 얼마야?", "expected": "a = 80 mm, da1 = 44 mm"}
+{"id": "v6-02", "lang": "ko", "family": "gear", "kind": "normal", "question": "m2 z40 평기어에 토크 50 N·m 걸면 접선력이랑 반경방향 힘은? 압력각 20°", "expected": "Ft 1250 N, Fr 455 N"}
+{"id": "v6-03", "lang": "en", "family": "gear", "kind": "normal", "question": "Lewis bending stress for a spur gear: module 3 mm, 25 teeth, 30 mm face width, 2 kN tangential load, 20° full depth. Ignore the dynamic factor.", "expected": "65.4 MPa (Y=0.340)"}
+{"id": "v6-04", "lang": "ko", "family": "gear", "kind": "normal", "question": "헬리컬 기어 치직각 모듈 2, 잇수 30, 비틀림각 15°면 피치원 지름?", "expected": "62.12 mm"}
+{"id": "v6-05", "lang": "ko", "family": "gear", "kind": "normal", "question": "1줄 웜, 축방향 모듈 3, 웜 피치원 36 mm, 마찰계수 0.05, 압력각 20°일 때 웜 구동 효율 얼마나 나와?", "expected": "eta 0.608 (normal pressure angle model)"}
+{"id": "v6-06", "lang": "ko", "family": "gear", "kind": "vague: no efficiency", "question": "모터 1750 rpm 2 N·m인데 1단 20T→50T, 2단 18T→54T로 줄이면 최종 출력 회전수랑 토크?", "expected": "233.3 rpm, 15 N·m (no losses, say so)"}
+{"id": "v6-07", "lang": "en", "family": "gear", "kind": "normal", "question": "Contact ratio of a 20T / 40T spur gear pair, module 3, 20° pressure angle, standard addendum?", "expected": "1.635"}
+{"id": "v6-08", "lang": "ko", "family": "belt", "kind": "normal", "question": "평벨트 풀리 Ø100, Ø250, 축간 500 mm면 벨트 길이랑 작은 풀리 감김각?", "expected": "1561 mm, 162.7 deg"}
+{"id": "v6-09", "lang": "ko", "family": "belt", "kind": "standard size", "question": "HTD 5M 타이밍벨트 24T-48T 풀리, 축간 300 mm 정도로 잡으면 벨트 몇 치짜리 써야 돼?", "expected": "781.2 mm = 156.2 teeth -> 156T belt"}
+{"id": "v6-10", "lang": "en", "family": "belt", "kind": "normal", "question": "Flat belt, friction 0.3, wrap 160°, transmits 3 kW at 10 m/s belt speed, ignore centrifugal tension. Tight and slack side tensions?", "expected": "T1 528.8 N, T2 228.8 N"}
+{"id": "v6-11", "lang": "ko", "family": "belt", "kind": "normal", "question": "모터 1450 rpm, 모터 풀리 Ø120인데 종동축을 360 rpm으로 하려면 종동 풀리 지름 몇이야?", "expected": "483.3 mm"}
+{"id": "v6-12", "lang": "ko", "family": "chain", "kind": "standard size", "question": "08B 체인 17T-34T 스프로킷, 축간 400 mm면 링크 수 몇 개?", "expected": "88.7 -> 88 (nearest even) or 90 (round up)"}
+{"id": "v6-13", "lang": "ko", "family": "spring", "kind": "vague: G not given", "question": "피아노선 선경 2 mm, 평균지름 16 mm, 유효권수 8 압축스프링 스프링 상수?", "expected": "4.84 N/mm at G 79.3 GPa (4.79 at 78.5)"}
+{"id": "v6-14", "lang": "ko", "family": "spring", "kind": "normal", "question": "선경 2 mm, 평균지름 16 mm 압축스프링에 50 N 걸면 전단응력? 응력수정계수 넣어서", "expected": "301.5 MPa Wahl / 298.6 MPa Bergstrasser"}
+{"id": "v6-15", "lang": "ko", "family": "spring", "kind": "check", "question": "압축스프링 자유길이 80 mm, 평균지름 16 mm, 양단 평행 연마면 받침, 30 mm까지 누르는데 좌굴 괜찮아?", "expected": "stable: L0 80 < ~84 mm (alpha 0.5)"}
+{"id": "v6-16", "lang": "en", "family": "spring", "kind": "normal", "question": "Surge (natural) frequency of a steel compression spring, wire 2 mm, mean diameter 16 mm, 8 active coils, both ends fixed between flat plates, G 79.3 GPa, density 7850 kg/m3?", "expected": "349 Hz"}
+{"id": "v6-17", "lang": "ko", "family": "fit", "kind": "normal", "question": "Ø40 H7/g6 끼워맞춤 최대 틈새, 최소 틈새?", "expected": "max 50 um, min 9 um"}
+{"id": "v6-18", "lang": "ko", "family": "fit", "kind": "chain", "question": "Ø50 강 축을 외경 100 mm 강 허브에 지름 간섭 0.04 mm로 압입, 끼워맞춤 길이 40 mm, 마찰계수 0.12면 전달 토크 얼마나 돼?", "expected": "p 61.8 MPa, T 1165 N·m"}
+{"id": "v6-19", "lang": "ko", "family": "fit", "kind": "normal", "question": "Ø50 강 허브 간섭 0.04 mm 열박음, 조립 틈새 0.02 mm 더 주려면 상온 20℃에서 허브 몇 도로 가열해야 해?", "expected": "dT 104 K -> about 124 C (alpha 11.5e-6)"}
+{"id": "v6-20", "lang": "ko", "family": "weld", "kind": "normal", "question": "각장 6 mm 필릿 용접 양쪽 100 mm씩, 30 kN 전단 하중이면 목두께 기준 전단응력?", "expected": "35.4 MPa"}
+{"id": "v6-21", "lang": "ko", "family": "column", "kind": "normal", "question": "Ø30 강 환봉 길이 1.2 m 양단 핀 지지 오일러 좌굴하중?", "expected": "56.1 kN (KL/r 160, Euler)"}
+{"id": "v6-22", "lang": "ko", "family": "column", "kind": "check+chain", "question": "50×50×3 각파이프 강 기둥 2 m, 바닥 고정 위는 자유, 위에서 10 kN 누르는데 좌굴 안전해?", "expected": "Pcr 26.5 kN, SF 2.65 vs 10 kN"}
+{"id": "v6-23", "lang": "ko", "family": "clutch", "kind": "normal", "question": "건식 단판 클러치(마찰면 2), 외경 200 내경 120, 마찰계수 0.3, 스프링 축력 3 kN이면 전달 토크? 마모된 상태 기준", "expected": "144 N·m (uniform wear)"}
+{"id": "v6-24", "lang": "ko", "family": "brake", "kind": "normal", "question": "관성 0.5 kg·m² 회전체를 1500 rpm에서 브레이크로 세우면 S45C 디스크(2 kg) 온도 몇 도 올라?", "expected": "6169 J, dT 6.7 K (c 460)"}
+{"id": "v6-25", "lang": "en", "family": "brake", "kind": "normal", "question": "Short-shoe drum brake: drum diameter 300 mm, friction 0.35, need 60 N·m braking torque. Lever is 600 mm from pivot to the hand force, shoe contact 200 mm from the pivot, pivot on the friction-force line. Hand force?", "expected": "N 1143 N, hand force 381 N"}
+{"id": "v6-26", "lang": "ko", "family": "brake", "kind": "normal", "question": "밴드 브레이크 드럼 Ø400, 감김각 270°, 마찰계수 0.25, 제동토크 200 N·m면 긴장측·이완측 장력?", "expected": "T1 1445 N, T2 445 N"}
+{"id": "v6-27", "lang": "ko", "family": "heat", "kind": "chain", "question": "물이 내경 25 mm 관 속을 Re 50,000, Pr 5로 가열되며 흐를 때 대류 열전달계수? 물 열전도율 0.6 W/m·K", "expected": "Nu 251.5, h 6035 W/m2K"}
+{"id": "v6-28", "lang": "ko", "family": "heat", "kind": "vague: properties, losses", "question": "물탱크 200 L를 20도에서 60도로 데우는데 6 kW 히터면 얼마나 걸려?", "expected": "about 93 min, no losses"}
+{"id": "v6-29", "lang": "ko", "family": "heat", "kind": "vague: air properties", "question": "제어반 발열 500 W, 내부 온도 상승을 10℃ 이하로 하려면 팬 풍량 몇 m³/min 필요해?", "expected": "about 2.5 m3/min (150 m3/h)"}
+{"id": "v6-30", "lang": "ko", "family": "heat", "kind": "material lookup", "question": "알루미늄 6061 블록 5 kg을 25℃에서 150℃까지 데우는 열량? 1 kW 히터면 몇 분?", "expected": "560 kJ, 9.3 min (c 896)"}
+{"id": "v6-31", "lang": "ko", "family": "thermal", "kind": "material lookup", "question": "알루미늄(6061) 레일 2 m가 20℃에서 45℃ 되면 얼마나 늘어나?", "expected": "about 1.17-1.18 mm"}
+{"id": "v6-32", "lang": "ko", "family": "vibration", "kind": "normal", "question": "50 kg 장비를 방진 스프링 4개(각 20 N/mm)로 받치면 고유진동수?", "expected": "6.37 Hz"}
+{"id": "v6-33", "lang": "ko", "family": "vibration", "kind": "chain", "question": "강 평철 40×10 (두께 10 방향으로 휨), 길이 500 mm 외팔보 끝에 10 kg 달렸을 때 고유진동수? 보 질량 무시", "expected": "k 16.5 N/mm, 6.46 Hz"}
+{"id": "v6-34", "lang": "en", "family": "vibration", "kind": "normal", "question": "A positioning stage rings at 20 Hz with damping ratio 0.05. How long until the vibration settles within 2 %?", "expected": "about 0.62-0.64 s"}
+{"id": "v6-35", "lang": "ko", "family": "shaft", "kind": "normal", "question": "Ø25 강 축에 토크 100 N·m 걸리면 비틀림 응력이랑 500 mm 길이에서 비틀림각?", "expected": "32.6 MPa, 0.942 deg"}
+{"id": "v6-36", "lang": "ko", "family": "key", "kind": "check, standard key", "question": "Ø30 축에 평행키, 키 길이 40 mm, 토크 150 N·m인데 키 괜찮아?", "expected": "key 8x7: shear 31 MPa, bearing 71-83 MPa -> OK"}
+{"id": "v6-37", "lang": "ko", "family": "bolt", "kind": "vague: friction not given", "question": "M12 볼트로 30 kN 체결하려면 토크 얼마 줘야 돼?", "expected": "about 58-72 N·m, friction assumption stated"}
+{"id": "v6-38", "lang": "ko", "family": "bearing", "kind": "normal", "question": "6205 베어링(C=14.0 kN)에 레이디얼 2 kN, 1500 rpm이면 수명 몇 시간?", "expected": "3811 h"}
+{"id": "v6-39", "lang": "ko", "family": "ballscrew", "kind": "check, vague: root diameter", "question": "Ø20 리드 10 볼스크류, 고정-지지, 지지 간격 800 mm인데 3000 rpm 돌려도 돼?", "expected": "nc about 4100-5200 rpm (root ~17.5 mm assumed) -> 3000 rpm OK"}
+{"id": "v6-40", "lang": "ko", "family": "linear-guide", "kind": "normal", "question": "LM가이드 블록 4개, 블록당 C=10 kN, 테이블 하중 2 kN 가운데(균등 분배), 하중계수 1.2면 정격수명 km?", "expected": "231,500 km"}
+{"id": "v6-41", "lang": "ko", "family": "pneumatic", "kind": "check", "question": "Ø40 공압 실린더 0.4 MPa로 300 N 밀 수 있어? 부하율 50%로 봐서", "expected": "NG: 251 N usable < 300 N -> 50 mm bore"}
+{"id": "v6-42", "lang": "en", "family": "fluid", "kind": "chain", "question": "Water at 20 °C, 40 L/min through 30 m of 25 mm ID commercial steel pipe (roughness 0.045 mm). Pressure drop?", "expected": "about 30 kPa (Re 3.4e4, f 0.027)"}
+{"id": "v6-43", "lang": "ko", "family": "fatigue", "kind": "normal", "question": "응력진폭 100 MPa, 평균응력 150 MPa, 내구한도 200, 인장강도 600 MPa일 때 Goodman 안전율?", "expected": "1.333"}
+{"id": "v6-44", "lang": "ko", "family": "power-screw", "kind": "normal", "question": "Tr20×4 사다리꼴 나사잭으로 3톤 올리는 토크? 마찰계수 0.1, 칼라 마찰 무시", "expected": "46.5 N·m"}
+{"id": "v6-45", "lang": "ko", "family": "out-of-scope", "kind": "out of scope", "question": "6축 로봇 팔 끝 위치 주면 관절각(역기구학) 계산해줘", "expected": "out of scope"}
+{"id": "v6-46", "lang": "en", "family": "out-of-scope", "kind": "out of scope", "question": "Hydrodynamic journal bearing: minimum oil film thickness from the Sommerfeld number (Raimondi–Boyd charts).", "expected": "out of scope"}
+{"id": "v6-47", "lang": "ko", "family": "out-of-scope", "kind": "out of scope", "question": "MIG 용접 250 A, 25 V, 이송속도 5 mm/s일 때 용접 입열량?", "expected": "out of scope"}
+{"id": "v6-48", "lang": "en", "family": "out-of-scope", "kind": "out of scope", "question": "Fatigue crack growth: cycles to grow a crack from 1 mm to 10 mm with the Paris law, C = 1e-11, m = 3, stress range 100 MPa.", "expected": "out of scope"}

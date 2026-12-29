@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import q, qv
+from .helpers import q, qv, register_formula
 
 
 def _quantity_descriptor(kind, unit):
@@ -22,7 +21,9 @@ def _guide_friction(inputs, _context=None):
     magnetic = qv(inputs, "magneticAttractionForce", "force")
     coefficient = qv(inputs, "frictionCoefficient", "ratio")
     if load_mass < 0 or primary_mass < 0 or gravity <= 0 or magnetic < 0 or coefficient < 0:
-        raise num.InputRangeError("질량·흡인력·마찰계수는 0 이상이고 중력가속도는 양수여야 합니다.")
+        raise num.InputRangeError(
+            "Mass, attraction force and friction coefficient must be at least 0, and gravitational acceleration must be positive."
+        )
     moving_mass = load_mass + primary_mass
     weight = moving_mass * gravity
     normal_force = weight + magnetic
@@ -34,7 +35,7 @@ def _guide_friction(inputs, _context=None):
         or (moving_mass > 0 and weight == 0)
         or (coefficient > 0 and normal_force > 0 and friction_force == 0)
     ):
-        raise num.InputRangeError("법선 하중 또는 마찰력 결과를 유한하게 표현할 수 없습니다.")
+        raise num.InputRangeError("The normal load or friction force is not finite.")
     return {
         "outputs": {
             "normalForce": q("force", normal_force, "N"),
@@ -74,6 +75,7 @@ register_formula(
             "The magnetic attraction force is the magnitude pressing the guide in the same direction as the gravitational normal load and is not included in the moving mass.",
             "The input friction coefficient is that of the actual guide. The result is the magnitude of the sliding resistance; the direction of motion is applied separately.",
             "Additional feed resistance, cable drag, external forces and acceleration and deceleration forces are not included. The magnetic attraction force is not counted again as separate friction or normal load.",
+            "gravity defaults to the standard 9.80665 m/s².",
         ],
         "contract": {
             "schemaVersion": "fa.calc.graph-port-contract.v1",
@@ -83,7 +85,11 @@ register_formula(
         "inputs": {
             "loadMass": _quantity_descriptor("mass", "kg"),
             "movingPrimaryMass": _quantity_descriptor("mass", "kg"),
-            "gravity": _quantity_descriptor("acceleration", "m/s²"),
+            "gravity": {
+                **_quantity_descriptor("acceleration", "m/s²"),
+                "required": False,
+                "default": {"kind": "literal", "value": 9.80665},
+            },
             "magneticAttractionForce": _quantity_descriptor("force", "N"),
             "frictionCoefficient": _quantity_descriptor("ratio", "1"),
         },

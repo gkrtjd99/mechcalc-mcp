@@ -13,8 +13,8 @@ from collections.abc import Callable
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from .design_common import contract, keywords, out, quantity, read, result, shown, source_ids, step
+from .helpers import register_formula
 
 ASSUMPTIONS = [
     "Prismatic beam with constant EI, linear elastic material and small deflections.",
@@ -28,7 +28,80 @@ UNIFORM_LOAD = (
     "also the largest support reaction."
 )
 
+STRESS = (
+    "sectionModulus Z and yieldStrength Sy are optional. With Z, maximumBendingStress = "
+    "maximumBendingMoment / Z at the outer fibre; with Sy as well, yieldSafetyFactor = Sy / σ. "
+    "Use Z about the bending axis (sectionModulus or sectionModulusWeak from the section formulas)."
+)
+
 Output = tuple[str, str, str, Callable[[float, float, float, float], float], str]
+
+
+STIFFNESS = (
+    "elasticModulus and secondMoment are optional together: they are needed only for the "
+    "deflections, slopes and stiffness. Without them the reactions, shear and bending moments "
+    "(and the bending stress with sectionModulus) are still given, and the outputs that need EI "
+    "are left out."
+)
+
+
+def _stiffness(inputs: dict[str, Any]) -> tuple[float, float] | None:
+    """(E, I), or None when neither is given (the EI outputs are then left out)."""
+    given = [inputs.get(n) is not None for n in ("elasticModulus", "secondMoment")]
+    if given == [False, False]:
+        return None
+    if given != [True, True]:
+        missing = "secondMoment" if given[0] else "elasticModulus"
+        raise num.InputRangeError(
+            f"The deflections need elasticModulus and secondMoment together: give {missing} too."
+        )
+    return read(inputs, "elasticModulus", "stress"), read(inputs, "secondMoment", "secondMoment")
+
+
+def _needs_ei(rule: Callable[[float, float, float, float], float]) -> bool:
+    """True for an output that changes with E·I (deflection, slope, stiffness)."""
+    return rule(1.0, 1.0, 1.0, 1.0) != rule(1.0, 1.0, 2.0, 1.0)
+
+
+def _stress_inputs() -> dict[str, Any]:
+    return {
+        "sectionModulus": quantity("sectionModulus", "m³(section)", required=False),
+        "yieldStrength": quantity("stress", "Pa", required=False),
+    }
+
+
+def _stress_outputs() -> dict[str, Any]:
+    return {
+        "maximumBendingStress": quantity("stress", "Pa", required=False),
+        "yieldSafetyFactor": quantity(
+            "ratio", "1", required=False, numericDomain="finiteOrInfinity"
+        ),
+    }
+
+
+def _bending_stress(
+    inputs: dict[str, Any], moment: float, outputs: dict[str, Any], steps: list
+) -> str:
+    """σ = M/Z and n = Sy/σ when sectionModulus (and yieldStrength) are given; the trace tail."""
+    if inputs.get("sectionModulus") is None:
+        if inputs.get("yieldStrength") is not None:
+            raise num.InputRangeError("yieldStrength needs sectionModulus for the bending stress.")
+        return ""
+    modulus = read(inputs, "sectionModulus", "sectionModulus")
+    stress = moment / modulus
+    outputs["maximumBendingStress"] = out("stress", stress, "MPa")
+    steps.append(step("maximumBendingStress", "σ = Mmax / Z", "stress", stress, "MPa"))
+    trace = (
+        f"; σ = {shown('torque', moment, 'N·m')} / {shown('sectionModulus', modulus, 'mm³')}"
+        f" = {shown('stress', stress, 'MPa')}"
+    )
+    if inputs.get("yieldStrength") is not None:
+        sy = read(inputs, "yieldStrength", "stress")
+        factor = math.inf if stress == 0 else sy / stress
+        outputs["yieldSafetyFactor"] = out("ratio", factor, "1")
+        steps.append(step("yieldSafetyFactor", "n = Sy / σ", "ratio", factor, "1"))
+        trace += f", n = {factor:.6g}"
+    return trace
 
 
 def _case(
@@ -57,23 +130,35 @@ def _case(
             steps.append(step("totalLoad", "W = w·L", "force", load, "N"))
         else:
             load = read(inputs, load_name, "force", minimum="non-negative")
-        modulus = read(inputs, "elasticModulus", "stress")
-        second_moment = read(inputs, "secondMoment", "secondMoment")
+        stiffness = _stiffness(inputs)
+        modulus, second_moment = (1.0, 1.0) if stiffness is None else stiffness
         for name, kind, unit, rule, expression in outputs:
+            if stiffness is None and _needs_ei(rule):
+                continue
             value = rule(load, length, modulus, second_moment)
             if not num.is_finite(value):
                 raise num.InputRangeError(f"{name} came out non-finite; check the inputs.")
             values[name] = out(kind, value, unit)
             steps.append(step(name, expression, kind, value, unit))
         deflection = next(o for o in outputs if o[0] == "maximumDeflection")
-        trace = (
-            (f"w = {shown('linearStiffness', w, 'N/m')}, " if per_length else "")
-            + f"{load_name} = {shown('force', load, 'N')}, L = {shown('length', length, 'mm')}, "
-            f"E = {shown('stress', modulus, 'GPa')}, I = {shown('secondMoment', second_moment, 'mm⁴')}"
-            f" → δmax = {deflection[4]} = "
-            f"{shown('length', values['maximumDeflection']['value'], 'mm')}"
+        moment = rule_of("maximumBendingMoment")(load, length, modulus, second_moment)
+        trace = (f"w = {shown('linearStiffness', w, 'N/m')}, " if per_length else "") + (
+            f"{load_name} = {shown('force', load, 'N')}, L = {shown('length', length, 'mm')}, "
         )
+        if stiffness is None:
+            trace += f"→ Mmax = {shown('torque', moment, 'N·m')}"
+        else:
+            trace += (
+                f"E = {shown('stress', modulus, 'GPa')}, "
+                f"I = {shown('secondMoment', second_moment, 'mm⁴')}"
+                f" → δmax = {deflection[4]} = "
+                f"{shown('length', values['maximumDeflection']['value'], 'mm')}"
+            )
+        trace += _bending_stress(inputs, moment, values, steps)
         return result(values, steps, trace)
+
+    def rule_of(name: str) -> Callable[[float, float, float, float], float]:
+        return next(o[3] for o in outputs if o[0] == name)
 
     register_formula(
         {
@@ -85,7 +170,7 @@ def _case(
             "summary": summary,
             "latex": latex,
             "sourceIds": source_ids(formula_id),
-            "assumptions": [*ASSUMPTIONS, *extra_assumptions],
+            "assumptions": [*ASSUMPTIONS, *extra_assumptions, STRESS, STIFFNESS],
             "contract": contract(),
             "inputs": {
                 load_name: quantity("force", "N", required=not distributed),
@@ -95,12 +180,17 @@ def _case(
                     else {}
                 ),
                 "length": quantity("length", "m"),
-                "elasticModulus": quantity("stress", "Pa"),
-                "secondMoment": quantity("secondMoment", "m⁴"),
+                "elasticModulus": quantity("stress", "Pa", required=False),
+                "secondMoment": quantity("secondMoment", "m⁴", required=False),
+                **_stress_inputs(),
             },
             "outputs": {
                 **({"totalLoad": quantity("force", "N", required=False)} if distributed else {}),
-                **{name: quantity(kind, _canonical(kind)) for name, kind, *_ in outputs},
+                **{
+                    name: quantity(kind, _canonical(kind), required=not _needs_ei(rule))
+                    for name, kind, _unit, rule, _ in outputs
+                },
+                **_stress_outputs(),
             },
             "calculate": calculate,
         }
@@ -319,12 +409,11 @@ def _offset_load(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]
     load = read(inputs, "load", "force", minimum="non-negative")
     length = read(inputs, "length", "length")
     a = read(inputs, "loadPosition", "length")
-    modulus = read(inputs, "elasticModulus", "stress")
-    second_moment = read(inputs, "secondMoment", "secondMoment")
+    stiffness = _stiffness(inputs)
     if a >= length:
         raise num.InputRangeError("loadPosition must lie between the supports (0 < a < L).")
     b = length - a
-    ei = modulus * second_moment
+    ei = 1.0 if stiffness is None else stiffness[0] * stiffness[1]
     left, right = load * b / length, load * a / length
     moment = load * a * b / length
     at_load = load * a**2 * b**2 / (3 * ei * length)
@@ -361,9 +450,15 @@ def _offset_load(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]
     ]
     trace = (
         f"P = {shown('force', load, 'N')}, a = {shown('length', a, 'mm')}, "
-        f"b = {shown('length', b, 'mm')} → Mmax = P·a·b/L = {shown('torque', moment, 'N·m')}, "
-        f"δmax = {shown('length', peak, 'mm')}"
+        f"b = {shown('length', b, 'mm')} → Mmax = P·a·b/L = {shown('torque', moment, 'N·m')}"
     )
+    if stiffness is None:
+        for name in ("deflectionAtLoad", "maximumDeflection"):
+            del outputs[name]
+        steps = [s for s in steps if s["label"] not in ("deflectionAtLoad", "maximumDeflection")]
+    else:
+        trace += f", δmax = {shown('length', peak, 'mm')}"
+    trace += _bending_stress(inputs, moment, outputs, steps)
     return result(outputs, steps, trace)
 
 
@@ -380,23 +475,27 @@ register_formula(
         "assumptions": [
             *ASSUMPTIONS,
             "loadPosition a is measured from the left support and b = L − a. The maximum-deflection formula is written for a ≥ b; when a < b the beam is mirrored, and the reported position is always measured from the left support.",
+            STRESS,
+            STIFFNESS,
         ],
         "contract": contract(),
         "inputs": {
             "load": quantity("force", "N"),
             "length": quantity("length", "m"),
             "loadPosition": quantity("length", "m"),
-            "elasticModulus": quantity("stress", "Pa"),
-            "secondMoment": quantity("secondMoment", "m⁴"),
+            "elasticModulus": quantity("stress", "Pa", required=False),
+            "secondMoment": quantity("secondMoment", "m⁴", required=False),
+            **_stress_inputs(),
         },
         "outputs": {
             "leftReaction": quantity("force", "N"),
             "rightReaction": quantity("force", "N"),
             "maximumShear": quantity("force", "N"),
             "maximumBendingMoment": quantity("torque", "N·m"),
-            "deflectionAtLoad": quantity("length", "m"),
-            "maximumDeflection": quantity("length", "m"),
+            "deflectionAtLoad": quantity("length", "m", required=False),
+            "maximumDeflection": quantity("length", "m", required=False),
             "maximumDeflectionPosition": quantity("length", "m"),
+            **_stress_outputs(),
         },
         "calculate": _offset_load,
     }

@@ -6,7 +6,6 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from .design_common import (
     choice,
     contract,
@@ -21,6 +20,7 @@ from .design_common import (
     source_ids,
     step,
 )
+from .helpers import register_formula
 
 ARRANGEMENTS = ["open", "crossed"]
 
@@ -784,15 +784,15 @@ def _pitch_diameter(pitch: float, teeth: int) -> float:
 def _chain_geometry(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     pitch = read(inputs, "chainPitch", "length")
     t1 = _whole(read(inputs, "smallSprocketTeeth", "count"), "smallSprocketTeeth", 6)
-    n1 = read_optional(inputs, "smallSprocketSpeed", "angularSpeed", 0.0)
-    if n1 < 0:
-        raise num.InputRangeError("smallSprocketSpeed must be at least 0.")
+    n1 = (
+        read(inputs, "smallSprocketSpeed", "angularSpeed", minimum="non-negative")
+        if inputs.get("smallSprocketSpeed") is not None
+        else None
+    )
     has_large = "largeSprocketTeeth" in inputs
     if "centreDistance" in inputs and not has_large:
         raise num.InputRangeError("centreDistance needs largeSprocketTeeth for the chain length.")
     d1 = _pitch_diameter(pitch, t1)
-    mean_speed = t1 * pitch * n1 / (2 * math.pi)
-    peak_speed = n1 * d1 / 2
     variation = 1 - math.cos(math.pi / t1)
     outputs = {"smallPitchDiameter": out("length", d1, "mm")}
     steps = [step("smallPitchDiameter", "p/sin(180°/T1)", "length", d1, "mm")]
@@ -824,18 +824,47 @@ def _chain_geometry(inputs: dict[str, Any], _context: Any = None) -> dict[str, A
                 step("chainLength", "K·p", "length", even * pitch, "mm"),
             ]
             trace += f"; K = {links:.6g} → {even}"
+            # Both even counts around K, each with the centre distance it gives.
+            shorter = 2 * math.floor(links / 2 + 1e-9)
+            for label, count in (("Shorter", shorter), ("Longer", shorter + 2)):
+                centre_k = _centre_for_links(pitch, t1, t2, count)
+                if count < 2 or centre_k is None:
+                    continue
+                outputs[f"chainLinksEven{label}"] = out("count", count, "1")
+                outputs[f"centreDistance{label}"] = out("length", centre_k, "mm")
+                steps.append(
+                    step(f"centreDistance{label}", f"x for K = {count}", "length", centre_k, "mm")
+                )
+                trace += f"; K = {count}: x = {shown('length', centre_k, 'mm')}"
         outputs["speedRatio"] = out("ratio", t2 / t1, "1")
-        outputs["largeSprocketSpeed"] = out("angularSpeed", n1 * t1 / t2, "rpm")
-    outputs["chainMeanSpeed"] = out("speed", mean_speed, "m/s")
-    outputs["pitchLineSpeedMaximum"] = out("speed", peak_speed, "m/s")
+        if n1 is not None:
+            outputs["largeSprocketSpeed"] = out("angularSpeed", n1 * t1 / t2, "rpm")
+    if n1 is not None:
+        mean_speed = t1 * pitch * n1 / (2 * math.pi)
+        peak_speed = n1 * d1 / 2
+        outputs["chainMeanSpeed"] = out("speed", mean_speed, "m/s")
+        outputs["pitchLineSpeedMaximum"] = out("speed", peak_speed, "m/s")
+        steps += [
+            step("chainMeanSpeed", "T1·p·n1", "speed", mean_speed, "m/s"),
+            step("pitchLineSpeedMaximum", "π·d1·n1", "speed", peak_speed, "m/s"),
+        ]
+        trace += f"; v = {shown('speed', mean_speed, 'm/s')}"
     outputs["chordalSpeedVariation"] = out("ratio", variation, "%")
-    steps += [
-        step("chainMeanSpeed", "T1·p·n1", "speed", mean_speed, "m/s"),
-        step("pitchLineSpeedMaximum", "π·d1·n1", "speed", peak_speed, "m/s"),
-        step("chordalSpeedVariation", "1 − cos(180°/T1)", "ratio", variation, "%"),
-    ]
-    trace += f"; v = {shown('speed', mean_speed, 'm/s')}"
+    steps.append(step("chordalSpeedVariation", "1 − cos(180°/T1)", "ratio", variation, "%"))
     return result(outputs, steps, trace)
+
+
+def _centre_for_links(pitch: float, t1: int, t2: int, links: float) -> float | None:
+    """Tight-chain centre distance for ``links`` links, None when they cannot wrap both
+    sprockets without overlap."""
+    a = links - (t1 + t2) / 2
+    root = a * a - 8 * ((t2 - t1) / (2 * math.pi)) ** 2
+    if a <= 0 or root < 0:
+        return None
+    centre = pitch / 4 * (a + math.sqrt(root))
+    if centre <= (_pitch_diameter(pitch, t1) + _pitch_diameter(pitch, t2)) / 2:
+        return None
+    return centre
 
 
 register_formula(
@@ -871,7 +900,8 @@ register_formula(
             "chainLinksEven rounds K to the nearest even number so no offset link is needed; get the exact centre distance for it with chain.centre-distance-from-links.v1, then shorten by about 2–5 mm or allow adjustment for sag.",
             "chainMeanSpeed T1·p·n1 is the average chain speed; pitchLineSpeedMaximum π·d1·n1 is the peak during each tooth engagement. Use the mean speed for the chain pull in chain.working-load-safety.v1.",
             "chordalSpeedVariation is the drop from the peak speed relative to the peak, (vmax − vmin)/vmax, on the small sprocket; about 4 % at 11 teeth and under 1 % above 25 teeth.",
-            "smallSprocketSpeed defaults to 0, which gives zero speeds; give it when the speeds are needed. A centre distance of 30–50 pitches is usual.",
+            "smallSprocketSpeed is optional: without it the speeds (chainMeanSpeed, pitchLineSpeedMaximum, largeSprocketSpeed) are left out. A centre distance of 30–50 pitches is usual.",
+            "Besides the nearest even count, the even link counts just below and just above K are given (chainLinksEvenShorter, chainLinksEvenLonger) with the tight-chain centre distance each gives, as in chain.centre-distance-from-links.v1, so the centre can be moved to the one that suits; a count that cannot wrap both sprockets is left out.",
             "largeSprocketTeeth and centreDistance are optional: the small sprocket and the chain speeds need neither, the ratio and large sprocket need largeSprocketTeeth, and the links and chain length need both.",
         ],
         "contract": contract(),
@@ -880,7 +910,7 @@ register_formula(
             "smallSprocketTeeth": quantity("count", "1"),
             "largeSprocketTeeth": quantity("count", "1", required=False),
             "centreDistance": quantity("length", "m", required=False),
-            "smallSprocketSpeed": optional_quantity("angularSpeed", "rad/s", 0),
+            "smallSprocketSpeed": quantity("angularSpeed", "rad/s", required=False),
         },
         "outputs": {
             "smallPitchDiameter": quantity("length", "m"),
@@ -888,10 +918,14 @@ register_formula(
             "chainLinks": quantity("count", "1", required=False),
             "chainLinksEven": quantity("count", "1", required=False),
             "chainLength": quantity("length", "m", required=False),
+            "chainLinksEvenShorter": quantity("count", "1", required=False),
+            "centreDistanceShorter": quantity("length", "m", required=False),
+            "chainLinksEvenLonger": quantity("count", "1", required=False),
+            "centreDistanceLonger": quantity("length", "m", required=False),
             "speedRatio": quantity("ratio", "1", required=False),
             "largeSprocketSpeed": quantity("angularSpeed", "rad/s", required=False),
-            "chainMeanSpeed": quantity("speed", "m/s"),
-            "pitchLineSpeedMaximum": quantity("speed", "m/s"),
+            "chainMeanSpeed": quantity("speed", "m/s", required=False),
+            "pitchLineSpeedMaximum": quantity("speed", "m/s", required=False),
             "chordalSpeedVariation": quantity("ratio", "1"),
         },
         "calculate": _chain_geometry,

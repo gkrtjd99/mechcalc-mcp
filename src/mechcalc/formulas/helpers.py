@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import builtins
 import math
+import re
 from typing import Any
 
 from .. import numeric as num
+from ..registry import register_formula as _register
 from ..units import (
     assert_compatible_quantity,
     canonical_quantity,
@@ -33,19 +35,19 @@ def qv(inputs: Any, name: Any, kind: Any) -> float:
     value = _get(inputs, name)
     result = assert_compatible_quantity(value, kind, name)
     if not num.is_finite(result):
-        raise num.InputTypeError(f"{num.to_text(name)} 입력은 유한한 물리량이어야 합니다.")
+        raise num.InputTypeError(f"{num.to_text(name)} must be a finite quantity.")
     canonical = canonical_unit_by_kind.get(kind) if isinstance(kind, str) else None
     if value.get("unit") != canonical:
         raise num.InputTypeError(
-            f"{num.to_text(name)} 입력 단위는 canonical unit {num.to_text(canonical)}이어야 합니다."
+            f"{num.to_text(name)} must be in the canonical unit {num.to_text(canonical)}."
         )
     return float(result)
 
 
 PRESSURE_REFERENCE_LABELS = {
-    "gauge": "게이지 압력",
-    "absolute": "절대압",
-    "differential": "차압",
+    "gauge": "gauge pressure",
+    "absolute": "absolute pressure",
+    "differential": "differential pressure",
 }
 
 
@@ -68,9 +70,9 @@ def pressure_qv(inputs: Any, name: Any, expected_reference: Any) -> float:
         expected = _label(expected_reference)
         expected = expected_reference if expected is None else expected
         actual = _label(actual_reference)
-        actual = "기준이 지정되지 않은 압력" if actual is None else actual
+        actual = "a pressure with no reference" if actual is None else actual
         raise num.InputTypeError(
-            f"{num.to_text(name)} 입력은 {num.to_text(expected)}이어야 하지만 {actual}입니다."
+            f"{num.to_text(name)} must be {num.to_text(expected)}, but got {actual}."
         )
     return value
 
@@ -86,7 +88,7 @@ def _primitive(inputs: Any, name: Any, fallback: Any) -> Any:
     if value is None:
         if fallback is not _MISSING:
             return fallback
-        raise num.InputTypeError(f"{num.to_text(name)} 입력이 없습니다.")
+        raise num.InputTypeError(f"{num.to_text(name)} is missing.")
     if is_quantity(value) or (
         isinstance(value, dict) and value.get("type") in ("number", "text", "boolean")
     ):
@@ -113,7 +115,7 @@ def number(inputs: Any, name: Any, fallback: Any = _MISSING) -> float:
     result = _primitive(inputs, name, fallback)
     converted = math.nan if result is _MISSING else num.as_number(result)
     if not math.isfinite(converted):
-        raise num.InputTypeError(f"{num.to_text(name)} 입력은 유한한 수여야 합니다.")
+        raise num.InputTypeError(f"{num.to_text(name)} must be a finite number.")
     return converted
 
 
@@ -122,7 +124,7 @@ def positive(value: Any, name: Any, allow_zero: Any = False) -> Any:
     allow = num.truthy(allow_zero)
     if compared < 0 if allow else compared <= 0:
         raise num.InputRangeError(
-            f"{num.to_text(name)} 값은 {'0 이상' if allow else '0보다 커야'} 합니다."
+            f"{num.to_text(name)} must be {'at least 0' if allow else 'greater than 0'}."
         )
     return value
 
@@ -157,3 +159,51 @@ def ceil_count(ratio: Any) -> int:
     if nearest >= 1 and builtins.abs(ratio - nearest) <= COUNT_SNAP_TOLERANCE * nearest:
         return int(nearest)
     return int(math.ceil(ratio))
+
+
+# --- calculation text ---------------------------------------------------------------------
+
+TRACE_DIGITS = 6
+# A decimal number standing on its own (not part of a word such as "v2" or "S45C").
+_TRACE_NUMBER = re.compile(
+    r"(?<![A-Za-z0-9_.])(\d+\.\d+(?:[eE][+-]?\d+)?|\d+[eE][+-]?\d+)(?![A-Za-z0-9_.])"
+)
+
+
+def _short_number(match: re.Match[str]) -> str:
+    text_ = match.group(0)
+    mantissa = text_.lower().split("e")[0].replace(".", "").lstrip("0")
+    if len(mantissa.rstrip("0")) <= TRACE_DIGITS:
+        return text_
+    return num.number_text(float(f"{float(text_):.{TRACE_DIGITS}g}"))
+
+
+def tidy_numbers(expression: Any) -> Any:
+    """``expression`` with every number of more than six significant digits written to six,
+    so float noise (0.000023399999999999996) reads 0.0000234. Text only: values are untouched."""
+    if not isinstance(expression, str):
+        return expression
+    return _TRACE_NUMBER.sub(_short_number, expression)
+
+
+def _tidy_calculation(result_: Any) -> Any:
+    calculation = result_.get("calculation") if isinstance(result_, dict) else None
+    if isinstance(calculation, dict):
+        if "numericExpression" in calculation:
+            calculation["numericExpression"] = tidy_numbers(calculation["numericExpression"])
+        for part in calculation.get("steps") or []:
+            if isinstance(part, dict) and "expression" in part:
+                part["expression"] = tidy_numbers(part["expression"])
+    return result_
+
+
+def register_formula(definition: dict[str, Any]) -> dict[str, Any]:
+    """Register a formula whose calculation text prints numbers to six significant digits."""
+    calculate = definition.get("calculate")
+    if callable(calculate):
+
+        def tidy_calculate(*args: Any, **kwargs: Any) -> Any:
+            return _tidy_calculation(calculate(*args, **kwargs))
+
+        definition["calculate"] = tidy_calculate
+    return _register(definition)

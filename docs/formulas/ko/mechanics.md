@@ -336,7 +336,7 @@ F_R=\mu\left[(m_L+m_P)g+F_D\right]
 |---|---|---|---|---|
 | `loadMass` | 질량 | kg | 필수 |  |
 | `movingPrimaryMass` | 질량 | kg | 필수 |  |
-| `gravity` | 가속도 | m/s² | 필수 |  |
+| `gravity` | 가속도 | m/s² | 선택; 기본값 9.80665 m/s² |  |
 | `magneticAttractionForce` | 힘 | N | 필수 |  |
 | `frictionCoefficient` | 비율 | – | 필수 |  |
 
@@ -351,6 +351,7 @@ F_R=\mu\left[(m_L+m_P)g+F_D\right]
 - 자기 흡인력은 중력 법선 하중과 같은 방향으로 가이드를 누르는 크기이며 이동 질량에는 포함하지 않습니다.
 - 입력 마찰계수는 실제 가이드의 값입니다. 결과는 미끄럼 저항의 크기로, 운동 방향은 따로 적용합니다.
 - 추가 이송 저항, 케이블 항력, 외력 및 가감속력은 포함하지 않습니다. 자기 흡인력을 별도 마찰이나 법선 하중에 중복 반영하지 않습니다.
+- gravity는 기본값으로 표준 중력가속도 9.80665 m/s²를 씁니다.
 
 **적용 조건**
 
@@ -366,7 +367,7 @@ F_R=\mu\left[(m_L+m_P)g+F_D\right]
 
 - 가동 질량, 중력, 자기 흡인 수직력에 의한 가이드 마찰력.
 - `SRC-SEW-SL2-GUIDE-FRICTION-01`: https://download.sew-eurodrive.com/download/pdf/11658215.pdf, 인쇄 페이지 p.36 §3.4.2
-- 기준 테스트: `sew-horizontal-guide-friction`
+- 기준 테스트: `sew-horizontal-guide-friction`, `test_defaults_for_gear_ratio_gravity_settling_and_vertical_move`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -376,7 +377,7 @@ F_R=\mu\left[(m_L+m_P)g+F_D\right]
   "inputs": {
     "loadMass": "? kg",
     "movingPrimaryMass": "? kg",
-    "gravity": "? m/s²",
+    "gravity": "9.80665 m/s²  (optional; default 9.80665 m/s²)",
     "magneticAttractionForce": "? N",
     "frictionCoefficient": "?"
   }
@@ -400,10 +401,12 @@ F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F
 |---|---|---|---|---|
 | `mass` | 질량 | kg | 필수 |  |
 | `gravity` | 가속도 | m/s² | 선택; 기본값 9.80665 m/s² |  |
-| `acceleration` | 가속도 | m/s² | 필수 |  |
+| `acceleration` | 가속도 | m/s² | 선택 |  |
+| `accelerationTime` | 시간 | s | 선택 |  |
+| `linearSpeed` | 속도 | m/s | 선택 |  |
 | `incline` | 각도 | rad | 필수 |  |
-| `frictionCoefficient` | 비율 | – | 필수 |  |
-| `externalForce` | 힘 | N | 필수 |  |
+| `frictionCoefficient` | 비율 | – | 선택 |  |
+| `externalForce` | 힘 | N | 선택; 기본값 0 N |  |
 | `gravitySign` | 수 | – | 선택; 기본값 1 |  |
 | `frictionSign` | 수 | – | 선택; 기본값 1 |  |
 | `accelerationSign` | 수 | – | 선택; 기본값 1 |  |
@@ -411,6 +414,7 @@ F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
+| `acceleration` | 가속도 | m/s² |
 | `resistingForce` | 힘 | N |
 | `inertialForce` | 힘 | N |
 | `requiredForce` | 힘 | N |
@@ -425,6 +429,8 @@ F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F
 - gravitySign과 frictionSign은 양의 이동 방향에 대한 저항력 부호입니다.
 - externalForceSign은 안내면 저항 등 방향 의존 외력의 부호입니다. 기본값 1은 기존 동작(양의 이동 방향 저항)과 같습니다. 복로(역방향) 구간은 frictionSign과 함께 −1로 두면 F' = 2·F_gravity − F 관계를 만족합니다.
 - 가속 성분은 전달기구 토크에 직접 포함하지 않고 환산 관성으로 한 번만 계산합니다.
+- acceleration 대신 accelerationTime을 최고 속도 linearSpeed와 함께 줄 수 있습니다. 정지에서 최고 속도까지 일정하게 가속한다고 보고 a = v/t로 구해 acceleration으로 보여 줍니다.
+- frictionCoefficient는 가이드가 무게 일부를 받을 때(경사 90° 미만)만 필요합니다. 수직축에서는 수직력이 0이라 값이 없어도 마찰은 0입니다. externalForce는 기본값 0(공정력 등 외력 없음)입니다.
 
 **적용 조건**
 
@@ -440,7 +446,7 @@ F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F
 - 부호를 고려한 중력, 쿨롱 가이드 저항, 외부 축방향 하중을 넣은 뉴턴 제2법칙.
 - `SRC-MOTOR-01`: 모터 선정 계산(Motor Sizing Calculations): 수직·수평·경사 힘 계산
 - `SRC-BALLSCREW-01`: 볼스크류 선정 조건: 질량, 설치 방향, 가이드 마찰, 축방향 외부 하중
-- 기준 테스트: `linear-axis-force-separation`
+- 기준 테스트: `linear-axis-force-separation`, `test_linear_axis_forces_from_speed_and_time_on_a_vertical_axis`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -450,10 +456,12 @@ F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F
   "inputs": {
     "mass": "? kg",
     "gravity": "9.80665 m/s²  (optional; default 9.80665 m/s²)",
-    "acceleration": "? m/s²",
+    "acceleration": "? m/s²  (optional)",
+    "accelerationTime": "? s  (optional)",
+    "linearSpeed": "? m/s  (optional)",
     "incline": "? rad",
-    "frictionCoefficient": "?",
-    "externalForce": "? N",
+    "frictionCoefficient": "?  (optional)",
+    "externalForce": "0 N  (optional; default 0 N)",
     "gravitySign": "1  (optional; default 1)",
     "frictionSign": "1  (optional; default 1)",
     "accelerationSign": "1  (optional; default 1)",
@@ -573,18 +581,21 @@ P = F_{\parallel}v
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `speed` | 속도 | m/s | 필수 |  |
-| `acceleration` | 가속도 | m/s² | 필수 |  |
+| `acceleration` | 가속도 | m/s² | 선택 |  |
+| `accelerationTime` | 시간 | s | 선택 |  |
 | `travelPerRevolution` | 길이 | m | 필수 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `angularSpeed` | 각속도 | rad/s |
+| `acceleration` | 가속도 | m/s² |
 | `angularAcceleration` | 각가속도 | rad/s² |
 
 **가정**
 
 - 미끄럼이 없습니다.
 - p는 회전 1회당 직선 이동량입니다.
+- acceleration은 선택 입력입니다. 직접 주거나, accelerationTime을 주면 speed를 정지에서 도달하는 최고 속도로 보고 a = v/t로 구합니다. 둘 다 없으면 angularAcceleration은 빼고 보여 줍니다.
 
 **적용 조건**
 
@@ -595,6 +606,7 @@ P = F_{\parallel}v
 
 - 1회전하면 1회전당 이송량만큼 이동함.
 - `SRC-MOTOR-01`: 볼스크류·벨트·랙 기구의 속도 환산
+- 기준 테스트: `test_rotary_conversions_leave_out_acceleration_without_one`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -603,7 +615,8 @@ P = F_{\parallel}v
   "formula_id": "mechanics.linear-to-rotary.v1",
   "inputs": {
     "speed": "? m/s",
-    "acceleration": "? m/s²",
+    "acceleration": "? m/s²  (optional)",
+    "accelerationTime": "? s  (optional)",
     "travelPerRevolution": "? mm"
   }
 }
@@ -712,13 +725,19 @@ J = mr^2
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `speed` | 속도 | m/s | 필수 |  |
-| `acceleration` | 가속도 | m/s² | 필수 |  |
+| `acceleration` | 가속도 | m/s² | 선택 |  |
+| `accelerationTime` | 시간 | s | 선택 |  |
 | `radius` | 길이 | m | 필수 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `angularSpeed` | 각속도 | rad/s |
+| `acceleration` | 가속도 | m/s² |
 | `angularAcceleration` | 각가속도 | rad/s² |
+
+**가정**
+
+- acceleration은 선택 입력입니다. 직접 주거나, accelerationTime을 주면 speed를 정지에서 도달하는 최고 속도로 보고 a = v/t로 구합니다. 둘 다 없으면 angularAcceleration은 빼고 보여 줍니다.
 
 **한계**
 
@@ -735,7 +754,8 @@ J = mr^2
   "formula_id": "mechanics.radius-kinematics.v1",
   "inputs": {
     "speed": "? m/s",
-    "acceleration": "? m/s²",
+    "acceleration": "? m/s²  (optional)",
+    "accelerationTime": "? s  (optional)",
     "radius": "? mm"
   }
 }
@@ -1006,7 +1026,9 @@ E_k = \frac{1}{2}J\omega^2
 <a id="mechanicsrotational-powerv1"></a>
 ### 회전 기계 동력 (Rotational mechanical power)
 
-`mechanics.rotational-power.v1` · 참고용 · **review_required** (구현됨, 식 단위 검토 대기)
+`mechanics.rotational-power.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+토크와 각속도로 축동력 P = T·ω를 구하거나, 동력과 나머지 하나로 토크 또는 각속도를 구합니다.
 
 ```math
 P = T\omega
@@ -1014,20 +1036,34 @@ P = T\omega
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `torque` | 토크 | N·m | 필수 |  |
-| `angularSpeed` | 각속도 | rad/s | 필수 |  |
+| `torque` | 토크 | N·m | 선택 |  |
+| `angularSpeed` | 각속도 | rad/s | 선택 |  |
+| `power` | 동력 | W | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `power` | 동력 | W |
+| `torque` | 토크 | N·m |
+| `angularSpeed` | 각속도 | rad/s |
+
+**가정**
+
+- power, torque, angularSpeed 중 정확히 두 개를 주면 나머지 하나를 돌려줍니다(torque와 angularSpeed로 power, power와 angularSpeed로 torque, power와 torque로 angularSpeed).
+- 토크와 각속도는 같은 축의 같은 순간 값입니다. 각속도는 rpm으로 줄 수 있으며, 동력은 모터의 전기 입력이 아니라 기계적 축동력입니다.
+
+**적용 조건**
+
+- 같은 축, 같은 순간의 토크와 각속도
 
 **한계**
 
-- 식 단위 검토가 끝나기 전에는 이 식을 설계 확정 판단에 사용하지 않음.
+- 순간 동력만 다루며 모터와 부하 사이 손실은 포함하지 않음
 
 **근거**
 
-- 출처는 기재되어 있으나, 이 식의 식 단위 검증은 완료되지 않음.
+- 회전 동력은 토크 × 각속도 P = τω이며, 동력·토크·각속도 중 주어지지 않은 하나를 풉니다. 출처 예제 10.19의 프로펠러축 토크를 재현합니다.
+- `SRC-OPENSTAX-ROTATIONAL-POWER-01`: https://openstax.org/books/university-physics-volume-1/pages/10-8-work-and-power-for-rotational-motion, 식 10.31과 예제 10.19
+- 기준 테스트: `test_rotational_power_any_two_of_three`, `test_rotational_power_openstax_example_10_19`, `test_rotational_power_input_errors`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -1035,8 +1071,9 @@ P = T\omega
 {
   "formula_id": "mechanics.rotational-power.v1",
   "inputs": {
-    "torque": "? N·m",
-    "angularSpeed": "? rpm"
+    "torque": "? N·m  (optional)",
+    "angularSpeed": "? rpm  (optional)",
+    "power": "? W  (optional)"
   }
 }
 ```

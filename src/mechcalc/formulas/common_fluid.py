@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import pressure_qv, q, qv
+from ..values import text_value
+from .design_common import flow_regime
+from .helpers import pressure_qv, q, qv, register_formula
 
 _s = num.number_text
 
@@ -30,6 +32,24 @@ def quantity_descriptor(
     }
 
 
+_REGIMES = ["laminar", "transitional", "turbulent"]
+_REGIME_ASSUMPTION = (
+    "flowRegime uses the usual limits for flow in a circular pipe: laminar below Re 2300, "
+    "transitional from 2300 to 4000, turbulent above 4000. In the transitional range the "
+    "flow may be either; disturbances and inlet conditions decide."
+)
+
+
+def _text_output(allowed: list[str]) -> dict[str, Any]:
+    return {
+        **quantity_descriptor("ratio", "1"),
+        "type": "text",
+        "kind": None,
+        "unit": None,
+        "allowedValues": list(allowed),
+    }
+
+
 def _contract() -> dict[str, Any]:
     return {
         "schemaVersion": "fa.calc.graph-port-contract.v1",
@@ -48,7 +68,9 @@ def reject_standard_flow_alias(flow_input: Any) -> None:
     # Existing unit aliases can normalize Nl/min to L/min for kind=flow;
     # reference conditions are unknown, so these are not actual volume flow.
     if unit_token in ("nl/min", "nlpm"):
-        raise num.InputTypeError("기준 체적유량은 실제 유량으로 변환한 뒤 입력해야 합니다.")
+        raise num.InputTypeError(
+            "Standard (normal) volumetric flow is not accepted; convert it to actual flow first."
+        )
 
 
 # --- fluid.hydraulic-diameter-reynolds-kinematic.v1 --------------------------------------
@@ -61,12 +83,17 @@ def _hydraulic_diameter_reynolds_kinematic(
     diameter = qv(inputs, "hydraulicDiameter", "length")
     viscosity = qv(inputs, "kinematicViscosity", "kinematicViscosity")
     if not _all_finite(speed, diameter, viscosity) or speed < 0 or diameter <= 0 or viscosity <= 0:
-        raise num.InputRangeError("속도는 0 이상, 수력직경과 동점도는 양수인 유한한 수여야 합니다.")
+        raise num.InputRangeError(
+            "Velocity must be at least 0, and hydraulic diameter and kinematic viscosity must be finite and positive."
+        )
     reynolds = speed * diameter / viscosity
     if not num.is_finite(reynolds) or (speed > 0 and reynolds == 0):
-        raise num.InputRangeError("Reynolds 수를 표현할 수 없습니다.")
+        raise num.InputRangeError("The Reynolds number is out of range.")
     return {
-        "outputs": {"reynoldsNumber": q("ratio", reynolds, "1")},
+        "outputs": {
+            "reynoldsNumber": q("ratio", reynolds, "1"),
+            "flowRegime": text_value(flow_regime(reynolds)),
+        },
         "calculation": {
             "steps": [
                 {
@@ -91,6 +118,8 @@ register_formula(
         "assumptions": [
             "Enter the mean velocity, the hydraulic diameter and the kinematic viscosity at the same fluid state. For a circular pipe, the inner diameter equals the hydraulic diameter.",
             "When this Reynolds number for a non-circular passage is used in another correlation, check that correlation's range of applicability separately.",
+            _REGIME_ASSUMPTION
+            + " For a non-circular duct these circular-pipe limits, applied with the hydraulic diameter, are a rough guide only; narrow slots and annuli can change regime at other values.",
         ],
         "contract": _contract(),
         "inputs": {
@@ -98,7 +127,10 @@ register_formula(
             "hydraulicDiameter": quantity_descriptor("length", "m"),
             "kinematicViscosity": quantity_descriptor("kinematicViscosity", "m²/s"),
         },  # noqa: E501
-        "outputs": {"reynoldsNumber": quantity_descriptor("ratio", "1")},
+        "outputs": {
+            "reynoldsNumber": quantity_descriptor("ratio", "1"),
+            "flowRegime": _text_output(_REGIMES),
+        },
         "calculate": _hydraulic_diameter_reynolds_kinematic,
     }
 )
@@ -114,11 +146,11 @@ def _pure_substance_saturated_vapor_fraction(
     total = pressure_qv(inputs, "totalPressure", "absolute")
     if not _all_finite(vapor, total) or vapor < 0 or total <= 0 or vapor > total:
         raise num.InputRangeError(
-            "절대 포화증기압은 0 이상 전체 절대압 이하이며 전체 절대압은 양수여야 합니다."
+            "The absolute saturation vapor pressure must be between 0 and the total absolute pressure, and the total absolute pressure must be positive."
         )
     fraction = vapor / total
     if not num.is_finite(fraction) or (vapor > 0 and fraction == 0):
-        raise num.InputRangeError("포화 증기 분율을 표현할 수 없습니다.")
+        raise num.InputRangeError("The saturated vapor fraction is out of range.")
     return {
         "outputs": {"saturatedVolumeFraction": q("ratio", fraction, "1")},
         "calculation": {
@@ -168,10 +200,12 @@ def _laminar_circular_pipe_darcy_factor(
 ) -> dict[str, Any]:
     reynolds = qv(inputs, "reynoldsNumber", "ratio")
     if not num.is_finite(reynolds) or reynolds <= 0 or reynolds >= 2300:
-        raise num.InputRangeError("관 내경 기준 Reynolds 수는 0보다 크고 2300보다 작아야 합니다.")
+        raise num.InputRangeError(
+            "The Reynolds number based on pipe inner diameter must be greater than 0 and less than 2300."
+        )
     factor = 64 / reynolds
     if not num.is_finite(factor) or factor <= 0:
-        raise num.InputRangeError("Darcy 마찰계수를 표현할 수 없습니다.")
+        raise num.InputRangeError("The Darcy friction factor is out of range.")
     return {
         "outputs": {"darcyFrictionFactor": q("ratio", factor, "1")},
         "calculation": {
@@ -227,11 +261,11 @@ def _laminar_circular_pipe_thermal_entry_length(
         or diameter <= 0
     ):
         raise num.InputRangeError(
-            "Re는 0보다 크고 2300 이하여야 하며 Pr와 내경은 0보다 큰 유한한 수여야 합니다."
+            "Re must be greater than 0 and at most 2300, and Pr and the inner diameter must be finite and greater than 0."
         )
     length = 0.05 * reynolds * prandtl * diameter
     if not num.is_finite(length) or length <= 0:
-        raise num.InputRangeError("열적 입구 길이를 표현할 수 없습니다.")
+        raise num.InputRangeError("The thermal entrance length is out of range.")
     return {
         "outputs": {"thermalEntryLength": q("length", length, "m")},
         "calculation": {
@@ -290,11 +324,11 @@ def _turbulent_circular_pipe_colebrook_darcy_factor(
         or diameter <= 0
     ):
         raise num.InputRangeError(
-            "Re는 4000보다 크고 10⁸보다 작아야 하며 조도는 0 이상, 내경은 양수여야 합니다."
+            "Re must be greater than 4000 and less than 10⁸, roughness must be at least 0, and the inner diameter must be positive."
         )
     relative_roughness = roughness / diameter
     if not num.is_finite(relative_roughness) or relative_roughness > 0.05:
-        raise num.InputRangeError("조도/내경은 0 이상 0.05 이하여야 합니다.")
+        raise num.InputRangeError("Roughness / inner diameter must be between 0 and 0.05.")
     a = relative_roughness / 3.7
     b = 2.51 / reynolds
     # For the supported domain g(x)=x+2log10(a+bx) is strictly increasing,
@@ -310,7 +344,7 @@ def _turbulent_circular_pipe_colebrook_darcy_factor(
     inverse_root = (low + high) / 2
     factor = num.div(1, inverse_root * inverse_root)
     if not num.is_finite(factor) or factor <= 0:
-        raise num.InputRangeError("Darcy 마찰계수를 표현할 수 없습니다.")
+        raise num.InputRangeError("The Darcy friction factor is out of range.")
     return {
         "outputs": {"darcyFrictionFactor": q("ratio", factor, "1")},
         "calculation": {
@@ -370,11 +404,11 @@ def _darcy_weisbach_pressure_drop(inputs: dict[str, Any], context: Any = None) -
         or speed < 0
     ):
         raise num.InputRangeError(
-            "마찰계수·길이·유속은 0 이상, 내경·밀도는 0보다 큰 유한한 수여야 합니다."
+            "Friction factor, length and velocity must be at least 0, and inner diameter and density must be finite and greater than 0."
         )
     pressure_drop = factor * (length / diameter) * density * speed * speed / 2
     if not num.is_finite(pressure_drop):
-        raise num.InputRangeError("압력손실 결과는 유한한 수여야 합니다.")
+        raise num.InputRangeError("The pressure loss must be a finite number.")
     return {
         "outputs": {
             "pressureDrop": q(
@@ -437,7 +471,7 @@ def _full_rectangular_duct_hydraulic_radius(
     width = qv(inputs, "width", "length")
     height = qv(inputs, "height", "length")
     if not _all_finite(width, height) or width <= 0 or height <= 0:
-        raise num.InputRangeError("유로의 너비와 높이는 0보다 큰 유한한 수여야 합니다.")
+        raise num.InputRangeError("The channel width and height must be finite and greater than 0.")
     # Avoid overflowing width*height or width+height for large finite inputs.
     smaller = num.nan_min(width, height)
     larger = num.nan_max(width, height)
@@ -448,7 +482,7 @@ def _full_rectangular_duct_hydraulic_radius(
         or not num.is_finite(hydraulic_diameter)
         or hydraulic_radius <= 0
     ):
-        raise num.InputRangeError("수력반경 결과를 표현할 수 없습니다.")
+        raise num.InputRangeError("The hydraulic radius is out of range.")
     return {
         "outputs": {
             "hydraulicRadius": q("length", hydraulic_radius, "m"),
@@ -519,11 +553,11 @@ def _ideal_gas_density_from_molar_mass(
         or temperature <= 0
     ):
         raise num.InputRangeError(
-            "절대압은 0 이상, 몰질량과 절대온도는 0보다 큰 유한한 수여야 합니다."
+            "Absolute pressure must be at least 0, and molar mass and absolute temperature must be finite and greater than 0."
         )
     density = num.div(pressure * mass, MOLAR_GAS_CONSTANT * temperature)
     if not num.is_finite(density) or (pressure > 0 and density == 0):
-        raise num.InputRangeError("밀도 결과를 표현할 수 없습니다.")
+        raise num.InputRangeError("The density is out of range.")
     return {
         "outputs": {"density": q("density", density, "kg/m³")},
         "calculation": {
@@ -574,10 +608,12 @@ def _mass_flow_from_actual_volume_flow(
     flow = qv(inputs, "actualVolumetricFlow", "flow")
     density = qv(inputs, "density", "density")
     if not _all_finite(flow, density) or flow < 0 or density <= 0:
-        raise num.InputRangeError("실제 체적유량은 0 이상, 밀도는 0보다 큰 유한한 수여야 합니다.")
+        raise num.InputRangeError(
+            "Actual volumetric flow must be at least 0, and density must be finite and greater than 0."
+        )
     mass_flow = flow * density
     if not num.is_finite(mass_flow) or (flow > 0 and mass_flow == 0):
-        raise num.InputRangeError("질량유량 결과를 표현할 수 없습니다.")
+        raise num.InputRangeError("The mass flow rate is out of range.")
     return {
         "outputs": {"massFlow": q("massFlow", mass_flow, "kg/s")},
         "calculation": {
@@ -625,10 +661,12 @@ def _actual_volume_flow_from_mass_flow(
     mass_flow = qv(inputs, "massFlow", "massFlow")
     density = qv(inputs, "density", "density")
     if not _all_finite(mass_flow, density) or mass_flow < 0 or density <= 0:
-        raise num.InputRangeError("질량유량은 0 이상, 밀도는 0보다 큰 유한한 수여야 합니다.")
+        raise num.InputRangeError(
+            "Mass flow rate must be at least 0, and density must be finite and greater than 0."
+        )
     flow = mass_flow / density
     if not num.is_finite(flow) or (mass_flow > 0 and flow == 0):
-        raise num.InputRangeError("체적유량 결과를 표현할 수 없습니다.")
+        raise num.InputRangeError("The volumetric flow rate is out of range.")
     return {
         "outputs": {"actualVolumetricFlow": q("flow", flow, "m³/s")},
         "calculation": {
@@ -685,13 +723,16 @@ def _circular_pipe_reynolds_dynamic_viscosity(
         or viscosity <= 0
     ):
         raise num.InputRangeError(
-            "밀도·내경·동적 점도는 0보다 크고 유속 크기는 0 이상인 유한한 수여야 합니다."
+            "Density, inner diameter and dynamic viscosity must be greater than 0, and the speed must be at least 0; all must be finite."
         )
     reynolds = density * speed * diameter / viscosity
     if not num.is_finite(reynolds) or (speed > 0 and reynolds == 0):
-        raise num.InputRangeError("Reynolds 수를 표현할 수 없습니다.")
+        raise num.InputRangeError("The Reynolds number is out of range.")
     return {
-        "outputs": {"reynoldsNumber": q("ratio", reynolds, "1")},
+        "outputs": {
+            "reynoldsNumber": q("ratio", reynolds, "1"),
+            "flowRegime": text_value(flow_regime(reynolds)),
+        },
         "calculation": {
             "steps": [
                 {
@@ -717,6 +758,7 @@ register_formula(
             "Uses the pipe inner diameter as the characteristic length and the magnitude of the cross-sectional mean velocity.",
             "Density and dynamic viscosity correspond to the same fluid at the same operating state.",
             "Do not confuse dynamic viscosity μ with kinematic viscosity ν.",
+            _REGIME_ASSUMPTION,
         ],  # noqa: E501
         "contract": _contract(),
         "inputs": {
@@ -725,7 +767,10 @@ register_formula(
             "innerDiameter": quantity_descriptor("length", "m"),
             "dynamicViscosity": quantity_descriptor("dynamicViscosity", "Pa·s"),
         },
-        "outputs": {"reynoldsNumber": quantity_descriptor("ratio", "1")},
+        "outputs": {
+            "reynoldsNumber": quantity_descriptor("ratio", "1"),
+            "flowRegime": _text_output(_REGIMES),
+        },
         "calculate": _circular_pipe_reynolds_dynamic_viscosity,
     }
 )
@@ -744,10 +789,12 @@ def _prandtl_number(inputs: dict[str, Any], context: Any = None) -> dict[str, An
         or viscosity <= 0
         or conductivity <= 0
     ):
-        raise num.InputRangeError("정압 비열·동적 점도·열전도율은 0보다 큰 유한한 수여야 합니다.")
+        raise num.InputRangeError(
+            "Specific heat at constant pressure, dynamic viscosity and thermal conductivity must be finite and greater than 0."
+        )
     prandtl = cp * viscosity / conductivity
     if not num.is_finite(prandtl) or prandtl <= 0:
-        raise num.InputRangeError("Prandtl 수를 표현할 수 없습니다.")
+        raise num.InputRangeError("The Prandtl number is out of range.")
     return {
         "outputs": {"prandtlNumber": q("ratio", prandtl, "1")},
         "calculation": {
@@ -807,7 +854,7 @@ def _ideal_isentropic_choked_mass_flow(
         or gas_constant <= 0
     ):
         raise num.InputRangeError(
-            "면적·정체 절대압·정체온도·기체상수는 양수이며 비열비는 1보다 커야 합니다."
+            "Area, stagnation absolute pressure, stagnation temperature and gas constant must be positive, and the specific heat ratio must be greater than 1."
         )
     # log1p preserves the finite gamma→1 limit and log-domain products avoid
     # premature overflow for individually finite positive engineering inputs.
@@ -821,7 +868,7 @@ def _ideal_isentropic_choked_mass_flow(
     )
     mass_flow = num.exp(log_flow)
     if not num.is_finite(mass_flow) or mass_flow <= 0:
-        raise num.InputRangeError("초크 질량유량 결과를 표현할 수 없습니다.")
+        raise num.InputRangeError("The choked mass flow rate is out of range.")
     return {
         "outputs": {"massFlow": q("massFlow", mass_flow, "kg/s")},
         "calculation": {
@@ -869,60 +916,142 @@ register_formula(
 
 
 def _sensible_heat_to_fluid(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
-    flow = qv(inputs, "massFlow", "massFlow")
-    heat = qv(inputs, "specificHeat", "specificHeat")
+    from .fluid_properties import KELVIN, TABLES, properties, specific_heat
+
     inlet = qv(inputs, "inletTemperature", "temperature")
     outlet = qv(inputs, "outletTemperature", "temperature")
-    if (
-        not _all_finite(flow, heat, inlet, outlet)
-        or flow < 0
-        or heat <= 0
-        or inlet <= 0
-        or outlet <= 0
-    ):
+    if not _all_finite(inlet, outlet) or inlet <= 0 or outlet <= 0:
         raise num.InputRangeError(
-            "질량유량은 0 이상, 비열과 입출구 절대온도는 0보다 큰 유한한 수여야 합니다."
+            "The inlet and outlet absolute temperatures must be finite and greater than 0."
+        )
+    fluid = inputs.get("fluid")
+    if fluid is not None:
+        fluid = fluid.get("value") if isinstance(fluid, dict) else fluid
+        if fluid not in TABLES:
+            raise num.InputRangeError(f"fluid must be one of: {', '.join(TABLES)}.")
+    steps: list[dict[str, Any]] = []
+    outputs: dict[str, Any] = {}
+    has_mass = inputs.get("massFlow") is not None
+    has_volume = inputs.get("actualVolumetricFlow") is not None
+    if has_mass == has_volume:
+        raise num.InputRangeError(
+            "Give massFlow, or actualVolumetricFlow with density or fluid (water or air); one of them."
+        )
+    if has_mass:
+        if inputs.get("density") is not None:
+            raise num.InputRangeError("density is used only with actualVolumetricFlow.")
+        flow = qv(inputs, "massFlow", "massFlow")
+    else:
+        volume = qv(inputs, "actualVolumetricFlow", "flow")
+        if inputs.get("density") is not None:
+            density = qv(inputs, "density", "density")
+        elif fluid is not None:
+            density = properties(fluid, round(inlet - KELVIN, 9))[0]
+            steps.append(
+                {
+                    "label": f"density of {fluid} at the inlet temperature",
+                    "expression": "rho(T_in)",
+                    "value": density,
+                    "unit": "kg/m³",
+                }
+            )
+        else:
+            raise num.InputRangeError(
+                "actualVolumetricFlow needs density, or fluid (water or air) for the table density."
+            )
+        if density <= 0 or volume < 0:
+            raise num.InputRangeError("density must be above 0 and the flow at least 0.")
+        flow = volume * density
+        outputs["massFlowUsed"] = q("massFlow", flow, "kg/s")
+        steps.append(
+            {
+                "label": "mass flow",
+                "expression": "mass_flow = rho V_dot",
+                "value": flow,
+                "unit": "kg/s",
+            }
+        )
+    if inputs.get("specificHeat") is not None:
+        heat = qv(inputs, "specificHeat", "specificHeat")
+    elif fluid is not None:
+        properties(fluid, round(outlet - KELVIN, 9))  # both ends inside the table
+        heat = specific_heat(fluid, round((inlet + outlet) / 2 - KELVIN, 9))
+        outputs["specificHeatUsed"] = q("specificHeat", heat, "kJ/(kg·K)")
+        steps.append(
+            {
+                "label": f"cp of {fluid} at the mean temperature",
+                "expression": "cp((T_in + T_out)/2)",
+                "value": heat,
+                "unit": "J/(kg·K)",
+            }
+        )
+    else:
+        raise num.InputRangeError(
+            "Give specificHeat, or fluid (water or air) to read cp from the table."
+        )
+    if not _all_finite(flow, heat) or flow < 0 or heat <= 0:
+        raise num.InputRangeError(
+            "Mass flow rate must be at least 0, and specific heat must be finite and greater than 0."
         )
     delta = outlet - inlet
     power = flow * heat * delta
     if not num.is_finite(power) or (flow > 0 and delta != 0 and power == 0):
-        raise num.InputRangeError("현열 전달률을 표현할 수 없습니다.")
-    return {
-        "outputs": {"heatToFluid": q("power", power, "W")},
-        "calculation": {
-            "steps": [
-                {
-                    "label": "sensible heat to fluid",
-                    "expression": "Q_fluid = mass_flow cp (T_out - T_in)",
-                    "value": power,
-                    "unit": "W",
-                }
-            ]
-        },
-    }  # noqa: E501
+        raise num.InputRangeError("The sensible heat rate is out of range.")
+    outputs["heatToFluid"] = q("power", power, "W")
+    steps.append(
+        {
+            "label": "sensible heat to fluid",
+            "expression": "Q_fluid = mass_flow cp (T_out - T_in)",
+            "value": power,
+            "unit": "W",
+        }
+    )
+    return {"outputs": outputs, "calculation": {"steps": steps}}
 
 
 register_formula(
     {
         "id": "fluid.sensible-heat-to-fluid.v1",
-        "title": "유체가 얻는 현열 전달률",
-        "titleEn": "Sensible heat transfer rate to a fluid",
+        "keywords": [
+            "현열",
+            "냉각수 열량",
+            "냉각수 온도 상승",
+            "공기 가열량",
+            "열량",
+            "sensible heat",
+            "coolant heat",
+            "water heat pickup",
+            "air heat pickup",
+        ],
+        "title": "유체가 얻는 현열 전달률 (공기·액체)",
+        "titleEn": "Sensible heat transfer rate to a flowing fluid (air or liquid)",
         "domain": "유체",
-        "latex": r"\dot Q_{\mathrm{fluid}}=\dot m\,c_p(T_{\mathrm{out}}-T_{\mathrm{in}})",
+        "latex": r"\dot Q_{\mathrm{fluid}}=\dot m\,c_p(T_{\mathrm{out}}-T_{\mathrm{in}}),\quad \dot m=\rho\dot V",
         "sourceIds": ["SRC-MIT-HEAT-EXCHANGER-01"],
         "assumptions": [
             "Single-phase steady flow; the specific heat at constant pressure is constant or is the mean value over the specified temperature range.",
             "Heat gained by the fluid is defined as positive. The heat transferred to the wall in the MIT source has the opposite sign.",
             "Changes in kinetic and potential energy, phase change, and separate power terms such as shaft work and electrical work are neglected.",
+            "Give massFlow, or actualVolumetricFlow with density, or with fluid (water or air) for the density from fluid.water-air-properties.v1 at the inlet temperature (about 1 atm). specificHeat may also come from the same table for the named fluid, at the mean of the inlet and outlet temperatures; a given value overrides it.",
         ],
         "contract": _contract(),
         "inputs": {
-            "massFlow": quantity_descriptor("massFlow", "kg/s"),
-            "specificHeat": quantity_descriptor("specificHeat", "J/(kg·K)"),
+            "massFlow": {**quantity_descriptor("massFlow", "kg/s"), "required": False},
+            "actualVolumetricFlow": {**quantity_descriptor("flow", "m³/s"), "required": False},
+            "density": {**quantity_descriptor("density", "kg/m³"), "required": False},
+            "fluid": {**_text_output(["water", "air"]), "required": False},
+            "specificHeat": {**quantity_descriptor("specificHeat", "J/(kg·K)"), "required": False},
             "inletTemperature": quantity_descriptor("temperature", "K"),
             "outletTemperature": quantity_descriptor("temperature", "K"),
         },
-        "outputs": {"heatToFluid": quantity_descriptor("power", "W")},
+        "outputs": {
+            "massFlowUsed": {**quantity_descriptor("massFlow", "kg/s"), "required": False},
+            "specificHeatUsed": {
+                **quantity_descriptor("specificHeat", "J/(kg·K)"),
+                "required": False,
+            },
+            "heatToFluid": quantity_descriptor("power", "W"),
+        },
         "calculate": _sensible_heat_to_fluid,
     }
 )
@@ -938,10 +1067,12 @@ def _circular_pipe_heat_transfer_coefficient(
     conductivity = qv(inputs, "thermalConductivity", "thermalConductivity")
     diameter = qv(inputs, "innerDiameter", "length")
     if not _all_finite(nu, conductivity, diameter) or nu < 0 or conductivity <= 0 or diameter <= 0:
-        raise num.InputRangeError("Nu는 0 이상, 열전도율과 내경은 0보다 큰 유한한 수여야 합니다.")
+        raise num.InputRangeError(
+            "Nu must be at least 0, and thermal conductivity and inner diameter must be finite and greater than 0."
+        )
     coefficient = nu * conductivity / diameter
     if not num.is_finite(coefficient) or (nu > 0 and coefficient == 0):
-        raise num.InputRangeError("열전달계수 결과를 표현할 수 없습니다.")
+        raise num.InputRangeError("The heat transfer coefficient is out of range.")
     return {
         "outputs": {
             "heatTransferCoefficient": q("heatTransferCoefficient", coefficient, "W/(m²·K)")
@@ -992,7 +1123,9 @@ register_formula(
 def _water_dynamic_viscosity_0p1mpa(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     temperature = qv(inputs, "absoluteTemperature", "temperature")
     if not num.is_finite(temperature) or temperature < 273.16 or temperature > 372.75:
-        raise num.InputRangeError("0.1 MPa 안정 액체 물의 온도는 273.16–372.75 K 범위여야 합니다.")
+        raise num.InputRangeError(
+            "For liquid water at 0.1 MPa, the temperature must be between 273.16 and 372.75 K."
+        )
     t = temperature / 300
     viscosity = 1e-6 * (
         280.68 * num.pow(t, -1.9)
@@ -1041,17 +1174,62 @@ register_formula(
 # `flow` means volumetric flow at the actual cross-section, not standard flow.
 
 
+def _circular_pipe_speed_or_diameter(flow: float, inputs: dict[str, Any]) -> dict[str, Any]:
+    """Mean speed from the inner diameter of a round pipe, or the inner diameter for a target
+    mean speed: v = Q/(πd²/4), d = √(4Q/(πv))."""
+    if inputs.get("innerDiameter") is not None:
+        diameter = qv(inputs, "innerDiameter", "length")
+        if not num.is_finite(diameter) or diameter <= 0:
+            raise num.InputRangeError("innerDiameter must be above 0.")
+        area = math.pi * diameter**2 / 4
+        speed = flow / area
+        outputs = {"meanSpeed": q("speed", speed, "m/s"), "flowArea": q("area", area, "mm²")}
+        trace = (
+            f"A = π·{_s(diameter)}²/4 = {_s(area)} m²; v_avg = {_s(flow)} / {_s(area)}"
+            f" = {_s(speed)} m/s"
+        )
+        steps = [
+            {"label": "flow area", "expression": "A = pi d^2 / 4", "value": area, "unit": "m²"},
+            {"label": "cross-section mean speed", "expression": "v_avg = Q / A", "value": speed, "unit": "m/s"},
+        ]  # fmt: skip
+    else:
+        target = qv(inputs, "targetSpeed", "speed")
+        if not num.is_finite(target) or target <= 0:
+            raise num.InputRangeError("targetSpeed must be above 0.")
+        area = flow / target
+        diameter = math.sqrt(4 * area / math.pi)
+        outputs = {"innerDiameter": q("length", diameter, "mm"), "flowArea": q("area", area, "mm²")}
+        trace = (
+            f"A = {_s(flow)} / {_s(target)} = {_s(area)} m²; d = √(4·{_s(area)}/π)"
+            f" = {_s(diameter)} m"
+        )
+        steps = [
+            {"label": "flow area", "expression": "A = Q / v", "value": area, "unit": "m²"},
+            {"label": "inner diameter", "expression": "d = sqrt(4 A / pi)", "value": diameter, "unit": "m"},
+        ]  # fmt: skip
+    if not all(num.is_finite(item["value"]) for item in outputs.values()):
+        raise num.InputRangeError("The result is not a finite number; check the inputs.")
+    return {"outputs": outputs, "calculation": {"numericExpression": trace, "steps": steps}}
+
+
 def _cross_section_mean_speed(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     reject_standard_flow_alias(inputs.get("actualVolumetricFlow"))
     flow = qv(inputs, "actualVolumetricFlow", "flow")
-    area = qv(inputs, "flowArea", "area")
     if not num.is_finite(flow) or flow < 0:
-        raise num.InputRangeError("실제 체적유량 크기는 0 이상의 유한한 수여야 합니다.")
+        raise num.InputRangeError(
+            "The actual volumetric flow magnitude must be a finite number of at least 0."
+        )
+    given = [n for n in ("flowArea", "innerDiameter", "targetSpeed") if inputs.get(n) is not None]
+    if len(given) != 1:
+        raise num.InputRangeError("Give exactly one of flowArea, innerDiameter and targetSpeed.")
+    if given != ["flowArea"]:
+        return _circular_pipe_speed_or_diameter(flow, inputs)
+    area = qv(inputs, "flowArea", "area")
     if not num.is_finite(area) or area <= 0:
-        raise num.InputRangeError("유로 단면적은 0보다 큰 유한한 수여야 합니다.")
+        raise num.InputRangeError("The flow cross-section area must be finite and greater than 0.")
     speed = flow / area
     if not num.is_finite(speed):
-        raise num.InputRangeError("평균 유속 결과는 유한한 수여야 합니다.")
+        raise num.InputRangeError("The mean velocity must be a finite number.")
     return {
         "outputs": {"meanSpeed": q("speed", speed, "m/s")},
         "calculation": {
@@ -1076,16 +1254,37 @@ register_formula(
         "domain": "유체",
         "latex": r"v_{\mathrm{avg}}=\frac{Q}{A}",
         "sourceIds": ["SRC-NASA-VOLUME-FLOW-01"],
+        "keywords": [
+            "유속",
+            "배관 유속",
+            "호스 유속",
+            "관 내경",
+            "배관 지름",
+            "유량",
+            "pipe velocity",
+            "flow velocity",
+            "hose velocity",
+            "pipe diameter",
+            "pipe sizing",
+        ],
+        "summary": "Mean flow velocity v = Q/A over a flow cross-section; for a round pipe or hose, from the inner diameter, A = πd²/4, or the inner diameter that gives a target mean velocity.",
         "assumptions": [
             "Q is the volumetric flow rate measured at the actual conditions in the relevant flow cross-section. Convert standard or reference-condition volumetric flow rates before input.",
             "The result is the magnitude of the cross-sectional mean velocity, not the local maximum velocity or the velocity distribution.",
+            "Give exactly one of flowArea (any cross-section), innerDiameter (a round pipe or hose, A = πd²/4, gives meanSpeed and flowArea) or targetSpeed (gives the round inner diameter d = √(4Q/(πv)) and flowArea for that mean velocity).",
         ],
         "contract": _contract(),
         "inputs": {
             "actualVolumetricFlow": quantity_descriptor("flow", "m³/s"),
-            "flowArea": quantity_descriptor("area", "m²"),
+            "flowArea": {**quantity_descriptor("area", "m²"), "required": False},
+            "innerDiameter": {**quantity_descriptor("length", "m"), "required": False},
+            "targetSpeed": {**quantity_descriptor("speed", "m/s"), "required": False},
         },
-        "outputs": {"meanSpeed": quantity_descriptor("speed", "m/s")},
+        "outputs": {
+            "meanSpeed": {**quantity_descriptor("speed", "m/s"), "required": False},
+            "flowArea": {**quantity_descriptor("area", "m²"), "required": False},
+            "innerDiameter": {**quantity_descriptor("length", "m"), "required": False},
+        },
         "calculate": _cross_section_mean_speed,
     }
 )

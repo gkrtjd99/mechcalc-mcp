@@ -5,8 +5,7 @@ from __future__ import annotations
 import math
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import positive, q, qv
+from .helpers import positive, q, qv, register_formula
 
 
 def _descriptor(kind, unit):
@@ -46,14 +45,14 @@ def _scaled_torque(torque, speed, reference_speed):
             mantissa *= 2
             exponent -= 1
     if exponent > 1023 or exponent < -1075:
-        raise num.InputRangeError("부하 토크를 유한한 양수로 표현할 수 없습니다.")
+        raise num.InputRangeError("The load torque is not a finite positive number.")
     value = (
         num.pow(2, -1022) * (mantissa * num.pow(2, exponent + 1022))
         if exponent < -1022
         else mantissa * num.pow(2, exponent)
     )
     if not num.is_finite(value) or value == 0:
-        raise num.InputRangeError("부하 토크를 유한한 양수로 표현할 수 없습니다.")
+        raise num.InputRangeError("The load torque is not a finite positive number.")
     return value
 
 

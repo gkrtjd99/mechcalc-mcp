@@ -5,8 +5,7 @@ from __future__ import annotations
 import math
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import q, qv
+from .helpers import q, qv, register_formula
 
 
 def _quantity_descriptor(kind, unit):
@@ -24,22 +23,26 @@ def _peak_speed(inputs, _context=None):
     acceleration = qv(inputs, "accelerationTime", "time")
     deceleration = qv(inputs, "decelerationTime", "time")
     if angle < 0 or total <= 0 or settling < 0 or acceleration < 0 or deceleration < 0:
-        raise num.InputRangeError("회전각과 구간 시간은 0 이상, 전체 시간은 0보다 커야 합니다.")
+        raise num.InputRangeError(
+            "The rotation angle and segment times must be at least 0, and the total time must be greater than 0."
+        )
     if angle > 0 and (acceleration == 0 or deceleration == 0):
         raise num.InputRangeError(
-            "움직이는 정지-정지 구간은 가속 및 감속 시간이 각각 양수여야 합니다."
+            "A rest-to-rest move needs positive acceleration and deceleration times."
         )
     required_time = settling + acceleration + deceleration
     if not num.is_finite(required_time):
-        raise num.InputRangeError("구간 시간 합이 표현 범위를 초과했습니다.")
+        raise num.InputRangeError("The sum of segment times is out of range.")
     tolerance = 8 * num.EPSILON * num.nan_max(total, required_time)
     if required_time > total and required_time - total > tolerance:
-        raise num.InputRangeError("전체 시간은 정착·가속·감속 시간의 합 이상이어야 합니다.")
+        raise num.InputRangeError(
+            "The total time must be at least the sum of the settling, acceleration and deceleration times."
+        )
     constant_time = num.nan_max(0, total - required_time)
     # Summing half times avoids overflow and preserves the area denominator.
     effective_time = constant_time + acceleration / 2 + deceleration / 2
     if not num.is_finite(effective_time) or effective_time <= 0:
-        raise num.InputRangeError("유효 회전 시간이 0보다 큰 유한한 수여야 합니다.")
+        raise num.InputRangeError("The effective rotation time must be finite and greater than 0.")
     angular_speed = num.div(angle, effective_time)
     revolutions_per_minute = angular_speed * (30 / math.pi)
     if (
@@ -47,7 +50,7 @@ def _peak_speed(inputs, _context=None):
         or not num.is_finite(revolutions_per_minute)
         or (angle > 0 and angular_speed == 0)
     ):
-        raise num.InputRangeError("최대 각속도를 유한하게 표현할 수 없습니다.")
+        raise num.InputRangeError("The peak angular speed is not finite.")
     return {
         "outputs": {
             "peakAngularSpeed": q("angularSpeed", angular_speed, "r/min"),
@@ -87,6 +90,7 @@ register_formula(
             "The rotation angle is a non-negative magnitude excluding direction. Direction is controlled separately.",
             "The total time is at least the sum of the settling, acceleration and deceleration times. For a finite non-zero rotation, the acceleration and deceleration times must each be positive.",
             "Triangular velocity profiles (zero constant-velocity time) are included, but instantaneous velocity jumps are not.",
+            "settlingTime defaults to 0, when totalTime is the motion time alone.",
         ],
         "contract": {
             "schemaVersion": "fa.calc.graph-port-contract.v1",
@@ -96,7 +100,11 @@ register_formula(
         "inputs": {
             "angle": _quantity_descriptor("angle", "rad"),
             "totalTime": _quantity_descriptor("time", "s"),
-            "settlingTime": _quantity_descriptor("time", "s"),
+            "settlingTime": {
+                **_quantity_descriptor("time", "s"),
+                "required": False,
+                "default": {"kind": "literal", "value": 0},
+            },
             "accelerationTime": _quantity_descriptor("time", "s"),
             "decelerationTime": _quantity_descriptor("time", "s"),
         },

@@ -23,7 +23,7 @@ N=\left\lceil\frac{E_{\mathrm{target}}A}{\Phi_{\mathrm{luminaire}}UF\,MF}\right\
 | `luminaireFlux` | 광속 | lm | 필수 |  |
 | `utilizationFactor` | 비율 | – | 필수 |  |
 | `maintenanceFactor` | 비율 | – | 필수 |  |
-| `luminairePower` | 동력 | W | 필수 |  |
+| `luminairePower` | 동력 | W | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -39,6 +39,7 @@ N=\left\lceil\frac{E_{\mathrm{target}}A}{\Phi_{\mathrm{luminaire}}UF\,MF}\right\
 - 유지율은 선택된 광속의 초기 값에 적용되며 이미 감가된 유지 광속을 넣을 경우 감가를 중복해서는 안 됩니다.
 - 기구당 전력은 드라이버를 포함한 해당 운전 조건의 입력 전력입니다. 조광이나 배선·제어 손실은 별도로 반영해야 합니다.
 - 균제도, 눈부심, 배광, 비상조명, 자연광·국부조명 및 배선·제어 손실은 평가하지 않습니다.
+- luminairePower는 선택 입력입니다. 없으면 조명 기구 수와 조도를 계산하고 connectedPower는 빠집니다.
 
 **적용 조건**
 
@@ -57,7 +58,7 @@ N=\left\lceil\frac{E_{\mathrm{target}}A}{\Phi_{\mathrm{luminaire}}UF\,MF}\right\
 - DOE 광속법으로 조명기구 광속, 실내 조명률, 보수율, 면적에서 작업면 평균 수평조도를 추정하고, 최소 조명기구 수를 올림한 뒤 입력 조명기구 와트를 곱함.
 - `SRC-LIGHTING-01`: DOE FEMP Energy Efficiency and Indoor Environmental Quality Assessment Guide, 인쇄본 p. 11/PDF p. 16, §2.8: 광속법 평균 수평조도, 조명기구 균일 간격 및 직사각형 실내 가정, 주광·국부조명 제외. https://www.energy.gov/sites/default/files/2024-05/femp-energy-efficiency-indoor-environmental-quality-assessment-guide.pdf
 - `SRC-LIGHTING-02`: IES 정의 9.4.7: 실내 조명률은 작업면 광속을 조명기구 방출 광속으로 나눈 값이며, 주석에서 조명기구 광속과 램프 광속/CU를 구분함. https://ies.org/definitions/room-utilization-factor-utilance/
-- 기준 테스트: `lighting-lumen-method-count`
+- 기준 테스트: `lighting-lumen-method-count`, `test_side_outputs_left_out_elsewhere`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -70,7 +71,7 @@ N=\left\lceil\frac{E_{\mathrm{target}}A}{\Phi_{\mathrm{luminaire}}UF\,MF}\right\
     "luminaireFlux": "? lm",
     "utilizationFactor": "?",
     "maintenanceFactor": "?",
-    "luminairePower": "? W"
+    "luminairePower": "? W  (optional)"
   }
 }
 ```

@@ -21,12 +21,21 @@ A_{\mathrm{req}}=\frac{F_{\mathrm{req}}}{\Delta p},\quad D=\sqrt{\frac{4A_{\math
 | `requiredHoldingForce` | force | N | required |  |
 | `vacuumPressureDifference` | pressure | Pa (differential) | required |  |
 | `cupCount` | count | – | required |  |
+| `candidateCupDiameter` | length | m | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `requiredTotalArea` | area | m² |
 | `requiredAreaPerCup` | area | m² |
 | `idealCupDiameter` | length | m |
+| `candidateTotalArea` | area | m² |
+| `candidateHoldingForce` | force | N |
+| `candidateForceRatio` | ratio | – |
+| `candidateVerdict` | text | – |
+
+**Assumptions**
+
+- To check a cup already in mind, give candidateCupDiameter: the total area of cupCount such cups, n·π/4·D², the holding force Δp·A it gives at the same vacuum, its ratio to requiredHoldingForce and candidateVerdict 'sufficient' when that ratio is at least 1, otherwise 'insufficient', are reported beside the required area. The diameter is taken as the effective suction diameter.
 
 **Limitations**
 
@@ -44,7 +53,8 @@ A_{\mathrm{req}}=\frac{F_{\mathrm{req}}}{\Delta p},\quad D=\sqrt{\frac{4A_{\math
   "inputs": {
     "requiredHoldingForce": "? N",
     "vacuumPressureDifference": "? kPa(d)",
-    "cupCount": "?"
+    "cupCount": "?",
+    "candidateCupDiameter": "? mm  (optional)"
   }
 }
 ```
@@ -120,10 +130,10 @@ F_{\mathrm{TH}}=m\left(g+\frac{a_t}{\mu}+a_n\right)S
 
 `vacuum.suction-cup-holding-force.v1` · sizing · **source_verified** (equation checked against its cited source)
 
-Theoretical holding force of one or more suction cups from the cup diameter and the vacuum (pressure difference to ambient), with the allowable force after a safety factor.
+Theoretical holding force of one or more suction cups from the cup diameter and the vacuum (pressure difference to ambient), with the allowable force after a safety factor and the mass the cups can lift, F/(g·S).
 
 ```math
-F=\Delta p\,A\,n,\quad A=\frac{\pi d^2}{4},\quad F_{\mathrm{allow}}=\frac{F}{S}
+F=\Delta p\,A\,n,\quad A=\frac{\pi d^2}{4},\quad F_{\mathrm{allow}}=\frac{F}{S},\quad m=\frac{F}{gS}
 ```
 
 | Input | Quantity | Unit | Use | Allowed values |
@@ -138,6 +148,7 @@ F=\Delta p\,A\,n,\quad A=\frac{\pi d^2}{4},\quad F_{\mathrm{allow}}=\frac{F}{S}
 | `effectiveArea` | area | m² |
 | `theoreticalHoldingForce` | force | N |
 | `allowableHoldingForce` | force | N |
+| `liftableMass` | mass | kg |
 
 **Assumptions**
 
@@ -145,6 +156,7 @@ F=\Delta p\,A\,n,\quad A=\frac{\pi d^2}{4},\quad F_{\mathrm{allow}}=\frac{F}{S}
 - cupDiameter gives the effective area π·d²/4; the effective area of a real cup under vacuum differs from its nominal diameter, so use the manufacturer's effective diameter where it is given.
 - The force is for a pull normal to the surface on a smooth, sealed workpiece. Shear, peeling, porous or rough surfaces and leakage lower it; size the cups for the required holding force from vacuum.required-holding-force.v1.
 - safetyFactor is optional; Schmalz uses at least 1.5 for smooth, dense workpieces and 2 or more for critical, porous, rough or oiled ones.
+- liftableMass = F/(g·S) is the mass the cups can hold in a static vertical lift with the pull normal to the cups, g = 9.80665 m/s²; without safetyFactor it is the theoretical F/g with no margin. Acceleration of the move and a horizontal (shear) pull need vacuum.required-holding-force.v1.
 
 **Applies when**
 
@@ -161,7 +173,7 @@ F=\Delta p\,A\,n,\quad A=\frac{\pi d^2}{4},\quad F_{\mathrm{allow}}=\frac{F}{S}
 - Holding force as the pressure difference times the effective suction area, F = Δp × A, for n cups; the safety factor values are those the second source gives for sizing.
 - `SRC-SCHMALZ-SUCTION-CUPS-01`: https://www.schmalz.com/en/support/know-how/vacuum-knowledge/the-vacuum-system-and-its-components/vacuum-suction-cups, holding force F = Δp × A
 - `SRC-VACUUM-01`: https://www.schmalz.com/en-at/support/know-how/vacuum-knowledge/the-vacuum-system-and-its-components/system-design-calculation-example/theoretical-holding-force-of-a-suction-cup, safety factor S ≥ 1.5, ≥ 2.0 for critical workpieces
-- Golden tests: `test_suction_cup_holding_force`
+- Golden tests: `test_suction_cup_holding_force`, `test_suction_cup_liftable_mass`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 

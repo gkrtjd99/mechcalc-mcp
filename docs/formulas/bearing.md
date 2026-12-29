@@ -216,18 +216,25 @@ C_{\mathrm{req}}=P\left(\frac{N_{\mathrm{req}}}{10^6a_1a_{\mathrm{ISO}}}\right)^
 | `lifeExponent` | number | – | required | `3`, `3.3333333333333335` |
 | `angularSpeed` | angularSpeed | rad/s | required |  |
 | `requiredLife` | time | s | required |  |
-| `reliabilityFactor` | ratio | – | required |  |
-| `isoLifeModificationFactor` | ratio | – | required |  |
+| `reliabilityFactor` | ratio | – | optional; default 1 |  |
+| `isoLifeModificationFactor` | ratio | – | optional; default 1 |  |
+| `candidateDynamicLoadRating` | force | N | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `requiredDynamicLoadRating` | force | N |
 | `requiredRevolutions` | count | – |
+| `candidateLifeRevolutions` | count | – |
+| `candidateLifeHours` | time | s |
+| `candidateRatingRatio` | ratio | – |
+| `candidateVerdict` | text | – |
 
 **Assumptions**
 
 - The output is the mathematical lower bound of C from the ISO 281 basic rating life equation. In ISO 281 back-calculation, lifeExponent is 3 for balls or 10/3 for rollers.
 - The output is not a catalogue product selection or an approval of fitness for use. C₀, limiting speed, minimum load and operating environment are checked separately for each candidate.
+- reliabilityFactor a1 defaults to 1 (90 % reliability) and isoLifeModificationFactor aISO defaults to 1 (lubrication and contamination not evaluated), which gives the C needed for the basic rating life L10.
+- To check a bearing already in mind, give candidateDynamicLoadRating: its life under the same load, factors and exponent, L = a1·aISO·(C/P)^p·10⁶ in revolutions and hours, the ratio C_candidate/C_required and candidateVerdict 'sufficient' when that ratio is at least 1, otherwise 'insufficient', are reported beside the required C.
 
 **Applies when**
 
@@ -241,7 +248,7 @@ C_{\mathrm{req}}=P\left(\frac{N_{\mathrm{req}}}{10^6a_1a_{\mathrm{ISO}}}\right)^
 
 - Algebraic inverse of the ISO 281 basic or modified rating-life equation.
 - `SRC-SKF-ISO281-01`: SKF, Principles of bearing selection and application, pp. 34–35: algebraic inverse of ISO 281 L10=(C/P)^p. https://cdn.skfmediahub.skf.com/api/public/0901d19680495562/pdf_preview_medium/0901d19680495562_pdf_preview_medium.pdf
-- Golden tests: `bearing-required-rating-round-trip`
+- Golden tests: `bearing-required-rating-round-trip`, `test_bearing_life_factors_default_to_one`, `test_bearing_candidate_rating_life_and_verdict`, `test_bearing_candidate_uses_the_life_factors`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -253,8 +260,9 @@ C_{\mathrm{req}}=P\left(\frac{N_{\mathrm{req}}}{10^6a_1a_{\mathrm{ISO}}}\right)^
     "lifeExponent": "3 | 3.3333333333333335",
     "angularSpeed": "? rpm",
     "requiredLife": "? s",
-    "reliabilityFactor": "?",
-    "isoLifeModificationFactor": "?"
+    "reliabilityFactor": "1  (optional; default 1)",
+    "isoLifeModificationFactor": "1  (optional; default 1)",
+    "candidateDynamicLoadRating": "? N  (optional)"
   }
 }
 ```

@@ -6,10 +6,11 @@ from __future__ import annotations
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..verification_drives import RECORDS
 from .design_common import (
+    choice,
     contract,
+    fluid_density,
     optional_quantity,
     out,
     quantity,
@@ -19,7 +20,7 @@ from .design_common import (
     shown,
     step,
 )
-from .helpers import pressure_qv
+from .helpers import pressure_qv, register_formula
 
 STANDARD_GRAVITY = 9.80665  # m/s², standard acceleration of gravity
 WATER_DENSITY = 998.0  # kg/m³, water at about 20 °C
@@ -48,10 +49,12 @@ def _pump_power(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     steps = []
     if has_head:
         head = read(inputs, "head", "length")
-        density = read_optional(inputs, "density", "density", WATER_DENSITY)
+        density, density_rule = fluid_density(inputs, "density", WATER_DENSITY)
         if density <= 0:
             raise num.InputRangeError("density must be above 0.")
         hydraulic = density * STANDARD_GRAVITY * flow * head
+        if inputs.get("fluid") is not None:
+            steps.append(step("densityUsed", density_rule, "density", density, "kg/m³"))
         steps.append(step("hydraulicPower", "Ph = ρ·g·Q·H", "power", hydraulic, "kW"))
         trace = (
             f"Ph = {shown('density', density, 'kg/m³')} × 9.80665 m/s² × "
@@ -113,7 +116,7 @@ register_formula(
         "sourceIds": _source_ids("fluid.pump-power.v1"),
         "assumptions": [
             "Give exactly one of head (total differential head of the pump, in metres of the pumped liquid) or pressureRise (the pressure the pump adds between suction and discharge).",
-            "density is used only with head and defaults to 998 kg/m³, water at about 20 °C; give it for other liquids or temperatures. g is the standard 9.80665 m/s².",
+            "density is used only with head and defaults to 998 kg/m³, water at about 20 °C; give it for other liquids or temperatures, or give fluid 'water' (with fluidTemperature, default 20 °C) to read it from fluid.water-air-properties.v1. g is the standard 9.80665 m/s². A pressureRise may also be written as a water column (mH2O(d), mmH2O(d), conventional 9806.65 Pa per metre).",
             "pumpEfficiency and motorEfficiency are optional: without pumpEfficiency only the hydraulic power is given, and motorInputPower needs both. Take them from the pump curve at the duty point and the motor data sheet.",
             "Steady flow of an incompressible liquid. Choose the motor rating from the shaft power with a service margin; the motor input is the electrical power drawn at that load.",
         ],
@@ -125,7 +128,9 @@ register_formula(
                 **quantity("pressure", "Pa", required=False),
                 "pressureReference": "differential",
             },
-            "density": optional_quantity("density", "kg/m³", WATER_DENSITY),
+            "density": quantity("density", "kg/m³", required=False),
+            "fluid": choice(["water"], required=False),
+            "fluidTemperature": quantity("temperature", "K", required=False),
             "pumpEfficiency": quantity("ratio", "1", required=False),
             "motorEfficiency": quantity("ratio", "1", required=False),
         },

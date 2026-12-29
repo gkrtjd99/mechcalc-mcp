@@ -5,8 +5,7 @@ from __future__ import annotations
 import math
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import positive, q, qv
+from .helpers import positive, q, qv, register_formula
 
 
 def _descriptor(kind, unit):
@@ -42,7 +41,7 @@ def _positive_product(factors):
     exponent = 0
     for value in factors:
         if not num.is_finite(value) or value <= 0:
-            raise num.InputRangeError("질량 계산 인자는 유한한 양수여야 합니다.")
+            raise num.InputRangeError("The mass inputs must be finite positive numbers.")
         # log2(MAX_VALUE) can round to 1024 even though the value is finite.
         e = min(1023, math.floor(num.log2(value)))
         mantissa *= value / num.pow(2, e)
@@ -54,7 +53,7 @@ def _positive_product(factors):
             mantissa *= 2
             exponent -= 1
     if exponent > 1023 or exponent < -1075:
-        raise num.InputRangeError("질량 결과를 유한한 양수로 표현할 수 없습니다.")
+        raise num.InputRangeError("The mass is not a finite positive number.")
     # Scale from the minimum normal power when exponent is subnormal; 2^-1075
     # alone would round to zero before the mantissa can be applied.
     result = (
@@ -63,7 +62,7 @@ def _positive_product(factors):
         else mantissa * num.pow(2, exponent)
     )
     if not num.is_finite(result) or result == 0:
-        raise num.InputRangeError("질량 결과를 유한한 양수로 표현할 수 없습니다.")
+        raise num.InputRangeError("The mass is not a finite positive number.")
     return result
 
 
@@ -117,7 +116,7 @@ def _conical_frustum_mass(inputs, _context=None):
     r2 = positive(qv(inputs, "endRadius2", "length"), "endRadius2", True)
     R = num.nan_max(r1, r2)
     if R == 0:
-        raise num.InputRangeError("두 끝면 반지름이 모두 0인 원뿔대는 계산할 수 없습니다.")
+        raise num.InputRangeError("A frustum needs at least one end radius greater than 0.")
     t = num.div(num.nan_min(r1, r2), R)
     coefficient = (math.pi / 3) * (1 + t + t * t)
     return _result(_positive_product([rho, h, R, R, coefficient]), "ρπh(R²+Rr+r²)/3")

@@ -148,7 +148,8 @@ def test_tooth_forces_spur() -> None:
     out = exact("gear.tooth-forces.v1", pitchDiameter="100 mm", torque="50 N·m")
     assert close(out["tangentialForce"], 1000)
     assert close(out["radialForce"], 1000 * math.tan(math.radians(20)))
-    assert out["axialForce"] == 0 and out["power"] == 0
+    # No speed given: power and pitch-line velocity are left out rather than reported as 0.
+    assert out["axialForce"] == 0 and "power" not in out and "pitchLineVelocity" not in out
     assert close(out["normalForce"], 1000 / math.cos(math.radians(20)))
 
 

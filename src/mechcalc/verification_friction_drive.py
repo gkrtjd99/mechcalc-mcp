@@ -52,6 +52,7 @@ RECORDS: dict[str, dict[str, Any]] = {
             "test_disc_clutch_nptel_example_1",
             "test_disc_clutch_nptel_example_2",
             "test_disc_clutch_uniform_pressure",
+            "test_disc_clutch_from_axial_force",
         ],
     },
     "clutch.cone-torque-capacity.v1": {
@@ -70,7 +71,10 @@ RECORDS: dict[str, dict[str, Any]] = {
             "The extra axial force needed to engage the cone while slipping is not computed",
             "Engagement heat is not included",
         ],
-        "goldenTests": ["test_cone_clutch_hand_worked"],
+        "goldenTests": [
+            "test_cone_clutch_hand_worked",
+            "test_cone_clutch_from_axial_force",
+        ],
     },
     "brake.band-brake.v1": {
         "status": "source_verified",
@@ -89,7 +93,10 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Band-and-block brakes with separate blocks are not covered",
             "Holes for rivets or pins at the band ends are not deducted",
         ],
-        "goldenTests": ["test_band_brake_nptel_q2"],
+        "goldenTests": [
+            "test_band_brake_nptel_q2",
+            "test_band_brake_tensions_without_lining_pressure",
+        ],
     },
     "brake.band-lever-force.v1": {
         "status": "golden_tested",
@@ -129,7 +136,10 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Long pivoted shoes and internal expanding shoes are not covered",
             "Lining wear and drum deflection are not included",
         ],
-        "goldenTests": ["test_short_shoe_hand_worked"],
+        "goldenTests": [
+            "test_short_shoe_hand_worked",
+            "test_block_brake_forces_without_shoe_geometry",
+        ],
     },
     "brake.slip-energy-temperature-rise.v1": {
         "status": "source_verified",
@@ -156,6 +166,7 @@ RECORDS: dict[str, dict[str, Any]] = {
         "goldenTests": [
             "test_slip_energy_shigley_example_16_5",
             "test_clutch_engagement_energy_and_slip_time",
+            "test_slip_energy_without_heated_mass",
         ],
     },
     "flywheel.required-inertia.v1": {

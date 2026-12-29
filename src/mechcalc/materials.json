@@ -372,6 +372,54 @@
    "title": "Alleima 12R10 / 12R10 HV medical wire datasheet (product standard ASTM A313; JIS SUS 302/304-WPB)",
    "publisher": "Alleima (wire maker, Sweden)",
    "url": "https://www.alleima.com/de/technical-center/material-datasheets/wire/alleima-12r10--12r10-hv-medical-wire/"
+  },
+  "ASMAERO-6061T6": {
+   "short": "ASM Aerospace 6061-T6",
+   "title": "Aluminum 6061-T6; 6061-T651 (data points marked 'AA' provided by the Aluminum Association, NOT FOR DESIGN)",
+   "publisher": "Aerospace Specification Metals Inc. (ASM, aerospacemetals.com)",
+   "url": "https://www.aerospacemetals.com/wp-content/uploads/2023/06/Aluminum-6061-T6-6061-T651.pdf"
+  },
+  "ASMAERO-7075T6": {
+   "short": "ASM Aerospace 7075-T6",
+   "title": "Aluminum 7075-T6; 7075-T651 (data points marked 'AA' provided by the Aluminum Association, NOT FOR DESIGN)",
+   "publisher": "Aerospace Specification Metals Inc. (ASM, aerospacemetals.com)",
+   "url": "https://www.aerospacemetals.com/wp-content/uploads/2023/06/Aluminum-7075-T6-7075-T651.pdf"
+  },
+  "ENS-TECAFORM-AD": {
+   "short": "Ensinger TECAFORM AD",
+   "title": "Acetal POM-H natural - TECAFORM AD natural (product page with technical data)",
+   "publisher": "Ensinger GmbH",
+   "url": "https://www.ensingerplastics.com/en/shapes/acetal-tecaform-ad-natural-"
+  },
+  "CDA-C11000": {
+   "short": "copper.org C11000",
+   "title": "C11000 Electrolytic Tough Pitch copper (alloy data page)",
+   "publisher": "Copper Development Association (copper.org)",
+   "url": "https://alloys.copper.org/alloy/C11000"
+  },
+  "CDA-C51000": {
+   "short": "copper.org C51000",
+   "title": "C51000 Phosphor Bronze, 5% A (alloy data page)",
+   "publisher": "Copper Development Association (copper.org)",
+   "url": "https://alloys.copper.org/alloy/C51000"
+  },
+  "CDA-C93200": {
+   "short": "copper.org C93200",
+   "title": "C93200 High Leaded Tin Bronze (alloy data page)",
+   "publisher": "Copper Development Association (copper.org)",
+   "url": "https://alloys.copper.org/alloy/C93200"
+  },
+  "TIMET-6-4": {
+   "short": "TIMET TIMETAL 6-4 data sheet",
+   "title": "TIMETAL 6-4, 6-4 ELI & 6-4-.1Ru (Ti-6Al-4V) data sheet",
+   "publisher": "Titanium Metals Corporation (TIMET)",
+   "url": "https://www.timet.com/documents/datasheets/alpha-and-beta-alloys/timetal-6-4.pdf"
+  },
+  "EN1993-1-2": {
+   "short": "EN 1993-1-2:2005",
+   "title": "Eurocode 3: Design of steel structures - Part 1-2: General rules - Structural fire design (EN 1993-1-2:2005), clause 3.4.1.2 Specific heat",
+   "publisher": "CEN (European Committee for Standardization)",
+   "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1993.1.2.2005.pdf"
   }
  },
  "materials": [
@@ -504,6 +552,18 @@
       "source": "OVAKO-C45",
       "locator": "p. last, 'Other properties (typical values)'"
      }
+    ],
+    "specificHeat": [
+     {
+      "value": 460,
+      "valueMax": 480,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "C45 (EN), 50/100 °C, heat treatment not stated",
+      "source": "OVAKO-C45",
+      "locator": "p. last, 'Other properties (typical values)', column 'Specific heat capacity 50/100°C (J/kg °K)'",
+      "note": "Printed as 460 - 480 J/(kg·K)."
+     }
     ]
    }
   },
@@ -633,6 +693,18 @@
       "condition": "C45 (EN), mean 20-300 °C",
       "source": "OVAKO-C45",
       "locator": "p. last, 'Other properties (typical values)'"
+     }
+    ],
+    "specificHeat": [
+     {
+      "value": 460,
+      "valueMax": 480,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "C45 (EN), 50/100 °C, heat treatment not stated",
+      "source": "OVAKO-C45",
+      "locator": "p. last, 'Other properties (typical values)', column 'Specific heat capacity 50/100°C (J/kg °K)'",
+      "note": "Printed as 460 - 480 J/(kg·K)."
      }
     ]
    }
@@ -779,6 +851,18 @@
       "condition": "4140, room temperature",
       "source": "ABRAMS-4140",
       "locator": "heat conductivity statement"
+     }
+    ],
+    "specificHeat": [
+     {
+      "value": 460,
+      "valueMax": 480,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "42CrMo4, 50/100 °C, heat treatment not stated",
+      "source": "OVAKO-42CRMO4",
+      "locator": "p. last, 'Other properties (typical values)', column 'Specific heat capacity 50/100°C (J/kg °K)'",
+      "note": "Printed as 460 - 480 J/(kg·K)."
      }
     ]
    }
@@ -927,6 +1011,17 @@
       "source": "OSAKA-MONORAIL-2018",
       "locator": "Part I, 3-2.8 'temperature change (TH)', item (3) 1) (p. 15)",
       "note": "Printed as 12×10^-6."
+     }
+    ],
+    "specificHeat": [
+     {
+      "value": 440,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "structural carbon steel at 20 °C",
+      "source": "EN1993-1-2",
+      "locator": "clause 3.4.1.2, Eq. (3.2a) c = 425 + 7.73e-1·θ − 1.69e-3·θ² + 2.22e-6·θ³ J/(kg·K) at θ = 20 °C (439.8); scope clause 1.1(6): structural steel grades S235 to S460 of EN 10025",
+      "note": "EN 1993-1-2 gives one curve for structural carbon steels S235 to S460; SS400 is a structural carbon steel of the same kind (similar to S275JR), not an EN grade. 439.8 rounded to 440."
      }
     ]
    }
@@ -1110,6 +1205,17 @@
       "locator": "'Physical Properties A36' table, Hardness Rockwell | Brinell",
       "note": "Printed as B77 | 140."
      }
+    ],
+    "specificHeat": [
+     {
+      "value": 440,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "structural carbon steel at 20 °C",
+      "source": "EN1993-1-2",
+      "locator": "clause 3.4.1.2, Eq. (3.2a) c = 425 + 7.73e-1·θ − 1.69e-3·θ² + 2.22e-6·θ³ J/(kg·K) at θ = 20 °C (439.8); scope clause 1.1(6): structural steel grades S235 to S460 of EN 10025",
+      "note": "EN 1993-1-2 gives one curve for structural carbon steels S235 to S460; A36 is a structural carbon steel of the same kind (similar to S275JR), not an EN grade. 439.8 rounded to 440."
+     }
     ]
    }
   },
@@ -1210,6 +1316,26 @@
       "source": "KE-GJL-EN1561",
       "locator": "p. 1, 'Mechanical Properties', row 'Brinell Hardness HB'",
       "valueMax": 255
+     }
+    ],
+    "specificHeat": [
+     {
+      "value": 460,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "EN-GJL-250 (counterpart of FC250), mean 20-200 °C",
+      "source": "DOSSMANN-GJL-250",
+      "locator": "'Physikalische Eigenschaften von EN-GJL-250 -informativ-', row 'Spezifische Wärmekapazität'",
+      "note": "Printed as 20° - 200 °C = 460 J/(kg·K)."
+     },
+     {
+      "value": 460,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "EN-GJL grades of the table, mean 20-200 °C",
+      "source": "KE-GJL-EN1561",
+      "locator": "p. 1, 'Physical Properties', row 'Specific Thermal Capacity'",
+      "note": "Printed as 20° - 200° C = 460; 535 over 20-600 °C."
      }
     ]
    }
@@ -1423,6 +1549,32 @@
       "source": "CLF-304",
       "locator": "p. 4, 'Physical Properties': 9.4 BTU/hr/ft/F (16.2 W/m-K)"
      }
+    ],
+    "specificHeat": [
+     {
+      "value": 500,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "EN 1.4301 at 20 °C",
+      "source": "OTK-CORE",
+      "locator": "p. 9, Table 7, column 'Thermal capacity at 20 °C'"
+     },
+     {
+      "value": 500,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "302/304/304L/305, mean 0-100 °C",
+      "source": "ATI-304",
+      "locator": "p. 3, 'Specific Heat': 0.12 Btu/lb/°F, 500 J/kg•K"
+     },
+     {
+      "value": 500,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "304/304L, mean 0-100 °C",
+      "source": "CLF-304",
+      "locator": "p. 4, 'Physical Properties': Specific Heat 0.12 BTU/lbs./°F (0.50 kJ/kg/K)"
+     }
     ]
    }
   },
@@ -1617,6 +1769,25 @@
       "source": "OTK-SUPRA",
       "locator": "p. 7, Table 7"
      }
+    ],
+    "specificHeat": [
+     {
+      "value": 500,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "EN 1.4401 at 20 °C",
+      "source": "OTK-SUPRA",
+      "locator": "p. 7, Table 7, column 'Thermal capacity at 20 °C'"
+     },
+     {
+      "value": 500,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "316/316L, mean 0-100 °C",
+      "source": "CLF-316",
+      "locator": "p. 4, 'Physical Properties': Specific Heat 0.12 BTU/lbs./°F (0.50)",
+      "note": "The sheet prints the SI unit as kJ/g/K; 0.12 Btu/(lb·°F) is 0.50 kJ/(kg·K)."
+     }
     ]
    }
   },
@@ -1725,6 +1896,17 @@
       "source": "CRS-440C",
       "locator": "p. 2, 'Physical properties'",
       "note": "Converted from the printed 168 Btu·in/(h·ft²·°F)."
+     }
+    ],
+    "specificHeat": [
+     {
+      "value": 460.5,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "440C, mean 0-100 °C",
+      "source": "CRS-440C",
+      "locator": "p. 2, 'Physical properties': Mean specific heat 0.1100 Btu/lb/°F",
+      "note": "Converted from the printed 0.1100 Btu/(lb·°F)."
      }
     ]
    }
@@ -1894,6 +2076,25 @@
       "locator": "PDF p. 5 'TYPICAL PHYSICAL PROPERTIES' and §9.21 Thermal conductivity (PDF p. 82; 1160 Btu·in/(ft²·°F·h) also given)",
       "note": "Converted from the printed 0.40 cal/(cm·s·°C)."
      }
+    ],
+    "specificHeat": [
+     {
+      "value": 896,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "6061-T6/T651, temperature not stated",
+      "source": "ASMAERO-6061T6",
+      "locator": "'Thermal Properties', row 'Specific Heat Capacity': 0.896 J/g-°C"
+     },
+     {
+      "value": 963,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "6061 at 100 °C",
+      "source": "NASA-6061",
+      "locator": "PDF p. 5, 'TYPICAL PHYSICAL PROPERTIES': Specific Heat 0.23 cal/g °C at 100°C",
+      "note": "Converted from the printed 0.23 cal/(g·°C); at 100 °C, a little above the room-temperature value."
+     }
     ]
    }
   },
@@ -2054,6 +2255,24 @@
       "source": "ASM-AERO-6063-T5",
       "locator": "'Mechanical Properties' table, row 'Shear Modulus'"
      }
+    ],
+    "specificHeat": [
+     {
+      "value": 900,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "6063-T5, temperature not stated",
+      "source": "ASMAERO-6063T5",
+      "locator": "'Thermal Properties', row 'Specific Heat Capacity': 0.9 J/g-°C"
+     },
+     {
+      "value": 901,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "EN AW-6063 at 20 °C",
+      "source": "HYDRO-6063",
+      "locator": "p. 2, 'Physical Properties', column 'Specific Heat Capacity [J/kg⋅K]'"
+     }
     ]
    }
   },
@@ -2198,6 +2417,17 @@
       "source": "ONLINEMETALS-5052",
       "locator": "'Physical Properties 5052' table, -H32 column",
       "note": "Converted from the printed 3,700 ksi."
+     }
+    ],
+    "specificHeat": [
+     {
+      "value": 880,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "5052-H32, temperature not stated",
+      "source": "ASMAERO-5052H32",
+      "locator": "'Thermal Properties', row 'Specific Heat Capacity': 0.88 J/g-°C",
+      "note": "The sheet marks this value 'Estimated from trends in similar Al alloys'."
      }
     ]
    }
@@ -2370,6 +2600,25 @@
       "locator": "PDF p. 5 'TYPICAL PHYSICAL PROPERTIES'; §9.21 (PDF p. 114)",
       "note": "Converted from the printed 0.31 cal/(cm·s·°C)."
      }
+    ],
+    "specificHeat": [
+     {
+      "value": 960,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "7075-T6/T651, temperature not stated",
+      "source": "ASMAERO-7075T6",
+      "locator": "'Thermal Properties', row 'Specific Heat Capacity': 0.96 J/g-°C"
+     },
+     {
+      "value": 963,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "7075 at 100 °C",
+      "source": "NASA-7075",
+      "locator": "PDF p. 5, 'TYPICAL PHYSICAL PROPERTIES': Specific Heat 0.23 cal/g °C at 100°C",
+      "note": "Converted from the printed 0.23 cal/(g·°C); at 100 °C."
+     }
     ]
    }
   },
@@ -2506,6 +2755,17 @@
       "source": "ASM-AERO-2017-T4",
       "locator": "'Thermal Properties' table, row 'CTE, linear'",
       "note": "Sakane Shoji prints the same 23.6 for T4, 20-100 °C."
+     }
+    ],
+    "specificHeat": [
+     {
+      "value": 880,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "2017-T4/T451, temperature not stated",
+      "source": "ASM-AERO-2017-T4",
+      "locator": "'Thermal Properties', row 'Specific Heat Capacity': 0.88 J/g-°C",
+      "note": "The sheet marks this value 'Estimated from trends in similar Al alloys'."
      }
     ]
    }
@@ -2649,6 +2909,17 @@
       "source": "ONLINEMETALS-360",
       "locator": "'Physical Properties 360' table, -H02 column"
      }
+    ],
+    "specificHeat": [
+     {
+      "value": 376.8,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "at 20 °C",
+      "source": "CDA-C36000",
+      "locator": "'Physical Properties': Specific Heat Capacity 0.09 Btu/lb/F at 68 F",
+      "note": "Converted from the printed 0.09 Btu/(lb·°F)."
+     }
     ]
    }
   },
@@ -2767,6 +3038,16 @@
       "source": "ENS-TECAFORM-AH",
       "locator": "p. 1, Thermal, row 'Service temperature, short term'"
      }
+    ],
+    "specificHeat": [
+     {
+      "value": 1400,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "TECAFORM AH (POM-C), ISO 22007-4",
+      "source": "ENS-TECAFORM-AH",
+      "locator": "p. 1, Thermal, row 'Specific heat': 1.4 J/(g*K)"
+     }
     ]
    }
   },
@@ -2861,6 +3142,16 @@
       "condition": "Acetron H, continuous in air, 20 000 h",
       "source": "MCAM-ACETRON-H",
       "locator": "p. 1, Thermal, row 'Continuous allowable service temperature in air (20.000 hrs)'"
+     }
+    ],
+    "specificHeat": [
+     {
+      "value": 1300,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "TECAFORM AD natural (POM-H), ISO 22007-4",
+      "source": "ENS-TECAFORM-AD",
+      "locator": "table row 'Specific heat': 1.3 J/(g*K)"
      }
     ]
    },
@@ -2984,6 +3275,16 @@
       "source": "ENS-TECAST-T",
       "locator": "p. 1, Thermal, row 'Service temperature, short term'"
      }
+    ],
+    "specificHeat": [
+     {
+      "value": 1700,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "TECAST T (cast PA6), ISO 22007-4",
+      "source": "ENS-TECAST-T",
+      "locator": "p. 1, Thermal, row 'Specific heat': 1.7 J/(g*K)"
+     }
     ]
    }
   },
@@ -3079,6 +3380,16 @@
       "condition": "Polystone M, short term",
       "source": "ROE-POLYSTONE-M",
       "locator": "p. 1, Thermal, row 'Service temperature, short term (max.)'"
+     }
+    ],
+    "specificHeat": [
+     {
+      "value": 1900,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "Polystone M (PE-UHMW), DIN 52612",
+      "source": "ROE-POLYSTONE-M",
+      "locator": "p. 1, Thermal properties, row 'Thermal capacity': 1,90 kJ/(kg*K)"
      }
     ]
    }
@@ -3672,6 +3983,380 @@
       "source": "SHINKO-SUS-WIRE",
       "locator": "printed p. 3 (PDF p. 4), table '機械的性質', SUS304-WPB 2.90-4.00 mm: 1450～1700 N/mm²",
       "valueMax": 1700
+     }
+    ],
+    "specificHeat": [
+     {
+      "value": 500,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "ASTM A313 / SUS 302/304-WPB wire, 50-100 °C",
+      "source": "ALLEIMA-12R10",
+      "locator": "section 'Physical properties', 'Specific heat capacity': 500 J/kg °C in the temperature range 50 - 100°C"
+     }
+    ]
+   }
+  },
+  {
+   "id": "C11000",
+   "name": "Copper C11000 (electrolytic tough pitch)",
+   "family": "copper",
+   "condition": "physical properties, temper not stated",
+   "aliases": [
+    "C1100",
+    "copper",
+    "pure copper",
+    "ETP copper",
+    "Cu-ETP",
+    "CW004A",
+    "tough pitch copper",
+    "구리",
+    "순동"
+   ],
+   "equivalence": "JIS C1100 and EN Cu-ETP (CW004A) are the usual counterparts of C11000; the pairing is approximate.",
+   "properties": {
+    "density": [
+     {
+      "value": 8.91,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "at 20 °C, from the printed specific gravity 8.91",
+      "source": "CDA-C11000",
+      "locator": "'Physical Properties': Specific Gravity 8.91; Density 0.322 lb/cu in at 68 F"
+     }
+    ],
+    "elasticModulus": [
+     {
+      "value": 117.21,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "temper not stated",
+      "source": "CDA-C11000",
+      "locator": "'Physical Properties': Modulus of Elasticity in Tension 17000 ksi",
+      "note": "Converted from the printed 17000 ksi."
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 44.13,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "temper not stated",
+      "source": "CDA-C11000",
+      "locator": "'Physical Properties': Modulus of Rigidity 6400 ksi",
+      "note": "Converted from the printed 6400 ksi."
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 16.92,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "mean 20-100 °C",
+      "source": "CDA-C11000",
+      "locator": "'Physical Properties': Coefficient of Thermal Expansion 9.4 x 10^-6 per F (68-212 F)",
+      "note": "Converted from the printed 9.4×10⁻⁶/°F."
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 391.1,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "at 20 °C",
+      "source": "CDA-C11000",
+      "locator": "'Physical Properties': Thermal Conductivity 226 Btu/sq ft/ft hr/F at 68 F",
+      "note": "Converted from the printed 226 Btu·ft/(ft²·h·°F)."
+     }
+    ],
+    "specificHeat": [
+     {
+      "value": 385.2,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "at 20 °C",
+      "source": "CDA-C11000",
+      "locator": "'Physical Properties': Specific Heat Capacity 0.092 Btu/lb/F at 68 F",
+      "note": "Converted from the printed 0.092 Btu/(lb·°F)."
+     }
+    ]
+   }
+  },
+  {
+   "id": "C51000",
+   "name": "Phosphor bronze C51000 (5 % tin)",
+   "family": "copper alloy",
+   "condition": "physical properties, temper not stated",
+   "aliases": [
+    "C5102",
+    "phosphor bronze",
+    "CuSn5",
+    "bronze",
+    "인청동",
+    "청동"
+   ],
+   "equivalence": "JIS C5102 and EN CuSn5 are the usual counterparts of C51000; the pairing is approximate.",
+   "properties": {
+    "density": [
+     {
+      "value": 8.86,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "at 20 °C, from the printed specific gravity 8.86",
+      "source": "CDA-C51000",
+      "locator": "'Physical Properties': Specific Gravity 8.86; Density 0.32 lb/cu in at 68 F"
+     }
+    ],
+    "elasticModulus": [
+     {
+      "value": 110.32,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "temper not stated",
+      "source": "CDA-C51000",
+      "locator": "'Physical Properties': Modulus of Elasticity in Tension 16000 ksi",
+      "note": "Converted from the printed 16000 ksi."
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 41.37,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "temper not stated",
+      "source": "CDA-C51000",
+      "locator": "'Physical Properties': Modulus of Rigidity 6000 ksi",
+      "note": "Converted from the printed 6000 ksi."
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 17.82,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "mean 20-300 °C",
+      "source": "CDA-C51000",
+      "locator": "'Physical Properties': Coefficient of Thermal Expansion 9.9 x 10^-6 per F (68-572 F)",
+      "note": "Converted from the printed 9.9×10⁻⁶/°F."
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 69.2,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "at 20 °C",
+      "source": "CDA-C51000",
+      "locator": "'Physical Properties': Thermal Conductivity 40 Btu/sq ft/ft hr/F at 68 F",
+      "note": "Converted from the printed 40 Btu·ft/(ft²·h·°F)."
+     }
+    ],
+    "specificHeat": [
+     {
+      "value": 376.8,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "at 20 °C",
+      "source": "CDA-C51000",
+      "locator": "'Physical Properties': Specific Heat Capacity 0.09 Btu/lb/F at 68 F",
+      "note": "Converted from the printed 0.09 Btu/(lb·°F)."
+     }
+    ]
+   }
+  },
+  {
+   "id": "C93200",
+   "name": "High-leaded tin bronze C93200 (SAE 660 bearing bronze)",
+   "family": "copper alloy",
+   "condition": "as cast",
+   "aliases": [
+    "SAE 660",
+    "bearing bronze",
+    "leaded tin bronze",
+    "bronze",
+    "청동",
+    "베어링 청동"
+   ],
+   "properties": {
+    "density": [
+     {
+      "value": 8.91,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "at 20 °C, from the printed specific gravity 8.91",
+      "source": "CDA-C93200",
+      "locator": "'Physical Properties': Specific Gravity 8.91; Density 0.322 lb/cu in at 68 F"
+     }
+    ],
+    "elasticModulus": [
+     {
+      "value": 99.97,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "as cast",
+      "source": "CDA-C93200",
+      "locator": "'Physical Properties': Modulus of Elasticity in Tension 14500 ksi",
+      "note": "Converted from the printed 14500 ksi."
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 18.0,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "mean 20-100 °C",
+      "source": "CDA-C93200",
+      "locator": "'Physical Properties': Coefficient of Thermal Expansion 10 x 10^-6 per F (68-212 F)",
+      "note": "Converted from the printed 10×10⁻⁶/°F."
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 58.2,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "at 20 °C",
+      "source": "CDA-C93200",
+      "locator": "'Physical Properties': Thermal Conductivity 33.6 Btu/sq ft/ft hr/F at 68 F",
+      "note": "Converted from the printed 33.6 Btu·ft/(ft²·h·°F)."
+     }
+    ],
+    "specificHeat": [
+     {
+      "value": 376.8,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "at 20 °C",
+      "source": "CDA-C93200",
+      "locator": "'Physical Properties': Specific Heat Capacity 0.09 Btu/lb/F at 68 F",
+      "note": "Converted from the printed 0.09 Btu/(lb·°F)."
+     }
+    ]
+   }
+  },
+  {
+   "id": "Ti-6Al-4V",
+   "name": "Titanium alloy Ti-6Al-4V (Grade 5), annealed",
+   "family": "titanium alloy",
+   "condition": "annealed bar and plate (ASTM B348 / B265)",
+   "aliases": [
+    "Ti6Al4V",
+    "Ti-6-4",
+    "Ti64",
+    "Ti Grade 5",
+    "TIMETAL 6-4",
+    "UNS R56400",
+    "R56400",
+    "titanium",
+    "티타늄",
+    "64 titanium"
+   ],
+   "properties": {
+    "yieldStrength": [
+     {
+      "value": 828,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "annealed bar, under 3 in (76 mm), ASTM B348, L",
+      "source": "TIMET-6-4",
+      "locator": "p. 2, Table 3 'Minimum Tensile Properties of TIMETAL 6-4', row '< 3.00 RD or Thk., Annealed, ASTM B348'",
+      "note": "Printed as 120 ksi (828 MPa)."
+     }
+    ],
+    "ultimateStrength": [
+     {
+      "value": 895,
+      "unit": "MPa",
+      "basis": "minimum",
+      "condition": "annealed bar, under 3 in (76 mm), ASTM B348, L",
+      "source": "TIMET-6-4",
+      "locator": "p. 2, Table 3 'Minimum Tensile Properties of TIMETAL 6-4', row '< 3.00 RD or Thk., Annealed, ASTM B348'",
+      "note": "Printed as 130 ksi (895 MPa)."
+     }
+    ],
+    "elongation": [
+     {
+      "value": 10,
+      "unit": "%",
+      "basis": "minimum",
+      "condition": "annealed bar, under 3 in (76 mm), ASTM B348",
+      "source": "TIMET-6-4",
+      "locator": "p. 2, Table 3 'Minimum Tensile Properties of TIMETAL 6-4', row '< 3.00 RD or Thk., Annealed, ASTM B348'"
+     }
+    ],
+    "elasticModulus": [
+     {
+      "value": 107,
+      "valueMax": 122,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "at 20 °C; depends on texture and heat treatment",
+      "source": "TIMET-6-4",
+      "locator": "p. 1, Table 2 'Physical Properties', row 'Young's Modulus': 107-122 GPa",
+      "note": "Printed as 107-122 GPa."
+     }
+    ],
+    "shearModulus": [
+     {
+      "value": 41,
+      "valueMax": 45,
+      "unit": "GPa",
+      "basis": "typical",
+      "condition": "at 20 °C",
+      "source": "TIMET-6-4",
+      "locator": "p. 1, Table 2 'Physical Properties', row 'Shear Modulus': 41-45 GPa",
+      "note": "Printed as 41-45 GPa."
+     }
+    ],
+    "poissonRatio": [
+     {
+      "value": 0.31,
+      "basis": "typical",
+      "condition": "at 20 °C",
+      "source": "TIMET-6-4",
+      "locator": "p. 1, Table 2 'Physical Properties', row 'Poisson's Ratio'"
+     }
+    ],
+    "density": [
+     {
+      "value": 4.42,
+      "unit": "g/cm³",
+      "basis": "typical",
+      "condition": "at 22 °C",
+      "source": "TIMET-6-4",
+      "locator": "p. 1, Table 2 'Physical Properties', row 'Density'"
+     }
+    ],
+    "thermalExpansion": [
+     {
+      "value": 9.0,
+      "unit": "ppm/K",
+      "basis": "typical",
+      "condition": "mean 0-100 °C",
+      "source": "TIMET-6-4",
+      "locator": "p. 1, Table 2 'Physical Properties', row 'Mean Coefficient of Thermal Expansion' (0-100 °C)",
+      "note": "Printed as 9.0×10⁻⁶ m/(m·°C); 9.4 over 20-425 °C."
+     }
+    ],
+    "thermalConductivity": [
+     {
+      "value": 6.6,
+      "unit": "W/(m·K)",
+      "basis": "typical",
+      "condition": "mill annealed, at 20 °C",
+      "source": "TIMET-6-4",
+      "locator": "p. 1, Table 2 'Physical Properties', row 'Thermal Conductivity'"
+     }
+    ],
+    "specificHeat": [
+     {
+      "value": 580,
+      "unit": "J/(kg·K)",
+      "basis": "typical",
+      "condition": "at 20 °C",
+      "source": "TIMET-6-4",
+      "locator": "p. 1, Table 2 'Physical Properties', row 'Specific Heat': 0.580 J g-1 K-1 at 20 °C",
+      "note": "0.670 J/(g·K) at 425 °C on the same sheet."
      }
     ]
    }

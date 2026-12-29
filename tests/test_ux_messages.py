@@ -28,7 +28,8 @@ def test_wrong_input_name_suggests_the_close_name_and_lists_what_is_missing():
     message = result["message"]
     assert "'pressure'" in message and "gaugePressure" in message
     assert "Did you mean" in message
-    assert "Required inputs still missing: gaugePressure, effectiveArea" in message
+    # effectiveArea may be replaced by boreDiameter, so only the pressure is always required.
+    assert "Required inputs still missing: gaugePressure." in message
 
 
 def test_wrong_input_name_in_a_chain_and_in_the_engine():
@@ -104,8 +105,21 @@ def test_in_domain_queries_are_strong_and_keep_their_order(query):
     found = mcp_server.search_formulas(query)
     assert "note" not in found
     assert found["items"][0]["match"] == "strong"
-    ranked = [f["id"] for f, _ in catalog.search(query, limit=200) if engine.is_runnable(f)]
-    assert [item["formula_id"] for item in found["items"]] == ranked[:5]
+    # The search order, with the strong matches of the first 20 moved ahead of the rest, and
+    # among those the ones that only take the asked quantity as an input last.
+    pool = [f for f, _ in catalog.search(query, limit=200) if engine.is_runnable(f)][:20]
+    roles = dict(zip((f["id"] for f in pool), catalog.quantity_roles(pool, query), strict=True))
+    strong = [
+        f["id"]
+        for f in pool
+        if mcp_server._match_level(
+            catalog.relevance(f, query)["coverage"], catalog.relevance(f, query)["anchored"]
+        )
+        == "strong"
+    ]
+    strong.sort(key=lambda formula_id: roles[formula_id] == "takes")
+    expected = strong + [f["id"] for f in pool if f["id"] not in strong]
+    assert [item["formula_id"] for item in found["items"]] == expected[:5]
 
 
 @pytest.mark.parametrize("query", OUT_OF_DOMAIN)

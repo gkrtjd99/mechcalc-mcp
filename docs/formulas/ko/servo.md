@@ -28,18 +28,21 @@ T_b = \frac{\max(0,mg|\sin\theta|-f)P_h}{2\pi i\eta}S
 |---|---|---|---|---|
 | `mass` | 질량 | kg | 필수 |  |
 | `travelPerRevolution` | 길이 | m | 필수 |  |
-| `gearRatio` | 비율 | – | 필수 |  |
+| `gearRatio` | 비율 | – | 선택; 기본값 1 |  |
 | `efficiency` | 비율 | – | 필수 |  |
 | `safetyFactor` | 비율 | – | 필수 |  |
 | `guideResistance` | 힘 | N | 선택; 기본값 0 N |  |
 | `incline` | 각도 | rad | 선택; 기본값 1.5707963267948966 rad |  |
 | `holdingMass` | 질량 | kg | 선택; 기본값은 `mass`과 같음 |  |
+| `candidateBrakeTorque` | 토크 | N·m | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `requiredBrakeTorque` | 토크 | N·m |
 | `netHoldingForce` | 힘 | N |
 | `holdingMass` | 질량 | kg |
+| `candidateTorqueRatio` | 비율 | – |
+| `candidateVerdict` | 텍스트 | – |
 
 **가정**
 
@@ -51,6 +54,8 @@ T_b = \frac{\max(0,mg|\sin\theta|-f)P_h}{2\pi i\eta}S
 - holdingMass 는 정지 상태에서 실제로 걸리는 질량입니다(예: 워크를 내려놓아 테이블 질량만 남는 조건). 0 이거나 지정하지 않으면 mass 를 사용합니다. 예시 수직 선정예는 워크 질량 m2=0 인 40 kg 조건으로 Ts 를 계산합니다.
 - η는 정방향 효율이며 분모에 두는 이 값은 역구동 토크를 직접 계산한 값이 아니라 보수적 추정입니다. 실제 역구동에는 제조사의 역효율과 기어 전달 조건이 필요합니다.
 - 이 식은 중력과 명시된 안내 저항만 다룹니다. 외력, 정지 후 하중 변화, 충격, 브레이크의 실제 장착 축·마모·동작 조건과 비상 제동은 별도 검토합니다.
+- 감속비 gearRatio i(모터 회전수 / 구동축 회전수)는 기본값 1로, 직결 구동축에 단 브레이크로 봅니다.
+- 생각해 둔 브레이크가 충분한지 보려면 candidateBrakeTorque에 그 브레이크의 정격 정지 유지 토크를 requiredBrakeTorque와 같은 축 기준으로 넣어 주세요. 비 T_candidate/T_b와, 그 비가 1 이상이면 'sufficient', 아니면 'insufficient'인 candidateVerdict를 필요 토크와 함께 보여 줍니다.
 
 **적용 조건**
 
@@ -67,6 +72,7 @@ T_b = \frac{\max(0,mg|\sin\theta|-f)P_h}{2\pi i\eta}S
 - 정방향 구동 효율을 사용한 유지 하중 추정값; 측정된 역구동 토크나 브레이크 적합성 판정이 아님.
 - `SRC-BALLSCREW-03`: https://tech.thk.com/en/products/pdf/en_b15_006.pdf, 인쇄본 B15-7 식 1과 식 3에서 구동 토크와 역구동 토크를 구분함
 - `SRC-DRIVE-01`: https://www.yaskawa.com/delegate/getAttachment?cmd=documents&documentId=YEA-SIA-S800-32.2&documentName=YEA-SIA-S800-32.2.pdf, 5.4.4절 유지 브레이크(holding brake)
+- 기준 테스트: `test_defaults_for_gear_ratio_gravity_settling_and_vertical_move`, `test_brake_candidate_torque_ratio`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -76,12 +82,13 @@ T_b = \frac{\max(0,mg|\sin\theta|-f)P_h}{2\pi i\eta}S
   "inputs": {
     "mass": "? kg",
     "travelPerRevolution": "? mm",
-    "gearRatio": "?",
+    "gearRatio": "1  (optional; default 1)",
     "efficiency": "?",
     "safetyFactor": "?",
     "guideResistance": "0 N  (optional; default 0 N)",
     "incline": "1.5707963267948966 rad  (optional; default 1.5707963267948966 rad)",
-    "holdingMass": "? kg  (optional; defaults to mass)"
+    "holdingMass": "? kg  (optional; defaults to mass)",
+    "candidateBrakeTorque": "? N·m  (optional)"
   }
 }
 ```
@@ -473,8 +480,8 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
 | `totalInertia` | 관성 모멘트 | kg·m² | 필수 |  |
 | `initialAngularSpeed` | 각속도 | rad/s | 필수 |  |
 | `finalAngularSpeed` | 각속도 | rad/s | 필수 |  |
-| `movingMass` | 질량 | kg | 필수 |  |
-| `verticalDisplacement` | 길이 | m | 필수 |  |
+| `movingMass` | 질량 | kg | 선택 |  |
+| `verticalDisplacement` | 길이 | m | 선택; 기본값 0 m |  |
 | `recoveryEfficiency` | 비율 | – | 필수 |  |
 
 | 출력 | 물리량 | 단위 |
@@ -488,6 +495,7 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
 
 - verticalDisplacement는 종료 높이에서 시작 높이를 뺀 값입니다.
 - 하강은 음수이고 상승은 양수입니다.
+- verticalDisplacement는 기본값 0(수평축 또는 회전축)이며, movingMass는 이 값이 0이 아닐 때만 필요합니다.
 - DC 버스, 저항기, 공유 버스의 실제 허용 에너지는 제공된 자료로 별도 검증합니다.
 
 **적용 조건**
@@ -503,7 +511,7 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
 
 - 운동 에너지와 중력 위치 에너지의 감소량에 회수 가능 효율을 곱하고, 0 미만은 0으로 처리한 값.
 - `SRC-DRIVE-01`: 감속 중인 관성 및 수직 하중으로부터의 회생 에너지 산정
-- 기준 테스트: `regen-horizontal`, `regen-descending`
+- 기준 테스트: `regen-horizontal`, `regen-descending`, `test_defaults_for_gear_ratio_gravity_settling_and_vertical_move`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -514,8 +522,8 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
     "totalInertia": "? kg·m²",
     "initialAngularSpeed": "? rpm",
     "finalAngularSpeed": "? rpm",
-    "movingMass": "? kg",
-    "verticalDisplacement": "? mm",
+    "movingMass": "? kg  (optional)",
+    "verticalDisplacement": "0 m  (optional; default 0 m)",
     "recoveryEfficiency": "?"
   }
 }

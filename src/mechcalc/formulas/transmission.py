@@ -7,9 +7,9 @@ from typing import Any
 
 from .. import numeric as num
 from ..checks import require_at_most
-from ..registry import register_formula
 from ..values import validation_list_value, validation_result
-from .helpers import positive, q, qv
+from .design_common import acceleration_from_time, acceleration_step
+from .helpers import positive, q, qv, register_formula
 
 CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
 
@@ -63,7 +63,7 @@ def _calculate_gearbox_kinematics(inputs: dict[str, Any], context: Any = None) -
     given = [n for n in ("loadAngularSpeed", "loadTorque", "loadInertia") if n in inputs]
     if not given:
         raise num.InputRangeError(
-            "loadAngularSpeed, loadTorque, loadInertia 중 하나 이상이 필요합니다."
+            "Give at least one of loadAngularSpeed, loadTorque or loadInertia."
         )
     outputs: dict[str, Any] = {}
     if "loadAngularSpeed" in inputs:
@@ -71,11 +71,11 @@ def _calculate_gearbox_kinematics(inputs: dict[str, Any], context: Any = None) -
         outputs["motorAngularSpeed"] = q("angularSpeed", speed * ratio, "r/min")
     if "loadTorque" in inputs:
         if "efficiency" not in inputs:
-            raise num.InputRangeError("loadTorque를 환산하려면 efficiency가 필요합니다.")
+            raise num.InputRangeError("loadTorque needs efficiency to be converted.")
         torque = qv(inputs, "loadTorque", "torque")
         efficiency = positive(qv(inputs, "efficiency", "ratio"), "efficiency")
         if efficiency > 1:
-            raise num.InputRangeError("efficiency는 1 이하여야 합니다.")
+            raise num.InputRangeError("efficiency must be at most 1.")
         outputs["motorLoadTorque"] = q("torque", num.div(torque, ratio * efficiency), "N·m")
     if "loadInertia" in inputs:
         inertia = positive(qv(inputs, "loadInertia", "inertia"), "loadInertia", True)
@@ -175,37 +175,119 @@ register_formula(
 )
 
 
+def _axis_motion(
+    inputs: dict[str, Any], radius: float, rotary_name: str
+) -> tuple[dict[str, Any], list[dict[str, Any]], str]:
+    """Speed and acceleration outputs of a pulley or pinion axis of pitch radius ``radius``:
+    the speed from linearSpeed or the rotary speed ``rotary_name`` (v = ω·r), the acceleration
+    given or from accelerationTime (a = v/t); each is left out when nothing gives it."""
+    has_linear = inputs.get("linearSpeed") is not None
+    has_rotary = inputs.get(rotary_name) is not None
+    if has_linear and has_rotary:
+        raise num.InputRangeError(f"Give linearSpeed or {rotary_name}, not both.")
+    outputs: dict[str, Any] = {}
+    steps: list[dict[str, Any]] = []
+    trace = ""
+    speed = None
+    if has_linear:
+        speed = qv(inputs, "linearSpeed", "speed")  # signed: the direction of travel
+        omega = speed / radius
+        outputs[rotary_name] = q("angularSpeed", omega, "r/min")
+        steps.append(
+            {
+                "label": "angular speed",
+                "expression": "omega = v / r",
+                "value": omega,
+                "unit": "rad/s",
+            }
+        )
+    elif has_rotary:
+        omega = positive(qv(inputs, rotary_name, "angularSpeed"), rotary_name, True)
+        speed = omega * radius
+        outputs["linearSpeed"] = q("speed", speed, "mm/s")
+        steps.append(
+            {"label": "linear speed", "expression": "v = omega r", "value": speed, "unit": "m/s"}
+        )
+    acceleration, derived = acceleration_from_time(
+        inputs,
+        "linearAcceleration",
+        speed,
+        f"linearSpeed or {rotary_name}",
+        required=False,
+        signed=True,
+    )
+    if acceleration is not None:
+        if derived:
+            outputs["linearAcceleration"] = q("acceleration", acceleration, "m/s²")
+            steps.append(acceleration_step("linearAcceleration", acceleration))
+            trace = f"; a = v/t = {_n(acceleration)} m/s²"
+        alpha = acceleration / radius
+        name = rotary_name.replace("AngularSpeed", "AngularAcceleration")
+        outputs[name] = q("angularAcceleration", alpha, "rad/s²")
+        steps.append(
+            {
+                "label": "angular acceleration",
+                "expression": "alpha = a / r",
+                "value": alpha,
+                "unit": "rad/s²",
+            }
+        )
+    return outputs, steps, trace
+
+
+_AXIS_MOTION_ASSUMPTION = (
+    "linearSpeed and linearAcceleration are optional; the load torque needs neither. Give the "
+    "speed as linearSpeed or as the rotational speed of the {part} ({name}, v = ω·r), and the "
+    "acceleration as linearAcceleration or as accelerationTime with a speed (a = v/t, constant "
+    "from rest to the top speed). Each speed or acceleration output is left out when nothing "
+    "gives it."
+)
+
+
 def _calculate_belt_pulley_drive(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     force = qv(inputs, "resistingForce", "force")
-    speed = qv(inputs, "linearSpeed", "speed")
-    acceleration = qv(inputs, "linearAcceleration", "acceleration")
-    pitch = positive(qv(inputs, "beltPitch", "length"), "beltPitch")
-    teeth = positive(qv(inputs, "pulleyTeeth", "count"), "pulleyTeeth")
-    if not num.is_integer(teeth):
-        raise num.InputRangeError("pulleyTeeth는 양의 정수여야 합니다.")
+    by_teeth = inputs.get("beltPitch") is not None or inputs.get("pulleyTeeth") is not None
+    by_diameter = inputs.get("pitchDiameter") is not None
+    if by_teeth == by_diameter:
+        raise num.InputRangeError("Give beltPitch with pulleyTeeth, or pitchDiameter, not both.")
+    if by_teeth:
+        if inputs.get("beltPitch") is None or inputs.get("pulleyTeeth") is None:
+            raise num.InputRangeError("beltPitch and pulleyTeeth go together.")
+        pitch = positive(qv(inputs, "beltPitch", "length"), "beltPitch")
+        teeth = positive(qv(inputs, "pulleyTeeth", "count"), "pulleyTeeth")
+        if not num.is_integer(teeth):
+            raise num.InputRangeError("pulleyTeeth must be a positive integer.")
+    else:
+        diameter = positive(qv(inputs, "pitchDiameter", "length"), "pitchDiameter")
     efficiency = positive(qv(inputs, "efficiency", "ratio"), "efficiency")
     if efficiency > 1:
-        raise num.InputRangeError("efficiency는 1 이하여야 합니다.")
-    radius = pitch * teeth / (2 * math.pi)
+        raise num.InputRangeError("efficiency must be at most 1.")
+    if by_teeth:
+        radius = pitch * teeth / (2 * math.pi)
+        radius_trace = f"r = {_n(pitch)}×{_n(teeth)}/(2π) = {_n(radius)} m"
+        radius_expression = "r = p z / (2 pi)"
+    else:
+        radius = diameter / 2
+        radius_trace = f"r = {_n(diameter)}/2 = {_n(radius)} m"
+        radius_expression = "r = D / 2"
     load_torque = force * radius / efficiency
-    angular_speed = num.div(speed, radius)
-    angular_acceleration = num.div(acceleration, radius)
+    motion, motion_steps, motion_trace = _axis_motion(inputs, radius, "pulleyAngularSpeed")
     return {
         "outputs": {
             "pitchRadius": q("length", radius, "mm"),
             "pulleyLoadTorque": q("torque", load_torque, "N·m"),
-            "pulleyAngularSpeed": q("angularSpeed", angular_speed, "r/min"),
-            "pulleyAngularAcceleration": q("angularAcceleration", angular_acceleration, "rad/s²"),
+            **motion,
         },
         "calculation": {
             "numericExpression": (
-                f"r = {_n(pitch)}×{_n(teeth)}/(2π) = {_n(radius)} m;"
+                f"{radius_trace};"
                 f" T_load = {_n(force)}×{_n(radius)}/{_n(efficiency)} = {_n(load_torque)} N·m"
+                f"{motion_trace}"
             ),
             "steps": [
                 {
                     "label": "pitch radius",
-                    "expression": "r = p z / (2 pi)",
+                    "expression": radius_expression,
                     "value": radius,
                     "unit": "m",
                 },
@@ -215,18 +297,7 @@ def _calculate_belt_pulley_drive(inputs: dict[str, Any], context: Any = None) ->
                     "value": load_torque,
                     "unit": "N·m",
                 },
-                {
-                    "label": "angular speed",
-                    "expression": "omega = v / r",
-                    "value": angular_speed,
-                    "unit": "rad/s",
-                },
-                {
-                    "label": "angular acceleration",
-                    "expression": "alpha = a / r",
-                    "value": angular_acceleration,
-                    "unit": "rad/s²",
-                },  # noqa: E501
+                *motion_steps,
             ],
         },
     }
@@ -239,22 +310,33 @@ register_formula(
         "titleEn": "Timing belt axis resisting torque and kinematics",
         "domain": "타이밍 벨트",
         "summary": "Only the resisting force is converted to load torque; the mass acceleration component is left to the reflected inertia calculation.",
-        "latex": r"r_p=\frac{pz}{2\pi},\quad T_L=\frac{F_rr_p}{\eta},\quad \omega=\frac{v}{r_p},\quad \alpha=\frac{a}{r_p}",
+        "latex": r"r_p=\frac{pz}{2\pi}=\frac{D}{2},\quad T_L=\frac{F_rr_p}{\eta},\quad \omega=\frac{v}{r_p},\quad \alpha=\frac{a}{r_p}",
         "sourceIds": ["SRC-BELT-01", "SRC-BELT-02", "SRC-MOTOR-01"],
+        "assumptions": [
+            "Give beltPitch with pulleyTeeth (a toothed pulley, r = p·z/(2π)), or pitchDiameter D, the pitch diameter of a pulley or the diameter of a drum or roller to the belt or rope centre line (r = D/2), but not both.",
+            _AXIS_MOTION_ASSUMPTION.format(part="pulley", name="pulleyAngularSpeed"),
+        ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
             "resistingForce": quantity_descriptor("force", "N"),
-            "linearSpeed": quantity_descriptor("speed", "m/s"),
-            "linearAcceleration": quantity_descriptor("acceleration", "m/s²"),
-            "beltPitch": quantity_descriptor("length", "m"),
-            "pulleyTeeth": quantity_descriptor("count", "1"),
+            "linearSpeed": quantity_descriptor("speed", "m/s", {"required": False}),
+            "pulleyAngularSpeed": quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
+            "linearAcceleration": quantity_descriptor("acceleration", "m/s²", {"required": False}),
+            "accelerationTime": quantity_descriptor("time", "s", {"required": False}),
+            "beltPitch": quantity_descriptor("length", "m", {"required": False}),
+            "pulleyTeeth": quantity_descriptor("count", "1", {"required": False}),
+            "pitchDiameter": quantity_descriptor("length", "m", {"required": False}),
             "efficiency": quantity_descriptor("ratio", "1"),
         },
         "outputs": {
             "pitchRadius": quantity_descriptor("length", "m"),
             "pulleyLoadTorque": quantity_descriptor("torque", "N·m"),
-            "pulleyAngularSpeed": quantity_descriptor("angularSpeed", "rad/s"),
-            "pulleyAngularAcceleration": quantity_descriptor("angularAcceleration", "rad/s²"),
+            "pulleyAngularSpeed": quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
+            "linearSpeed": quantity_descriptor("speed", "m/s", {"required": False}),
+            "linearAcceleration": quantity_descriptor("acceleration", "m/s²", {"required": False}),
+            "pulleyAngularAcceleration": quantity_descriptor(
+                "angularAcceleration", "rad/s²", {"required": False}
+            ),
         },
         "calculate": _calculate_belt_pulley_drive,
     }
@@ -312,32 +394,29 @@ register_formula(
 
 def _calculate_rack_pinion_drive(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     force = qv(inputs, "resistingForce", "force")
-    speed = qv(inputs, "linearSpeed", "speed")
-    acceleration = qv(inputs, "linearAcceleration", "acceleration")
     module = positive(qv(inputs, "module", "length"), "module")
     teeth = positive(qv(inputs, "pinionTeeth", "count"), "pinionTeeth")
     if not num.is_integer(teeth):
-        raise num.InputRangeError("pinionTeeth는 양의 정수여야 합니다.")
+        raise num.InputRangeError("pinionTeeth must be a positive integer.")
     efficiency = positive(qv(inputs, "efficiency", "ratio"), "efficiency")
     if efficiency > 1:
-        raise num.InputRangeError("efficiency는 1 이하여야 합니다.")
+        raise num.InputRangeError("efficiency must be at most 1.")
     diameter = module * teeth
     radius = diameter / 2
     load_torque = force * radius / efficiency
-    angular_speed = num.div(speed, radius)
-    angular_acceleration = num.div(acceleration, radius)
+    motion, motion_steps, motion_trace = _axis_motion(inputs, radius, "pinionAngularSpeed")
     return {
         "outputs": {
             "pitchDiameter": q("length", diameter, "mm"),
             "pitchRadius": q("length", radius, "mm"),
             "pinionLoadTorque": q("torque", load_torque, "N·m"),
-            "pinionAngularSpeed": q("angularSpeed", angular_speed, "r/min"),
-            "pinionAngularAcceleration": q("angularAcceleration", angular_acceleration, "rad/s²"),
+            **motion,
         },
         "calculation": {
             "numericExpression": (
                 f"d = {_n(module)}×{_n(teeth)} = {_n(diameter)} m; r = {_n(diameter)}/2 = {_n(radius)} m;"
                 f" T_load = {_n(force)}×{_n(radius)}/{_n(efficiency)} = {_n(load_torque)} N·m"
+                f"{motion_trace}"
             ),
             "steps": [
                 {
@@ -353,18 +432,7 @@ def _calculate_rack_pinion_drive(inputs: dict[str, Any], context: Any = None) ->
                     "value": load_torque,
                     "unit": "N·m",
                 },
-                {
-                    "label": "angular speed",
-                    "expression": "omega = v / r",
-                    "value": angular_speed,
-                    "unit": "rad/s",
-                },
-                {
-                    "label": "angular acceleration",
-                    "expression": "alpha = a / r",
-                    "value": angular_acceleration,
-                    "unit": "rad/s²",
-                },  # noqa: E501
+                *motion_steps,
             ],
         },
     }
@@ -379,11 +447,16 @@ register_formula(
         "summary": "Calculates pitch diameter and radius from module and number of teeth, and uses the pitch radius for torque, inertia and kinematics.",
         "latex": r"d=mz,\quad r=\frac{d}{2},\quad T_L=\frac{F_rr}{\eta},\quad \omega=\frac{v}{r}",
         "sourceIds": ["SRC-GEAR-01", "SRC-GEAR-02", "SRC-MOTOR-01"],
+        "assumptions": [
+            _AXIS_MOTION_ASSUMPTION.format(part="pinion", name="pinionAngularSpeed"),
+        ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
             "resistingForce": quantity_descriptor("force", "N"),
-            "linearSpeed": quantity_descriptor("speed", "m/s"),
-            "linearAcceleration": quantity_descriptor("acceleration", "m/s²"),
+            "linearSpeed": quantity_descriptor("speed", "m/s", {"required": False}),
+            "pinionAngularSpeed": quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
+            "linearAcceleration": quantity_descriptor("acceleration", "m/s²", {"required": False}),
+            "accelerationTime": quantity_descriptor("time", "s", {"required": False}),
             "module": quantity_descriptor("length", "m"),
             "pinionTeeth": quantity_descriptor("count", "1"),
             "efficiency": quantity_descriptor("ratio", "1"),
@@ -392,8 +465,12 @@ register_formula(
             "pitchDiameter": quantity_descriptor("length", "m"),
             "pitchRadius": quantity_descriptor("length", "m"),
             "pinionLoadTorque": quantity_descriptor("torque", "N·m"),
-            "pinionAngularSpeed": quantity_descriptor("angularSpeed", "rad/s"),
-            "pinionAngularAcceleration": quantity_descriptor("angularAcceleration", "rad/s²"),
+            "pinionAngularSpeed": quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
+            "linearSpeed": quantity_descriptor("speed", "m/s", {"required": False}),
+            "linearAcceleration": quantity_descriptor("acceleration", "m/s²", {"required": False}),
+            "pinionAngularAcceleration": quantity_descriptor(
+                "angularAcceleration", "rad/s²", {"required": False}
+            ),
         },
         "calculate": _calculate_rack_pinion_drive,
     }

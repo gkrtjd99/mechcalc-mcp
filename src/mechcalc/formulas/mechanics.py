@@ -6,9 +6,30 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..values import validation_list_value, validation_result
-from .helpers import G0, number, positive, q, qv
+from .design_common import acceleration_from_time, acceleration_step
+from .helpers import G0, number, positive, q, qv, register_formula
+
+VERTICAL_TOLERANCE = 1e-9  # |cos θ| below this is a vertical axis: no normal force, no friction
+
+
+def _friction_coefficient(inputs: dict[str, Any], normal_share: float) -> float:
+    """μ, needed only when the guide carries some weight (cos θ ≠ 0); 0 on a vertical axis."""
+    if inputs.get("frictionCoefficient") is not None:
+        return positive(qv(inputs, "frictionCoefficient", "ratio"), "frictionCoefficient", True)
+    if abs(normal_share) > VERTICAL_TOLERANCE:
+        raise num.InputRangeError(
+            "frictionCoefficient is needed unless the axis is vertical (incline 90°): give the "
+            "guide friction coefficient, for example 0.01 for a rolling linear guide."
+        )
+    return 0.0
+
+
+def _top_speed(inputs: dict[str, Any], name: str = "linearSpeed") -> float | None:
+    if inputs.get(name) is None:
+        return None
+    return positive(qv(inputs, name, "speed"), name, True)
+
 
 CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
 
@@ -81,12 +102,14 @@ def _calculate_linear_axis_forces(inputs: dict[str, Any], context: Any = None) -
         if num.truthy(inputs.get("gravity"))
         else G0
     )
-    acceleration = qv(inputs, "acceleration", "acceleration")
-    incline = qv(inputs, "incline", "angle")
-    friction_coefficient = positive(
-        qv(inputs, "frictionCoefficient", "ratio"), "frictionCoefficient", True
+    acceleration, derived = acceleration_from_time(
+        inputs, "acceleration", _top_speed(inputs), "linearSpeed"
     )
-    external_force = qv(inputs, "externalForce", "force")
+    incline = qv(inputs, "incline", "angle")
+    friction_coefficient = _friction_coefficient(inputs, num.cos(incline))
+    external_force = (
+        qv(inputs, "externalForce", "force") if inputs.get("externalForce") is not None else 0.0
+    )
     gravity_sign = number(inputs, "gravitySign", 1)
     friction_sign = number(inputs, "frictionSign", 1)
     acceleration_sign = number(inputs, "accelerationSign", 1)
@@ -98,8 +121,11 @@ def _calculate_linear_axis_forces(inputs: dict[str, Any], context: Any = None) -
     resisting_force = applied_external_force + gravity_force + friction_force
     inertial_force = acceleration_sign * mass * acceleration
     required_force = resisting_force + inertial_force
+    derived_outputs = {"acceleration": q("acceleration", acceleration, "m/s²")} if derived else {}
+    derived_steps = [acceleration_step("acceleration", acceleration)] if derived else []
     return {
         "outputs": {
+            **derived_outputs,
             "resistingForce": q("force", resisting_force, "N"),
             "inertialForce": q("force", inertial_force, "N"),
             "requiredForce": q("force", required_force, "N"),
@@ -113,6 +139,7 @@ def _calculate_linear_axis_forces(inputs: dict[str, Any], context: Any = None) -
                 f" + {_s(acceleration_sign)}×{_s(mass)}×{_s(acceleration)} = {_s(required_force)} N"
             ),
             "steps": [
+                *derived_steps,
                 {
                     "label": "normal force",
                     "expression": "N = m g cos(theta)",
@@ -175,6 +202,8 @@ register_formula(
             "gravitySign and frictionSign are the signs of the resisting forces relative to the positive direction of travel.",
             "externalForceSign is the sign of direction-dependent external forces such as guide resistance. The default of 1 matches the existing behaviour (resistance in the positive direction of travel). For return (reverse) segments, setting it to −1 together with frictionSign satisfies F' = 2·F_gravity − F.",  # noqa: E501
             "The acceleration component is not included directly in the transmission torque; it is calculated only once through the reflected inertia.",
+            "Instead of acceleration, give accelerationTime with the top speed linearSpeed: a = v/t, constant from rest to the top speed, reported as acceleration.",
+            "frictionCoefficient is needed only when the guide carries part of the weight (incline below 90°); on a vertical axis the normal force is 0, so friction is 0 without it. externalForce defaults to 0 (no process or other external force).",
         ],
         "contract": {
             **CONTRACT_COMPLETE,
@@ -184,16 +213,21 @@ register_formula(
             "gravity": _quantity_descriptor(
                 "acceleration", "m/s²", {"required": False, "default": _literal(G0)}
             ),
-            "acceleration": _quantity_descriptor("acceleration", "m/s²"),
+            "acceleration": _quantity_descriptor("acceleration", "m/s²", {"required": False}),
+            "accelerationTime": _quantity_descriptor("time", "s", {"required": False}),
+            "linearSpeed": _quantity_descriptor("speed", "m/s", {"required": False}),
             "incline": _quantity_descriptor("angle", "rad"),
-            "frictionCoefficient": _quantity_descriptor("ratio", "1"),
-            "externalForce": _quantity_descriptor("force", "N"),
+            "frictionCoefficient": _quantity_descriptor("ratio", "1", {"required": False}),
+            "externalForce": _quantity_descriptor(
+                "force", "N", {"required": False, "default": _literal(0)}
+            ),
             "gravitySign": _number_descriptor({"required": False, "default": _literal(1)}),
             "frictionSign": _number_descriptor({"required": False, "default": _literal(1)}),
             "accelerationSign": _number_descriptor({"required": False, "default": _literal(1)}),
             "externalForceSign": _number_descriptor({"required": False, "default": _literal(1)}),
         },
         "outputs": {
+            "acceleration": _quantity_descriptor("acceleration", "m/s²", {"required": False}),
             "resistingForce": _quantity_descriptor("force", "N"),
             "inertialForce": _quantity_descriptor("force", "N"),
             "requiredForce": _quantity_descriptor("force", "N"),
@@ -215,18 +249,18 @@ def _calculate_symmetric_friction_grip_force(
     jaw_count = qv(inputs, "jawCount", "count")
 
     if tangential_force < 0:
-        raise num.InputRangeError("tangentialForce는 0 이상이어야 합니다.")
+        raise num.InputRangeError("tangentialForce must be at least 0.")
     if safety_factor < 1:
-        raise num.InputRangeError("safetyFactor는 1 이상이어야 합니다.")
+        raise num.InputRangeError("safetyFactor must be at least 1.")
     positive(friction_coefficient, "frictionCoefficient")
     positive(jaw_count, "jawCount")
     if not num.is_integer(jaw_count):
-        raise num.InputRangeError("jawCount는 양의 정수여야 합니다.")
+        raise num.InputRangeError("jawCount must be a positive integer.")
 
     total_normal_gripping_force = num.div(safety_factor * tangential_force, friction_coefficient)
     normal_force_per_jaw = num.div(total_normal_gripping_force, jaw_count)
     if not num.is_finite(total_normal_gripping_force) or not num.is_finite(normal_force_per_jaw):
-        raise num.InputRangeError("계산된 파지력은 유한한 값이어야 합니다.")
+        raise num.InputRangeError("The calculated gripping force must be finite.")
 
     return {
         "outputs": {
@@ -337,24 +371,36 @@ register_formula(
 )
 
 
+_ACCELERATION_OPTIONAL = (
+    "acceleration is optional: give it, or accelerationTime to take a = v/t with speed as the "
+    "top speed reached from rest; without either, angularAcceleration is left out."
+)
+
+
 def _calculate_linear_to_rotary(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     speed = qv(inputs, "speed", "speed")
-    acceleration = qv(inputs, "acceleration", "acceleration")
     travel_per_revolution = positive(
         qv(inputs, "travelPerRevolution", "length"), "travelPerRevolution"
     )
-    return {
-        "outputs": {
-            "angularSpeed": q(
-                "angularSpeed", num.div(2 * math.pi * speed, travel_per_revolution), "r/min"
-            ),
-            "angularAcceleration": q(
-                "angularAcceleration",
-                num.div(2 * math.pi * acceleration, travel_per_revolution),
-                "rad/s²",
-            ),
-        },
+    acceleration, derived = acceleration_from_time(
+        inputs, "acceleration", abs(speed), "speed", required=False
+    )
+    outputs = {
+        "angularSpeed": q(
+            "angularSpeed", num.div(2 * math.pi * speed, travel_per_revolution), "r/min"
+        ),
     }
+    steps = []
+    if derived:
+        outputs["acceleration"] = q("acceleration", acceleration, "m/s²")
+        steps.append(acceleration_step("acceleration", acceleration))
+    if acceleration is not None:
+        outputs["angularAcceleration"] = q(
+            "angularAcceleration",
+            num.div(2 * math.pi * acceleration, travel_per_revolution),
+            "rad/s²",
+        )
+    return {"outputs": outputs, "calculation": {"steps": steps}} if steps else {"outputs": outputs}
 
 
 register_formula(
@@ -366,18 +412,26 @@ register_formula(
         "summary": "Calculates rotational speed and angular acceleration from the lead or the travel per revolution.",
         "latex": r"\omega = \frac{2\pi v}{p},\quad n = \frac{60v}{p},\quad \alpha = \frac{2\pi a}{p}",
         "sourceIds": ["SRC-BALLSCREW-01", "SRC-MOTOR-01"],
-        "assumptions": ["No slip.", "p is the linear travel per revolution."],
+        "assumptions": [
+            "No slip.",
+            "p is the linear travel per revolution.",
+            _ACCELERATION_OPTIONAL,
+        ],
         "contract": {
             **CONTRACT_COMPLETE,
         },
         "inputs": {
             "speed": _quantity_descriptor("speed", "m/s"),
-            "acceleration": _quantity_descriptor("acceleration", "m/s²"),
+            "acceleration": _quantity_descriptor("acceleration", "m/s²", {"required": False}),
+            "accelerationTime": _quantity_descriptor("time", "s", {"required": False}),
             "travelPerRevolution": _quantity_descriptor("length", "m"),
         },
         "outputs": {
             "angularSpeed": _quantity_descriptor("angularSpeed", "rad/s"),
-            "angularAcceleration": _quantity_descriptor("angularAcceleration", "rad/s²"),
+            "acceleration": _quantity_descriptor("acceleration", "m/s²", {"required": False}),
+            "angularAcceleration": _quantity_descriptor(
+                "angularAcceleration", "rad/s²", {"required": False}
+            ),
         },
         "calculate": _calculate_linear_to_rotary,
     }
@@ -493,34 +547,84 @@ register_formula(
 
 
 def _calculate_rotational_power(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
-    return {
-        "outputs": {
-            "power": q(
-                "power",
-                qv(inputs, "torque", "torque") * qv(inputs, "angularSpeed", "angularSpeed"),
-                "W",
-            )
+    given = [name for name in ("power", "torque", "angularSpeed") if inputs.get(name) is not None]
+    if len(given) != 2:
+        raise num.InputRangeError("Give exactly two of power, torque and angularSpeed.")
+    if "power" not in given:
+        # The original two-input form: its result stays exactly as before.
+        return {
+            "outputs": {
+                "power": q(
+                    "power",
+                    qv(inputs, "torque", "torque") * qv(inputs, "angularSpeed", "angularSpeed"),
+                    "W",
+                )
+            }
         }
+    power = qv(inputs, "power", "power")
+    if "torque" in given:
+        torque = qv(inputs, "torque", "torque")
+        if torque == 0:
+            raise num.InputRangeError("torque must not be 0 to find angularSpeed.")
+        name, kind, unit, value, expression = (
+            "angularSpeed", "angularSpeed", "rad/s", power / torque, "omega = P / T"
+        )  # fmt: skip
+        trace = f"omega = {num.number_text(power)} / {num.number_text(torque)}"
+    else:
+        speed = qv(inputs, "angularSpeed", "angularSpeed")
+        if speed == 0:
+            raise num.InputRangeError("angularSpeed must not be 0 to find torque.")
+        name, kind, unit, value, expression = (
+            "torque", "torque", "N·m", power / speed, "T = P / omega"
+        )  # fmt: skip
+        trace = f"T = {num.number_text(power)} / {num.number_text(speed)}"
+    if not num.is_finite(value):
+        raise num.InputRangeError(f"{name} came out non-finite; check the inputs.")
+    return {
+        "outputs": {name: q(kind, value, unit)},
+        "calculation": {
+            "numericExpression": f"{trace} = {num.number_text(value)} {unit}",
+            "steps": [{"label": name, "expression": expression, "value": value, "unit": unit}],
+        },
     }
 
 
 register_formula(
     {
         "id": "mechanics.rotational-power.v1",
+        "keywords": [
+            "축동력",
+            "회전 동력",
+            "모터 출력",
+            "모터 토크",
+            "회전수",
+            "shaft power",
+            "torque from power",
+            "speed from power",
+            "kW to torque",
+        ],
         "title": "회전 기계 동력",
         "titleEn": "Rotational mechanical power",
         "domain": "공통 역학",
+        "summary": "Shaft power from torque and angular speed, P = T·ω, or the torque or the angular speed from the power and the other one.",
         "latex": r"P = T\omega",
-        "sourceIds": ["SRC-MOTOR-01", "SRC-GEARBOX-01"],
+        "sourceIds": ["SRC-MOTOR-01", "SRC-GEARBOX-01", "SRC-OPENSTAX-ROTATIONAL-POWER-01"],
+        "assumptions": [
+            "Give exactly two of power, torque and angularSpeed; the third is returned (power from torque and angularSpeed, torque from power and angularSpeed, angularSpeed from power and torque).",
+            "Torque and angular speed act on the same shaft at the same instant; angular speed may be given in rpm, and the power is the mechanical shaft power, not the electrical input of a motor.",
+        ],
         "contract": {
             **CONTRACT_COMPLETE,
         },
         "inputs": {
-            "torque": _quantity_descriptor("torque", "N·m"),
-            "angularSpeed": _quantity_descriptor("angularSpeed", "rad/s"),
+            "torque": _quantity_descriptor("torque", "N·m", {"required": False}),
+            "angularSpeed": _quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
+            "power": _quantity_descriptor("power", "W", {"required": False}),
         },
         "outputs": {
-            "power": _quantity_descriptor("power", "W"),
+            "power": _quantity_descriptor("power", "W", {"required": False}),
+            "torque": _quantity_descriptor("torque", "N·m", {"required": False}),
+            "angularSpeed": _quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
         },
         "calculate": _calculate_rotational_power,
     }
@@ -539,7 +643,7 @@ def _calculate_reflected_inertia(inputs: dict[str, Any], context: Any = None) ->
         else num.div(num.div(load_inertia, ratio), ratio)
     )
     if not num.is_finite(reflected_inertia) or (load_inertia > 0 and reflected_inertia == 0):
-        raise num.InputRangeError("반사 관성 결과를 유한한 양수로 표현할 수 없습니다.")
+        raise num.InputRangeError("The reflected inertia is not a finite positive number.")
     return {"outputs": {"reflectedInertia": q("inertia", reflected_inertia, "kg·m²")}}
 
 
@@ -688,18 +792,20 @@ register_formula(
 
 def _calculate_radius_kinematics(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     radius = positive(qv(inputs, "radius", "length"), "radius")
-    return {
-        "outputs": {
-            "angularSpeed": q(
-                "angularSpeed", num.div(qv(inputs, "speed", "speed"), radius), "r/min"
-            ),
-            "angularAcceleration": q(
-                "angularAcceleration",
-                num.div(qv(inputs, "acceleration", "acceleration"), radius),
-                "rad/s²",
-            ),
-        },
-    }
+    speed = qv(inputs, "speed", "speed")
+    acceleration, derived = acceleration_from_time(
+        inputs, "acceleration", abs(speed), "speed", required=False
+    )
+    outputs = {"angularSpeed": q("angularSpeed", num.div(speed, radius), "r/min")}
+    steps = []
+    if derived:
+        outputs["acceleration"] = q("acceleration", acceleration, "m/s²")
+        steps.append(acceleration_step("acceleration", acceleration))
+    if acceleration is not None:
+        outputs["angularAcceleration"] = q(
+            "angularAcceleration", num.div(acceleration, radius), "rad/s²"
+        )
+    return {"outputs": outputs, "calculation": {"steps": steps}} if steps else {"outputs": outputs}
 
 
 register_formula(
@@ -710,17 +816,22 @@ register_formula(
         "domain": "공통 역학",
         "latex": r"\omega=\frac{v}{r},\quad \alpha=\frac{a}{r}",
         "sourceIds": ["SRC-MOTOR-01"],
+        "assumptions": [_ACCELERATION_OPTIONAL],
         "contract": {
             **CONTRACT_COMPLETE,
         },
         "inputs": {
             "speed": _quantity_descriptor("speed", "m/s"),
-            "acceleration": _quantity_descriptor("acceleration", "m/s²"),
+            "acceleration": _quantity_descriptor("acceleration", "m/s²", {"required": False}),
+            "accelerationTime": _quantity_descriptor("time", "s", {"required": False}),
             "radius": _quantity_descriptor("length", "m"),
         },
         "outputs": {
             "angularSpeed": _quantity_descriptor("angularSpeed", "rad/s"),
-            "angularAcceleration": _quantity_descriptor("angularAcceleration", "rad/s²"),
+            "acceleration": _quantity_descriptor("acceleration", "m/s²", {"required": False}),
+            "angularAcceleration": _quantity_descriptor(
+                "angularAcceleration", "rad/s²", {"required": False}
+            ),
         },
         "calculate": _calculate_radius_kinematics,
     }

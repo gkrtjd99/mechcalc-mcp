@@ -6,15 +6,16 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..values import validation_list_value, validation_result
 from .helpers import (
     absolute_pressure_from_gauge,
     number,
     positive,
     pressure_qv,
+    primitive,
     q,
     qv,
+    register_formula,
 )
 
 CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
@@ -79,6 +80,70 @@ def _contract(base: dict[str, Any]) -> dict[str, Any]:
     return {**base, "inputGroups": list(base["inputGroups"])}
 
 
+# --- cylinder areas from the bore -------------------------------------------------------
+
+_DIRECTIONS = ["extend", "retract"]
+
+
+def _bore_and_rod(inputs: dict[str, Any]) -> tuple[float, float | None]:
+    bore = positive(qv(inputs, "boreDiameter", "length"), "boreDiameter")
+    if inputs.get("rodDiameter") is None:
+        return bore, None
+    rod = positive(qv(inputs, "rodDiameter", "length"), "rodDiameter", True)
+    if rod >= bore:
+        raise num.InputRangeError("rodDiameter must be smaller than boreDiameter.")
+    return bore, rod
+
+
+def _direction(inputs: dict[str, Any]) -> str:
+    if inputs.get("direction") is None:
+        return "extend"
+    value = primitive(inputs, "direction")
+    if value not in _DIRECTIONS:
+        raise num.InputRangeError("direction must be one of: extend, retract.")
+    return value
+
+
+def _area_or_bore(
+    inputs: dict[str, Any], area_name: str
+) -> tuple[float, list[dict[str, Any]], dict[str, Any]]:
+    """The piston area that does the work: ``area_name`` given, or the piston face (extend) or
+    the annulus around the rod (retract) of boreDiameter. Returns the area, trace steps and the
+    outputs that report the area used."""
+    has_area = inputs.get(area_name) is not None
+    has_bore = inputs.get("boreDiameter") is not None
+    if has_area == has_bore:
+        raise num.InputRangeError(
+            f"Give {area_name}, or boreDiameter (with rodDiameter for direction 'retract'), "
+            "one of them."
+        )
+    if has_area:
+        if inputs.get("rodDiameter") is not None or inputs.get("direction") is not None:
+            raise num.InputRangeError(
+                f"rodDiameter and direction go with boreDiameter, not with {area_name}."
+            )
+        return positive(qv(inputs, area_name, "area"), area_name), [], {}
+    bore, rod = _bore_and_rod(inputs)
+    direction = _direction(inputs)
+    if direction == "retract" and rod is None:
+        raise num.InputRangeError("direction 'retract' needs rodDiameter for the annulus area.")
+    if direction == "extend":
+        area = math.pi * bore**2 / 4
+        expression = "A = pi D^2 / 4"
+    else:
+        area = math.pi * (bore**2 - rod**2) / 4
+        expression = "A = pi (D^2 - d^2) / 4"
+    steps = [{"label": "effective area", "expression": expression, "value": area, "unit": "m²"}]
+    return area, steps, {"effectiveAreaUsed": q("area", area, "mm²")}
+
+
+_BORE_ASSUMPTION = (
+    "Give {area}, or boreDiameter D: the area is then the piston face πD²/4 for direction "
+    "'extend' (default) or the annulus π(D²−d²)/4 for 'retract', which needs rodDiameter d; "
+    "the area used is reported as effectiveAreaUsed."
+)
+
+
 # --- pneumatic.isentropic-critical-pressure-ratio.v1 -------------------------------------
 
 
@@ -87,7 +152,7 @@ def _isentropic_critical_pressure_ratio(
 ) -> dict[str, Any]:
     gamma = qv(inputs, "specificHeatRatio", "ratio")
     if gamma <= 1:
-        raise num.InputRangeError("specificHeatRatio는 1보다 커야 합니다.")
+        raise num.InputRangeError("specificHeatRatio must be greater than 1.")
     delta = gamma - 1
     # log1p retains precision when gamma is close to 1.
     value = num.exp(-(num.div(gamma, delta)) * num.log1p(delta / 2))
@@ -149,7 +214,7 @@ def _cylinder_areas(inputs: dict[str, Any], context: Any = None) -> dict[str, An
         }
     rod = positive(qv(inputs, "rodDiameter", "length"), "rodDiameter", True)
     if rod >= bore:
-        raise num.InputRangeError("rodDiameter는 boreDiameter보다 작아야 합니다.")
+        raise num.InputRangeError("rodDiameter must be smaller than boreDiameter.")
     rod_area = math.pi * num.pow(rod, 2) / 4
     retract_area = extend_area - rod_area
     return {
@@ -217,27 +282,42 @@ def _gauge_pressure(inputs: dict[str, Any], name: str) -> float:
     pressure = pressure_qv(inputs, name, "gauge")
     if pressure < -STANDARD_ATMOSPHERE:
         raise num.InputRangeError(
-            f"{name}는 -101325 Pa(완전 진공) 이상이어야 합니다. 게이지 압력이 진공보다 낮을 수 없습니다."
+            f"{name} must be at least -101325 Pa (full vacuum); a gauge pressure cannot be below vacuum."
         )
     return pressure
 
 
 def _theoretical_force(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     pressure = _gauge_pressure(inputs, "gaugePressure")
-    area = positive(qv(inputs, "effectiveArea", "area"), "effectiveArea")
+    area, area_steps, area_outputs = _area_or_bore(inputs, "effectiveArea")
     force = pressure * area
+    outputs = {**area_outputs, "theoreticalForce": q("force", force, "N")}
+    steps = [
+        *area_steps,
+        {"label": "theoretical force", "expression": "F = p_g A", "value": force, "unit": "N"},
+    ]
+    if inputs.get("boreDiameter") is not None and inputs.get("rodDiameter") is not None:
+        bore, rod = _bore_and_rod(inputs)
+        extend = pressure * math.pi * bore**2 / 4
+        retract = pressure * math.pi * (bore**2 - rod**2) / 4
+        outputs["extendForce"] = q("force", extend, "N")
+        outputs["retractForce"] = q("force", retract, "N")
+        steps.append(
+            {"label": "extend force", "expression": "p_g pi D^2/4", "value": extend, "unit": "N"}
+        )
+        steps.append(
+            {
+                "label": "retract force",
+                "expression": "p_g pi (D^2 - d^2)/4",
+                "value": retract,
+                "unit": "N",
+            }
+        )
     return {
-        "outputs": {"theoreticalForce": q("force", force, "N")},
+        "outputs": outputs,
         "calculation": {
             "numericExpression": f"F = {_s(pressure)}×{_s(area)} = {_s(force)} N",
-            "steps": [
-                {
-                    "label": "theoretical force",
-                    "expression": "F = p_g A",
-                    "value": force,
-                    "unit": "N",
-                }
-            ],
+            "steps": steps,
         },
     }
 
@@ -245,6 +325,7 @@ def _theoretical_force(inputs: dict[str, Any], context: Any = None) -> dict[str,
 register_formula(
     {
         "id": "pneumatic.theoretical-force.v1",
+        "keywords": ["cylinder force", "cylinder thrust", "실린더 힘", "실린더 출력", "추력"],
         "title": "공압 실린더 이론 추력",
         "titleEn": "Pneumatic cylinder theoretical thrust",
         "domain": "공압",
@@ -253,13 +334,25 @@ register_formula(
         "assumptions": [
             "Uses gauge pressure and exhaust to atmosphere.",
             "Friction, back pressure and dynamic pressure drop are not included.",
+            _BORE_ASSUMPTION.format(area="effectiveArea"),
+            "With boreDiameter and rodDiameter both given, extendForce and retractForce are reported as well.",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
             "gaugePressure": quantity_descriptor("pressure", "Pa", {"pressureReference": "gauge"}),
-            "effectiveArea": quantity_descriptor("area", "m²"),
+            "effectiveArea": quantity_descriptor("area", "m²", {"required": False}),
+            "boreDiameter": quantity_descriptor("length", "m", {"required": False}),
+            "rodDiameter": quantity_descriptor("length", "m", {"required": False}),
+            "direction": descriptor(
+                "text", {"required": False, "allowedValues": list(_DIRECTIONS)}
+            ),
         },
-        "outputs": {"theoreticalForce": quantity_descriptor("force", "N")},
+        "outputs": {
+            "effectiveAreaUsed": quantity_descriptor("area", "m²", {"required": False}),
+            "theoreticalForce": quantity_descriptor("force", "N"),
+            "extendForce": quantity_descriptor("force", "N", {"required": False}),
+            "retractForce": quantity_descriptor("force", "N", {"required": False}),
+        },
         "calculate": _theoretical_force,
     }
 )
@@ -268,13 +361,58 @@ register_formula(
 # --- pneumatic.net-force.v2 --------------------------------------------------------------
 
 
+def _net_force_areas(
+    inputs: dict[str, Any],
+) -> tuple[float, float | None, list[dict[str, Any]], dict[str, Any]]:
+    """(drive area, back area or None, steps, outputs): given, or from boreDiameter and
+    rodDiameter by direction (extend: drive on the piston face, back on the annulus)."""
+    has_areas = inputs.get("driveArea") is not None or inputs.get("backArea") is not None
+    has_bore = inputs.get("boreDiameter") is not None
+    if has_areas == has_bore:
+        raise num.InputRangeError(
+            "Give driveArea (and backArea), or boreDiameter (with rodDiameter), one of them."
+        )
+    if has_areas:
+        if inputs.get("driveArea") is None:
+            raise num.InputRangeError("driveArea is needed with backArea.")
+        if inputs.get("rodDiameter") is not None or inputs.get("direction") is not None:
+            raise num.InputRangeError("rodDiameter and direction go with boreDiameter.")
+        drive = positive(qv(inputs, "driveArea", "area"), "driveArea")
+        back = (
+            positive(qv(inputs, "backArea", "area"), "backArea")
+            if inputs.get("backArea") is not None
+            else None
+        )
+        return drive, back, [], {}
+    bore, rod = _bore_and_rod(inputs)
+    direction = _direction(inputs)
+    face = math.pi * bore**2 / 4
+    annulus = None if rod is None else math.pi * (bore**2 - rod**2) / 4
+    if direction == "retract" and annulus is None:
+        raise num.InputRangeError("direction 'retract' needs rodDiameter for the annulus area.")
+    drive, back = (face, annulus) if direction == "extend" else (annulus, face)
+    steps = [{"label": "drive area", "expression": "from D and d", "value": drive, "unit": "m²"}]
+    outputs = {"driveAreaUsed": q("area", drive, "mm²")}
+    if back is not None:
+        steps.append(
+            {"label": "back area", "expression": "from D and d", "value": back, "unit": "m²"}
+        )
+        outputs["backAreaUsed"] = q("area", back, "mm²")
+    return drive, back, steps, outputs
+
+
 def _net_force(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
-    drive_pressure_force = _gauge_pressure(inputs, "drivePressure") * positive(
-        qv(inputs, "driveArea", "area"), "driveArea"
+    drive_area, back_area, area_steps, area_outputs = _net_force_areas(inputs)
+    drive_pressure_force = _gauge_pressure(inputs, "drivePressure") * drive_area
+    back_pressure = (
+        _gauge_pressure(inputs, "backPressure") if inputs.get("backPressure") is not None else 0.0
     )
-    back_pressure_force = _gauge_pressure(inputs, "backPressure") * positive(
-        qv(inputs, "backArea", "area"), "backArea"
-    )
+    if back_pressure != 0 and back_area is None:
+        raise num.InputRangeError(
+            "backArea is needed with a back pressure: give backArea, or boreDiameter with "
+            "rodDiameter."
+        )
+    back_pressure_force = back_pressure * (back_area or 0.0)
     friction = positive(qv(inputs, "frictionForce", "force"), "frictionForce", True)
     external = (
         positive(qv(inputs, "externalResistingForce", "force"), "externalResistingForce", True)
@@ -284,6 +422,7 @@ def _net_force(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     force = drive_pressure_force - back_pressure_force - friction - external
     return {
         "outputs": {
+            **area_outputs,
             "drivePressureForce": q("force", drive_pressure_force, "N"),
             "backPressureForce": q("force", back_pressure_force, "N"),
             "netForce": q("force", force, "N"),
@@ -294,6 +433,7 @@ def _net_force(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
                 f" = {_s(force)} N"
             ),
             "steps": [
+                *area_steps,
                 {
                     "label": "drive pressure force",
                     "expression": "p_drive A_drive",
@@ -325,18 +465,33 @@ register_formula(
         "domain": "공압",
         "latex": r"F_{\mathrm{net}}=p_{\mathrm{drive}}A_{\mathrm{drive}}-p_{\mathrm{back}}A_{\mathrm{back}}-F_f-F_{\mathrm{ext}}",
         "sourceIds": ["SRC-PNEUMATIC-01", "SRC-PNEUMATIC-03"],
+        "assumptions": [
+            "backPressure defaults to 0 (gauge), the exhaust side open to atmosphere; backArea is needed only with a back pressure.",
+            "Give driveArea and backArea, or boreDiameter with rodDiameter: for direction 'extend' (default) the drive side is the piston face πD²/4 and the back side the annulus π(D²−d²)/4, for 'retract' the other way round; the areas used are reported.",
+        ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
             "drivePressure": quantity_descriptor("pressure", "Pa", {"pressureReference": "gauge"}),
-            "backPressure": quantity_descriptor("pressure", "Pa", {"pressureReference": "gauge"}),
-            "driveArea": quantity_descriptor("area", "m²"),
-            "backArea": quantity_descriptor("area", "m²"),
+            "backPressure": quantity_descriptor(
+                "pressure",
+                "Pa",
+                {"pressureReference": "gauge", "required": False, "default": literal_default(0)},
+            ),
+            "driveArea": quantity_descriptor("area", "m²", {"required": False}),
+            "backArea": quantity_descriptor("area", "m²", {"required": False}),
+            "boreDiameter": quantity_descriptor("length", "m", {"required": False}),
+            "rodDiameter": quantity_descriptor("length", "m", {"required": False}),
+            "direction": descriptor(
+                "text", {"required": False, "allowedValues": list(_DIRECTIONS)}
+            ),
             "frictionForce": quantity_descriptor("force", "N"),
             "externalResistingForce": quantity_descriptor(
                 "force", "N", {"required": False, "default": literal_default(0)}
             ),
         },
         "outputs": {
+            "driveAreaUsed": quantity_descriptor("area", "m²", {"required": False}),
+            "backAreaUsed": quantity_descriptor("area", "m²", {"required": False}),
             "drivePressureForce": quantity_descriptor("force", "N"),
             "backPressureForce": quantity_descriptor("force", "N"),
             "netForce": quantity_descriptor("force", "N"),
@@ -349,13 +504,58 @@ register_formula(
 # --- pneumatic.air-consumption.v2 --------------------------------------------------------
 
 
+def _consumption_areas(
+    inputs: dict[str, Any],
+) -> tuple[float, float, list[dict[str, Any]], dict[str, Any]]:
+    """(extend area, retract area, steps, outputs): the areas given, or from boreDiameter and
+    rodDiameter (without the rod the retract area is the piston face, as for retractArea)."""
+    has_areas = inputs.get("extendArea") is not None
+    has_bore = inputs.get("boreDiameter") is not None
+    if has_areas == has_bore:
+        raise num.InputRangeError(
+            "Give extendArea (and retractArea), or boreDiameter (and rodDiameter), one of them."
+        )
+    if has_areas:
+        if inputs.get("rodDiameter") is not None:
+            raise num.InputRangeError("rodDiameter goes with boreDiameter, not with extendArea.")
+        extend = positive(qv(inputs, "extendArea", "area"), "extendArea")
+        retract = (
+            positive(qv(inputs, "retractArea", "area"), "retractArea")
+            if inputs.get("retractArea") is not None
+            else extend
+        )
+        return extend, retract, [], {}
+    if inputs.get("retractArea") is not None:
+        raise num.InputRangeError(
+            "retractArea goes with extendArea; with boreDiameter give rodDiameter."
+        )
+    bore, rod = _bore_and_rod(inputs)
+    extend = math.pi * bore**2 / 4
+    retract = extend if rod is None else math.pi * (bore**2 - rod**2) / 4
+    steps = [
+        {"label": "extend area", "expression": "pi D^2 / 4", "value": extend, "unit": "m²"},
+        {
+            "label": "retract area",
+            "expression": "pi D^2 / 4 (no rod given)" if rod is None else "pi (D^2 - d^2) / 4",
+            "value": retract,
+            "unit": "m²",
+        },
+    ]
+    outputs = {
+        "extendAreaUsed": q("area", extend, "mm²"),
+        "retractAreaUsed": q("area", retract, "mm²"),
+    }
+    return extend, retract, steps, outputs
+
+
 def _air_consumption(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
-    extend_area = positive(qv(inputs, "extendArea", "area"), "extendArea")
-    retract_area = positive(qv(inputs, "retractArea", "area"), "retractArea")
+    extend_area, retract_area, area_steps, area_outputs = _consumption_areas(inputs)
     stroke = positive(qv(inputs, "stroke", "length"), "stroke")
     gauge_pressure = pressure_qv(inputs, "workingGaugePressure", "gauge")
-    cycles_per_second = positive(
-        qv(inputs, "cyclesPerMinute", "frequency"), "cyclesPerMinute", True
+    cycles_per_second = (
+        None
+        if inputs.get("cyclesPerMinute") is None
+        else positive(qv(inputs, "cyclesPerMinute", "frequency"), "cyclesPerMinute", True)
     )
     standard_pressure = (
         positive(
@@ -388,20 +588,27 @@ def _air_consumption(inputs: dict[str, Any], context: Any = None) -> dict[str, A
     )
     absolute_pressure = absolute_pressure_from_gauge(gauge_pressure, ambient_pressure)
     if not num.is_finite(absolute_pressure) or absolute_pressure <= 0:
-        raise num.InputRangeError("작동 절대압은 0보다 큰 유한한 수여야 합니다.")
+        raise num.InputRangeError(
+            "The working absolute pressure must be finite and greater than 0."
+        )
     state_factor = (
         absolute_pressure / standard_pressure * standard_temperature / working_temperature
     )
     extend_standard_volume = (extend_area * stroke + dead_volume / 2) * state_factor
     retract_standard_volume = (retract_area * stroke + dead_volume / 2) * state_factor
     standard_volume = extend_standard_volume + retract_standard_volume
-    standard_flow = standard_volume * cycles_per_second
+    flow_output = (
+        {}
+        if cycles_per_second is None
+        else {"standardFlow": q("standardFlow", standard_volume * cycles_per_second, "L(std)/min")}
+    )
     return {
         "outputs": {
+            **area_outputs,
             "extendStandardVolume": q("standardVolume", extend_standard_volume, "L(std)"),
             "retractStandardVolume": q("standardVolume", retract_standard_volume, "L(std)"),
             "standardVolumePerCycle": q("standardVolume", standard_volume, "L(std)"),
-            "standardFlow": q("standardFlow", standard_flow, "L(std)/min"),
+            **flow_output,
         },
         "calculation": {
             "numericExpression": (
@@ -410,6 +617,7 @@ def _air_consumption(inputs: dict[str, Any], context: Any = None) -> dict[str, A
                 f"×({_s(standard_temperature)}/{_s(working_temperature)}) = {_s(standard_volume)} m³(std)"
             ),
             "steps": [
+                *area_steps,
                 {
                     "label": "absolute pressure",
                     "expression": "P_abs = P_g + P_amb",
@@ -457,16 +665,23 @@ register_formula(
             "Uses an ideal gas and isothermal filling. Standard conditions and operating temperature are set as inputs or explicit default constants.",
             "deadVolume splits the additional volume per cycle equally between extension and retraction and converts all of it to the absolute working pressure state. Residual air and the initial pressure and exhaust conditions of the piping are not modelled.",  # noqa: E501
             "This may differ from actual supply consumption where residual air remains in piping and the like, so the meaning of this additional volume and the filling conditions must be reviewed separately.",  # noqa: E501
+            "retractArea defaults to extendArea, which neglects the piston rod and so overestimates the retract consumption (on the safe side for supply sizing). For a single-rod cylinder, take retractArea = π(D²−d²)/4 from pneumatic.cylinder-areas.v2.",  # noqa: E501
+            "Instead of the areas, give boreDiameter D and rodDiameter d: extendArea = πD²/4 and retractArea = π(D²−d²)/4, reported as extendAreaUsed and retractAreaUsed. Without rodDiameter the retract area is taken as πD²/4, as above.",
+            "cyclesPerMinute is optional: without it the standard volumes per stroke and per cycle are given and standardFlow is left out.",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
-            "extendArea": quantity_descriptor("area", "m²"),
-            "retractArea": quantity_descriptor("area", "m²"),
+            "extendArea": quantity_descriptor("area", "m²", {"required": False}),
+            "boreDiameter": quantity_descriptor("length", "m", {"required": False}),
+            "rodDiameter": quantity_descriptor("length", "m", {"required": False}),
+            "retractArea": quantity_descriptor(
+                "area", "m²", {"required": False, "default": {"kind": "copy", "from": "extendArea"}}
+            ),
             "stroke": quantity_descriptor("length", "m"),
             "workingGaugePressure": quantity_descriptor(
                 "pressure", "Pa", {"pressureReference": "gauge"}
             ),
-            "cyclesPerMinute": quantity_descriptor("frequency", "Hz"),
+            "cyclesPerMinute": quantity_descriptor("frequency", "Hz", {"required": False}),
             "standardAbsolutePressure": quantity_descriptor(
                 "pressure",
                 "Pa",
@@ -496,10 +711,12 @@ register_formula(
             ),
         },
         "outputs": {
+            "extendAreaUsed": quantity_descriptor("area", "m²", {"required": False}),
+            "retractAreaUsed": quantity_descriptor("area", "m²", {"required": False}),
             "extendStandardVolume": quantity_descriptor("standardVolume", "m³(std)"),
             "retractStandardVolume": quantity_descriptor("standardVolume", "m³(std)"),
             "standardVolumePerCycle": quantity_descriptor("standardVolume", "m³(std)"),
-            "standardFlow": quantity_descriptor("standardFlow", "m³(std)/s"),
+            "standardFlow": quantity_descriptor("standardFlow", "m³(std)/s", {"required": False}),
         },
         "calculate": _air_consumption,
     }
@@ -561,16 +778,16 @@ def _iso6358_flow(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]
     p2_mpa = pressure_qv(inputs, "downstreamGaugePressure", "gauge") / 1e6
     if p1_mpa + 0.1 <= 0 or p2_mpa + 0.1 <= 0:
         raise num.InputRangeError(
-            "upstreamGaugePressure와 downstreamGaugePressure의 절대압은 0보다 커야 합니다."
+            "upstreamGaugePressure and downstreamGaugePressure must each be above 0 as absolute pressure."
         )
     if p2_mpa > p1_mpa:
         raise num.InputRangeError(
-            "이 정방향 유량식에서는 downstreamGaugePressure가 upstreamGaugePressure보다 클 수 없습니다."
+            "downstreamGaugePressure cannot exceed upstreamGaugePressure in this forward-flow formula."
         )
     conductance = positive(number(inputs, "sonicConductance"), "sonicConductance")
     b = positive(number(inputs, "criticalPressureRatio"), "criticalPressureRatio")
     if b >= 1:
-        raise num.InputRangeError("criticalPressureRatio는 1보다 작아야 합니다.")
+        raise num.InputRangeError("criticalPressureRatio must be less than 1.")
     temperature_c = qv(inputs, "temperature", "temperature") - 273.15
     ratio = (p2_mpa + 0.1) / (p1_mpa + 0.1)
     flow_factor = (
@@ -661,9 +878,11 @@ def _flow_speed_upper_bound(inputs: dict[str, Any], context: Any = None) -> dict
     standard_flow = positive(
         qv(inputs, "availableStandardFlow", "standardFlow"), "availableStandardFlow", True
     )
-    area = positive(qv(inputs, "effectiveArea", "area"), "effectiveArea")
+    area, area_steps, area_outputs = _area_or_bore(inputs, "effectiveArea")
     mean_gauge = pressure_qv(inputs, "meanChamberGaugePressure", "gauge")
-    stroke = positive(qv(inputs, "stroke", "length"), "stroke")
+    stroke = (
+        None if inputs.get("stroke") is None else positive(qv(inputs, "stroke", "length"), "stroke")
+    )
     standard_pressure = (
         positive(
             pressure_qv(inputs, "standardAbsolutePressure", "absolute"), "standardAbsolutePressure"
@@ -690,7 +909,9 @@ def _flow_speed_upper_bound(inputs: dict[str, Any], context: Any = None) -> dict
     )
     mean_absolute = absolute_pressure_from_gauge(mean_gauge, ambient_pressure)
     if not num.is_finite(mean_absolute) or mean_absolute <= 0:
-        raise num.InputRangeError("평균 챔버 절대압은 0보다 큰 유한한 수여야 합니다.")
+        raise num.InputRangeError(
+            "The mean chamber absolute pressure must be finite and greater than 0."
+        )
     working_flow = (
         standard_flow
         * standard_pressure
@@ -699,11 +920,26 @@ def _flow_speed_upper_bound(inputs: dict[str, Any], context: Any = None) -> dict
         / standard_temperature
     )
     ideal_speed = working_flow / area
-    ideal_move_time = stroke / ideal_speed if ideal_speed > 0 else math.inf
+    time_outputs: dict[str, Any] = {}
+    time_steps: list[dict[str, Any]] = []
+    if stroke is not None:
+        ideal_move_time = stroke / ideal_speed if ideal_speed > 0 else math.inf
+        time_outputs["idealMoveTimeLowerBound"] = q(
+            "time", ideal_move_time, "s", {"estimate": True}
+        )
+        time_steps.append(
+            {
+                "label": "ideal move time",
+                "expression": "t = stroke/v",
+                "value": ideal_move_time,
+                "unit": "s",
+            }
+        )
     return {
         "outputs": {
+            **area_outputs,
             "idealSpeedUpperBound": q("speed", ideal_speed, "mm/s", {"estimate": True}),
-            "idealMoveTimeLowerBound": q("time", ideal_move_time, "s", {"estimate": True}),
+            **time_outputs,
             "workingVolumetricFlow": q("flow", working_flow, "L/min", {"estimate": True}),
         },
         "calculation": {
@@ -713,6 +949,7 @@ def _flow_speed_upper_bound(inputs: dict[str, Any], context: Any = None) -> dict
                 f"×{_s(chamber_temperature)}/{_s(standard_temperature)}]/{_s(area)} = {_s(ideal_speed)} m/s"
             ),
             "steps": [
+                *area_steps,
                 {
                     "label": "working volumetric flow",
                     "expression": "Q_w = Q_N P_N/P_m T_m/T_N",
@@ -725,12 +962,7 @@ def _flow_speed_upper_bound(inputs: dict[str, Any], context: Any = None) -> dict
                     "value": ideal_speed,
                     "unit": "m/s",
                 },
-                {
-                    "label": "ideal move time",
-                    "expression": "t = stroke/v",
-                    "value": ideal_move_time,
-                    "unit": "s",
-                },
+                *time_steps,
             ],
             "notes": [
                 "일정 챔버 상태를 가정한 이상 추정입니다. 출력 이름과 달리 실제 속도의 상한이나 실제 이동시간의 하한을 보장하지 않습니다."
@@ -752,15 +984,22 @@ register_formula(
             "Quasi-steady state with constant chamber pressure and temperature; the volumetric flow of incoming gas corresponds to the change in piston volume.",
             "Expansion and storage of the compressed gas, exhaust-side pressure changes, piping dynamics, cushioning, friction and stick-slip are not included.",
             "Although the output names retain upper/lower, these results are not universal upper limits on actual speed or lower limits on travel time, and cannot on their own be used to accept or reject design requirements.",
+            _BORE_ASSUMPTION.format(area="effectiveArea"),
+            "stroke is optional: without it the ideal speed and working flow are given and idealMoveTimeLowerBound is left out.",
         ],  # noqa: E501
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
             "availableStandardFlow": quantity_descriptor("standardFlow", "m³(std)/s"),
-            "effectiveArea": quantity_descriptor("area", "m²"),
+            "effectiveArea": quantity_descriptor("area", "m²", {"required": False}),
+            "boreDiameter": quantity_descriptor("length", "m", {"required": False}),
+            "rodDiameter": quantity_descriptor("length", "m", {"required": False}),
+            "direction": descriptor(
+                "text", {"required": False, "allowedValues": list(_DIRECTIONS)}
+            ),
             "meanChamberGaugePressure": quantity_descriptor(
                 "pressure", "Pa", {"pressureReference": "gauge"}
             ),
-            "stroke": quantity_descriptor("length", "m"),
+            "stroke": quantity_descriptor("length", "m", {"required": False}),
             "standardAbsolutePressure": quantity_descriptor(
                 "pressure",
                 "Pa",
@@ -787,9 +1026,10 @@ register_formula(
             ),  # noqa: E501
         },
         "outputs": {
+            "effectiveAreaUsed": quantity_descriptor("area", "m²", {"required": False}),
             "idealSpeedUpperBound": quantity_descriptor("speed", "m/s"),
             "idealMoveTimeLowerBound": quantity_descriptor(
-                "time", "s", {"numericDomain": "finiteOrInfinity"}
+                "time", "s", {"numericDomain": "finiteOrInfinity", "required": False}
             ),
             "workingVolumetricFlow": quantity_descriptor("flow", "m³/s"),
         },
@@ -808,7 +1048,7 @@ def _rod_buckling(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]
     k = positive(qv(inputs, "effectiveLengthFactor", "ratio"), "effectiveLengthFactor")
     safety = positive(qv(inputs, "safetyFactor", "ratio"), "safetyFactor")
     if safety < 1:
-        raise num.InputRangeError("safetyFactor는 1 이상이어야 합니다.")
+        raise num.InputRangeError("safetyFactor must be at least 1.")
     second_moment = math.pi * num.pow(diameter, 4) / 64
     allowable = num.div(
         num.pow(math.pi, 2) * modulus * second_moment, num.pow(k * length, 2) * safety

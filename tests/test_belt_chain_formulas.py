@@ -367,7 +367,8 @@ def test_chordal_speed_variation() -> None:
         centreDistance="500 mm",
     )
     assert math.isclose(out["chordalSpeedVariation"], 0.04, abs_tol=1e-3)
-    assert out["chainMeanSpeed"] == 0
+    # No sprocket speed given: the speeds are left out rather than reported as 0.
+    assert "chainMeanSpeed" not in out and "largeSprocketSpeed" not in out
 
 
 def test_chain_centre_distance_round_trip() -> None:

@@ -6,9 +6,8 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
-from ..values import number_value, object_value
-from .helpers import G0, positive, q, qv, text
+from ..values import number_value, object_value, text_value
+from .helpers import G0, positive, q, qv, register_formula, text
 
 CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
 
@@ -367,13 +366,24 @@ def _calculate_regeneration_energy(inputs: dict[str, Any], context: Any = None) 
     inertia = positive(qv(inputs, "totalInertia", "inertia"), "totalInertia", True)
     initial = abs(qv(inputs, "initialAngularSpeed", "angularSpeed"))
     final = abs(qv(inputs, "finalAngularSpeed", "angularSpeed"))
-    mass = positive(qv(inputs, "movingMass", "mass"), "movingMass", True)
-    vertical_displacement = qv(inputs, "verticalDisplacement", "length")
+    vertical_displacement = (
+        qv(inputs, "verticalDisplacement", "length")
+        if inputs.get("verticalDisplacement") is not None
+        else 0.0
+    )
+    if inputs.get("movingMass") is not None:
+        mass = positive(qv(inputs, "movingMass", "mass"), "movingMass", True)
+    elif vertical_displacement != 0:
+        raise num.InputRangeError(
+            "movingMass is needed with a non-zero verticalDisplacement (the weight lowered or raised)."
+        )
+    else:
+        mass = 0.0
     efficiency = qv(inputs, "recoveryEfficiency", "ratio")
     if efficiency < 0 or efficiency > 1:
-        raise num.InputRangeError("recoveryEfficiency는 0 이상 1 이하여야 합니다.")
+        raise num.InputRangeError("recoveryEfficiency must be between 0 and 1.")
     rotational_energy_released = 0.5 * inertia * (num.pow(initial, 2) - num.pow(final, 2))
-    gravitational_energy_released = -mass * G0 * vertical_displacement
+    gravitational_energy_released = -mass * G0 * vertical_displacement + 0.0
     mechanical_energy_released = rotational_energy_released + gravitational_energy_released
     regenerative_energy = num.nan_max(0, mechanical_energy_released) * efficiency
     return {
@@ -430,6 +440,7 @@ register_formula(
         "assumptions": [
             "verticalDisplacement is the end height minus the start height.",
             "Descent is negative and ascent is positive.",
+            "verticalDisplacement defaults to 0 (a horizontal or rotary axis); movingMass is needed only when it is not 0.",
             "The actual allowable energy of the DC bus, resistor and shared bus is verified separately using the supplied data.",
         ],
         "contract": {**CONTRACT_COMPLETE},
@@ -437,8 +448,10 @@ register_formula(
             "totalInertia": quantity_descriptor("inertia", "kg·m²"),
             "initialAngularSpeed": quantity_descriptor("angularSpeed", "rad/s"),
             "finalAngularSpeed": quantity_descriptor("angularSpeed", "rad/s"),
-            "movingMass": quantity_descriptor("mass", "kg"),
-            "verticalDisplacement": quantity_descriptor("length", "m"),
+            "movingMass": quantity_descriptor("mass", "kg", {"required": False}),
+            "verticalDisplacement": quantity_descriptor(
+                "length", "m", {"required": False, "default": literal_default(0)}
+            ),
             "recoveryEfficiency": quantity_descriptor("ratio", "1"),
         },
         "outputs": {
@@ -464,10 +477,10 @@ def _calculate_brake_holding_torque(inputs: dict[str, Any], context: Any = None)
     ratio = positive(qv(inputs, "gearRatio", "ratio"), "gearRatio")
     efficiency = positive(qv(inputs, "efficiency", "ratio"), "efficiency")
     if efficiency > 1:
-        raise num.InputRangeError("efficiency는 1 이하여야 합니다.")
+        raise num.InputRangeError("efficiency must be at most 1.")
     safety = positive(qv(inputs, "safetyFactor", "ratio"), "safetyFactor")
     if safety < 1:
-        raise num.InputRangeError("safetyFactor는 1 이상이어야 합니다.")
+        raise num.InputRangeError("safetyFactor must be at least 1.")
     guide_resistance = (
         positive(qv(inputs, "guideResistance", "force"), "guideResistance", True)
         if num.truthy(inputs.get("guideResistance"))
@@ -479,12 +492,21 @@ def _calculate_brake_holding_torque(inputs: dict[str, Any], context: Any = None)
     required_brake_torque = (
         num.div(net_holding_force * travel, 2 * math.pi * ratio * efficiency) * safety
     )
+    outputs: dict[str, Any] = {
+        "requiredBrakeTorque": q("torque", required_brake_torque, "N·m"),
+        "netHoldingForce": q("force", net_holding_force, "N"),
+        "holdingMass": q("mass", effective_mass, "kg"),
+    }
+    if inputs.get("candidateBrakeTorque") is not None:
+        # 'Is this brake enough?': its rated torque over the required holding torque.
+        rated = positive(qv(inputs, "candidateBrakeTorque", "torque"), "candidateBrakeTorque")
+        ratio = math.inf if required_brake_torque == 0 else rated / required_brake_torque
+        outputs["candidateTorqueRatio"] = q("ratio", ratio, "1")
+        outputs["candidateVerdict"] = text_value(
+            "sufficient" if ratio >= 1 - 1e-9 else "insufficient"
+        )
     return {
-        "outputs": {
-            "requiredBrakeTorque": q("torque", required_brake_torque, "N·m"),
-            "netHoldingForce": q("force", net_holding_force, "N"),
-            "holdingMass": q("mass", effective_mass, "kg"),
-        },
+        "outputs": outputs,
         "calculation": {
             "numericExpression": (
                 f"T_b = max(0, {_n(gravity_force)} - {_n(guide_resistance)})×{_n(travel)}"
@@ -538,12 +560,16 @@ register_formula(
             "holdingMass is the mass actually carried at standstill (for example, when the workpiece has been set down and only the table mass remains). If it is 0 or not given, mass is used. The example vertical selection calculates Ts for the 40 kg condition with workpiece mass m2=0.",  # noqa: E501
             "η is the forward efficiency; placing it in the denominator gives a conservative estimate, not a direct calculation of back-driving torque. Actual back-driving requires the manufacturer's reverse efficiency and gear transmission conditions.",  # noqa: E501
             "This equation covers only gravity and the stated guide resistance. External forces, load changes after stopping, shock, the brake's actual mounting shaft, wear and operating conditions, and emergency braking are reviewed separately.",  # noqa: E501
+            "gearRatio i (motor speed / drive shaft speed) defaults to 1, a brake on a directly driven shaft.",
+            "To check a brake already in mind, give candidateBrakeTorque, its rated static holding torque on the same shaft as requiredBrakeTorque: the ratio T_candidate/T_b and candidateVerdict 'sufficient' when that ratio is at least 1, otherwise 'insufficient', are reported beside the required torque.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
             "mass": quantity_descriptor("mass", "kg"),
             "travelPerRevolution": quantity_descriptor("length", "m"),
-            "gearRatio": quantity_descriptor("ratio", "1"),
+            "gearRatio": quantity_descriptor(
+                "ratio", "1", {"required": False, "default": literal_default(1)}
+            ),
             "efficiency": quantity_descriptor("ratio", "1"),
             "safetyFactor": quantity_descriptor("ratio", "1"),
             "guideResistance": quantity_descriptor(
@@ -555,11 +581,16 @@ register_formula(
             "holdingMass": quantity_descriptor(
                 "mass", "kg", {"required": False, "default": copy_default("mass")}
             ),
+            "candidateBrakeTorque": quantity_descriptor("torque", "N·m", {"required": False}),
         },
         "outputs": {
             "requiredBrakeTorque": quantity_descriptor("torque", "N·m"),
             "netHoldingForce": quantity_descriptor("force", "N"),
             "holdingMass": quantity_descriptor("mass", "kg"),
+            "candidateTorqueRatio": quantity_descriptor(
+                "ratio", "1", {"required": False, "numericDomain": "finiteOrInfinity"}
+            ),
+            "candidateVerdict": text_descriptor({"required": False}),
         },
         "calculate": _calculate_brake_holding_torque,
     }
@@ -572,7 +603,9 @@ CYCLE_MODE_VALUES = ["one-way", "round-trip"]
 def _calculate_cycle_rms_torque(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     cycle_mode = text(inputs, "cycleMode", "one-way")
     if cycle_mode not in CYCLE_MODES:
-        raise num.InputRangeError(f"지원하지 않는 사이클 방식입니다: {cycle_mode}")
+        raise num.InputRangeError(
+            f"Unsupported cycleMode: {cycle_mode}; use one-way or round-trip."
+        )
     round_trip = cycle_mode == "round-trip"
     ta = positive(qv(inputs, "accelerationTime", "time"), "accelerationTime", True)
     tc = positive(qv(inputs, "constantTime", "time"), "constantTime", True)
@@ -585,7 +618,7 @@ def _calculate_cycle_rms_torque(inputs: dict[str, Any], context: Any = None) -> 
     def return_torque(name: str) -> float:
         if inputs.get(name) is None:
             raise num.InputTypeError(
-                f"cycleMode='round-trip'에는 복로 구간 토크 {name}가 필요합니다."
+                f"cycleMode='round-trip' needs the return-stroke torque {name}."
             )
         return qv(inputs, name, "torque")
 

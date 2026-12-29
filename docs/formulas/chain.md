@@ -86,7 +86,7 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
 | `smallSprocketTeeth` | count | – | required |  |
 | `largeSprocketTeeth` | count | – | optional |  |
 | `centreDistance` | length | m | optional |  |
-| `smallSprocketSpeed` | angularSpeed | rad/s | optional; default 0 rad/s |  |
+| `smallSprocketSpeed` | angularSpeed | rad/s | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -95,6 +95,10 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
 | `chainLinks` | count | – |
 | `chainLinksEven` | count | – |
 | `chainLength` | length | m |
+| `chainLinksEvenShorter` | count | – |
+| `centreDistanceShorter` | length | m |
+| `chainLinksEvenLonger` | count | – |
+| `centreDistanceLonger` | length | m |
 | `speedRatio` | ratio | – |
 | `largeSprocketSpeed` | angularSpeed | rad/s |
 | `chainMeanSpeed` | speed | m/s |
@@ -107,7 +111,8 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
 - chainLinksEven rounds K to the nearest even number so no offset link is needed; get the exact centre distance for it with chain.centre-distance-from-links.v1, then shorten by about 2–5 mm or allow adjustment for sag.
 - chainMeanSpeed T1·p·n1 is the average chain speed; pitchLineSpeedMaximum π·d1·n1 is the peak during each tooth engagement. Use the mean speed for the chain pull in chain.working-load-safety.v1.
 - chordalSpeedVariation is the drop from the peak speed relative to the peak, (vmax − vmin)/vmax, on the small sprocket; about 4 % at 11 teeth and under 1 % above 25 teeth.
-- smallSprocketSpeed defaults to 0, which gives zero speeds; give it when the speeds are needed. A centre distance of 30–50 pitches is usual.
+- smallSprocketSpeed is optional: without it the speeds (chainMeanSpeed, pitchLineSpeedMaximum, largeSprocketSpeed) are left out. A centre distance of 30–50 pitches is usual.
+- Besides the nearest even count, the even link counts just below and just above K are given (chainLinksEvenShorter, chainLinksEvenLonger) with the tight-chain centre distance each gives, as in chain.centre-distance-from-links.v1, so the centre can be moved to the one that suits; a count that cannot wrap both sprockets is left out.
 - largeSprocketTeeth and centreDistance are optional: the small sprocket and the chain speeds need neither, the ratio and large sprocket need largeSprocketTeeth, and the links and chain length need both.
 
 **Applies when**
@@ -125,7 +130,7 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
 - `SRC-KHURMI-CHAIN-01`: R. S. Khurmi and J. K. Gupta, A Textbook of Machine Design, S. Chand, ch. 21 Chain Drives, p. 762, Arts. 21.5 and 21.6
 - `SRC-KHURMI-CHAIN-01`: R. S. Khurmi and J. K. Gupta, A Textbook of Machine Design, S. Chand, ch. 21 Chain Drives, pp. 769-770, Art. 21.15
 - `SRC-KHURMI-CHAIN-01`: R. S. Khurmi and J. K. Gupta, A Textbook of Machine Design, S. Chand, ch. 21 Chain Drives, pp. 772-774, Example 21.1
-- Golden tests: `test_khurmi_chain_example_geometry`, `test_chordal_speed_variation`
+- Golden tests: `test_khurmi_chain_example_geometry`, `test_chordal_speed_variation`, `test_chain_links_give_both_even_counts_with_their_centre_distances`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -137,7 +142,7 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
     "smallSprocketTeeth": "?",
     "largeSprocketTeeth": "?  (optional)",
     "centreDistance": "? mm  (optional)",
-    "smallSprocketSpeed": "0 rad/s  (optional; default 0 rad/s)"
+    "smallSprocketSpeed": "? rpm  (optional)"
   }
 }
 ```

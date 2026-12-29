@@ -34,8 +34,25 @@ PROPERTIES: dict[str, str] = {
     "hardness": "hardness",
     "thermalExpansion": "coefficient of linear thermal expansion",
     "thermalConductivity": "thermal conductivity",
+    "specificHeat": "specific heat capacity c (room temperature, or the mean over the range stated)",
     "maxServiceTemperature": "maximum service temperature (plastics)",
 }
+
+KINDS: dict[str, str] = {
+    "elasticModulus": "stress",
+    "shearModulus": "stress",
+    "poissonRatio": "ratio",
+    "density": "density",
+    "yieldStrength": "stress",
+    "ultimateStrength": "stress",
+    "thermalExpansion": "linearThermalExpansion",
+    "thermalConductivity": "thermalConductivity",
+    "specificHeat": "specificHeat",
+    "maxServiceTemperature": "temperature",
+}
+"""The quantity kind of each property a formula can take, as formula inputs declare it: a
+material's specificHeat goes into an input of kind ``specificHeat`` (fluid.batch-heating.v1),
+its density into one of kind ``density``. Text-only properties (hardness, elongation) have none."""
 
 _PROPERTY_ALIASES = {
     "e": "elasticModulus",
@@ -58,6 +75,12 @@ _PROPERTY_ALIASES = {
     "cte": "thermalExpansion",
     "alpha": "thermalExpansion",
     "k": "thermalConductivity",
+    "cp": "specificHeat",
+    "c": "specificHeat",
+    "heatcapacity": "specificHeat",
+    "specificheatcapacity": "specificHeat",
+    "thermalcapacity": "specificHeat",
+    "비열": "specificHeat",
     "servicetemperature": "maxServiceTemperature",
     "maxtemperature": "maxServiceTemperature",
 }
@@ -134,6 +157,7 @@ def _entry(material: dict[str, Any], prop: str, entry: dict[str, Any]) -> dict[s
         out["value"] = f"{_value_text(prop, entry)} ({PROVENANCE}: {_note(material, entry)})"
         if "valueMax" in entry:
             out["range"] = _value_text(prop, entry, whole_range=True)
+        out["kind"] = KINDS[prop]
     out.update(
         {
             "basis": entry["basis"],

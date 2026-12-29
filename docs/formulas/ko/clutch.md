@@ -23,7 +23,8 @@
 | `innerDiameter` | 길이 | m | 필수 |  |
 | `coneHalfAngle` | 각도 | rad | 필수 |  |
 | `frictionCoefficient` | 비율 | – | 필수 |  |
-| `maximumPressure` | 응력 | Pa | 필수 |  |
+| `maximumPressure` | 응력 | Pa | 선택 |  |
+| `axialForce` | 힘 | N | 선택 |  |
 | `pressureModel` | 텍스트 | – | 선택; 기본값 uniform-wear | `uniform-wear`, `uniform-pressure` |
 | `requiredTorque` | 토크 | N·m | 선택 |  |
 
@@ -34,6 +35,7 @@
 | `coneFaceWidth` | 길이 | m |
 | `requiredActuatingForce` | 힘 | N |
 | `torqueSafetyFactor` | 비율 | – |
+| `maximumPressureUsed` | 응력 | Pa |
 
 **가정**
 
@@ -41,6 +43,7 @@
 - 균일 마모(기본값, 길들여진 라이닝)는 최대 압력 maximumPressure가 작은 지름 쪽에 생기고, 균일 압력(새 라이닝)은 압력이 일정합니다. 균일 마모 쪽이 더 낮은 토크를 줍니다.
 - actuatingForce는 원추가 토크를 전달하는 동안 maximumPressure로 물려 있게 하는 축방향 힘입니다. 미끄러지는 중에 원추를 밀어 넣을 때는 마찰이 접촉면 방향으로도 작용해 더 큰 힘이 필요한데, 이 체결력은 계산하지 않습니다. 원추각이 작으면 축방향 힘은 줄지만 분리가 어려워집니다.
 - requiredTorque는 선택 입력입니다. 주면 그 토크에 필요한 축방향 힘과 용량 여유를 구합니다.
+- maximumPressure 대신 콘을 물린 상태로 유지하는 축방향 힘 axialForce를 줄 수 있습니다. 선택한 압력 모델로 그 힘이 만드는 최대 압력을 maximumPressureUsed로 돌려주고(라이닝 허용 압력과 비교하세요), 토크도 그 압력에서 구합니다.
 - 체결 시 흡수 에너지와 온도 상승은 포함하지 않으므로 brake.slip-energy-temperature-rise.v1로 확인합니다.
 
 **적용 조건**
@@ -56,7 +59,7 @@
 
 - 균일 마모와 균일 압력에 대한 Shigley의 원추 클러치 토크와 축방향 힘이며, 손계산 사례로 확인했습니다.
 - `SRC-SHIGLEY-CH16-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_16_slides_m.pdf, 슬라이드 63-65, 식 16-44 ~ 16-49
-- 기준 테스트: `test_cone_clutch_hand_worked`
+- 기준 테스트: `test_cone_clutch_hand_worked`, `test_cone_clutch_from_axial_force`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -68,7 +71,8 @@
     "innerDiameter": "? mm",
     "coneHalfAngle": "? rad",
     "frictionCoefficient": "?",
-    "maximumPressure": "? MPa",
+    "maximumPressure": "? MPa  (optional)",
+    "axialForce": "? N  (optional)",
     "pressureModel": "uniform-wear  (optional; default uniform-wear)",
     "requiredTorque": "? N·m  (optional)"
   }
@@ -93,7 +97,8 @@
 | `outerDiameter` | 길이 | m | 필수 |  |
 | `innerDiameter` | 길이 | m | 필수 |  |
 | `frictionCoefficient` | 비율 | – | 필수 |  |
-| `maximumPressure` | 응력 | Pa | 필수 |  |
+| `maximumPressure` | 응력 | Pa | 선택 |  |
+| `axialForce` | 힘 | N | 선택 |  |
 | `frictionFaces` | 개수 | – | 선택; 기본값 2 |  |
 | `pressureModel` | 텍스트 | – | 선택; 기본값 uniform-wear | `uniform-wear`, `uniform-pressure` |
 | `requiredTorque` | 토크 | N·m | 선택 |  |
@@ -107,6 +112,7 @@
 | `requiredActuatingForce` | 힘 | N |
 | `frictionFacesNeeded` | 비율 | – |
 | `torqueSafetyFactor` | 비율 | – |
+| `maximumPressureUsed` | 응력 | Pa |
 
 **가정**
 
@@ -114,6 +120,7 @@
 - 마찰면 수 N은 미끄러지는 접촉면의 수입니다. 플라이휠과 압력판 사이에 끼인 단판은 2, 구동판 n1장과 피동판 n2장으로 된 다판은 n1 + n2 − 1입니다. 체결력은 모든 마찰면에 똑같이 걸립니다.
 - 라이닝 조합의 동마찰계수(건식 또는 습식)와 라이닝 허용 최대 압력을 씁니다. 균일 마모에서 D가 정해져 있으면 토크는 d = 0.577·D 부근에서 가장 큽니다.
 - requiredTorque는 선택 입력입니다. 주면 그 토크에 필요한 체결력, 최대 압력에서 필요한 마찰면 수(다음 정수로 올림), 용량 여유를 함께 구합니다.
+- maximumPressure 대신 축방향 조작력(체결력) axialForce를 줄 수 있습니다. 선택한 압력 모델로 그 힘이 만드는 최대 압력을 maximumPressureUsed로 돌려주고(라이닝 허용 압력과 비교하세요), 토크도 그 압력에서 구합니다. 이때 frictionFacesNeeded는 그 힘을 기준으로 셉니다.
 - 체결 시 흡수 에너지와 온도 상승은 포함하지 않으므로 brake.slip-energy-temperature-rise.v1로 확인합니다. 스플라인 마찰, 마모에 따른 스프링 힘 감소, 체결 순간의 토크 피크도 포함하지 않습니다.
 
 **적용 조건**
@@ -131,7 +138,7 @@
 - 환형 마찰면에 대해 균일 마모와 균일 압력 가정으로 적분한 토크와 힘에 마찰면 수를 곱합니다. 출처의 예제 두 개(단판 자동차 클러치, 습식 다판 클러치)를 재현합니다.
 - `SRC-NPTEL-IITM-MD2-CLUTCH-01`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/3_5.pdf, 6-8쪽, 균일 압력·균일 마모 토크와 힘; 10쪽, T = N·f·Fa·Rm
 - `SRC-NPTEL-IITM-MD2-CLUTCH-ENERGY-01`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/3_6.pdf, 2-3쪽, 풀이 예제 1; 4-5쪽, 풀이 예제 2
-- 기준 테스트: `test_disc_clutch_nptel_example_1`, `test_disc_clutch_nptel_example_2`, `test_disc_clutch_uniform_pressure`
+- 기준 테스트: `test_disc_clutch_nptel_example_1`, `test_disc_clutch_nptel_example_2`, `test_disc_clutch_uniform_pressure`, `test_disc_clutch_from_axial_force`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -142,7 +149,8 @@
     "outerDiameter": "? mm",
     "innerDiameter": "? mm",
     "frictionCoefficient": "?",
-    "maximumPressure": "? MPa",
+    "maximumPressure": "? MPa  (optional)",
+    "axialForce": "? N  (optional)",
     "frictionFaces": "2  (optional; default 2)",
     "pressureModel": "uniform-wear  (optional; default uniform-wear)",
     "requiredTorque": "? N·m  (optional)"

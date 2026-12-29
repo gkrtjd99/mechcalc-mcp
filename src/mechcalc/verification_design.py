@@ -8,12 +8,15 @@ from typing import Any
 
 from .verification_belt_chain import RECORDS as _BELT_CHAIN
 from .verification_drives import RECORDS as _DRIVES
+from .verification_energy import RECORDS as _ENERGY
 from .verification_fastening import RECORDS as _FASTENING
 from .verification_friction_drive import RECORDS as _FRICTION_DRIVE
 from .verification_gear import RECORDS as _GEAR
 from .verification_motion import RECORDS as _MOTION
+from .verification_pneumatic_sizing import RECORDS as _PNEUMATIC_SIZING
 from .verification_spring_fit import RECORDS as _SPRING_FIT
 from .verification_tables import RECORDS as _TABLES
+from .verification_tightening_fatigue import RECORDS as _TIGHTENING_FATIGUE
 
 AWC = "https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf"
 MST = "https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf"
@@ -84,8 +87,11 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
         "p. 1, case 1 (end slope)",
         "Closed-form elastic beam formulas; stiffness at the load is P divided by the midspan deflection.",
         [
+            "test_beam_moment_without_stiffness",
             "test_beam_cases",
             "test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment",
+            "test_beam_bending_stress_and_safety",
+            "test_beam_without_section_modulus_is_unchanged",
         ],
     ),
     "beam.simply-supported-uniform-load.v1": _beam(
@@ -96,44 +102,75 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
             "test_beam_cases",
             "test_simply_supported_beam_from_load_per_length",
             "test_uniform_beam_needs_exactly_one_load",
+            "test_beam_bending_stress_and_safety",
+            "test_beam_without_section_modulus_is_unchanged",
         ],
     ),
     "beam.simply-supported-offset-load.v1": _beam(
         "p. 7, Fig. 8",
         "cases 4 and 5",
         "Closed-form elastic beam formulas for a point load at any position; for a load nearer the right support the beam is mirrored.",
-        ["test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment"],
+        [
+            "test_beam_moment_without_stiffness",
+            "test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment",
+            "test_beam_bending_stress_and_safety",
+            "test_beam_without_section_modulus_is_unchanged",
+        ],
     ),
     "beam.cantilever-end-load.v1": _beam(
         "p. 10, Fig. 13",
         "case 19 (free-end slope)",
         "Closed-form elastic cantilever formulas; tip stiffness is P divided by the tip deflection.",
-        ["test_beam_cases", "test_cantilever_tip_stiffness_and_slope", "test_gantry_frame_chain"],
+        [
+            "test_beam_moment_without_stiffness",
+            "test_beam_cases",
+            "test_cantilever_tip_stiffness_and_slope",
+            "test_gantry_frame_chain",
+            "test_beam_bending_stress_and_safety",
+            "test_beam_without_section_modulus_is_unchanged",
+        ],
     ),
     "beam.cantilever-uniform-load.v1": _beam(
         "p. 9, Fig. 12",
         "case 28 (free-end slope)",
         "Closed-form elastic cantilever formulas written with the total load W = w·L.",
-        ["test_beam_cases", "test_cantilever_from_load_per_length"],
+        [
+            "test_beam_cases",
+            "test_cantilever_from_load_per_length",
+            "test_beam_bending_stress_and_safety",
+            "test_beam_without_section_modulus_is_unchanged",
+        ],
     ),
     "beam.fixed-fixed-center-load.v1": _beam(
         "p. 15, Fig. 24",
         None,
         "Closed-form elastic formulas for a beam fixed at both ends; stiffness is P divided by the midspan deflection.",
-        ["test_beam_cases"],
+        [
+            "test_beam_cases",
+            "test_beam_bending_stress_and_safety",
+            "test_beam_without_section_modulus_is_unchanged",
+        ],
     ),
     "beam.fixed-fixed-uniform-load.v1": _beam(
         "p. 15, Fig. 23",
         None,
         "Closed-form elastic formulas for a beam fixed at both ends, written with the total load W = w·L.",
-        ["test_beam_cases"],
+        [
+            "test_beam_cases",
+            "test_beam_bending_stress_and_safety",
+            "test_beam_without_section_modulus_is_unchanged",
+        ],
     ),
     "beam.fixed-guided-end-load.v1": {
         **_beam(
             "p. 15, Fig. 24, by symmetry",
             None,
             "Derived from the fixed-fixed centre-load case by symmetry: each half of a span 2L carrying 2P is a member of length L, fixed at one end and guided at midspan, with load P. Hence δ = 2P(2L)³/(192EI) = PL³/(12EI) and M = 2P·2L/8 = PL/2.",
-            ["test_beam_cases"],
+            [
+                "test_beam_cases",
+                "test_beam_bending_stress_and_safety",
+                "test_beam_without_section_modulus_is_unchanged",
+            ],
         ),
         "applicability": [
             *BEAM_APPLIES,
@@ -147,7 +184,13 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
         "goldenTests": ["test_square_tube_130x130x4", "test_gantry_frame_chain"],
     },
     "section.solid-round.v1": {**SECTION, "goldenTests": ["test_round_sections"]},
-    "section.hollow-round.v1": {**SECTION, "goldenTests": ["test_round_sections"]},
+    "section.hollow-round.v1": {
+        **SECTION,
+        "goldenTests": [
+            "test_round_sections",
+            "test_hollow_round_with_zero_bore_is_the_solid_section",
+        ],
+    },
     "column.euler-critical-load.v1": {
         "status": "golden_tested",
         "level": "sizing",
@@ -165,7 +208,7 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
             "No safety or resistance factor is applied",
             "Overestimates the strength of short and intermediate columns",
         ],
-        "goldenTests": ["test_euler_pinned_column"],
+        "goldenTests": ["test_euler_pinned_column", "test_euler_column_load_check"],
     },
     "column.critical-load.v1": {
         "status": "golden_tested",
@@ -180,7 +223,10 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
             "No safety or resistance factor is applied",
             "Local buckling of thin walls is not checked",
         ],
-        "goldenTests": ["test_euler_johnson_switches_at_transition_slenderness"],
+        "goldenTests": [
+            "test_euler_johnson_switches_at_transition_slenderness",
+            "test_johnson_column_load_check",
+        ],
     },
     "shaft.torsional-stress.v1": {
         "status": "golden_tested",
@@ -221,7 +267,10 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
         "sourceLocators": [_at("SRC-SHIGLEY8-CH7-01", SH8, "p. 358, Eqs. 7-15 and 7-16")],
         "applicability": ["Solid round shaft under static bending and torque"],
         "limitations": ["Not for rotating shafts with fluctuating bending stress"],
-        "goldenTests": ["test_static_diameter_gives_back_the_safety_factor"],
+        "goldenTests": [
+            "test_static_diameter_gives_back_the_safety_factor",
+            "test_static_shaft_candidate_safety_factor",
+        ],
     },
     "shaft.fatigue-minimum-diameter.v1": {
         "status": "source_verified",
@@ -235,7 +284,11 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
             "Kf and Kfs must be rechecked once the diameter and notch geometry are known",
             "Axial load and first-cycle yielding are not included",
         ],
-        "goldenTests": ["test_fatigue_diameter_de_goodman", "test_shigley_example_7_1"],
+        "goldenTests": [
+            "test_fatigue_diameter_de_goodman",
+            "test_shigley_example_7_1",
+            "test_fatigue_shaft_candidate_safety_factor",
+        ],
     },
     "fatigue.endurance-limit.v1": {
         "status": "source_verified",
@@ -276,7 +329,11 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
         ],
         "applicability": ["Infinite-life design with a constant mean and alternating stress"],
         "limitations": ["Load lines other than a proportional one are not modelled"],
-        "goldenTests": ["test_kf_and_mean_stress_criteria", "test_shigley_example_7_1"],
+        "goldenTests": [
+            "test_kf_and_mean_stress_criteria",
+            "test_shigley_example_7_1",
+            "test_goodman_without_yield_strength",
+        ],
     },
     "fatigue.sn-cycles-to-failure.v1": {
         "status": "source_verified",
@@ -412,7 +469,7 @@ DESIGN_RECORDS.update(
                 "Thick walls need the Lamé solution",
                 "Not a code calculation: no joint efficiency, corrosion allowance or ASME/EN rules",
             ],
-            "goldenTests": ["test_thin_wall_stress"],
+            "goldenTests": ["test_thin_wall_stress", "test_thin_wall_stress_from_inner_diameter"],
         },
         "vacuum.suction-cup-holding-force.v1": {
             "status": "source_verified",
@@ -434,7 +491,7 @@ DESIGN_RECORDS.update(
                 "Shear, peeling, leakage and porous workpieces lower the force",
                 "Nominal and effective cup diameters differ",
             ],
-            "goldenTests": ["test_suction_cup_holding_force"],
+            "goldenTests": ["test_suction_cup_holding_force", "test_suction_cup_liftable_mass"],
         },
     }
 )
@@ -446,6 +503,9 @@ DESIGN_RECORDS.update(_FRICTION_DRIVE)
 DESIGN_RECORDS.update(_DRIVES)
 DESIGN_RECORDS.update(_TABLES)
 DESIGN_RECORDS.update(_MOTION)
+DESIGN_RECORDS.update(_ENERGY)
+DESIGN_RECORDS.update(_PNEUMATIC_SIZING)
+DESIGN_RECORDS.update(_TIGHTENING_FATIGUE)
 
 
 def sources(formula_id: str) -> list[str]:

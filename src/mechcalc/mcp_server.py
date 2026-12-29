@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import itertools
 import json
 import math
 import sys
@@ -140,18 +141,77 @@ def _chain(steps: list[Step]) -> dict[str, Any]:
 # --- tools -------------------------------------------------------------------------------
 
 
-# Share of the query's own words a hit must cover. Measured on hand-written in-domain and
-# out-of-domain queries in English and Korean: every in-domain query had a hit at 0.75 or more
-# (most at 1.0) unless the catalog lacks its vocabulary, every out-of-domain query stayed at
-# 0.5 or less.
+# Rarity-weighted share of the query's terms a hit must cover (``catalog.relevance``); strong
+# also needs a specific term in what the hit is about. Measured on hand-written in-domain and
+# out-of-domain queries in English and Korean, tuned on one half and checked on the other: in
+# both halves every in-domain query had a strong hit or a covering chain but a few, and no
+# out-of-domain query had a strong hit.
 STRONG_MATCH = 0.75
 PARTIAL_MATCH = 0.5
+# Results searched for a chain that covers the query when no single one does.
+CHAIN_POOL = 20
+# Hits that list the formulas able to compute the inputs a designer seldom knows ('feeds').
+FEED_HITS = 3
 
 
-def _match_level(coverage: float) -> str:
-    if coverage >= STRONG_MATCH:
+def _match_level(coverage: float, anchored: bool = True) -> str:
+    """Strong needs the coverage and a specific query term in what the formula is about (see
+    ``catalog.relevance``); general words alone ('temperature', 'force') reach partial at most."""
+    if coverage >= STRONG_MATCH and anchored:
         return "strong"
     return "partial" if coverage >= PARTIAL_MATCH else "weak"
+
+
+def _search_note(query: str, formulas: list[dict[str, Any]], general_only: bool) -> str:
+    """Why no result is strong, and what to do about it."""
+    chain = catalog.covering_chain(formulas, query, STRONG_MATCH)
+    if chain:
+        steps = chain["steps"]
+        links = "; ".join(
+            ", ".join(f"{a}.{out} -> {b}.{inp}" for out, inp in pairs)
+            for (a, b), pairs in zip(itertools.pairwise(steps), chain["links"], strict=True)
+        )
+        return (
+            "No single formula covers the whole query, but a chain of results does: "
+            f"{' then '.join(chain['steps'])} ({links}). Run them in that order with "
+            "calculate_chain, or check that the chain answers the question."
+        )
+    if general_only:
+        return (
+            "No strong match: the query names only general quantities, and these results "
+            "compute them for particular parts. Use one only if its part matches the question; "
+            "otherwise the engine may not have this calculation. Naming the part or mechanism "
+            "(e.g. 'brake', 'pipe', 'spring') narrows the search."
+        )
+    return (
+        "No strong match: no result covers the whole query, so the engine may not have "
+        "this calculation. Check that a result really answers the question before using "
+        "it; otherwise try other words (English terms often match better) or read "
+        "mechcalc://formulas."
+    )
+
+
+def _strong_first(graded: list[tuple[Any, ...]], query: str) -> list[tuple[Any, ...]]:
+    """``(formula, relevance, level)`` items, strong ones first, in search order but with
+    those that only take the quantity the query asks for after the others
+    (``catalog.quantity_roles``). When the query asks for a quantity of a named part ('shaft
+    diameter with a key') and no strong hit gives it, the hits of that part's family that give
+    it and are about it go ahead of a strong hit that only takes it (the key check needs the
+    shaft diameter), whatever their level; the rest keep their order."""
+    roles = catalog.quantity_roles([item[0] for item in graded], query)
+    paired = list(zip(graded, roles, strict=True))
+    strong = [(item, role) for item, role in paired if item[2] == "strong"]
+    answers = [item for item, role in strong if role != "takes"]
+    takers = [item for item, role in strong if role == "takes"]
+    givers = []
+    if takers and not any(role.startswith("gives") for _, role in strong):
+        givers = [
+            item
+            for item, role in paired
+            if item[2] != "strong" and role == "gives own" and item[1]["anchored"]
+        ]
+    rest = [item for item, _ in paired if item[2] != "strong" and item not in givers]
+    return answers + givers + takers + rest
 
 
 def _runnable_hits(query: str, limit: int) -> list[dict[str, Any]]:
@@ -169,14 +229,29 @@ def search_formulas(
 ) -> dict[str, Any]:
     """Find formulas by keyword (English or Korean). Each hit comes with a fill-in template of
     its inputs; replace each '?' and pass it to calculate. 'match' says how much of the query a
-    hit covers (strong, partial, weak); when no hit is strong, 'note' says the engine may not
-    have this calculation, so do not force an unrelated formula onto the question."""
+    hit covers (strong, partial, weak); when no hit is strong, 'note' says whether a chain of
+    results covers the query or the engine may not have this calculation, so do not force an
+    unrelated formula onto the question. 'feeds' names, for an input you may not know (a
+    Nusselt number, a stiffness), formulas that compute it: run them first with
+    calculate_chain."""
     items = []
-    best = 0.0
-    for formula in _runnable_hits(query, limit):
+    general_only = False
+    pool = _runnable_hits(query, CHAIN_POOL)
+    # Strong matches among the first CHAIN_POOL results come first, in search order; the rest
+    # keep their order. Keyword scoring can rank a formula that shares common words ('pressure',
+    # 'pipe') above one that has the whole query ('pressure loss along a pipe'). Hits that give
+    # the quantity the query asks for go ahead of strong ones that only take it as an input
+    # (_strong_first).
+    graded = []
+    for formula in pool:
         relevance = catalog.relevance(formula, query)
-        best = max(best, relevance["coverage"])
-        level = _match_level(relevance["coverage"])
+        graded.append(
+            (formula, relevance, _match_level(relevance["coverage"], relevance["anchored"]))
+        )
+    graded = _strong_first(graded, query)
+    strong = any(level == "strong" for _, _, level in graded)
+    for rank, (formula, relevance, level) in enumerate(graded[:limit]):
+        general_only = relevance["general_only"]
         items.append(
             adapter.compact(
                 {
@@ -187,6 +262,9 @@ def search_formulas(
                     "summary": formula.get("summary"),
                     "template": adapter.template(formula["id"]),
                     "outputs": list(formula.get("outputs") or {}),
+                    "feeds": catalog.feeds(formula, pool, query=query)
+                    if rank < FEED_HITS
+                    else None,
                     "verification": engine.describe(formula)["verification"].get("status"),
                 }
             )
@@ -194,13 +272,10 @@ def search_formulas(
     if not items:
         return {"items": [], "hint": "No match. Try other words, or read mechcalc://formulas."}
     result: dict[str, Any] = {"items": items, "how_to_fill": adapter.TEMPLATE_HINT}
-    if best < STRONG_MATCH:
-        result["note"] = (
-            "No strong match: no result covers the whole query, so the engine may not have "
-            "this calculation. Check that a result really answers the question before using "
-            "it; otherwise try other words (English terms often match better) or read "
-            "mechcalc://formulas."
-        )
+    # A top hit that gives what the query asks for about the part it names answers it, though
+    # the query also names things no formula needs (a water tank on the beam, a motor as load).
+    if not strong and not catalog.answers_query(graded[0][0], pool, query):
+        result["note"] = _search_note(query, pool, general_only)
     return result
 
 
@@ -579,11 +654,13 @@ def lookup_material(
     ] = None,
     property: Annotated[
         str | None,
-        Field(description="One property, e.g. 'elasticModulus', 'yieldStrength', 'density'."),
+        Field(
+            description="One property, e.g. 'elasticModulus', 'yieldStrength', 'density', 'specificHeat'."
+        ),
     ] = None,
 ) -> dict[str, Any]:
     """Sourced material properties (E, G, Poisson's ratio, density, yield and tensile strength,
-    elongation, hardness, thermal expansion and conductivity). Without arguments: the list of
+    elongation, hardness, thermal expansion, conductivity and specific heat capacity). Without arguments: the list of
     materials. Each value is input-ready for calculate and says whether it is a typical value
     or a specified minimum, its condition (temper, heat treatment, size) and the page it came
     from. Prefer 'minimum' strengths for safety checks."""

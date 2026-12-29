@@ -9,7 +9,6 @@ from statistics import NormalDist
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..values import text_value
 from .design_common import (
     choice,
@@ -27,6 +26,7 @@ from .design_common import (
     step,
     text_output,
 )
+from .helpers import register_formula
 
 MPA = 1e6
 
@@ -213,11 +213,20 @@ def _mean_stress(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]
     sa = read(inputs, "alternatingStress", "stress")
     sm = read(inputs, "meanStress", "stress", minimum="any")
     se = read(inputs, "enduranceLimit", "stress")
-    sut = read(inputs, "ultimateStrength", "stress")
-    sy = read(inputs, "yieldStrength", "stress")
+    sut = (
+        None
+        if inputs.get("ultimateStrength") is None
+        else read(inputs, "ultimateStrength", "stress")
+    )
+    sy = None if inputs.get("yieldStrength") is None else read(inputs, "yieldStrength", "stress")
     criterion = read_choice(inputs, "criterion", CRITERIA)
-    if sy > sut:
+    if sy is not None and sut is not None and sy > sut:
         raise num.InputRangeError("yieldStrength cannot exceed ultimateStrength.")
+    if sm > 0:
+        if criterion in ("goodman", "gerber") and sut is None:
+            raise num.InputRangeError(f"The {criterion} criterion needs ultimateStrength (Sut).")
+        if criterion in ("soderberg", "asme-elliptic") and sy is None:
+            raise num.InputRangeError(f"The {criterion} criterion needs yieldStrength (Sy).")
     if sm <= 0:
         used, expression = "compressive-mean", "Se/σa (mean stress ≤ 0)"
         nf = se / sa
@@ -238,17 +247,17 @@ def _mean_stress(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]
     else:
         used, expression = criterion, "1/√((σa/Se)² + (σm/Sy)²)"
         nf = 1 / math.sqrt((sa / se) ** 2 + (sm / sy) ** 2)
-    ny = sy / (sa + abs(sm))
     outputs = {
         "fatigueSafetyFactor": out("ratio", nf, "1"),
-        "firstCycleYieldSafetyFactor": out("ratio", ny, "1"),
         "appliedCriterion": text_value(used),
     }
-    steps = [
-        step(f"fatigueSafetyFactor ({used})", expression, "ratio", nf, "1"),
-        step("firstCycleYieldSafetyFactor", "Sy/(σa + |σm|)", "ratio", ny, "1"),
-    ]
-    trace = f"nf = {nf:.6g} ({used}), ny = {ny:.6g}"
+    steps = [step(f"fatigueSafetyFactor ({used})", expression, "ratio", nf, "1")]
+    trace = f"nf = {nf:.6g} ({used})"
+    if sy is not None:
+        ny = sy / (sa + abs(sm))
+        outputs["firstCycleYieldSafetyFactor"] = out("ratio", ny, "1")
+        steps.append(step("firstCycleYieldSafetyFactor", "Sy/(σa + |σm|)", "ratio", ny, "1"))
+        trace += f", ny = {ny:.6g}"
     return result(outputs, steps, trace)
 
 
@@ -267,19 +276,20 @@ register_formula(
             "A mean stress of zero or less (compressive) is taken as not helping: n = Se/σa, whichever criterion is chosen.",
             "Goodman is the usual design choice; Soderberg is more conservative, Gerber and ASME elliptic follow test data more closely.",
             "Check firstCycleYieldSafetyFactor as well: a part can pass fatigue and still yield on the first cycle.",
+            "Goodman and Gerber need ultimateStrength, Soderberg and ASME elliptic need yieldStrength; the other strength is optional. Without yieldStrength the first-cycle yield safety factor is left out.",
         ],
         "contract": contract(),
         "inputs": {
             "alternatingStress": quantity("stress", "Pa"),
             "meanStress": quantity("stress", "Pa"),
             "enduranceLimit": quantity("stress", "Pa"),
-            "ultimateStrength": quantity("stress", "Pa"),
-            "yieldStrength": quantity("stress", "Pa"),
+            "ultimateStrength": quantity("stress", "Pa", required=False),
+            "yieldStrength": quantity("stress", "Pa", required=False),
             "criterion": choice(CRITERIA),
         },
         "outputs": {
             "fatigueSafetyFactor": quantity("ratio", "1"),
-            "firstCycleYieldSafetyFactor": quantity("ratio", "1"),
+            "firstCycleYieldSafetyFactor": quantity("ratio", "1", required=False),
             "appliedCriterion": text_output(),
         },
         "calculate": _mean_stress,

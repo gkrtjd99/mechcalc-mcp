@@ -8,10 +8,11 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..values import text_value
 from ..verification_motion import source_ids
 from .design_common import (
+    acceleration_from_time,
+    acceleration_step,
     choice,
     contract,
     optional_quantity,
@@ -25,6 +26,7 @@ from .design_common import (
     step,
     text_output,
 )
+from .helpers import register_formula
 
 STANDARD_GRAVITY = 9.80665  # m/s²
 STEEL_DENSITY = 7850.0  # kg/m³, THK uses 7.85×10⁻⁶ kg/mm³ for screw shafts
@@ -90,10 +92,20 @@ def _feed_speed(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     if ratio <= 0:
         raise num.InputRangeError("reductionRatio must be above 0.")
     speeds = _given(inputs, "motorAngularSpeed", "linearSpeed")
-    if len(speeds) != 1:
-        raise num.InputRangeError("Give exactly one of motorAngularSpeed or linearSpeed.")
+    if len(speeds) > 1:
+        raise num.InputRangeError("Give at most one of motorAngularSpeed or linearSpeed.")
     steps = [step("travelPerRevolution", rule, "length", travel, "mm")]
     trace += f" = {shown('length', travel, 'mm')}"
+    if not speeds:
+        outputs = {
+            "travelPerRevolution": out("length", travel, "mm"),
+            "travelPerMotorRevolution": out("length", travel / ratio, "mm"),
+        }
+        if ratio != 1:
+            steps.append(
+                step("travelPerMotorRevolution", "s_rev/i", "length", travel / ratio, "mm")
+            )
+        return result(outputs, steps, trace)
     if speeds[0] == "motorAngularSpeed":
         motor = read(inputs, "motorAngularSpeed", "angularSpeed", minimum="non-negative")
         shaft = motor / ratio
@@ -158,7 +170,7 @@ register_formula(
         "sourceIds": source_ids("drive.linear-feed-speed.v1"),
         "assumptions": [
             "Give exactly one of lead Ph (ball or lead screw), pitchDiameter d (pulley, sprocket or pinion; d = module × teeth for a spur pinion) or toothPitch p with teeth z (timing belt pulley, or a pinion on a rack with p = π × module).",
-            "Give exactly one of motorAngularSpeed or linearSpeed; the other is calculated. reductionRatio i (motor speed over drive-shaft speed) defaults to 1 for a direct drive.",
+            "Give at most one of motorAngularSpeed or linearSpeed; the other is calculated. Without either, only travelPerRevolution and travelPerMotorRevolution are returned. reductionRatio i (motor speed over drive-shaft speed) defaults to 1 for a direct drive.",
             "The drive is rigid and does not slip: belt stretch, lead error and backlash are not included, and the screw's critical speed and the motor's speed limit are not checked.",
         ],
         "contract": contract(),
@@ -174,9 +186,9 @@ register_formula(
         "outputs": {
             "travelPerRevolution": quantity("length", "m"),
             "travelPerMotorRevolution": quantity("length", "m"),
-            "feedSpeed": quantity("speed", "m/s"),
-            "driveShaftSpeed": quantity("angularSpeed", "rad/s"),
-            "motorSpeed": quantity("angularSpeed", "rad/s"),
+            "feedSpeed": quantity("speed", "m/s", required=False),
+            "driveShaftSpeed": quantity("angularSpeed", "rad/s", required=False),
+            "motorSpeed": quantity("angularSpeed", "rad/s", required=False),
         },
         "calculate": _feed_speed,
     }
@@ -359,9 +371,13 @@ register_formula(
 # --- ballscrew.axis-acceleration-torque.v1 -----------------------------------------------
 
 
-def _screw_inertia(inputs: dict[str, Any]) -> tuple[float, str]:
+def _screw_inertia(inputs: dict[str, Any], constant_speed: bool) -> tuple[float | None, str]:
+    """Js and its rule; ``None`` when the axis does not accelerate and no screw data is given,
+    since the inertia then has no torque to contribute."""
     has_inertia = inputs.get("screwInertia") is not None
     has_size = inputs.get("screwDiameter") is not None or inputs.get("screwLength") is not None
+    if constant_speed and not has_inertia and not has_size:
+        return None, "Js not needed (a = 0)"
     if has_inertia == has_size:
         raise num.InputRangeError(
             "Give exactly one of screwInertia or screwDiameter with screwLength."
@@ -382,7 +398,21 @@ def _ballscrew_acceleration_torque(inputs: dict[str, Any], _context: Any = None)
     mass = read(inputs, "movingMass", "mass")
     lead = read(inputs, "lead", "length")
     efficiency = _efficiency(inputs, "efficiency")
-    accel = read(inputs, "linearAcceleration", "acceleration", minimum="non-negative")
+    speeds = _given(inputs, "linearSpeed", "motorAngularSpeed")
+    if len(speeds) > 1:
+        raise num.InputRangeError(
+            "Give linearSpeed or motorAngularSpeed (with the lead), not both."
+        )
+    top_speed = motor_speed = None
+    if speeds == ["linearSpeed"]:
+        top_speed = read(inputs, "linearSpeed", "speed", minimum="non-negative")
+        motor_speed = TWO_PI * top_speed / lead
+    elif speeds == ["motorAngularSpeed"]:
+        motor_speed = read(inputs, "motorAngularSpeed", "angularSpeed", minimum="non-negative")
+        top_speed = motor_speed * lead / TWO_PI
+    accel, derived = acceleration_from_time(
+        inputs, "linearAcceleration", top_speed, "linearSpeed, or motorAngularSpeed with the lead"
+    )
     frictions = _given(inputs, "frictionCoefficient", "frictionForce")
     if len(frictions) > 1:
         raise num.InputRangeError("Give at most one of frictionCoefficient or frictionForce.")
@@ -399,7 +429,8 @@ def _ballscrew_acceleration_torque(inputs: dict[str, Any], _context: Any = None)
     preload_torque = read_optional(inputs, "preloadTorque", "torque", 0.0)
     if preload_torque < 0:
         raise num.InputRangeError("preloadTorque must be at least 0.")
-    screw, screw_rule = _screw_inertia(inputs)
+    screw_given, screw_rule = _screw_inertia(inputs, accel == 0)
+    screw = 0.0 if screw_given is None else screw_given
     coupling = read_optional(inputs, "couplingInertia", "inertia", 0.0)
     motor = read_optional(inputs, "motorInertia", "inertia", 0.0)
     if coupling < 0 or motor < 0:
@@ -414,25 +445,50 @@ def _ballscrew_acceleration_torque(inputs: dict[str, Any], _context: Any = None)
     inertia_torque = linear_torque + rotary_torque
     accel_torque = load_torque + inertia_torque
     decel_torque = load_torque - inertia_torque
-    outputs = {
+    outputs: dict[str, Any] = {}
+    speed_steps = []
+    if top_speed is not None:
+        outputs["linearSpeed"] = out("speed", top_speed, "mm/s")
+        outputs["motorAngularSpeed"] = out("angularSpeed", motor_speed, "r/min")
+        rule = "v = n·Ph" if speeds == ["motorAngularSpeed"] else "n = v/Ph"
+        name, kind, value, unit = (
+            ("linearSpeed", "speed", top_speed, "mm/s")
+            if speeds == ["motorAngularSpeed"]
+            else ("motorAngularSpeed", "angularSpeed", motor_speed, "r/min")
+        )
+        speed_steps.append(step(name, rule, kind, value, unit))
+    if derived:
+        outputs["linearAcceleration"] = out("acceleration", accel, "m/s²")
+        speed_steps.append(acceleration_step("linearAcceleration", accel))
+    outputs |= {
         "angularAcceleration": out("angularAcceleration", alpha, "rad/s²"),
         "frictionForce": out("force", friction, "N"),
         "axialForce": out("force", axial, "N"),
         "loadTorque": out("torque", load_torque, "N·m"),
-        "screwInertia": out("inertia", screw, "kg·cm²"),
-        "linearMassInertia": out("inertia", linear_inertia, "kg·cm²"),
-        "totalInertia": out("inertia", linear_inertia + rotary_inertia, "kg·cm²"),
+    }
+    if screw_given is not None:
+        outputs["screwInertia"] = out("inertia", screw, "kg·cm²")
+    outputs["linearMassInertia"] = out("inertia", linear_inertia, "kg·cm²")
+    if screw_given is not None:
+        outputs["totalInertia"] = out("inertia", linear_inertia + rotary_inertia, "kg·cm²")
+    outputs |= {
         "linearInertiaTorque": out("torque", linear_torque, "N·m"),
         "rotaryInertiaTorque": out("torque", rotary_torque, "N·m"),
         "inertiaTorque": out("torque", inertia_torque, "N·m"),
         "accelerationTorque": out("torque", accel_torque, "N·m"),
         "decelerationTorque": out("torque", decel_torque, "N·m"),
     }
+    screw_step = (
+        []
+        if screw_given is None
+        else [step("screwInertia", screw_rule, "inertia", screw, "kg·cm²")]
+    )
     steps = [
+        *speed_steps,
         step("angularAcceleration", "ω′ = 2π·a/Ph", "angularAcceleration", alpha, "rad/s²"),
         step("frictionForce", friction_rule, "force", friction, "N"),
         step("loadTorque", "T1 = (Ff + Fext)·Ph/(2π·η) + Tp", "torque", load_torque, "N·m"),
-        step("screwInertia", screw_rule, "inertia", screw, "kg·cm²"),
+        *screw_step,
         step("linearMassInertia", "JL = m·(Ph/2π)²", "inertia", linear_inertia, "kg·cm²"),
         step("linearInertiaTorque", "JL·ω′ = m·a·Ph/(2π)", "torque", linear_torque, "N·m"),
         step("rotaryInertiaTorque", "(Js + Jc + Jm)·ω′", "torque", rotary_torque, "N·m"),
@@ -440,7 +496,14 @@ def _ballscrew_acceleration_torque(inputs: dict[str, Any], _context: Any = None)
         step("decelerationTorque", "Tg = T1 − J·ω′", "torque", decel_torque, "N·m"),
     ]
     trace = (
-        f"ω′ = 2π×{shown('acceleration', accel, 'm/s²')}/{shown('length', lead, 'mm')} = "
+        (
+            f"a = {shown('speed', top_speed, 'mm/s')}/"
+            f"{shown('time', read(inputs, 'accelerationTime', 'time'), 's')} = "
+            f"{shown('acceleration', accel, 'm/s²')}; "
+            if derived
+            else ""
+        )
+        + f"ω′ = 2π×{shown('acceleration', accel, 'm/s²')}/{shown('length', lead, 'mm')} = "
         f"{shown('angularAcceleration', alpha, 'rad/s²')}; T1 = "
         f"{shown('force', axial, 'N')}×{shown('length', lead, 'mm')}/(2π×{efficiency:g}) = "
         f"{shown('torque', load_torque, 'N·m')}; J = {shown('inertia', linear_inertia, 'kg·cm²')}"
@@ -478,15 +541,19 @@ register_formula(
             "Screw driven directly or through a rigid coupling (no gear stage); for a reduction, reflect the load to the motor first (servo.inertia-ratio.v1, gearbox.kinematics.v1).",
             "Give at most one of frictionCoefficient μ (guide friction, Ff = μ·m·g) or frictionForce; without either the guide friction is 0. externalForce (default 0) is any other axial force, such as a cutting or pressing force; for a vertical axis put the weight m·g there and leave friction out.",
             "The load torque is divided by the screw efficiency η (0.9 to 0.95 for ball screws), as in the THK and NSK catalogues; the inertia torque of the moving mass is not, so the result matches their equations rather than ballscrew.load-torque.v2 with accelerationForce.",
-            "Give exactly one of screwInertia Js or screwDiameter with screwLength; the latter treats the shaft as a solid cylinder of its nominal diameter, π·ρ·D⁴·L/32, with screwDensity defaulting to 7850 kg/m³ for steel. couplingInertia and motorInertia default to 0; add the motor rotor inertia to get the motor's own share.",
+            "At constant speed (linearAcceleration 0) the screw inertia is not needed: without screwInertia or screwDiameter and screwLength the result is the load torque, with the inertia torques 0 and screwInertia and totalInertia left out. When the axis accelerates, give exactly one of screwInertia Js or screwDiameter with screwLength; the latter treats the shaft as a solid cylinder of its nominal diameter, π·ρ·D⁴·L/32, with screwDensity defaulting to 7850 kg/m³ for steel. couplingInertia and motorInertia default to 0; add the motor rotor inertia to get the motor's own share.",
             "preloadTorque (default 0) is the nut preload torque plus any support-bearing and seal friction, added to the load torque. decelerationTorque is negative when the drive must brake.",
+            "Instead of linearAcceleration, give accelerationTime with the top speed, as linearSpeed or as motorAngularSpeed (rpm of the screw, v = n·Ph); the acceleration is then a = v/t, constant from rest to the top speed, and is reported as linearAcceleration. A speed given alone is converted to the other (n = v/Ph) and reported; it does not change the torques.",
         ],
         "contract": contract(),
         "inputs": {
             "movingMass": quantity("mass", "kg"),
             "lead": quantity("length", "m"),
             "efficiency": quantity("ratio", "1"),
-            "linearAcceleration": quantity("acceleration", "m/s²"),
+            "linearAcceleration": quantity("acceleration", "m/s²", required=False),
+            "accelerationTime": quantity("time", "s", required=False),
+            "linearSpeed": quantity("speed", "m/s", required=False),
+            "motorAngularSpeed": quantity("angularSpeed", "rad/s", required=False),
             "frictionCoefficient": quantity("ratio", "1", required=False),
             "frictionForce": quantity("force", "N", required=False),
             "externalForce": optional_quantity("force", "N", 0),
@@ -499,13 +566,16 @@ register_formula(
             "motorInertia": optional_quantity("inertia", "kg·m²", 0),
         },
         "outputs": {
+            "linearSpeed": quantity("speed", "m/s", required=False),
+            "motorAngularSpeed": quantity("angularSpeed", "rad/s", required=False),
+            "linearAcceleration": quantity("acceleration", "m/s²", required=False),
             "angularAcceleration": quantity("angularAcceleration", "rad/s²"),
             "frictionForce": quantity("force", "N"),
             "axialForce": quantity("force", "N"),
             "loadTorque": quantity("torque", "N·m"),
-            "screwInertia": quantity("inertia", "kg·m²"),
+            "screwInertia": quantity("inertia", "kg·m²", required=False),
             "linearMassInertia": quantity("inertia", "kg·m²"),
-            "totalInertia": quantity("inertia", "kg·m²"),
+            "totalInertia": quantity("inertia", "kg·m²", required=False),
             "linearInertiaTorque": quantity("torque", "N·m"),
             "rotaryInertiaTorque": quantity("torque", "N·m"),
             "inertiaTorque": quantity("torque", "N·m"),

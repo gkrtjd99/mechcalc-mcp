@@ -409,3 +409,89 @@ def result(
 
 def out(kind: str, value: float, unit: str) -> dict[str, Any]:
     return q(kind, value, unit)
+
+
+# --- inputs in the form users have --------------------------------------------------------
+
+STANDARD_GRAVITY = 9.80665  # m/s²
+
+
+def acceleration_from_time(
+    inputs: dict[str, Any],
+    name: str,
+    top_speed: float | None,
+    speed_hint: str,
+    *,
+    time_name: str = "accelerationTime",
+    required: bool = True,
+    signed: bool = False,
+) -> tuple[float | None, bool]:
+    """``(a, derived)``: the acceleration input ``name``, or the top speed reached from rest in
+    ``time_name``, a = v/t (``derived`` True). ``top_speed`` is the speed the caller has from
+    the inputs (None when there is none); ``speed_hint`` names the inputs that give it.
+    ``signed`` accepts a negative acceleration (a deceleration or the reverse direction)."""
+    has_acceleration = inputs.get(name) is not None
+    has_time = inputs.get(time_name) is not None
+    if has_acceleration and has_time:
+        raise num.InputRangeError(f"Give {name} or {time_name} with the top speed, not both.")
+    if has_acceleration:
+        return read(
+            inputs, name, "acceleration", minimum="any" if signed else "non-negative"
+        ), False
+    if has_time:
+        if top_speed is None:
+            raise num.InputRangeError(
+                f"{time_name} needs the top speed to give {name} = v/t: give {speed_hint}."
+            )
+        return top_speed / read(inputs, time_name, "time"), True
+    if required:
+        raise num.InputRangeError(
+            f"Give {name}, or {time_name} with {speed_hint} (a = v/t from rest)."
+        )
+    return None, False
+
+
+def acceleration_step(name: str, value: float) -> dict[str, Any]:
+    return step(name, "a = v/t (from rest to the top speed)", "acceleration", value, "m/s²")
+
+
+def flow_regime(reynolds: float) -> str:
+    """Circular-pipe flow regime: laminar below Re 2300, transitional to 4000, turbulent above."""
+    if reynolds < 2300:
+        return "laminar"
+    if reynolds <= 4000:
+        return "transitional"
+    return "turbulent"
+
+
+def fluid_density(
+    inputs: dict[str, Any],
+    density_name: str,
+    fallback: float | None,
+    *,
+    fluid_name: str = "fluid",
+    temperature_name: str = "fluidTemperature",
+    default_celsius: float = 20.0,
+) -> tuple[float, str]:
+    """(ρ, rule): ``density_name`` given, else the density of the named fluid (water or air)
+    from fluid.water-air-properties.v1 at ``temperature_name`` (default 20 °C), else
+    ``fallback``. With neither a density nor a fallback the fluid must be named."""
+    from .fluid_properties import KELVIN, TABLES, properties
+
+    if inputs.get(density_name) is not None:
+        if inputs.get(fluid_name) is not None:
+            raise num.InputRangeError(f"Give {density_name} or {fluid_name}, not both.")
+        return read(inputs, density_name, "density"), f"ρ (given {density_name})"
+    if inputs.get(fluid_name) is not None:
+        fluid = read_choice(inputs, fluid_name, list(TABLES))
+        celsius = (
+            round(read(inputs, temperature_name, "temperature") - KELVIN, 9)
+            if inputs.get(temperature_name) is not None
+            else default_celsius
+        )
+        return properties(fluid, celsius)[0], f"ρ of {fluid} at {celsius:g} °C (property table)"
+    if inputs.get(temperature_name) is not None:
+        raise num.InputRangeError(f"{temperature_name} goes with {fluid_name} (water or air).")
+    if fallback is None:
+        raise num.InputRangeError(f"Give {density_name}, or {fluid_name} (water or air).")
+    return fallback, f"ρ = {fallback:g} kg/m³ (default)"

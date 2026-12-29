@@ -216,18 +216,25 @@ C_{\mathrm{req}}=P\left(\frac{N_{\mathrm{req}}}{10^6a_1a_{\mathrm{ISO}}}\right)^
 | `lifeExponent` | 수 | – | 필수 | `3`, `3.3333333333333335` |
 | `angularSpeed` | 각속도 | rad/s | 필수 |  |
 | `requiredLife` | 시간 | s | 필수 |  |
-| `reliabilityFactor` | 비율 | – | 필수 |  |
-| `isoLifeModificationFactor` | 비율 | – | 필수 |  |
+| `reliabilityFactor` | 비율 | – | 선택; 기본값 1 |  |
+| `isoLifeModificationFactor` | 비율 | – | 선택; 기본값 1 |  |
+| `candidateDynamicLoadRating` | 힘 | N | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `requiredDynamicLoadRating` | 힘 | N |
 | `requiredRevolutions` | 개수 | – |
+| `candidateLifeRevolutions` | 개수 | – |
+| `candidateLifeHours` | 시간 | s |
+| `candidateRatingRatio` | 비율 | – |
+| `candidateVerdict` | 텍스트 | – |
 
 **가정**
 
 - 출력은 ISO 281 기본 정격 수명 식의 C 수학적 하한입니다. ISO 281 역산에서 lifeExponent는 볼 3 또는 롤러 10/3을 사용합니다.
 - 출력은 카탈로그 제품 선택이나 사용 적합성 승인이 아닙니다. C₀, 한계 회전수, 최소 하중과 적용 환경은 후보별로 별도 확인합니다.
+- reliabilityFactor a1은 기본값 1(신뢰도 90 %), isoLifeModificationFactor aISO는 기본값 1(윤활·오염 평가 없음)이며, 이때는 기본 정격 수명 L10에 필요한 C가 나옵니다.
+- 생각해 둔 베어링이 충분한지 보려면 candidateDynamicLoadRating을 넣어 주세요. 같은 하중·계수·지수로 구한 그 베어링의 수명 L = a1·aISO·(C/P)^p·10⁶(회전수와 시간), 비 C_candidate/C_required, 그리고 그 비가 1 이상이면 'sufficient', 아니면 'insufficient'인 candidateVerdict를 필요 C와 함께 보여 줍니다.
 
 **적용 조건**
 
@@ -241,7 +248,7 @@ C_{\mathrm{req}}=P\left(\frac{N_{\mathrm{req}}}{10^6a_1a_{\mathrm{ISO}}}\right)^
 
 - ISO 281 기본 또는 보정 정격수명 식의 대수적 역산.
 - `SRC-SKF-ISO281-01`: SKF, Principles of bearing selection and application, pp. 34–35: ISO 281 L10=(C/P)^p의 대수적 역산. https://cdn.skfmediahub.skf.com/api/public/0901d19680495562/pdf_preview_medium/0901d19680495562_pdf_preview_medium.pdf
-- 기준 테스트: `bearing-required-rating-round-trip`
+- 기준 테스트: `bearing-required-rating-round-trip`, `test_bearing_life_factors_default_to_one`, `test_bearing_candidate_rating_life_and_verdict`, `test_bearing_candidate_uses_the_life_factors`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -253,8 +260,9 @@ C_{\mathrm{req}}=P\left(\frac{N_{\mathrm{req}}}{10^6a_1a_{\mathrm{ISO}}}\right)^
     "lifeExponent": "3 | 3.3333333333333335",
     "angularSpeed": "? rpm",
     "requiredLife": "? s",
-    "reliabilityFactor": "?",
-    "isoLifeModificationFactor": "?"
+    "reliabilityFactor": "1  (optional; default 1)",
+    "isoLifeModificationFactor": "1  (optional; default 1)",
+    "candidateDynamicLoadRating": "? N  (optional)"
   }
 }
 ```

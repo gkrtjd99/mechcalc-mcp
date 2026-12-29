@@ -103,6 +103,7 @@
 | `tensileStrength` | 응력 | Pa | 필수 |  |
 | `surface` | 텍스트 | – | 필수 | `unpeened`, `peened` |
 | `criterion` | 텍스트 | – | 필수 | `gerber`, `goodman`, `sines` |
+| `springCount` | 개수 | – | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -114,6 +115,8 @@
 | `alternatingStrength` | 응력 | Pa |
 | `fatigueSafetyFactor` | 비율 | – |
 | `maximumStress` | 응력 | Pa |
+| `maximumForcePerSpring` | 힘 | N |
+| `minimumForcePerSpring` | 힘 | N |
 
 **가정**
 
@@ -121,6 +124,7 @@
 - tensileStrength는 선재의 Sut이며, 예를 들어 spring.wire-strength.v1에서 얻습니다. Ssu = 0.67·Sut입니다.
 - 하중선은 원점을 지나는 직선(r = τa/τm 일정)입니다. Goodman: Sse = Ssa'/(1 − Ssm'/Ssu), Ssa = r·Sse·Ssu/(r·Ssu + Sse). Sines는 평균 응력을 무시하고 Ssa = Ssa'를 씁니다.
 - 정하중 조건과 밀착 시 응력은 spring.compression-static-design.v1로 확인하십시오. maximumStress는 maximumForce에서의 응력입니다.
+- springCount는 같은 스프링 여러 개를 나란히(병렬로) 두고 하중을 똑같이 나눌 때 쓰는 선택 입력입니다. 이때 maximumForce와 minimumForce는 전체 하중이고, 스프링 하나가 그 1/n(maximumForcePerSpring, minimumForcePerSpring)을 받으며, 응력과 안전율은 스프링 하나 기준입니다.
 
 **적용 조건**
 
@@ -139,7 +143,7 @@
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 54쪽, 식 10-30
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 55쪽, 식 10-31~10-33
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 56~61쪽, 예제 10-4 (a)~(c)
-- 기준 테스트: `test_compression_fatigue_shigley_example_10_4`
+- 기준 테스트: `test_compression_fatigue_shigley_example_10_4`, `test_parallel_springs_in_rate_fatigue_extension_and_wahl`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -153,7 +157,8 @@
     "minimumForce": "? N",
     "tensileStrength": "? MPa",
     "surface": "unpeened | peened",
-    "criterion": "gerber | goodman | sines"
+    "criterion": "gerber | goodman | sines",
+    "springCount": "?  (optional)"
   }
 }
 ```
@@ -175,10 +180,16 @@ k=\frac{Gd^4}{8D^3N_a}
 | `wireDiameter` | 길이 | m | 필수 |  |
 | `meanCoilDiameter` | 길이 | m | 필수 |  |
 | `activeCoils` | 개수 | – | 필수 |  |
+| `springCount` | 개수 | – | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `springRate` | 직선 강성 | N/m |
+| `combinedSpringRate` | 직선 강성 | N/m |
+
+**가정**
+
+- springCount는 같은 스프링 여러 개를 나란히(병렬로) 두고 함께 처지게 할 때 쓰는 선택 입력입니다. combinedSpringRate = n·k이고, springRate는 스프링 하나의 상수 그대로입니다.
 
 **한계**
 
@@ -197,7 +208,8 @@ k=\frac{Gd^4}{8D^3N_a}
     "shearModulus": "? MPa",
     "wireDiameter": "? mm",
     "meanCoilDiameter": "? mm",
-    "activeCoils": "?"
+    "activeCoils": "?",
+    "springCount": "?  (optional)"
   }
 }
 ```
@@ -219,18 +231,22 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
 |---|---|---|---|---|
 | `wireDiameter` | 길이 | m | 필수 |  |
 | `meanCoilDiameter` | 길이 | m | 필수 |  |
-| `shearModulus` | 응력 | Pa | 필수 |  |
-| `totalCoils` | 개수 | – | 필수 |  |
-| `endType` | 텍스트 | – | 필수 | `plain`, `plain-ground`, `squared`, `squared-ground` |
+| `shearModulus` | 응력 | Pa | 선택 |  |
+| `totalCoils` | 개수 | – | 선택 |  |
+| `endType` | 텍스트 | – | 선택 | `plain`, `plain-ground`, `squared`, `squared-ground` |
+| `activeCoils` | 개수 | – | 선택 |  |
+| `stressFactor` | 텍스트 | – | 선택 | `bergstrasser`, `wahl` |
 | `torsionalYieldStrength` | 응력 | Pa | 선택 |  |
 | `workingForce` | 힘 | N | 선택; 기본값 0 N |  |
 | `deflection` | 길이 | m | 선택; 기본값 0 m |  |
 | `freeLength` | 길이 | m | 선택; 기본값 0 m |  |
+| `springCount` | 개수 | – | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `springIndex` | 비율 | – |
 | `bergstrasserFactor` | 비율 | – |
+| `wahlFactor` | 비율 | – |
 | `activeCoils` | 개수 | – |
 | `springRate` | 직선 강성 | N/m |
 | `solidLength` | 길이 | m |
@@ -246,6 +262,8 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
 | `workingDeflection` | 길이 | m |
 | `workingSafetyFactor` | 비율 | – |
 | `fractionalOverrun` | 비율 | – |
+| `totalForce` | 힘 | N |
+| `combinedSpringRate` | 직선 강성 | N/m |
 
 **가정**
 
@@ -254,6 +272,10 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
 - freeLength의 기본값은 밀착해도 안전한 길이 Ls + Fsy/k로, 이 길이에서 스프링을 밀착시키면 응력이 정확히 허용 응력에 이릅니다(밀착 시 안전율 1).
 - 권장 범위: 스프링 지수 4~12, 유효 감김수 3~15, 밀착까지의 여유 비율 0.15 이상, 밀착 시 안전율 1.2 이상.
 - torsionalYieldStrength는 선택입니다. 없으면 항복 하중, 밀착 안전 자유 길이, 안전율을 빼고, 자유 길이 관련 결과는 freeLength가 있어야 나옵니다. workingForce 대신 deflection을 줄 수 있으며, 이때 하중은 k·y입니다.
+- stressFactor로 응력 보정 계수를 고릅니다. bergstrasser(생략 시 기본값) KB = (4C + 2)/(4C − 3) 또는 wahl KW = (4C − 1)/(4C − 4) + 0.615/C이며, 둘 다 직접 전단과 곡률을 포함하고 Wahl이 조금 더 높은 응력을 줍니다. 사용한 계수는 bergstrasserFactor 또는 wahlFactor로 돌려줍니다.
+- activeCoils를 직접 주거나 totalCoils와 endType을 함께 줍니다. activeCoils만 주면 밀착 길이와 이를 쓰는 결과(solidSafeFreeLength, pitch, 밀착 시 결과)는 빠지고 freeLength도 쓸 수 없습니다. 이 결과가 필요하면 totalCoils와 endType도 함께 주십시오.
+- shearModulus와 감김수는 스프링 상수에만 필요합니다. shearModulus가 없거나 activeCoils와 totalCoils가 모두 없으면 응력, Bergsträsser 또는 Wahl 계수, 항복 하중은 그대로 계산하고 springRate, workingDeflection, solidSafeFreeLength(감김수가 없으면 activeCoils도)는 빠집니다. 이때 deflection과 freeLength는 쓸 수 없습니다.
+- springCount는 같은 스프링 여러 개를 나란히(병렬로) 두고 하중을 똑같이 나눌 때 쓰는 선택 입력입니다. 힘 입력은 전체 하중이고 스프링 하나가 그 1/n을 받습니다. 응력은 스프링 하나 기준이며, totalForce는 전체 하중, combinedSpringRate = n·k입니다.
 - Bergsträsser 계수는 직접 전단과 곡률 효과를 모두 포함합니다. 스프링 상수만 필요하면 spring.compression-rate.v1, 좌굴은 spring.compression-buckling.v1, 서징은 spring.surge-frequency.v1, 변동 하중은 spring.compression-fatigue.v1을 쓰십시오.
 
 **적용 조건**
@@ -268,14 +290,14 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
 
 **근거**
 
-- Bergsträsser 보정 전단 응력, d⁴G/(8D³Na)로 구한 스프링 상수, 단말 형식 표로 구한 유효 감김수·밀착 길이·피치입니다. 자유 길이의 기본값은 밀착해도 안전한 길이 Ls + Fsy/k입니다. 출처의 예제를 재현합니다.
+- Bergsträsser 보정 전단 응력(선택하면 식 10-4의 Wahl 보정), d⁴G/(8D³Na)로 구한 스프링 상수, 단말 형식 표로 구한 유효 감김수·밀착 길이·피치입니다. 자유 길이의 기본값은 밀착해도 안전한 길이 Ls + Fsy/k입니다. 출처의 예제를 재현합니다.
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 6쪽, 식 10-1과 10-2
-- `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 7쪽, 식 10-5와 10-7
+- `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 7쪽, 식 10-4, 10-5와 10-7
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 8쪽, 식 10-9
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 10쪽, 표 10-1
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 28쪽, 식 10-17; 29쪽, 식 10-18~10-21
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 22~26쪽, 예제 10-1
-- 기준 테스트: `test_compression_static_shigley_example_10_1`
+- 기준 테스트: `test_compression_static_shigley_example_10_1`, `test_compression_static_wahl_factor`, `test_compression_static_active_coils_direct`, `test_compression_spring_stress_without_rate_inputs`, `test_parallel_compression_springs_share_the_load`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -285,13 +307,16 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
   "inputs": {
     "wireDiameter": "? mm",
     "meanCoilDiameter": "? mm",
-    "shearModulus": "? MPa",
-    "totalCoils": "?",
-    "endType": "plain | plain-ground | squared | squared-ground",
+    "shearModulus": "? MPa  (optional)",
+    "totalCoils": "?  (optional)",
+    "endType": "plain | plain-ground | squared | squared-ground  (optional)",
+    "activeCoils": "?  (optional)",
+    "stressFactor": "bergstrasser | wahl  (optional)",
     "torsionalYieldStrength": "? MPa  (optional)",
     "workingForce": "0 N  (optional; default 0 N)",
     "deflection": "0 m  (optional; default 0 m)",
-    "freeLength": "0 m  (optional; default 0 m)"
+    "freeLength": "0 m  (optional; default 0 m)",
+    "springCount": "?  (optional)"
   }
 }
 ```
@@ -318,9 +343,10 @@ N_a=N_b+\frac{G}{E},\quad k=\frac{d^4G}{8D^3N_a},\quad F=F_i+ky,\quad \sigma_A=F
 | `elasticModulus` | 응력 | Pa | 필수 |  |
 | `initialTension` | 힘 | N | 필수 |  |
 | `maximumForce` | 힘 | N | 필수 |  |
-| `hookBendRadius` | 길이 | m | 필수 |  |
-| `hookTorsionRadius` | 길이 | m | 필수 |  |
-| `tensileStrength` | 응력 | Pa | 필수 |  |
+| `hookBendRadius` | 길이 | m | 선택 |  |
+| `hookTorsionRadius` | 길이 | m | 선택 |  |
+| `tensileStrength` | 응력 | Pa | 선택 |  |
+| `springCount` | 개수 | – | 선택 |  |
 | `bodyAllowableFraction` | 비율 | – | 선택; 기본값 0.45 |  |
 | `hookTorsionFraction` | 비율 | – | 선택; 기본값 0.4 |  |
 | `hookBendingFraction` | 비율 | – | 선택; 기본값 0.75 |  |
@@ -343,6 +369,8 @@ N_a=N_b+\frac{G}{E},\quad k=\frac{d^4G}{8D^3N_a},\quad F=F_i+ky,\quad \sigma_A=F
 | `hookBendingSafetyFactor` | 비율 | – |
 | `hookTorsionStress` | 응력 | Pa |
 | `hookTorsionSafetyFactor` | 비율 | – |
+| `maximumForcePerSpring` | 힘 | N |
+| `combinedSpringRate` | 직선 강성 | N/m |
 
 **가정**
 
@@ -351,6 +379,8 @@ N_a=N_b+\frac{G}{E},\quad k=\frac{d^4G}{8D^3N_a},\quad F=F_i+ky,\quad \sigma_A=F
 - 권장 초기 응력 범위는 Shigley의 경험식 33 500/exp(0.105C) ± 1000(4 − (C − 3)/6.5) psi이며, 곡률 보정을 하지 않은 값입니다.
 - 허용 비율의 기본값은 냉간 인발 또는 경화·뜨임 강에 대한 Shigley 표 10-7입니다: 몸체 0.45·Sut, 훅 비틀림 0.40·Sut, 훅 굽힘 0.75·Sut. 스테인리스나 비철 선재는 0.35, 0.30, 0.55를 쓰십시오(spring.wire-strength.v1이 이 응력을 줍니다).
 - 초기 장력보다 작은 하중에서는 스프링이 늘어나지 않으므로 처짐은 0입니다.
+- hookBendRadius, hookTorsionRadius, tensileStrength는 선택 입력입니다. 훅 반경이 없으면 그 훅의 응력(과 안전율)이 빠지고, tensileStrength가 없으면 안전율이 빠집니다. 스프링 상수, 길이, 몸체 응력은 그대로 계산합니다.
+- springCount는 같은 인장 스프링 여러 개를 나란히(병렬로) 두고 하중을 똑같이 나눌 때 쓰는 선택 입력입니다. 이때 maximumForce는 전체 하중이고, 스프링 하나가 그 1/n(maximumForcePerSpring)을 받습니다. 응력, 처짐, 길이는 스프링 하나 기준이며 combinedSpringRate = n·k입니다.
 
 **적용 조건**
 
@@ -369,7 +399,7 @@ N_a=N_b+\frac{G}{E},\quad k=\frac{d^4G}{8D^3N_a},\quad F=F_i+ky,\quad \sigma_A=F
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 76쪽, 식 10-38; 77쪽, 식 10-39와 10-40
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 78쪽, 식 10-41; 79쪽, 표 10-7
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 80~85쪽, 예제 10-6
-- 기준 테스트: `test_extension_spring_shigley_example_10_6`
+- 기준 테스트: `test_extension_spring_shigley_example_10_6`, `test_extension_spring_without_hooks_or_strength`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -384,9 +414,10 @@ N_a=N_b+\frac{G}{E},\quad k=\frac{d^4G}{8D^3N_a},\quad F=F_i+ky,\quad \sigma_A=F
     "elasticModulus": "? MPa",
     "initialTension": "? N",
     "maximumForce": "? N",
-    "hookBendRadius": "? mm",
-    "hookTorsionRadius": "? mm",
-    "tensileStrength": "? MPa",
+    "hookBendRadius": "? mm  (optional)",
+    "hookTorsionRadius": "? mm  (optional)",
+    "tensileStrength": "? MPa  (optional)",
+    "springCount": "?  (optional)",
     "bodyAllowableFraction": "0.45  (optional; default 0.45)",
     "hookTorsionFraction": "0.4  (optional; default 0.4)",
     "hookBendingFraction": "0.75  (optional; default 0.75)"
@@ -415,7 +446,7 @@ k=\frac{d^4G}{8D^3N_a},\quad m=\frac{\pi^2d^2DN_a\rho}{4},\quad f=\frac{1}{2}\sq
 | `shearModulus` | 응력 | Pa | 필수 |  |
 | `density` | 밀도 | kg/m³ | 필수 |  |
 | `endCondition` | 텍스트 | – | 필수 | `both-ends-on-plates`, `one-end-free` |
-| `excitationFrequency` | 진동수 | Hz | 선택; 기본값 0 Hz |  |
+| `excitationFrequency` | 진동수 | Hz | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -429,7 +460,7 @@ k=\frac{d^4G}{8D^3N_a},\quad m=\frac{\pi^2d^2DN_a\rho}{4},\quad f=\frac{1}{2}\sq
 
 - both-ends-on-plates는 평행한 두 평판 사이에 끼워진 스프링이며 그중 한 평판이 스프링을 구동할 수 있습니다(밸브 스프링, 캠 종동절 스프링). one-end-free는 한쪽 끝이 구동하는 평판에 닿고 다른 끝은 자유입니다.
 - 움직이는 질량으로는 유효 감김부만 셉니다. 자리감김, 리테이너, 움직이는 하중은 포함하지 않습니다.
-- 서징 진동수는 가진 진동수의 15~20배 이상으로 두십시오. maximumExcitationFrequency는 f/20을 주고, frequencyRatio는 excitationFrequency(기본값 0이면 무한대)와 비교합니다.
+- 서지 주파수는 가진 주파수의 15~20배 이상으로 두는 것이 좋습니다. maximumExcitationFrequency는 f/20이고, frequencyRatio는 excitationFrequency와 비교한 값으로 가진 주파수를 줄 때만 보여 줍니다.
 - 강선의 밀도는 약 7850 kg/m³입니다.
 
 **적용 조건**
@@ -447,7 +478,7 @@ k=\frac{d^4G}{8D^3N_a},\quad m=\frac{\pi^2d^2DN_a\rho}{4},\quad f=\frac{1}{2}\sq
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 49쪽, 식 10-25와 10-26
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 50쪽, 식 10-27
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 62쪽, 예제 10-4 (d)
-- 기준 테스트: `test_surge_frequency_shigley_example_10_4`
+- 기준 테스트: `test_surge_frequency_shigley_example_10_4`, `test_speed_outputs_are_left_out_without_a_speed`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -461,7 +492,7 @@ k=\frac{d^4G}{8D^3N_a},\quad m=\frac{\pi^2d^2DN_a\rho}{4},\quad f=\frac{1}{2}\sq
     "shearModulus": "? MPa",
     "density": "? kg/m³",
     "endCondition": "both-ends-on-plates | one-end-free",
-    "excitationFrequency": "0 Hz  (optional; default 0 Hz)"
+    "excitationFrequency": "? Hz  (optional)"
   }
 }
 ```
@@ -486,7 +517,7 @@ K_i=\frac{4C^2-C-1}{4C(C-1)},\quad \sigma=K_i\frac{32M}{\pi d^3},\quad N_a=N_b+\
 | `bodyTurns` | 개수 | – | 필수 |  |
 | `elasticModulus` | 응력 | Pa | 필수 |  |
 | `moment` | 토크 | N·m | 필수 |  |
-| `bendingYieldStrength` | 응력 | Pa | 필수 |  |
+| `bendingYieldStrength` | 응력 | Pa | 선택 |  |
 | `endLength1` | 길이 | m | 선택; 기본값 0 m |  |
 | `endLength2` | 길이 | m | 선택; 기본값 0 m |  |
 | `pinDiameter` | 길이 | m | 선택; 기본값 0 m |  |
@@ -512,7 +543,7 @@ K_i=\frac{4C^2-C-1}{4C(C-1)},\quad \sigma=K_i\frac{32M}{\pi d^3},\quad N_a=N_b+\
 - 모멘트는 코일을 더 조이는 방향(비틀림 스프링의 일반적인 사용 방향)으로 작용해 코일 지름을 줄이며, 이때 안쪽 섬유 계수 Ki가 지배합니다.
 - Shigley의 권장대로 코일 사이와 축심(아버)과의 마찰을 고려해 이론값 10.2(= 64/2π) 대신 10.8을 씁니다. torsionalStiffness는 한 바퀴당 강성을 2π로 나눈 값입니다.
 - endLength1과 endLength2는 직선 접선 끝단의 길이(기본값 0)이며, (l1 + l2)/(3πD) 감김을 더합니다.
-- bendingYieldStrength는 선재의 굽힘 항복 강도로, 예를 들어 spring.wire-strength.v1의 torsionSpringBendingYield입니다. yieldMoment는 응력이 그 값에 이르는 모멘트입니다.
+- bendingYieldStrength는 선재의 굽힘 항복강도로, 예를 들어 spring.wire-strength.v1의 torsionSpringBendingYield를 씁니다. yieldMoment는 응력이 이 값에 이르는 모멘트입니다. 선택 입력이며, 없으면 yieldMoment와 safetyFactor는 빠지고 응력과 강성은 그대로 계산합니다.
 - pinDiameter(기본값 0)로 pinClearance = D' − d − Dp를 구하며, 핀이 없으면 틈새는 하중 상태의 안지름과 같습니다. 피로는 다루지 않습니다.
 
 **적용 조건**
@@ -533,7 +564,7 @@ K_i=\frac{4C^2-C-1}{4C(C-1)},\quad \sigma=K_i\frac{32M}{\pi d^3},\quad N_a=N_b+\
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 100쪽, 식 10-50~10-52
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 101쪽, 식 10-53과 10-54; 102쪽, 식 10-55
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 107~111쪽, 예제 10-8
-- 기준 테스트: `test_torsion_spring_shigley_example_10_8`
+- 기준 테스트: `test_torsion_spring_shigley_example_10_8`, `test_torsion_spring_without_yield_strength`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -546,7 +577,7 @@ K_i=\frac{4C^2-C-1}{4C(C-1)},\quad \sigma=K_i\frac{32M}{\pi d^3},\quad N_a=N_b+\
     "bodyTurns": "?",
     "elasticModulus": "? MPa",
     "moment": "? N·m",
-    "bendingYieldStrength": "? MPa",
+    "bendingYieldStrength": "? MPa  (optional)",
     "endLength1": "0 m  (optional; default 0 m)",
     "endLength2": "0 m  (optional; default 0 m)",
     "pinDiameter": "0 m  (optional; default 0 m)"

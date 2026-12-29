@@ -101,7 +101,7 @@ m_t=\frac{m_n}{\cos\beta},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\qua
 | `normalModule` | length | m | required |  |
 | `helixAngle` | angle | rad | required |  |
 | `pinionTeeth` | count | – | required |  |
-| `gearTeeth` | count | – | required |  |
+| `gearTeeth` | count | – | optional |  |
 | `normalPressureAngle` | angle | rad | optional; default 20 deg |  |
 
 | Output | Quantity | Unit |
@@ -133,6 +133,7 @@ m_t=\frac{m_n}{\cos\beta},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\qua
 - The virtual tooth count z/cos³β is the tooth count of the equivalent spur gear used to read the Lewis form factor or AGMA geometry factor for a helical gear.
 - Axial pitch is used to choose the face width: a face width of at least one axial pitch gives an overlap ratio of 1 or more (NPTEL's worked example uses 1.2 axial pitches).
 - Tooth forces, including the axial thrust, come from gear.tooth-forces.v1 with the helix angle.
+- gearTeeth is optional: without it the pinion is sized on its own, and the mate's diameters, the centre distance, the mate's virtual tooth count and the ratio are left out.
 
 **Applies when**
 
@@ -149,7 +150,7 @@ m_t=\frac{m_n}{\cos\beta},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\qua
 - Normal-module helical relations; reproduces NPTEL Lecture 12 problem 2 (mn = 4, β = 30°, z = 18/72) for transverse module and pressure angle, diameters, pitches and virtual teeth, and the reference and base diameters and transverse pressure angle of KHK Table 4.9.
 - `SRC-NPTEL-MD2-GEARS-L12`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/2_12.pdf, p. 5, problem 2, steps 1-12; p. 6, virtual tooth counts
 - `SRC-KHK-GTR-DIMENSIONS-01`: https://khkgears.net/new/gear_knowledge/gear_technical_reference/calculation_gear_dimensions.html, Section 4.3 (1), Table 4.9
-- Golden tests: `test_helical_geometry_nptel_lecture_12_problem_2`, `test_helical_geometry_khk_table_4_9_diameters`
+- Golden tests: `test_helical_geometry_nptel_lecture_12_problem_2`, `test_helical_geometry_khk_table_4_9_diameters`, `test_helical_gear_pinion_alone`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -160,7 +161,7 @@ m_t=\frac{m_n}{\cos\beta},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\qua
     "normalModule": "? mm",
     "helixAngle": "? rad",
     "pinionTeeth": "?",
-    "gearTeeth": "?",
+    "gearTeeth": "?  (optional)",
     "normalPressureAngle": "20 deg  (optional; default 20 deg)"
   }
 }
@@ -221,7 +222,7 @@ Tooth-root bending stress of a spur gear by the Lewis equation with the Barth/AG
 - Lewis equation in SI form with the Barth and AGMA velocity factors; Lewis form factors from Shigley Table 14-2 with linear interpolation. Checked by hand-worked cases.
 - `SRC-SHIGLEY10-SI-CH14-01`: https://highered.mheducation.com/sites/dl/free/9814595284/1054140/Budynas_Chapter_14.pdf, p. 730, Table 14-2; p. 731, Eqs. (14-6a) to (14-6d) and (14-8)
 - `SRC-NPTEL-MD2-GEARS-L07`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/2_7.pdf, pp. 2-4, Section 7.3, Eqs. (7.6) to (7.11)
-- Golden tests: `test_lewis_bending_by_hand`, `test_lewis_table_interpolation`
+- Golden tests: `test_lewis_bending_by_hand`, `test_lewis_table_interpolation`, `test_lewis_form_factor_at_tabulated_teeth`, `test_lewis_form_factor_between_rows_is_linear`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -506,9 +507,9 @@ F_t=\frac{2T}{d}=\frac{P}{v},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
 | `pitchDiameter` | length | m | required |  |
-| `torque` | torque | N·m | optional; default 0 N·m |  |
-| `power` | power | W | optional; default 0 W |  |
-| `angularSpeed` | angularSpeed | rad/s | optional; default 0 rad/s |  |
+| `torque` | torque | N·m | optional |  |
+| `power` | power | W | optional |  |
+| `angularSpeed` | angularSpeed | rad/s | optional |  |
 | `normalPressureAngle` | angle | rad | optional; default 20 deg |  |
 | `helixAngle` | angle | rad | optional; default 0 rad |  |
 
@@ -527,7 +528,7 @@ F_t=\frac{2T}{d}=\frac{P}{v},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\
 
 - The whole load acts at the pitch point, in the mid-plane of the face; friction and power loss in the mesh are ignored, so both gears carry the same forces with opposite signs.
 - Spur gear: leave helixAngle at 0, then the axial force is 0 and normalPressureAngle is simply the pressure angle. Helical gear: give the helix angle and the normal pressure angle (default 20°); pitchDiameter is the transverse pitch diameter z·mn/cos β (from gear.helical-geometry.v1).
-- Give torque, or power together with angularSpeed; with torque and angularSpeed both given the power is also reported. Without a speed the pitch-line velocity and power are reported as 0.
+- Give torque, or power together with angularSpeed; with torque and angularSpeed both given the power is also reported. Without a speed the pitch-line velocity and power are left out.
 - Direction of the axial force depends on the hand of the helix and the sense of rotation; check it on a sketch before choosing which bearing takes the thrust.
 - For bevel gears use gear.straight-bevel-geometry.v1; for worm gears use gear.worm-geometry-efficiency.v1.
 
@@ -556,9 +557,9 @@ F_t=\frac{2T}{d}=\frac{P}{v},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\
   "formula_id": "gear.tooth-forces.v1",
   "inputs": {
     "pitchDiameter": "? mm",
-    "torque": "0 N·m  (optional; default 0 N·m)",
-    "power": "0 W  (optional; default 0 W)",
-    "angularSpeed": "0 rad/s  (optional; default 0 rad/s)",
+    "torque": "? N·m  (optional)",
+    "power": "? W  (optional)",
+    "angularSpeed": "? rpm  (optional)",
     "normalPressureAngle": "20 deg  (optional; default 20 deg)",
     "helixAngle": "0 rad  (optional; default 0 rad)"
   }
@@ -586,8 +587,8 @@ i=\prod_{k}\frac{z_{\mathrm{driven},k}}{z_{\mathrm{driver},k}}=\frac{n_{\mathrm{
 | `stage2DrivenTeeth` | count | – | optional; default 0 |  |
 | `stage3DriverTeeth` | count | – | optional; default 0 |  |
 | `stage3DrivenTeeth` | count | – | optional; default 0 |  |
-| `inputSpeed` | angularSpeed | rad/s | optional; default 0 rad/s |  |
-| `inputTorque` | torque | N·m | optional; default 0 N·m |  |
+| `inputSpeed` | angularSpeed | rad/s | optional |  |
+| `inputTorque` | torque | N·m | optional |  |
 | `stageEfficiency` | ratio | – | optional; default 1 |  |
 
 | Output | Quantity | Unit |
@@ -604,7 +605,7 @@ i=\prod_{k}\frac{z_{\mathrm{driven},k}}{z_{\mathrm{driver},k}}=\frac{n_{\mathrm{
 - Each stage is one external mesh between a driver and a driven gear; in a compound train the driven gear of one stage and the driver of the next share a shaft. Fill stages in order; leave unused stages at 0.
 - An idler gear does not change the ratio (its teeth cancel), so leave it out of the teeth, but each idler reverses the output rotation again. Internal (ring) gears keep the sense of rotation. Planetary trains are not covered.
 - stageEfficiency (default 1) is applied once per stage; take it from the gear supplier or a handbook.
-- inputSpeed and inputTorque are optional (default 0). For reflected inertia and motor-side torque with a known ratio, chain to gearbox.kinematics.v1.
+- inputSpeed and inputTorque are optional; outputSpeed and outputTorque are given only for the one that was given. For reflected inertia and motor-side torque with a known ratio, chain to gearbox.kinematics.v1.
 
 **Applies when**
 
@@ -620,7 +621,7 @@ i=\prod_{k}\frac{z_{\mathrm{driven},k}}{z_{\mathrm{driver},k}}=\frac{n_{\mathrm{
 
 - Product of the stage ratios of driven to driver teeth; reproduces KHK Table 2.1 (10/24 and 12/30, overall ratio 6, 1200 to 200 rpm, output turning the same way as the input).
 - `SRC-KHK-GTR-TRAINS-01`: https://khkgears.net/new/gear_knowledge/gear_technical_reference/gear-trains.html, Sections 2.1 and 2.2, Eqs. (2.1), (2.3) and (2.4), Table 2.1
-- Golden tests: `test_gear_train_khk_table_2_1`, `test_gear_train_single_stage`
+- Golden tests: `test_gear_train_khk_table_2_1`, `test_gear_train_single_stage`, `test_speed_outputs_are_left_out_without_a_speed`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -634,8 +635,8 @@ i=\prod_{k}\frac{z_{\mathrm{driven},k}}{z_{\mathrm{driver},k}}=\frac{n_{\mathrm{
     "stage2DrivenTeeth": "0  (optional; default 0)",
     "stage3DriverTeeth": "0  (optional; default 0)",
     "stage3DrivenTeeth": "0  (optional; default 0)",
-    "inputSpeed": "0 rad/s  (optional; default 0 rad/s)",
-    "inputTorque": "0 N·m  (optional; default 0 N·m)",
+    "inputSpeed": "? rpm  (optional)",
+    "inputTorque": "? N·m  (optional)",
     "stageEfficiency": "1  (optional; default 1)"
   }
 }
@@ -664,7 +665,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 | `frictionCoefficient` | ratio | – | required |  |
 | `pressureAngle` | angle | rad | optional; default 20 deg |  |
 | `pressureAnglePlane` | text | – | optional; default normal | `normal`, `axial` |
-| `wormSpeed` | angularSpeed | rad/s | optional; default 0 rad/s |  |
+| `wormSpeed` | angularSpeed | rad/s | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -688,7 +689,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 - pressureAngle (default 20°) is the normal pressure angle; set pressureAnglePlane to axial if the given angle is in the axial plane, and it is converted with tan αn = tan αx·cos γ.
 - Efficiency is that of the mesh only with the worm driving; bearing, seal and churning losses lower the overall value. The friction coefficient depends on the sliding velocity and materials (about 0.024 at 7.8 m/s for a case-hardened steel worm on a phosphor-bronze wheel in NPTEL's worked example); read it from a friction chart at slidingVelocity.
 - Self-locking means the wheel cannot drive the worm under static friction. Vibration or a lower running friction can still let a nominally self-locking drive creep, so do not rely on it alone as a brake for hoisting or safety loads.
-- wormSpeed is optional (default 0); with it the sliding velocity and the wheel speed are reported. Wheel strength and thermal rating are not checked.
+- wormSpeed is optional; with it the sliding velocity and the wheel speed are reported, without it they are left out. Wheel strength and thermal rating are not checked.
 - Give exactly one of wormPitchDiameter or leadAngle. With wormPitchDiameter, axialModule and wormStarts are needed to find the lead angle. With leadAngle, efficiency and self-locking need only it and frictionCoefficient; axialModule and wormStarts add the lead and the worm pitch diameter d₁ = L/(π·tan γ), and wheelTeeth adds the wheel diameter, ratio, centre distance and wheel speed.
 
 **Applies when**
@@ -707,7 +708,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 - `SRC-NPTEL-MD2-GEARS-L16`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/2_16.pdf, pp. 2-3, problem 1 (a) and (b); p. 7, efficiency
 - `SRC-NPTEL-MD2-GEARS-L15`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/2_15.pdf, p. 4, Eq. (15.7); p. 12, Eq. (15.21)
 - `SRC-KHK-GTR-DIMENSIONS-01`: https://khkgears.net/new/gear_knowledge/gear_technical_reference/calculation_gear_dimensions.html, Section 4.6 (1), Table 4.23; Section 4.6 (4), Eq. (4.27)
-- Golden tests: `test_worm_nptel_lecture_16_problem_1`, `test_worm_khk_table_4_23_and_self_locking`, `test_worm_efficiency_from_lead_angle_only`, `test_worm_lead_angle_with_geometry_matches_pitch_diameter_path`
+- Golden tests: `test_worm_nptel_lecture_16_problem_1`, `test_worm_khk_table_4_23_and_self_locking`, `test_worm_efficiency_from_lead_angle_only`, `test_worm_lead_angle_with_geometry_matches_pitch_diameter_path`, `test_speed_outputs_are_left_out_without_a_speed`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -723,7 +724,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
     "frictionCoefficient": "?",
     "pressureAngle": "20 deg  (optional; default 20 deg)",
     "pressureAnglePlane": "normal  (optional; default normal)",
-    "wormSpeed": "0 rad/s  (optional; default 0 rad/s)"
+    "wormSpeed": "? rpm  (optional)"
   }
 }
 ```

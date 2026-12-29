@@ -7,17 +7,17 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..values import (
     object_value,
+    text_value,
     validation_list_value,
     validation_result,
 )
 from ..verification_motion import source_ids as _motion_sources
 from .confirmed_scalar import is_explicitly_confirmed
-from .helpers import number, positive, q, qv, text
+from .helpers import number, positive, q, qv, register_formula, text
 
-MOMENT_FACTOR_INPUT_ERROR = "LM 가이드 모멘트 등가계수 입력은 유한한 수여야 합니다."
+MOMENT_FACTOR_INPUT_ERROR = "Linear guide moment equivalent factors must be finite numbers."
 
 BEARING_SOURCE_IDS = ["SRC-STD-01", "SRC-BEARING-04"]
 ISO_281_BASIC_LIFE_SOURCE_IDS = [*BEARING_SOURCE_IDS, "SRC-SKF-ISO281-01"]
@@ -174,6 +174,13 @@ FOUR_BLOCK_LOADS_SHAPE = record_shape(
 
 _n = num.number_text
 
+CANDIDATE_TOLERANCE = 1e-9
+
+
+def _candidate_verdict(ratio: float) -> dict[str, Any]:
+    """'sufficient' when the candidate has at least what is required (ratio ≥ 1)."""
+    return text_value("sufficient" if ratio >= 1 - CANDIDATE_TOLERANCE else "insufficient")
+
 
 def _reliability_factor_for(reliability_percent: float) -> float:
     entry = next(
@@ -187,7 +194,7 @@ def _reliability_factor_for(reliability_percent: float) -> float:
     if entry is None:
         supported = ", ".join(_n(item["reliabilityPercent"]) for item in ISO_RELIABILITY_FACTORS)
         raise num.InputRangeError(
-            f"reliabilityPercent 값은 NSK/ISO 표의 이산값이어야 합니다: {supported}"
+            f"reliabilityPercent must be one of the NSK/ISO table values: {supported}"
         )
     return entry["factor"]
 
@@ -250,7 +257,7 @@ def _guide_life_constants(guide_type: str) -> dict[str, float]:
         return {"exponent": 3, "referenceDistance": 50_000}
     if guide_type == "roller":
         return {"exponent": 10 / 3, "referenceDistance": 100_000}
-    raise num.InputRangeError(f"guideType은 ball 또는 roller여야 합니다: {guide_type}")
+    raise num.InputRangeError(f"guideType must be ball or roller: {guide_type}")
 
 
 def _invalid_moment_factor() -> num.InputTypeError:
@@ -506,7 +513,7 @@ def _calculate_basic_rating_life(inputs: dict[str, Any], context: Any = None) ->
     exponent = positive(number(inputs, "lifeExponent"), "lifeExponent")
     if exponent not in ISO_281_LIFE_EXPONENTS:
         raise num.InputRangeError(
-            "lifeExponent는 ISO 281 볼 베어링 3 또는 롤러 베어링 10/3이어야 합니다."
+            "lifeExponent must be 3 (ISO 281 ball bearing) or 10/3 (roller bearing)."
         )
     life_revolutions = num.pow(num.div(rating, applied_load), exponent) * 1e6
     if not num.is_finite(life_revolutions) or life_revolutions <= 0:
@@ -537,7 +544,7 @@ def _calculate_basic_rating_life(inputs: dict[str, Any], context: Any = None) ->
                 }
             )
     elif inputs.get("requiredLife") is not None:
-        raise num.InputRangeError("requiredLife를 확인하려면 angularSpeed가 필요합니다.")
+        raise num.InputRangeError("requiredLife needs angularSpeed to be checked.")
     outputs["validation"] = validation_list_value(validations)
     return {
         "outputs": outputs,
@@ -772,6 +779,7 @@ register_formula(
         "assumptions": [
             "aISO is taken from the supplied reference calculation or the ISO 281 procedure.",
             "The user checks the minimum load and operating environment against the supplier's reference conditions.",
+            "reliabilityFactor a1 defaults to 1 (90 % reliability, the L10 basis; bearing.reliability-factor.v1 gives other levels) and isoLifeModificationFactor aISO defaults to 1 (lubrication and contamination not evaluated), so without them Lnm equals the basic rating life. aISO can be well below 1 with thin oil films or contamination; give it when it has been evaluated.",
         ],
         "contract": {**CONTRACT_REQUIRES_REVIEW},
         "inputs": {
@@ -781,8 +789,12 @@ register_formula(
             "equivalentLoad": quantity_descriptor("force", "N"),
             "angularSpeed": quantity_descriptor("angularSpeed", "rad/s"),
             "limitingSpeed": quantity_descriptor("angularSpeed", "rad/s"),
-            "reliabilityFactor": quantity_descriptor("ratio", "1"),
-            "isoLifeModificationFactor": quantity_descriptor("ratio", "1"),
+            "reliabilityFactor": quantity_descriptor(
+                "ratio", "1", {"required": False, "default": literal(1)}
+            ),
+            "isoLifeModificationFactor": quantity_descriptor(
+                "ratio", "1", {"required": False, "default": literal(1)}
+            ),
             "viscosityRatio": quantity_descriptor("ratio", "1"),
             "minimumLoadRequirementVerified": boolean_descriptor(),
             "applicationConditionsVerified": boolean_descriptor(),
@@ -807,7 +819,7 @@ def _calculate_required_dynamic_load_rating(
     exponent = positive(number(inputs, "lifeExponent"), "lifeExponent")
     if exponent not in ISO_281_LIFE_EXPONENTS:
         raise num.InputRangeError(
-            "lifeExponent는 ISO 281 볼 베어링 3 또는 롤러 베어링 10/3이어야 합니다."
+            "lifeExponent must be 3 (ISO 281 ball bearing) or 10/3 (roller bearing)."
         )
     speed = positive(abs(qv(inputs, "angularSpeed", "angularSpeed")), "angularSpeed")
     required_life = positive(qv(inputs, "requiredLife", "time"), "requiredLife")
@@ -819,12 +831,25 @@ def _calculate_required_dynamic_load_rating(
     required_rating = load * num.pow(
         num.div(required_revolutions, 1e6 * reliability_factor * iso_factor), 1 / exponent
     )
-    return {
-        "outputs": {
-            "requiredDynamicLoadRating": q("force", required_rating, "N"),
-            "requiredRevolutions": q("count", required_revolutions, "1"),
-        },
+    outputs: dict[str, Any] = {
+        "requiredDynamicLoadRating": q("force", required_rating, "N"),
+        "requiredRevolutions": q("count", required_revolutions, "1"),
     }
+    if inputs.get("candidateDynamicLoadRating") is not None:
+        # 'Is this bearing enough?': the life of the chosen C under the same load, factors and
+        # exponent, L = a1·aISO·(C/P)^p·10⁶, and C_candidate/C_required.
+        candidate = positive(
+            qv(inputs, "candidateDynamicLoadRating", "force"), "candidateDynamicLoadRating"
+        )
+        revolutions = reliability_factor * iso_factor * num.pow(candidate / load, exponent) * 1e6
+        if not num.is_finite(revolutions):
+            raise num.InputRangeError("The candidate life overflowed; check the candidate C.")
+        ratio = candidate / required_rating
+        outputs["candidateLifeRevolutions"] = q("count", revolutions, "1")
+        outputs["candidateLifeHours"] = q("time", revolutions / (speed / (2 * math.pi)), "h")
+        outputs["candidateRatingRatio"] = q("ratio", ratio, "1")
+        outputs["candidateVerdict"] = _candidate_verdict(ratio)
+    return {"outputs": outputs}
 
 
 register_formula(
@@ -838,6 +863,8 @@ register_formula(
         "assumptions": [
             "The output is the mathematical lower bound of C from the ISO 281 basic rating life equation. In ISO 281 back-calculation, lifeExponent is 3 for balls or 10/3 for rollers.",
             "The output is not a catalogue product selection or an approval of fitness for use. C₀, limiting speed, minimum load and operating environment are checked separately for each candidate.",
+            "reliabilityFactor a1 defaults to 1 (90 % reliability) and isoLifeModificationFactor aISO defaults to 1 (lubrication and contamination not evaluated), which gives the C needed for the basic rating life L10.",
+            "To check a bearing already in mind, give candidateDynamicLoadRating: its life under the same load, factors and exponent, L = a1·aISO·(C/P)^p·10⁶ in revolutions and hours, the ratio C_candidate/C_required and candidateVerdict 'sufficient' when that ratio is at least 1, otherwise 'insufficient', are reported beside the required C.",
         ],  # noqa: E501
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -845,12 +872,21 @@ register_formula(
             "lifeExponent": number_descriptor({"allowedValues": ISO_281_LIFE_EXPONENTS}),
             "angularSpeed": quantity_descriptor("angularSpeed", "rad/s"),
             "requiredLife": quantity_descriptor("time", "s"),
-            "reliabilityFactor": quantity_descriptor("ratio", "1"),
-            "isoLifeModificationFactor": quantity_descriptor("ratio", "1"),
+            "reliabilityFactor": quantity_descriptor(
+                "ratio", "1", {"required": False, "default": literal(1)}
+            ),
+            "isoLifeModificationFactor": quantity_descriptor(
+                "ratio", "1", {"required": False, "default": literal(1)}
+            ),
+            "candidateDynamicLoadRating": quantity_descriptor("force", "N", {"required": False}),
         },
         "outputs": {
             "requiredDynamicLoadRating": quantity_descriptor("force", "N"),
             "requiredRevolutions": quantity_descriptor("count", "1"),
+            "candidateLifeRevolutions": quantity_descriptor("count", "1", {"required": False}),
+            "candidateLifeHours": quantity_descriptor("time", "s", {"required": False}),
+            "candidateRatingRatio": quantity_descriptor("ratio", "1", {"required": False}),
+            "candidateVerdict": text_descriptor({"required": False}),
         },
         "calculate": _calculate_required_dynamic_load_rating,
     }
@@ -1074,7 +1110,7 @@ def _calculate_moment_equivalent_load(
     raw_load = direct_load + moment_load
     policy = text(inputs, "negativeLoadPolicy", "keep")
     if policy not in ("keep", "zero"):
-        raise num.InputRangeError(f"지원하지 않는 음하중 처리 방식입니다: {policy}")
+        raise num.InputRangeError(f"Unsupported negativeLoadPolicy: {policy}; use keep or zero.")
     equivalent_load = num.nan_max(0, raw_load) if policy == "zero" else raw_load
     return {
         "outputs": {
@@ -1167,6 +1203,18 @@ def _guide_factors_over_one(*factors: float) -> bool:
     return any(factor > 1 for factor in factors)
 
 
+# THK fH, fT and fC are 1 for the usual case; fW (load factor) is the designer's choice of
+# operating severity and stays a required input.
+def _guide_correction_factor() -> dict[str, Any]:
+    return quantity_descriptor(
+        "ratio", "1", {"required": False, "default": quantity_literal("ratio", "1", 1)}
+    )
+
+
+GUIDE_CORRECTION_DEFAULTS = "hardnessFactor fH, temperatureFactor fT and contactFactor fC default to 1: raceways at full hardness (HRC 58 to 64), the guide at or below 100 °C, and a single block not used in close contact with another (2 blocks in close contact 0.81, 3 0.72, 4 0.66, 5 0.61, 6 or more 0.6). Enter the catalogue value when any of these does not hold."  # noqa: E501
+GUIDE_LOAD_FACTOR_REQUIRED = "loadFactor fW has no default: choose it from the vibration, impact and speed of the application (THK: 1 to 1.2 with faint vibration at V ≤ 0.25 m/s, up to 2 to 3.5 with strong vibration or impact at V > 2 m/s)."  # noqa: E501
+
+
 def _calculate_guide_modified_rating_life(
     inputs: dict[str, Any], context: Any = None
 ) -> dict[str, Any]:
@@ -1180,10 +1228,12 @@ def _calculate_guide_modified_rating_life(
     temperature_factor = positive(qv(inputs, "temperatureFactor", "ratio"), "temperatureFactor")
     contact_factor = positive(qv(inputs, "contactFactor", "ratio"), "contactFactor")
     if _guide_factors_over_one(hardness_factor, temperature_factor, contact_factor):
-        raise num.InputRangeError("경도·온도·접촉 보정계수는 1 이하여야 합니다.")
+        raise num.InputRangeError(
+            "hardnessFactor, temperatureFactor and contactFactor must each be at most 1."
+        )
     load_factor = positive(qv(inputs, "loadFactor", "ratio"), "loadFactor")
     if load_factor < 1:
-        raise num.InputRangeError("loadFactor는 1 이상이어야 합니다.")
+        raise num.InputRangeError("loadFactor must be at least 1.")
     adjusted_rating = rating * hardness_factor * temperature_factor * contact_factor / load_factor
     life_distance = num.pow(adjusted_rating / load, exponent) * reference_distance
     outputs: dict[str, Any] = {
@@ -1193,9 +1243,7 @@ def _calculate_guide_modified_rating_life(
     has_stroke = inputs.get("stroke") is not None
     has_cycles = inputs.get("cyclesPerMinute") is not None
     if has_stroke != has_cycles:
-        raise num.InputRangeError(
-            "lifeHours를 구하려면 stroke와 cyclesPerMinute가 모두 필요합니다."
-        )
+        raise num.InputRangeError("lifeHours needs both stroke and cyclesPerMinute.")
     validations = []
     if has_stroke:
         stroke = positive(qv(inputs, "stroke", "length"), "stroke")
@@ -1219,9 +1267,7 @@ def _calculate_guide_modified_rating_life(
                 )
             )
     elif inputs.get("requiredLife") is not None:
-        raise num.InputRangeError(
-            "requiredLife를 확인하려면 stroke와 cyclesPerMinute가 필요합니다."
-        )
+        raise num.InputRangeError("requiredLife needs stroke and cyclesPerMinute to be checked.")
     outputs["validation"] = validation_list_value(validations)
     return {"outputs": outputs, "validations": validations}
 
@@ -1253,6 +1299,8 @@ register_formula(
             "One round trip is twice the stroke distance. If the stroke is no more than twice the block length, this life equation may not apply, so check with the manufacturer.",  # noqa: E501
             "The THK load factor f_W is at least 1. A value of 1 adds no correction for operating loads.",
             "The THK hardness, temperature and contact factors must each be greater than 0 and no greater than 1. Confirm the values to apply against the actual product and installation conditions.",  # noqa: E501
+            GUIDE_CORRECTION_DEFAULTS,
+            GUIDE_LOAD_FACTOR_REQUIRED,
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -1264,9 +1312,9 @@ register_formula(
             "stroke": quantity_descriptor("length", "m", {"required": False}),
             "cyclesPerMinute": quantity_descriptor("frequency", "Hz", {"required": False}),
             "requiredLife": quantity_descriptor("time", "s", {"required": False}),
-            "hardnessFactor": quantity_descriptor("ratio", "1"),
-            "temperatureFactor": quantity_descriptor("ratio", "1"),
-            "contactFactor": quantity_descriptor("ratio", "1"),
+            "hardnessFactor": _guide_correction_factor(),
+            "temperatureFactor": _guide_correction_factor(),
+            "contactFactor": _guide_correction_factor(),
             "loadFactor": quantity_descriptor("ratio", "1"),
         },
         "outputs": {
@@ -1297,20 +1345,36 @@ def _calculate_guide_required_dynamic_load_rating(
     temperature_factor = positive(qv(inputs, "temperatureFactor", "ratio"), "temperatureFactor")
     contact_factor = positive(qv(inputs, "contactFactor", "ratio"), "contactFactor")
     if _guide_factors_over_one(hardness_factor, temperature_factor, contact_factor):
-        raise num.InputRangeError("경도·온도·접촉 보정계수는 1 이하여야 합니다.")
+        raise num.InputRangeError(
+            "hardnessFactor, temperatureFactor and contactFactor must each be at most 1."
+        )
     load_factor = positive(qv(inputs, "loadFactor", "ratio"), "loadFactor")
     if load_factor < 1:
-        raise num.InputRangeError("loadFactor는 1 이상이어야 합니다.")
+        raise num.InputRangeError("loadFactor must be at least 1.")
     required_distance = 2 * stroke * cycles_per_second * required_life
     required_rating = num.div(
         load * load_factor, hardness_factor * temperature_factor * contact_factor
     ) * num.pow(required_distance / reference_distance, 1 / exponent)
-    return {
-        "outputs": {
-            "requiredDynamicLoadRating": q("force", required_rating, "N"),
-            "requiredTravelDistance": q("length", required_distance, "km"),
-        },
+    outputs: dict[str, Any] = {
+        "requiredDynamicLoadRating": q("force", required_rating, "N"),
+        "requiredTravelDistance": q("length", required_distance, "km"),
     }
+    if inputs.get("candidateDynamicLoadRating") is not None:
+        # 'Is this block enough?': its rated travel life under the same load and factors,
+        # L = (fH·fT·fC·C/(fW·P))^p·L_ref, and C_candidate/C_required.
+        candidate = positive(
+            qv(inputs, "candidateDynamicLoadRating", "force"), "candidateDynamicLoadRating"
+        )
+        adjusted = candidate * hardness_factor * temperature_factor * contact_factor / load_factor
+        distance = num.pow(adjusted / load, exponent) * reference_distance
+        if not num.is_finite(distance):
+            raise num.InputRangeError("The candidate life overflowed; check the candidate C.")
+        ratio = candidate / required_rating
+        outputs["candidateLifeDistance"] = q("length", distance, "km")
+        outputs["candidateLifeHours"] = q("time", distance / (2 * stroke * cycles_per_second), "h")
+        outputs["candidateRatingRatio"] = q("ratio", ratio, "1")
+        outputs["candidateVerdict"] = _candidate_verdict(ratio)
+    return {"outputs": outputs}
 
 
 register_formula(
@@ -1326,6 +1390,9 @@ register_formula(
             "One round trip is twice the stroke distance. If the stroke is no more than twice the block length, this life equation may not apply, so check with the manufacturer.",  # noqa: E501
             "The THK load factor f_W is at least 1. A value of 1 adds no correction for operating loads.",
             "The THK hardness, temperature and contact factors must each be greater than 0 and no greater than 1. Confirm the values to apply against the actual product and installation conditions.",  # noqa: E501
+            GUIDE_CORRECTION_DEFAULTS,
+            GUIDE_LOAD_FACTOR_REQUIRED,
+            "To check a block already in mind, give candidateDynamicLoadRating: its rated travel life under the same load and factors, L = (fH·fT·fC·C/(fW·P))^p·L_ref in km and in hours at the given stroke and cycle rate, the ratio C_candidate/C_required and candidateVerdict 'sufficient' when that ratio is at least 1, otherwise 'insufficient', are reported beside the required C.",  # noqa: E501
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -1336,14 +1403,19 @@ register_formula(
             "stroke": quantity_descriptor("length", "m"),
             "cyclesPerMinute": quantity_descriptor("frequency", "Hz"),
             "requiredLife": quantity_descriptor("time", "s"),
-            "hardnessFactor": quantity_descriptor("ratio", "1"),
-            "temperatureFactor": quantity_descriptor("ratio", "1"),
-            "contactFactor": quantity_descriptor("ratio", "1"),
+            "hardnessFactor": _guide_correction_factor(),
+            "temperatureFactor": _guide_correction_factor(),
+            "contactFactor": _guide_correction_factor(),
             "loadFactor": quantity_descriptor("ratio", "1"),
+            "candidateDynamicLoadRating": quantity_descriptor("force", "N", {"required": False}),
         },
         "outputs": {
             "requiredDynamicLoadRating": quantity_descriptor("force", "N"),
             "requiredTravelDistance": quantity_descriptor("length", "m"),
+            "candidateLifeDistance": quantity_descriptor("length", "m", {"required": False}),
+            "candidateLifeHours": quantity_descriptor("time", "s", {"required": False}),
+            "candidateRatingRatio": quantity_descriptor("ratio", "1", {"required": False}),
+            "candidateVerdict": text_descriptor({"required": False}),
         },
         "calculate": _calculate_guide_required_dynamic_load_rating,
     }
@@ -1356,15 +1428,21 @@ def _calculate_guide_static_safety(inputs: dict[str, Any], context: Any = None) 
     temperature_factor = positive(qv(inputs, "temperatureFactor", "ratio"), "temperatureFactor")
     contact_factor = positive(qv(inputs, "contactFactor", "ratio"), "contactFactor")
     if _guide_factors_over_one(hardness_factor, temperature_factor, contact_factor):
-        raise num.InputRangeError("경도·온도·접촉 보정계수는 1 이하여야 합니다.")
+        raise num.InputRangeError(
+            "hardnessFactor, temperatureFactor and contactFactor must each be at most 1."
+        )
     adjusted_rating = rating * hardness_factor * temperature_factor * contact_factor
     if not num.is_finite(adjusted_rating) or adjusted_rating <= 0:
-        raise num.InputRangeError("보정 정적 정격 하중을 유한한 양수로 표현할 수 없습니다.")
+        raise num.InputRangeError(
+            "The adjusted static load rating is not a finite positive number."
+        )
     safety = adjusted_rating / positive(qv(inputs, "maximumLoad", "force"), "maximumLoad")
     required = positive(qv(inputs, "requiredSafetyFactor", "ratio"), "requiredSafetyFactor")
     margin = safety / required
     if not num.is_finite(safety) or safety <= 0 or not num.is_finite(margin) or margin <= 0:
-        raise num.InputRangeError("정적 안전율과 여유율을 유한한 양수로 표현할 수 없습니다.")
+        raise num.InputRangeError(
+            "The static safety factor and margin are not finite positive numbers."
+        )
     validation = validation_result(
         {
             "id": "linear-guide-static-safety",
@@ -1399,15 +1477,16 @@ register_formula(
         "latex": r"f_s = \frac{f_H f_T f_C C_0}{P_{\mathrm{max}}}",
         "sourceIds": ["SRC-LMG-01", "SRC-LMG-02"],
         "assumptions": [
-            "The THK hardness, temperature and contact factors must each be greater than 0 and no greater than 1. Factors appropriate to the product and installation conditions, and the static safety factor target, must be checked separately."
-        ],  # noqa: E501
+            "The THK hardness, temperature and contact factors must each be greater than 0 and no greater than 1. Factors appropriate to the product and installation conditions, and the static safety factor target, must be checked separately.",  # noqa: E501
+            GUIDE_CORRECTION_DEFAULTS,
+        ],
         "contract": {**CONTRACT_REQUIRES_REVIEW},
         "inputs": {
             "staticLoadRating": quantity_descriptor("force", "N"),
             "maximumLoad": quantity_descriptor("force", "N"),
-            "hardnessFactor": quantity_descriptor("ratio", "1"),
-            "temperatureFactor": quantity_descriptor("ratio", "1"),
-            "contactFactor": quantity_descriptor("ratio", "1"),
+            "hardnessFactor": _guide_correction_factor(),
+            "temperatureFactor": _guide_correction_factor(),
+            "contactFactor": _guide_correction_factor(),
             "requiredSafetyFactor": quantity_descriptor("ratio", "1"),
         },
         "outputs": {

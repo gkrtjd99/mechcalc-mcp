@@ -160,10 +160,14 @@ d=\left\{\frac{16n}{\pi}\left[\frac{\sqrt{4(K_fM_a)^2+3(K_{fs}T_a)^2}}{S_e}+\fra
 | `enduranceLimit` | 응력 | Pa | 필수 |  |
 | `ultimateStrength` | 응력 | Pa | 필수 |  |
 | `safetyFactor` | 비율 | – | 필수 |  |
+| `candidateDiameter` | 길이 | m | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `minimumDiameter` | 길이 | m |
+| `candidateSafetyFactor` | 비율 | – |
+| `candidateDiameterRatio` | 비율 | – |
+| `candidateVerdict` | 텍스트 | – |
 
 **가정**
 
@@ -171,6 +175,7 @@ d=\left\{\frac{16n}{\pi}\left[\frac{\sqrt{4(K_fM_a)^2+3(K_{fs}T_a)^2}}{S_e}+\fra
 - enduranceLimit Se는 모든 보정을 마친 값입니다(Marin 계수 적용, von Mises로 응력을 조합하므로 kc = 1). fatigue.endurance-limit.v1을 참고하십시오.
 - Kf와 Kfs는 아직 모르는 지름에 따라 달라집니다. 보수적인 값으로 시작해 지름을 정한 뒤 실제 노치 형상으로 다시 확인하십시오.
 - 축하중은 없습니다. Goodman은 첫 사이클 항복을 보지 않으므로 fatigue.mean-stress-safety.v1로 따로 확인하십시오.
+- 생각해 둔 지름이 충분한지 보려면 candidateDiameter를 넣어 주세요. 같은 Kf, Kfs, Se로 그 지름이 주는 DE-Goodman 안전율 n·(d/d_min)³, 비 d/d_min, 그리고 d가 최소 지름 이상이면 'sufficient', 아니면 'insufficient'인 candidateVerdict를 최소 지름과 함께 보여 줍니다.
 
 **적용 조건**
 
@@ -185,7 +190,7 @@ d=\left\{\frac{16n}{\pi}\left[\frac{\sqrt{4(K_fM_a)^2+3(K_{fs}T_a)^2}}{S_e}+\fra
 
 - DE-Goodman 축 설계식을 지름에 대해 푼 식이며, 출처의 계산 예제를 재현합니다.
 - `SRC-SHIGLEY8-CH7-01`: https://highered.mheducation.com/sites/dl/free/0070668612/365766/chapter07.pdf, 356쪽, 식 7-7·7-8; 358-359쪽, 예제 7-1
-- 기준 테스트: `test_fatigue_diameter_de_goodman`, `test_shigley_example_7_1`
+- 기준 테스트: `test_fatigue_diameter_de_goodman`, `test_shigley_example_7_1`, `test_fatigue_shaft_candidate_safety_factor`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -201,7 +206,8 @@ d=\left\{\frac{16n}{\pi}\left[\frac{\sqrt{4(K_fM_a)^2+3(K_{fs}T_a)^2}}{S_e}+\fra
     "torsionStressConcentration": "?",
     "enduranceLimit": "? MPa",
     "ultimateStrength": "? MPa",
-    "safetyFactor": "?"
+    "safetyFactor": "?",
+    "candidateDiameter": "? mm  (optional)"
   }
 }
 ```
@@ -225,17 +231,22 @@ d=\left[\frac{32n}{\pi S_y}\sqrt{M^2+\tfrac{3}{4}T^2}\right]^{1/3}\ (\text{von M
 | `torque` | 토크 | N·m | 필수 |  |
 | `yieldStrength` | 응력 | Pa | 필수 |  |
 | `safetyFactor` | 비율 | – | 필수 |  |
+| `candidateDiameter` | 길이 | m | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `minimumDiameter` | 길이 | m |
 | `minimumDiameterMaxShear` | 길이 | m |
+| `candidateSafetyFactor` | 비율 | – |
+| `candidateDiameterRatio` | 비율 | – |
+| `candidateVerdict` | 텍스트 | – |
 
 **가정**
 
 - 중실 원형축, 변동 없는 정적 굽힘과 토크이며 축력과 응력집중은 없습니다.
 - 일정한 굽힘을 받는 회전축에는 완전 양진 굽힘응력이 걸리므로 shaft.fatigue-minimum-diameter.v1로 선정하십시오.
 - Tresca 지름은 조금 더 크며, 이 기준을 쓰는 규격과 비교하도록 함께 제공합니다.
+- 생각해 둔 지름이 충분한지 보려면 candidateDiameter를 넣어 주세요. 그 지름이 주는 von Mises 안전율 n·(d/d_min)³, 비 d/d_min, 그리고 d가 최소 지름 이상이면 'sufficient', 아니면 'insufficient'인 candidateVerdict를 최소 지름과 함께 보여 줍니다.
 
 **적용 조건**
 
@@ -249,7 +260,7 @@ d=\left[\frac{32n}{\pi S_y}\sqrt{M^2+\tfrac{3}{4}T^2}\right]^{1/3}\ (\text{von M
 
 - 출처의 식 7-15와 7-16을 Kf = 1, 변동 성분 없음으로 두고 d에 대해 푼 식이며, 최대전단 변형식은 3/4 T²를 T²로 바꿉니다.
 - `SRC-SHIGLEY8-CH7-01`: https://highered.mheducation.com/sites/dl/free/0070668612/365766/chapter07.pdf, 358쪽, 식 7-15·7-16
-- 기준 테스트: `test_static_diameter_gives_back_the_safety_factor`
+- 기준 테스트: `test_static_diameter_gives_back_the_safety_factor`, `test_static_shaft_candidate_safety_factor`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -260,7 +271,8 @@ d=\left[\frac{32n}{\pi S_y}\sqrt{M^2+\tfrac{3}{4}T^2}\right]^{1/3}\ (\text{von M
     "bendingMoment": "? N·m",
     "torque": "? N·m",
     "yieldStrength": "? MPa",
-    "safetyFactor": "?"
+    "safetyFactor": "?",
+    "candidateDiameter": "? mm  (optional)"
   }
 }
 ```

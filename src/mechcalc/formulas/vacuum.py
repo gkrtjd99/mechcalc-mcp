@@ -6,10 +6,9 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
-from ..values import validation_list_value, validation_result
+from ..values import text_value, validation_list_value, validation_result
 from .confirmed_scalar import confirmation_gate
-from .helpers import G0, positive, pressure_qv, q, qv
+from .helpers import G0, positive, pressure_qv, q, qv, register_formula
 
 CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
 
@@ -76,7 +75,7 @@ def _required_holding_force(inputs: dict[str, Any], context: Any = None) -> dict
     friction = positive(qv(inputs, "frictionCoefficient", "ratio"), "frictionCoefficient")
     safety = positive(qv(inputs, "safetyFactor", "ratio"), "safetyFactor")
     if safety < 1:
-        raise num.InputRangeError("safetyFactor는 1 이상이어야 합니다.")
+        raise num.InputRangeError("safetyFactor must be at least 1.")
     force = mass * (G0 + normal_acceleration + tangential_acceleration / friction) * safety
     return {"outputs": {"requiredHoldingForce": q("force", force, "N")}}
 
@@ -122,16 +121,28 @@ def _required_area(inputs: dict[str, Any], context: Any = None) -> dict[str, Any
     )
     count = positive(qv(inputs, "cupCount", "count"), "cupCount")
     if not num.is_safe_integer(count):
-        raise num.InputRangeError("cupCount는 양의 안전한 정수여야 합니다.")
+        raise num.InputRangeError("cupCount must be a positive safe integer.")
     total_area = force / pressure
     per_cup = total_area / count
-    return {
-        "outputs": {
-            "requiredTotalArea": q("area", total_area, "mm²"),
-            "requiredAreaPerCup": q("area", per_cup, "mm²"),
-            "idealCupDiameter": q("length", num.sqrt(4 * per_cup / math.pi), "mm"),
-        },
+    outputs: dict[str, Any] = {
+        "requiredTotalArea": q("area", total_area, "mm²"),
+        "requiredAreaPerCup": q("area", per_cup, "mm²"),
+        "idealCupDiameter": q("length", num.sqrt(4 * per_cup / math.pi), "mm"),
     }
+    if inputs.get("candidateCupDiameter") is not None:
+        # 'Are these cups enough?': n·π/4·D² of the chosen cup, the force Δp·A it holds and
+        # its ratio to the required holding force.
+        diameter = positive(qv(inputs, "candidateCupDiameter", "length"), "candidateCupDiameter")
+        area = count * math.pi / 4 * diameter**2
+        holding = pressure * area
+        ratio = holding / force
+        outputs["candidateTotalArea"] = q("area", area, "mm²")
+        outputs["candidateHoldingForce"] = q("force", holding, "N")
+        outputs["candidateForceRatio"] = q("ratio", ratio, "1")
+        outputs["candidateVerdict"] = text_value(
+            "sufficient" if ratio >= 1 - 1e-9 else "insufficient"
+        )
+    return {"outputs": outputs}
 
 
 register_formula(
@@ -142,6 +153,9 @@ register_formula(
         "domain": "진공",
         "latex": r"A_{\mathrm{req}}=\frac{F_{\mathrm{req}}}{\Delta p},\quad D=\sqrt{\frac{4A_{\mathrm{req}}}{\pi n}}",
         "sourceIds": ["SRC-VACUUM-01", "SRC-VACUUM-03"],
+        "assumptions": [
+            "To check a cup already in mind, give candidateCupDiameter: the total area of cupCount such cups, n·π/4·D², the holding force Δp·A it gives at the same vacuum, its ratio to requiredHoldingForce and candidateVerdict 'sufficient' when that ratio is at least 1, otherwise 'insufficient', are reported beside the required area. The diameter is taken as the effective suction diameter.",
+        ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
             "requiredHoldingForce": quantity_descriptor("force", "N"),
@@ -149,11 +163,16 @@ register_formula(
                 "pressure", "Pa", {"pressureReference": "differential"}
             ),
             "cupCount": quantity_descriptor("count", "1"),
+            "candidateCupDiameter": quantity_descriptor("length", "m", {"required": False}),
         },
         "outputs": {
             "requiredTotalArea": quantity_descriptor("area", "m²"),
             "requiredAreaPerCup": quantity_descriptor("area", "m²"),
             "idealCupDiameter": quantity_descriptor("length", "m"),
+            "candidateTotalArea": quantity_descriptor("area", "m²", {"required": False}),
+            "candidateHoldingForce": quantity_descriptor("force", "N", {"required": False}),
+            "candidateForceRatio": quantity_descriptor("ratio", "1", {"required": False}),
+            "candidateVerdict": descriptor("text", {"required": False}),
         },
         "calculate": _required_area,
     }
@@ -175,9 +194,12 @@ def _evacuation_time(inputs: dict[str, Any], context: Any = None) -> dict[str, A
     correction = positive(qv(inputs, "correctionFactor", "ratio"), "correctionFactor")
     if final >= initial:
         raise num.InputRangeError(
-            "finalAbsolutePressure는 initialAbsolutePressure보다 작아야 합니다."
+            "finalAbsolutePressure must be less than initialAbsolutePressure."
         )
     time = volume * num.log(initial / final) * correction / flow
+    if inputs.get("requiredTime") is None:
+        # No target time: the evacuation time alone, without a check against it.
+        return {"outputs": {"evacuationTime": q("time", time, "s")}}
     required = qv(inputs, "requiredTime", "time")
     margin = math.inf if time == 0 else num.div(required, time)
     validation = validation_result(
@@ -217,6 +239,7 @@ register_formula(
             "Pa and Pe are absolute pressures. Isothermal approximation with no leakage.",
             "The input pumping speed is the effective pumping speed at the chamber and is assumed constant over the whole pressure range. Piping conductance and pressure-dependent changes in pump performance are reviewed separately.",  # noqa: E501
             "The pump's ultimate pressure must be sufficiently below the target pressure to be negligible. Degassing, leakage and actual pump performance are not checked, so the time estimate is limited to this approximation.",  # noqa: E501
+            "requiredTime is optional: with it the time is checked against the target (validation), without it only evacuationTime is given.",
         ],
         "contract": _contract(CONTRACT_REQUIRES_REVIEW),
         "inputs": {
@@ -229,11 +252,11 @@ register_formula(
             ),
             "suctionFlow": quantity_descriptor("flow", "m³/s"),
             "correctionFactor": quantity_descriptor("ratio", "1"),
-            "requiredTime": quantity_descriptor("time", "s"),
+            "requiredTime": quantity_descriptor("time", "s", {"required": False}),
         },
         "outputs": {
             "evacuationTime": quantity_descriptor("time", "s"),
-            "validation": descriptor("validationList"),
+            "validation": {**descriptor("validationList"), "required": False},
         },
         "calculate": _evacuation_time,
     }

@@ -19,8 +19,10 @@ d=mz,\quad r=\frac{d}{2},\quad T_L=\frac{F_rr}{\eta},\quad \omega=\frac{v}{r}
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
 | `resistingForce` | force | N | required |  |
-| `linearSpeed` | speed | m/s | required |  |
-| `linearAcceleration` | acceleration | m/s² | required |  |
+| `linearSpeed` | speed | m/s | optional |  |
+| `pinionAngularSpeed` | angularSpeed | rad/s | optional |  |
+| `linearAcceleration` | acceleration | m/s² | optional |  |
+| `accelerationTime` | time | s | optional |  |
 | `module` | length | m | required |  |
 | `pinionTeeth` | count | – | required |  |
 | `efficiency` | ratio | – | required |  |
@@ -31,7 +33,13 @@ d=mz,\quad r=\frac{d}{2},\quad T_L=\frac{F_rr}{\eta},\quad \omega=\frac{v}{r}
 | `pitchRadius` | length | m |
 | `pinionLoadTorque` | torque | N·m |
 | `pinionAngularSpeed` | angularSpeed | rad/s |
+| `linearSpeed` | speed | m/s |
+| `linearAcceleration` | acceleration | m/s² |
 | `pinionAngularAcceleration` | angularAcceleration | rad/s² |
+
+**Assumptions**
+
+- linearSpeed and linearAcceleration are optional; the load torque needs neither. Give the speed as linearSpeed or as the rotational speed of the pinion (pinionAngularSpeed, v = ω·r), and the acceleration as linearAcceleration or as accelerationTime with a speed (a = v/t, constant from rest to the top speed). Each speed or acceleration output is left out when nothing gives it.
 
 **Applies when**
 
@@ -48,7 +56,7 @@ d=mz,\quad r=\frac{d}{2},\quad T_L=\frac{F_rr}{\eta},\quad \omega=\frac{v}{r}
 - Standard spur-gear pitch diameter d = module·teeth, with T = F(d/2)/η and v = ω(d/2).
 - `SRC-GEAR-02`: Standard gear pitch diameter from module and number of teeth
 - `SRC-MOTOR-01`: Rack-and-pinion load torque
-- Golden tests: `rack-radius-regression`
+- Golden tests: `rack-radius-regression`, `test_belt_and_rack_axis_speed_from_rotation_and_time`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -57,8 +65,10 @@ d=mz,\quad r=\frac{d}{2},\quad T_L=\frac{F_rr}{\eta},\quad \omega=\frac{v}{r}
   "formula_id": "rack-pinion.drive.v2",
   "inputs": {
     "resistingForce": "? N",
-    "linearSpeed": "? m/s",
-    "linearAcceleration": "? m/s²",
+    "linearSpeed": "? m/s  (optional)",
+    "pinionAngularSpeed": "? rpm  (optional)",
+    "linearAcceleration": "? m/s²  (optional)",
+    "accelerationTime": "? s  (optional)",
     "module": "? mm",
     "pinionTeeth": "?",
     "efficiency": "?"

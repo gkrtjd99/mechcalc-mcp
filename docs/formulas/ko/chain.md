@@ -86,7 +86,7 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
 | `smallSprocketTeeth` | 개수 | – | 필수 |  |
 | `largeSprocketTeeth` | 개수 | – | 선택 |  |
 | `centreDistance` | 길이 | m | 선택 |  |
-| `smallSprocketSpeed` | 각속도 | rad/s | 선택; 기본값 0 rad/s |  |
+| `smallSprocketSpeed` | 각속도 | rad/s | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -95,6 +95,10 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
 | `chainLinks` | 개수 | – |
 | `chainLinksEven` | 개수 | – |
 | `chainLength` | 길이 | m |
+| `chainLinksEvenShorter` | 개수 | – |
+| `centreDistanceShorter` | 길이 | m |
+| `chainLinksEvenLonger` | 개수 | – |
+| `centreDistanceLonger` | 길이 | m |
 | `speedRatio` | 비율 | – |
 | `largeSprocketSpeed` | 각속도 | rad/s |
 | `chainMeanSpeed` | 속도 | m/s |
@@ -107,7 +111,8 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
 - chainLinksEven은 오프셋 링크가 필요 없도록 K를 가장 가까운 짝수로 맞춘 값이다. 그 링크 수에 대한 정확한 축간거리는 chain.centre-distance-from-links.v1로 구하고, 처짐을 위해 약 2–5 mm 줄이거나 조정 여유를 둔다.
 - chainMeanSpeed T1·p·n1은 평균 체인 속도이고, pitchLineSpeedMaximum π·d1·n1은 이 하나가 물리는 동안의 최대 속도이다. chain.working-load-safety.v1의 체인 장력에는 평균 속도를 쓴다.
 - chordalSpeedVariation은 작은 스프로킷에서 최대 속도 대비 속도 저하율 (vmax − vmin)/vmax이다. 11잇수에서 약 4 %, 25잇수를 넘으면 1 % 미만이다.
-- smallSprocketSpeed의 기본값 0이면 속도가 모두 0으로 나오므로, 속도가 필요하면 값을 준다. 축간거리는 보통 피치의 30–50배로 잡는다.
+- smallSprocketSpeed는 선택 입력입니다. 없으면 속도 결과(chainMeanSpeed, pitchLineSpeedMaximum, largeSprocketSpeed)는 빼고 보여 줍니다. 축간거리는 보통 30~50 피치입니다.
+- 가장 가까운 짝수 링크 수 외에, K 바로 아래와 바로 위의 짝수 링크 수(chainLinksEvenShorter, chainLinksEvenLonger)와 각각의 체인을 팽팽히 걸었을 때 축간거리를 chain.centre-distance-from-links.v1과 같은 방식으로 함께 보여 줍니다. 맞는 쪽으로 축간거리를 옮길 수 있습니다. 두 스프로킷을 감을 수 없는 링크 수는 빼고 보여 줍니다.
 - largeSprocketTeeth와 centreDistance는 선택 입력입니다. 작은 스프로킷과 체인 속도에는 둘 다 필요 없고, 속도비와 큰 스프로킷 값에는 largeSprocketTeeth가, 링크 수와 체인 길이에는 둘 다 필요합니다.
 
 **적용 조건**
@@ -125,7 +130,7 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
 - `SRC-KHURMI-CHAIN-01`: R. S. Khurmi and J. K. Gupta, A Textbook of Machine Design, S. Chand, ch. 21 Chain Drives, 762쪽, 21.5절과 21.6절
 - `SRC-KHURMI-CHAIN-01`: R. S. Khurmi and J. K. Gupta, A Textbook of Machine Design, S. Chand, ch. 21 Chain Drives, 769-770쪽, 21.15절
 - `SRC-KHURMI-CHAIN-01`: R. S. Khurmi and J. K. Gupta, A Textbook of Machine Design, S. Chand, ch. 21 Chain Drives, 772-774쪽, 예제 21.1
-- 기준 테스트: `test_khurmi_chain_example_geometry`, `test_chordal_speed_variation`
+- 기준 테스트: `test_khurmi_chain_example_geometry`, `test_chordal_speed_variation`, `test_chain_links_give_both_even_counts_with_their_centre_distances`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -137,7 +142,7 @@ d=\frac{p}{\sin(180^\circ/T)},\quad K=\frac{T_1+T_2}{2}+\frac{2x}{p}+\left(\frac
     "smallSprocketTeeth": "?",
     "largeSprocketTeeth": "?  (optional)",
     "centreDistance": "? mm  (optional)",
-    "smallSprocketSpeed": "0 rad/s  (optional; default 0 rad/s)"
+    "smallSprocketSpeed": "? rpm  (optional)"
   }
 }
 ```

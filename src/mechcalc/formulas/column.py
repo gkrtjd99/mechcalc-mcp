@@ -6,7 +6,6 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..values import text_value
 from .design_common import (
     contract,
@@ -20,12 +19,58 @@ from .design_common import (
     step,
     text_output,
 )
+from .helpers import register_formula
 
 K_NOTE = (
     "effectiveLengthFactor K, theoretical (recommended for design): pinned–pinned 1.0 (1.0), "
     "fixed–free 2.0 (2.1), fixed–pinned 0.7 (0.8), fixed–fixed 0.5 (0.65). Real end fixity is "
     "rarely ideal, so prefer the recommended values."
 )
+
+
+CHECK_NOTE = (
+    "appliedLoad is optional, to check a column under a load already in mind: "
+    "candidateSafetyFactor = Pcr/P, the safety factor against the critical load, and "
+    "candidateVerdict 'sufficient' when it is at least requiredSafetyFactor (default 1, which "
+    "only says the load is below the theoretical critical load and leaves no margin), otherwise "
+    "'insufficient'."
+)
+CHECK_INPUTS = {
+    "appliedLoad": quantity("force", "N", required=False),
+    "requiredSafetyFactor": quantity("ratio", "1", required=False),
+}
+CHECK_OUTPUTS = {
+    "candidateSafetyFactor": quantity(
+        "ratio", "1", required=False, numericDomain="finiteOrInfinity"
+    ),
+    "candidateVerdict": {**text_output(), "required": False},
+}
+
+
+def _load_check(
+    inputs: dict[str, Any], critical: float, outputs: dict[str, Any], steps: list[dict[str, Any]]
+) -> str:
+    """'Is this load OK?': the safety factor Pcr/P of appliedLoad and the verdict."""
+    if inputs.get("appliedLoad") is None:
+        if inputs.get("requiredSafetyFactor") is not None:
+            raise num.InputRangeError("requiredSafetyFactor goes with appliedLoad.")
+        return ""
+    load = abs(read(inputs, "appliedLoad", "force", minimum="any"))
+    required = (
+        1.0
+        if inputs.get("requiredSafetyFactor") is None
+        else read(inputs, "requiredSafetyFactor", "ratio")
+    )
+    factor = math.inf if load == 0 else critical / load
+    outputs["candidateSafetyFactor"] = out("ratio", factor, "1")
+    outputs["candidateVerdict"] = text_value(
+        "sufficient" if factor >= required * (1 - 1e-9) else "insufficient"
+    )
+    steps.append(step("candidateSafetyFactor", "Pcr/P", "ratio", factor, "1"))
+    return (
+        f"; P = {shown('force', load, 'kN')}: n = {shown('ratio', factor, '1')}"
+        f" (required {shown('ratio', required, '1')})"
+    )
 
 
 # --- column.euler-critical-load.v1 ------------------------------------------------------
@@ -50,6 +95,7 @@ def _euler(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
         f"Pcr = π²·{shown('stress', modulus, 'GPa')}·{shown('secondMoment', second_moment, 'mm⁴')}"
         f"/({shown('length', effective, 'mm')})² = {shown('force', load, 'kN')}"
     )
+    trace += _load_check(inputs, load, outputs, steps)
     return result(outputs, steps, trace)
 
 
@@ -68,6 +114,7 @@ register_formula(
             K_NOTE,
             "Valid only for slender columns that buckle before yielding. For short or intermediate columns use column.critical-load.v1, which switches to Johnson's formula.",
             "The result is the theoretical buckling load with no safety factor; crookedness and load eccentricity lower the real capacity.",
+            CHECK_NOTE,
         ],
         "contract": contract(),
         "inputs": {
@@ -75,10 +122,12 @@ register_formula(
             "secondMoment": quantity("secondMoment", "m⁴"),
             "length": quantity("length", "m"),
             "effectiveLengthFactor": quantity("ratio", "1"),
+            **CHECK_INPUTS,
         },
         "outputs": {
             "criticalLoad": quantity("force", "N"),
             "effectiveLength": quantity("length", "m"),
+            **CHECK_OUTPUTS,
         },
         "calculate": _euler,
     }
@@ -127,6 +176,7 @@ def _euler_johnson(inputs: dict[str, Any], _context: Any = None) -> dict[str, An
         f"KL/r = {slenderness:.4g} {'≥' if method == 'euler' else '<'} (KL/r)t = {transition:.4g}"
         f" → {method}: σcr = {shown('stress', stress, 'MPa')}, Pcr = {shown('force', load, 'kN')}"
     )
+    trace += _load_check(inputs, load, outputs, steps)
     return result(outputs, steps, trace)
 
 
@@ -145,6 +195,7 @@ register_formula(
             K_NOTE,
             "The result is the theoretical critical load with no safety factor; crookedness and load eccentricity lower the real capacity.",
             "Local buckling of thin walls (thin tubes, open sections) is not checked.",
+            CHECK_NOTE,
         ],
         "contract": contract(),
         "inputs": {
@@ -154,6 +205,7 @@ register_formula(
             "secondMoment": quantity("secondMoment", "m⁴"),
             "length": quantity("length", "m"),
             "effectiveLengthFactor": quantity("ratio", "1"),
+            **CHECK_INPUTS,
         },
         "outputs": {
             "criticalLoad": quantity("force", "N"),
@@ -161,6 +213,7 @@ register_formula(
             "slendernessRatio": quantity("ratio", "1"),
             "transitionSlenderness": quantity("ratio", "1"),
             "governingMethod": text_output(),
+            **CHECK_OUTPUTS,
         },
         "calculate": _euler_johnson,
     }

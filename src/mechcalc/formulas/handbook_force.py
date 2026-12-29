@@ -5,8 +5,7 @@ from __future__ import annotations
 import math
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import q, qv
+from .helpers import q, qv, register_formula
 
 
 def _quantity_descriptor(kind, unit):
@@ -61,14 +60,20 @@ def _cycle_rms_force(inputs, _context=None):
     ]
     cycle = qv(inputs, "cycleTime", "time")
     if cycle <= 0 or any(duration < 0 for duration in durations):
-        raise num.InputRangeError("각 구간 시간은 0 이상, 전체 주기는 0보다 커야 합니다.")
+        raise num.InputRangeError(
+            "Each segment time must be at least 0, and the total cycle time must be greater than 0."
+        )
     active_time = durations[0] + durations[1] + durations[2]
     if not num.is_finite(active_time) or active_time <= 0:
-        raise num.InputRangeError("세 구간 시간의 합은 유한한 양수여야 합니다.")
+        raise num.InputRangeError(
+            "The sum of the three segment times must be a finite positive number."
+        )
     # Tolerate only floating-point accumulation noise, e.g. 0.1+0.2+0.3.
     tolerance = 8 * num.EPSILON * num.nan_max(cycle, active_time)
     if active_time > cycle and active_time - cycle > tolerance:
-        raise num.InputRangeError("전체 주기는 가속·등속·감속 구간 시간의 합 이상이어야 합니다.")
+        raise num.InputRangeError(
+            "The total cycle time must be at least the sum of the acceleration, constant-speed and deceleration times."
+        )
     # Form weighted components without squaring large forces or dividing a
     # subnormal duration directly by a huge cycle; hypot rescales internally.
     cycle_root = num.sqrt(cycle)
@@ -80,7 +85,7 @@ def _cycle_rms_force(inputs, _context=None):
         force != 0 and durations[i] > 0 for i, force in enumerate(forces)
     )
     if not num.is_finite(result) or (has_nonzero_contribution and result == 0):
-        raise num.InputRangeError("실효 추력 결과를 유한한 값으로 표현할 수 없습니다.")
+        raise num.InputRangeError("The RMS thrust is not finite.")
     return {
         "outputs": {"rmsForce": q("force", result, "N")},
         "calculation": {

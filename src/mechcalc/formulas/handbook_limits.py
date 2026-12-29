@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import pressure_qv, q, qv
+from .helpers import pressure_qv, q, qv, register_formula
 
 
 def _quantity_descriptor(kind, unit, pressure_reference=None):
@@ -25,7 +24,9 @@ def _conical_knuckle(inputs, _context=None):
     cone = pressure_qv(inputs, "coneAllowablePressure", "differential")
     knuckle = pressure_qv(inputs, "knuckleAllowablePressure", "differential")
     if cone < 0 or knuckle < 0:
-        raise num.InputRangeError("두 부위의 허용 차압은 0 이상이어야 합니다.")
+        raise num.InputRangeError(
+            "coneAllowablePressure and knuckleAllowablePressure must be at least 0."
+        )
     pressure = num.nan_min(cone, knuckle)
     return {
         "outputs": {
@@ -83,14 +84,14 @@ def _bolt_tensile(inputs, _context=None):
     area = qv(inputs, "effectiveTensileArea", "area")
     if strength < 0 or factor < 1 or area <= 0:
         raise num.InputRangeError(
-            "기준강도는 0 이상, 안전계수는 1 이상, 유효 단면적은 0보다 커야 합니다."
+            "Reference strength must be at least 0, safety factor at least 1, and effective area greater than 0."
         )
     stress = num.div(strength, factor)
     if not num.is_finite(stress) or (strength > 0 and stress == 0):
-        raise num.InputRangeError("허용 인장응력을 표현할 수 없습니다.")
+        raise num.InputRangeError("The allowable tensile stress is out of range.")
     load = stress * area
     if not num.is_finite(load) or (stress > 0 and load == 0):
-        raise num.InputRangeError("허용 인장하중을 표현할 수 없습니다.")
+        raise num.InputRangeError("The allowable tensile load is out of range.")
     return {
         "outputs": {
             "allowableTensileStress": q("stress", stress, "Pa"),

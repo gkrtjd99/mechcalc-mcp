@@ -402,7 +402,7 @@ Back-calculates the peak angular velocity of a trapezoidal motion from the rotat
 |---|---|---|---|---|
 | `angle` | angle | rad | required |  |
 | `totalTime` | time | s | required |  |
-| `settlingTime` | time | s | required |  |
+| `settlingTime` | time | s | optional; default 0 s |  |
 | `accelerationTime` | time | s | required |  |
 | `decelerationTime` | time | s | required |  |
 
@@ -417,6 +417,7 @@ Back-calculates the peak angular velocity of a trapezoidal motion from the rotat
 - The rotation angle is a non-negative magnitude excluding direction. Direction is controlled separately.
 - The total time is at least the sum of the settling, acceleration and deceleration times. For a finite non-zero rotation, the acceleration and deceleration times must each be positive.
 - Triangular velocity profiles (zero constant-velocity time) are included, but instantaneous velocity jumps are not.
+- settlingTime defaults to 0, when totalTime is the motion time alone.
 
 **Applies when**
 
@@ -432,7 +433,7 @@ Back-calculates the peak angular velocity of a trapezoidal motion from the rotat
 
 - Peak speed from angular displacement and rest-to-rest trapezoidal timing.
 - `SRC-THK-ANGULAR-TIMING-01`: https://tech.thk.com/en/products/pdf/en_a15_008.pdf, PDF p.3, acceleration/constant/deceleration motion areas
-- Golden tests: `thk-peak-angular-speed-from-timing`
+- Golden tests: `thk-peak-angular-speed-from-timing`, `test_defaults_for_gear_ratio_gravity_settling_and_vertical_move`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -442,7 +443,7 @@ Back-calculates the peak angular velocity of a trapezoidal motion from the rotat
   "inputs": {
     "angle": "? rad",
     "totalTime": "? s",
-    "settlingTime": "? s",
+    "settlingTime": "0 s  (optional; default 0 s)",
     "accelerationTime": "? s",
     "decelerationTime": "? s"
   }

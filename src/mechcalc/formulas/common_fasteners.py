@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import positive, q, qv
+from .helpers import positive, q, qv, register_formula
 
 
 def _quantity_descriptor(kind, unit):
@@ -20,7 +19,7 @@ def _effective_torque(inputs, _context=None):
     diameter = positive(qv(inputs, "nominalDiameter", "length"), "nominalDiameter")
     result = factor * preload * diameter
     if not num.is_finite(result):
-        raise num.InputRangeError("계산한 유효 토크는 유한해야 합니다.")
+        raise num.InputRangeError("The calculated effective torque must be finite.")
     return {
         "outputs": {"nominalEffectiveTorque": q("torque", result, "N·m")},
         "calculation": {

@@ -23,7 +23,7 @@ N=\left\lceil\frac{E_{\mathrm{target}}A}{\Phi_{\mathrm{luminaire}}UF\,MF}\right\
 | `luminaireFlux` | luminousFlux | lm | required |  |
 | `utilizationFactor` | ratio | – | required |  |
 | `maintenanceFactor` | ratio | – | required |  |
-| `luminairePower` | power | W | required |  |
+| `luminairePower` | power | W | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -39,6 +39,7 @@ N=\left\lceil\frac{E_{\mathrm{target}}A}{\Phi_{\mathrm{luminaire}}UF\,MF}\right\
 - The maintenance factor is applied to the initial value of the selected luminous flux; if an already depreciated maintained flux is entered, depreciation must not be applied twice.
 - Power per luminaire is the input power at the relevant operating condition, including the driver. Dimming and wiring and control losses must be accounted for separately.
 - Uniformity, glare, light distribution, emergency lighting, daylight and local lighting, and wiring and control losses are not assessed.
+- luminairePower is optional: without it the luminaire count and illuminance are given and connectedPower is left out.
 
 **Applies when**
 
@@ -57,7 +58,7 @@ N=\left\lceil\frac{E_{\mathrm{target}}A}{\Phi_{\mathrm{luminaire}}UF\,MF}\right\
 - Uses the DOE lumen method to estimate average horizontal work-plane illuminance from luminaire lumens, room utilization factor, maintenance factor, and area; rounds the minimum fixture count upward and multiplies by input luminaire watts.
 - `SRC-LIGHTING-01`: DOE FEMP Energy Efficiency and Indoor Environmental Quality Assessment Guide, print p. 11/PDF p. 16, §2.8: lumen-method average horizontal illuminance, uniform fixture-spacing and rectangular-room assumptions, and exclusion of daylight/task lighting. https://www.energy.gov/sites/default/files/2024-05/femp-energy-efficiency-indoor-environmental-quality-assessment-guide.pdf
 - `SRC-LIGHTING-02`: IES definition 9.4.7: room utilization factor is work-plane luminous flux divided by luminaire-emitted flux; the note distinguishes luminaire flux from lamp flux/CU. https://ies.org/definitions/room-utilization-factor-utilance/
-- Golden tests: `lighting-lumen-method-count`
+- Golden tests: `lighting-lumen-method-count`, `test_side_outputs_left_out_elsewhere`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -70,7 +71,7 @@ N=\left\lceil\frac{E_{\mathrm{target}}A}{\Phi_{\mathrm{luminaire}}UF\,MF}\right\
     "luminaireFlux": "? lm",
     "utilizationFactor": "?",
     "maintenanceFactor": "?",
-    "luminairePower": "? W"
+    "luminairePower": "? W  (optional)"
   }
 }
 ```

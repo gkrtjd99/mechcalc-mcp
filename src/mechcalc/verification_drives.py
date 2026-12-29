@@ -43,6 +43,8 @@ RECORDS: dict[str, dict[str, Any]] = {
             "test_pump_power_from_pressure_rise",
             "test_pump_power_libretexts_example_10_1",
             "test_pump_power_input_errors",
+            "test_pump_pressure_rise_in_metres_of_water",
+            "test_pump_power_density_from_the_water_table",
         ],
     },
     "gearbox.output-from-motor.v1": {

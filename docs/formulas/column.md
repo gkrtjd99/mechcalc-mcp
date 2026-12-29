@@ -25,6 +25,8 @@ Critical buckling load of a centrally loaded column, using Euler's formula for s
 | `secondMoment` | secondMoment | m⁴ | required |  |
 | `length` | length | m | required |  |
 | `effectiveLengthFactor` | ratio | – | required |  |
+| `appliedLoad` | force | N | optional |  |
+| `requiredSafetyFactor` | ratio | – | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -33,6 +35,8 @@ Critical buckling load of a centrally loaded column, using Euler's formula for s
 | `slendernessRatio` | ratio | – |
 | `transitionSlenderness` | ratio | – |
 | `governingMethod` | text | – |
+| `candidateSafetyFactor` | ratio | – |
+| `candidateVerdict` | text | – |
 
 **Assumptions**
 
@@ -40,6 +44,7 @@ Critical buckling load of a centrally loaded column, using Euler's formula for s
 - effectiveLengthFactor K, theoretical (recommended for design): pinned–pinned 1.0 (1.0), fixed–free 2.0 (2.1), fixed–pinned 0.7 (0.8), fixed–fixed 0.5 (0.65). Real end fixity is rarely ideal, so prefer the recommended values.
 - The result is the theoretical critical load with no safety factor; crookedness and load eccentricity lower the real capacity.
 - Local buckling of thin walls (thin tubes, open sections) is not checked.
+- appliedLoad is optional, to check a column under a load already in mind: candidateSafetyFactor = Pcr/P, the safety factor against the critical load, and candidateVerdict 'sufficient' when it is at least requiredSafetyFactor (default 1, which only says the load is below the theoretical critical load and leaves no margin), otherwise 'insufficient'.
 
 **Applies when**
 
@@ -55,7 +60,7 @@ Critical buckling load of a centrally loaded column, using Euler's formula for s
 - Euler for slenderness at or above √(2π²E/Sy), Johnson's parabola below it; the two curves meet tangentially at Sy/2.
 - `SRC-UW-ME354-01`: https://courses.washington.edu/me354a/chap10.pdf, p. 10.6, Eqs. 10.13 and 10.14 (Johnson parabola)
 - `SRC-AISC-360-16-01`: https://enme.umd.edu/~ccfu/ref/a360-16-spec-and-commentary.pdf, p. 16.1-37 (PDF p. 92), Eq. E3-4; Table C-A-7.1
-- Golden tests: `test_euler_johnson_switches_at_transition_slenderness`
+- Golden tests: `test_euler_johnson_switches_at_transition_slenderness`, `test_johnson_column_load_check`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -68,7 +73,9 @@ Critical buckling load of a centrally loaded column, using Euler's formula for s
     "area": "? m²",
     "secondMoment": "? m⁴",
     "length": "? mm",
-    "effectiveLengthFactor": "?"
+    "effectiveLengthFactor": "?",
+    "appliedLoad": "? N  (optional)",
+    "requiredSafetyFactor": "?  (optional)"
   }
 }
 ```
@@ -92,11 +99,15 @@ P_{\mathrm{cr}}=\frac{\pi^2EI}{(KL)^2}
 | `secondMoment` | secondMoment | m⁴ | required |  |
 | `length` | length | m | required |  |
 | `effectiveLengthFactor` | ratio | – | required |  |
+| `appliedLoad` | force | N | optional |  |
+| `requiredSafetyFactor` | ratio | – | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `criticalLoad` | force | N |
 | `effectiveLength` | length | m |
+| `candidateSafetyFactor` | ratio | – |
+| `candidateVerdict` | text | – |
 
 **Assumptions**
 
@@ -104,6 +115,7 @@ P_{\mathrm{cr}}=\frac{\pi^2EI}{(KL)^2}
 - effectiveLengthFactor K, theoretical (recommended for design): pinned–pinned 1.0 (1.0), fixed–free 2.0 (2.1), fixed–pinned 0.7 (0.8), fixed–fixed 0.5 (0.65). Real end fixity is rarely ideal, so prefer the recommended values.
 - Valid only for slender columns that buckle before yielding. For short or intermediate columns use column.critical-load.v1, which switches to Johnson's formula.
 - The result is the theoretical buckling load with no safety factor; crookedness and load eccentricity lower the real capacity.
+- appliedLoad is optional, to check a column under a load already in mind: candidateSafetyFactor = Pcr/P, the safety factor against the critical load, and candidateVerdict 'sufficient' when it is at least requiredSafetyFactor (default 1, which only says the load is below the theoretical critical load and leaves no margin), otherwise 'insufficient'.
 
 **Applies when**
 
@@ -119,7 +131,7 @@ P_{\mathrm{cr}}=\frac{\pi^2EI}{(KL)^2}
 - Euler elastic buckling with the effective length K·L.
 - `SRC-AISC-360-16-01`: https://enme.umd.edu/~ccfu/ref/a360-16-spec-and-commentary.pdf, p. 16.1-37 (PDF p. 92), Eq. E3-4
 - `SRC-AISC-360-16-01`: https://enme.umd.edu/~ccfu/ref/a360-16-spec-and-commentary.pdf, p. 16.1-570 (PDF p. 626), Table C-A-7.1 effective length factors
-- Golden tests: `test_euler_pinned_column`
+- Golden tests: `test_euler_pinned_column`, `test_euler_column_load_check`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -130,7 +142,9 @@ P_{\mathrm{cr}}=\frac{\pi^2EI}{(KL)^2}
     "elasticModulus": "? MPa",
     "secondMoment": "? m⁴",
     "length": "? mm",
-    "effectiveLengthFactor": "?"
+    "effectiveLengthFactor": "?",
+    "appliedLoad": "? N  (optional)",
+    "requiredSafetyFactor": "?  (optional)"
   }
 }
 ```

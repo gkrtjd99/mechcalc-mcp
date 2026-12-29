@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import positive, q, qv
+from .helpers import positive, q, qv, register_formula
 
 
 def _quantity_descriptor(kind, unit):
@@ -27,7 +26,7 @@ def _axial_force(inputs, _context=None):
     area = positive(qv(inputs, "crossSectionalArea", "area"), "crossSectionalArea")
     force = stress * area
     if not num.is_finite(force):
-        raise num.InputRangeError("계산된 축력은 유한해야 합니다.")
+        raise num.InputRangeError("The calculated axial force must be finite.")
     return {
         "outputs": {"axialForce": q("force", force, "N")},
         "calculation": {
@@ -67,7 +66,7 @@ def _thermal_stress(inputs, _context=None):
     delta = qv(inputs, "temperatureChange", "temperatureDifference")
     stress = modulus * abs(alpha * delta)
     if not num.is_finite(stress):
-        raise num.InputRangeError("계산된 열응력은 유한해야 합니다.")
+        raise num.InputRangeError("The calculated thermal stress must be finite.")
     return {
         "outputs": {"thermalStressMagnitude": q("stress", stress, "MPa")},
         "calculation": {

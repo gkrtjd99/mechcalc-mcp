@@ -7,10 +7,10 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..values import number_value, text_value
 from .confirmed_scalar import confirmation_gate
-from .helpers import G0, positive, q, qv, text
+from .design_common import acceleration_from_time, acceleration_step
+from .helpers import G0, positive, q, qv, register_formula, text
 
 CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
 _s = num.number_text
@@ -112,12 +112,12 @@ def _estimated_torque_envelope(inputs: dict[str, Any], context: Any = None) -> d
     rated_speed = positive(qv(inputs, "ratedSpeed", "angularSpeed"), "ratedSpeed")
     maximum_speed = positive(qv(inputs, "maximumSpeed", "angularSpeed"), "maximumSpeed")
     if peak_torque < rated_torque:
-        raise num.InputRangeError("peakTorque는 ratedTorque 이상이어야 합니다.")
+        raise num.InputRangeError("peakTorque must be at least ratedTorque.")
     if maximum_speed < rated_speed:
-        raise num.InputRangeError("maximumSpeed는 ratedSpeed 이상이어야 합니다.")
+        raise num.InputRangeError("maximumSpeed must be at least ratedSpeed.")
     mode = text(inputs, "curveMode", "constant-power-above-rated")
     if mode not in ("constant-power-above-rated", "constant-torque-to-max"):
-        raise num.InputRangeError(f"지원하지 않는 토크 곡선 근사입니다: {mode}")
+        raise num.InputRangeError(f"Unsupported torque curve approximation: {mode}")
     factor: float = 0
     region = "over-speed"
     if operating <= maximum_speed:
@@ -303,11 +303,14 @@ register_formula(
             "The reduction ratio i is motor rotational speed / screw rotational speed.",
             "The coupling is assumed to be located on the screw shaft.",
             "criticalSpeed, dnLimitedSpeed and catalogMaximumSpeed are optional: a screw limit left out is not checked, the maximum speeds then follow from the limits given (at least the motor), and limitsNotChecked names the limits left out.",  # noqa: E501
+            "gearRatio i (motor speed / screw speed) defaults to 1, a screw driven directly or through a coupling.",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
             "lead": quantity_descriptor("length", "m"),
-            "gearRatio": quantity_descriptor("ratio", "1"),
+            "gearRatio": quantity_descriptor(
+                "ratio", "1", {"required": False, "default": literal(1)}
+            ),
             "motorMaximumSpeed": quantity_descriptor("angularSpeed", "rad/s"),
             "criticalSpeed": quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
             "dnLimitedSpeed": quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
@@ -353,7 +356,7 @@ def _allowable_axial_load_envelope(inputs: dict[str, Any], context: Any = None) 
     )
     load_factor = positive(qv(inputs, "loadFactor", "ratio"), "loadFactor")
     if load_factor < 1:
-        raise num.InputRangeError("loadFactor는 1 이상이어야 합니다.")
+        raise num.InputRangeError("loadFactor must be at least 1.")
     speed = abs(qv(inputs, "operatingSpeed", "angularSpeed"))
     life_seconds = positive(qv(inputs, "requiredLife", "time"), "requiredLife")
     buckling = positive(qv(inputs, "allowableBucklingLoad", "force"), "allowableBucklingLoad")
@@ -479,10 +482,18 @@ def _inverse_payload(inputs: dict[str, Any], context: Any = None) -> dict[str, A
     )
     lead = positive(qv(inputs, "lead", "length"), "lead")
     screw_efficiency = positive(qv(inputs, "screwEfficiency", "ratio"), "screwEfficiency")
-    gear_ratio = positive(qv(inputs, "gearRatio", "ratio"), "gearRatio")
-    gear_efficiency = positive(qv(inputs, "gearEfficiency", "ratio"), "gearEfficiency")
+    gear_ratio = (
+        positive(qv(inputs, "gearRatio", "ratio"), "gearRatio")
+        if inputs.get("gearRatio") is not None
+        else 1.0
+    )
+    gear_efficiency = (
+        positive(qv(inputs, "gearEfficiency", "ratio"), "gearEfficiency")
+        if inputs.get("gearEfficiency") is not None
+        else 1.0
+    )
     if screw_efficiency > 1 or gear_efficiency > 1:
-        raise num.InputRangeError("효율은 1 이하여야 합니다.")
+        raise num.InputRangeError("efficiency must be at most 1.")
     preload_torque = (
         positive(qv(inputs, "preloadTorque", "torque"), "preloadTorque", True)
         if num.truthy(inputs.get("preloadTorque"))
@@ -495,9 +506,32 @@ def _inverse_payload(inputs: dict[str, Any], context: Any = None) -> dict[str, A
     )
     incline = qv(inputs, "incline", "angle")
     if incline < 0 or incline > math.pi / 2 + 1e-12:
-        raise num.InputRangeError("incline은 0~90도 범위여야 합니다.")
-    friction = positive(qv(inputs, "frictionCoefficient", "ratio"), "frictionCoefficient", True)
-    acceleration = positive(qv(inputs, "acceleration", "acceleration"), "acceleration", True)
+        raise num.InputRangeError("incline must be between 0 and 90 degrees.")
+    if inputs.get("frictionCoefficient") is not None:
+        friction = positive(qv(inputs, "frictionCoefficient", "ratio"), "frictionCoefficient", True)
+    elif abs(num.cos(incline)) > 1e-9:
+        raise num.InputRangeError(
+            "frictionCoefficient is needed unless the axis is vertical (incline 90°)."
+        )
+    else:
+        friction = 0.0
+    speeds = [n for n in ("linearSpeed", "motorAngularSpeed") if inputs.get(n) is not None]
+    if len(speeds) > 1:
+        raise num.InputRangeError("Give linearSpeed or motorAngularSpeed, not both.")
+    top_speed = None
+    if speeds == ["linearSpeed"]:
+        top_speed = positive(qv(inputs, "linearSpeed", "speed"), "linearSpeed", True)
+    elif speeds == ["motorAngularSpeed"]:
+        motor_speed = positive(
+            qv(inputs, "motorAngularSpeed", "angularSpeed"), "motorAngularSpeed", True
+        )
+        top_speed = motor_speed / gear_ratio * lead / (2 * math.pi)
+    acceleration, derived = acceleration_from_time(
+        inputs,
+        "acceleration",
+        top_speed,
+        "linearSpeed, or motorAngularSpeed with the lead and gearRatio",
+    )
     allowable_axial_load = positive(
         qv(inputs, "allowableAxialLoad", "force"), "allowableAxialLoad", True
     )
@@ -541,8 +575,16 @@ def _inverse_payload(inputs: dict[str, Any], context: Any = None) -> dict[str, A
         if torque_limited_mass <= axial_load_limited_mass
         else "ball-screw-axial-load"
     )
+    derived_outputs = {}
+    derived_steps = []
+    if derived:
+        if top_speed is not None and speeds == ["motorAngularSpeed"]:
+            derived_outputs["linearSpeed"] = q("speed", top_speed, "mm/s")
+        derived_outputs["acceleration"] = q("acceleration", acceleration, "m/s²")
+        derived_steps.append(acceleration_step("acceleration", acceleration))
     return {
         "outputs": {
+            **derived_outputs,
             "torqueLimitedMass": q("mass", torque_limited_mass, "kg"),
             "axialLoadLimitedMass": q("mass", axial_load_limited_mass, "kg"),
             "maximumPayloadMass": q("mass", maximum_payload_mass, "kg"),
@@ -558,6 +600,7 @@ def _inverse_payload(inputs: dict[str, Any], context: Any = None) -> dict[str, A
                 f"m_axial={_s(axial_load_limited_mass)} kg; m_max={_s(maximum_payload_mass)} kg"
             ),
             "steps": [
+                *derived_steps,
                 {
                     "label": "resistance force per mass",
                     "expression": "g(sin(theta)+mu cos(theta))",
@@ -614,6 +657,9 @@ register_formula(
             "The inertia torque of the moving mass and the resisting load torque are each included only once.",
             "Screw efficiency η_s is applied only to the resisting force; the acceleration term is added without efficiency as the reflected inertia m(P_h/2π)²α, as in the THK and Oriental Motor selection equations. The payload can come out up to 1/η_s times larger than via the path that enters accelerationForce into ballscrew.load-torque.v2 (where η_s is also applied to the acceleration force).",
             "The reduction ratio i is motor rotational speed / screw rotational speed.",
+            "gearRatio and gearEfficiency default to 1, a screw driven directly or through a coupling.",
+            "frictionCoefficient is needed unless the axis is vertical (incline 90°), where the guide carries no normal load.",
+            "Instead of acceleration, give accelerationTime with the top speed, as linearSpeed or as motorAngularSpeed (v = n/i·Ph): a = v/t, constant from rest to the top speed, reported as acceleration.",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -625,8 +671,12 @@ register_formula(
             ),  # noqa: E501
             "lead": quantity_descriptor("length", "m"),
             "screwEfficiency": quantity_descriptor("ratio", "1"),
-            "gearRatio": quantity_descriptor("ratio", "1"),
-            "gearEfficiency": quantity_descriptor("ratio", "1"),
+            "gearRatio": quantity_descriptor(
+                "ratio", "1", {"required": False, "default": literal(1)}
+            ),
+            "gearEfficiency": quantity_descriptor(
+                "ratio", "1", {"required": False, "default": literal(1)}
+            ),
             "preloadTorque": quantity_descriptor(
                 "torque", "N·m", {"required": False, "default": literal(0)}
             ),
@@ -634,11 +684,16 @@ register_formula(
                 "force", "N", {"required": False, "default": literal(0)}
             ),
             "incline": quantity_descriptor("angle", "rad"),
-            "frictionCoefficient": quantity_descriptor("ratio", "1"),
-            "acceleration": quantity_descriptor("acceleration", "m/s²"),
+            "frictionCoefficient": quantity_descriptor("ratio", "1", {"required": False}),
+            "acceleration": quantity_descriptor("acceleration", "m/s²", {"required": False}),
+            "accelerationTime": quantity_descriptor("time", "s", {"required": False}),
+            "linearSpeed": quantity_descriptor("speed", "m/s", {"required": False}),
+            "motorAngularSpeed": quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
             "allowableAxialLoad": quantity_descriptor("force", "N"),
         },
         "outputs": {
+            "linearSpeed": quantity_descriptor("speed", "m/s", {"required": False}),
+            "acceleration": quantity_descriptor("acceleration", "m/s²", {"required": False}),
             "torqueLimitedMass": quantity_descriptor(
                 "mass", "kg", {"numericDomain": "finiteOrInfinity"}
             ),

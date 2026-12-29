@@ -8,7 +8,6 @@ from typing import Any
 
 from .. import numeric as num
 from ..checks import require_at_least, require_at_most
-from ..registry import register_formula
 from ..units import assert_compatible_quantity, is_quantity
 from ..values import (
     number_value,
@@ -17,7 +16,7 @@ from ..values import (
     validation_list_value,
     validation_result,
 )
-from .helpers import number, positive, q, qv, text
+from .helpers import number, positive, q, qv, register_formula, text
 
 CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
 
@@ -185,7 +184,7 @@ def _calculate_load_torque(inputs: dict[str, Any], context: Any = None) -> dict[
         qv(inputs, "preloadTorque", "torque") if num.truthy(inputs.get("preloadTorque")) else 0
     )
     if efficiency > 1:
-        raise num.InputRangeError("efficiency는 1 이하여야 합니다.")
+        raise num.InputRangeError("efficiency must be at most 1.")
     load_torque = (
         num.div((force + acceleration_force) * lead, 2 * math.pi * efficiency) + preload_torque
     )
@@ -305,7 +304,7 @@ def _calculate_equivalent_mean_load_v1(
     for value in distances:
         total_distance = total_distance + value
     if total_distance <= 0:
-        raise num.InputRangeError("수명 계산 구간의 총 이동거리는 0보다 커야 합니다.")
+        raise num.InputRangeError("The total travel of the life segments must be greater than 0.")
     numerator = 0.0
     for index, force in enumerate(forces):
         numerator = numerator + num.pow(force, 3) * distances[index]
@@ -369,12 +368,12 @@ MEAN_LOAD_RETURN_MODES = {"none", "reverse-resistance"}
 def _segment_scalar(entry: Any, key: str, kind: str, index: int) -> Any:
     raw = _get(entry, key)
     if raw is None:
-        raise num.InputTypeError(f"segments[{index}].{key} 값이 없습니다.")
+        raise num.InputTypeError(f"segments[{index}].{key} is missing.")
     if is_quantity(raw):
         return assert_compatible_quantity(raw, kind, f"segments[{index}].{key}")
     value = num.as_number(raw)
     if not num.is_finite(value):
-        raise num.InputTypeError(f"segments[{index}].{key} 값은 유한한 수여야 합니다.")
+        raise num.InputTypeError(f"segments[{index}].{key} must be a finite number.")
     return value
 
 
@@ -394,9 +393,9 @@ def _calculate_equivalent_mean_load_v2(
     provided = raw_segments if inner is None else inner
     if segments_provided:
         if not isinstance(provided, list):
-            raise num.InputTypeError("segments 입력은 배열이어야 합니다.")
+            raise num.InputTypeError("segments must be an array.")
         if not provided:
-            raise num.InputRangeError("segments 배열은 최소 1개 구간이 필요합니다.")
+            raise num.InputRangeError("segments needs at least one segment.")
         segments = []
         for index, entry in enumerate(provided):
             label = _segment_label(entry, index)
@@ -434,7 +433,7 @@ def _calculate_equivalent_mean_load_v2(
 
     return_stroke = text(inputs, "returnStroke", "none")
     if return_stroke not in MEAN_LOAD_RETURN_MODES:
-        raise num.InputRangeError(f"지원하지 않는 복로 처리 방식입니다: {return_stroke}")
+        raise num.InputRangeError(f"Unsupported returnStroke: {return_stroke}")
     if return_stroke == "reverse-resistance":
         gravity_force = (
             qv(inputs, "gravityForce", "force") if num.truthy(inputs.get("gravityForce")) else 0
@@ -455,14 +454,14 @@ def _calculate_equivalent_mean_load_v2(
     for segment in segments:
         segment_distance = segment_distance + segment["distance"]
     if not num.is_finite(segment_distance):
-        raise num.InputRangeError("구간 이동거리의 합은 유한해야 합니다.")
+        raise num.InputRangeError("The sum of segment travel distances must be finite.")
     total_distance = (
         segment_distance
         if inputs.get("totalCycleDistance") is None
         else positive(qv(inputs, "totalCycleDistance", "length"), "totalCycleDistance")
     )
     if total_distance <= 0:
-        raise num.InputRangeError("수명 계산 구간의 총 이동거리는 0보다 커야 합니다.")
+        raise num.InputRangeError("The total travel of the life segments must be greater than 0.")
     distance_tolerance = (
         8
         * num.EPSILON
@@ -471,7 +470,7 @@ def _calculate_equivalent_mean_load_v2(
     )
     if segment_distance - total_distance > distance_tolerance:
         raise num.InputRangeError(
-            "totalCycleDistance는 입력한 구간 이동거리의 합 이상이어야 합니다."
+            "totalCycleDistance must be at least the sum of the segment travel distances."
         )
 
     positive_numerator = 0.0
@@ -607,7 +606,7 @@ def _calculate_life(inputs: dict[str, Any], context: Any = None) -> dict[str, An
     mean_axial_load = positive(abs(qv(inputs, "meanAxialLoad", "force")), "meanAxialLoad")
     load_factor = positive(qv(inputs, "loadFactor", "ratio"), "loadFactor")
     if load_factor < 1:
-        raise num.InputRangeError("loadFactor는 1 이상이어야 합니다.")
+        raise num.InputRangeError("loadFactor must be at least 1.")
     life_revolutions = num.pow(num.div(dynamic_load_rating, load_factor * mean_axial_load), 3) * 1e6
     outputs = {"lifeRevolutions": q("count", life_revolutions, "1")}
     if inputs.get("lead") is not None:
@@ -967,28 +966,126 @@ def _sorted_by(items: list[dict[str, Any]], key: str) -> list[dict[str, Any]]:
     return sorted(items, key=cmp_to_key(lambda left, right: left[key] - right[key]))
 
 
-def _support_spans(inputs: dict[str, Any]) -> tuple[float, float, list[dict[str, Any]]]:
+# THK Ball Screw catalogue 514-2E, p. A15-30 eq. (5) (η₂) and p. A15-32 eq. (7) (λ₂). Both
+# condensed coefficients already contain the catalogue's safety factor: 0.5 on the Euler
+# buckling load and 0.8 on the critical speed. THK prints no supported-supported row for η₂;
+# 5.0 is NSK's (catalogue E3162, pp. B43-B44, Table 2.1, m for Simple-Simple, N = 1), matching
+# 0.5·π²·E·(π/64)·1/10⁴ ≈ 4.99 for E = 2.06×10⁵ MPa.
+CRITICAL_SPEED_COEFFICIENTS = {
+    "fixed-free": 3.4,
+    "supported-supported": 9.7,
+    "fixed-supported": 15.1,
+    "fixed-fixed": 21.9,
+}
+BUCKLING_COEFFICIENTS = {
+    "fixed-free": 1.3,
+    "supported-supported": 5.0,
+    "fixed-supported": 10.0,
+    "fixed-fixed": 20.0,
+}
+_COEFFICIENT_DEFAULT_NOTE = (
+    "supportCoefficient may be left out: it is then taken from supportType using the THK "
+    "catalogue table ({table}). The table value already includes THK's safety factor of {sf} "
+    "(do not apply it again); enter supportCoefficient to use another catalogue's value."
+)
+CRITICAL_SPEED_COEFFICIENT_NOTE = _COEFFICIENT_DEFAULT_NOTE.format(
+    table="λ₂: fixed-free 3.4, supported-supported 9.7, fixed-supported 15.1, fixed-fixed 21.9",
+    sf="0.8 on the critical speed",
+)
+BUCKLING_COEFFICIENT_NOTE = _COEFFICIENT_DEFAULT_NOTE.format(
+    table="η₂: fixed-free 1.3, supported-supported 5.0 (NSK; THK lists no such row), "
+    "fixed-supported 10, fixed-fixed 20",
+    sf="0.5 on the Euler buckling load",
+)
+
+
+def _support_spans(
+    inputs: dict[str, Any], table: dict[str, float]
+) -> tuple[float, float, list[dict[str, Any]], bool]:
     diameter_mm = positive(qv(inputs, "rootDiameter", "length") * 1000, "rootDiameter")
     span_a_mm = positive(qv(inputs, "supportSpanA", "length") * 1000, "supportSpanA")
     support_type = text(inputs, "supportType")
-    coefficient = positive(number(inputs, "supportCoefficient"), "supportCoefficient")
+    from_table = inputs.get("supportCoefficient") is None
+    if from_table:
+        if support_type not in table:
+            raise num.InputRangeError(f"Unsupported support type: {support_type}")
+        coefficient = table[support_type]
+    else:
+        coefficient = positive(number(inputs, "supportCoefficient"), "supportCoefficient")
     spans = [{"id": "A", "spanMm": span_a_mm}]
     if support_type == "fixed-fixed":
         if not num.truthy(inputs.get("supportSpanB")):
-            raise num.InputTypeError("fixed-fixed 지지 방식에는 supportSpanB가 필요합니다.")
+            raise num.InputTypeError("The fixed-fixed support type needs supportSpanB.")
         spans.append(
             {
                 "id": "B",
                 "spanMm": positive(qv(inputs, "supportSpanB", "length") * 1000, "supportSpanB"),
             }
         )
-    return diameter_mm, coefficient, spans
+    return diameter_mm, coefficient, spans, from_table
+
+
+def _table_prefix(symbol: str, inputs: dict[str, Any], value: float, from_table: bool) -> str:
+    if not from_table:
+        return ""
+    return f"{symbol}={_s(value)} ({text(inputs, 'supportType')}, catalogue table); "
+
+
+def _coefficient_step(label: str, symbol: str, inputs: dict[str, Any], value: float):
+    support_type = text(inputs, "supportType")
+    return {
+        "label": label,
+        "expression": f"{symbol} from supportType {support_type} (catalogue table)",
+        "value": value,
+        "unit": "1",
+    }
+
+
+OPERATING_SPEED_NOTE = (
+    "operatingSpeed is optional, to check a screw speed already in mind: candidateSpeedMargin "
+    "= criticalSpeed/operatingSpeed (the allowable speed over the operating speed) and "
+    "candidateVerdict 'sufficient' when that margin is at least 1, otherwise 'insufficient'. "
+    "criticalSpeed already includes the safety factor of the coefficient or safetyRatio, so no "
+    "further factor is applied."
+)
+
+
+CANDIDATE_SPEED_OUTPUTS = {
+    "candidateSpeedMargin": _quantity_descriptor(
+        "ratio", "1", {"required": False, "numericDomain": "finiteOrInfinity"}
+    ),
+    "candidateVerdict": _text_descriptor({"required": False}),
+}
+
+
+def _operating_speed_check(
+    inputs: dict[str, Any], allowable: float, outputs: dict[str, Any], steps: list[dict[str, Any]]
+) -> str:
+    """'Is this speed OK?': the margin of the allowable speed over operatingSpeed (rad/s)."""
+    if inputs.get("operatingSpeed") is None:
+        return ""
+    speed = abs(qv(inputs, "operatingSpeed", "angularSpeed"))
+    margin = math.inf if speed == 0 else allowable / speed
+    outputs["candidateSpeedMargin"] = q("ratio", margin, "1")
+    outputs["candidateVerdict"] = text_value("sufficient" if margin >= 1 - 1e-9 else "insufficient")
+    rpm = speed * 60 / (2 * math.pi)
+    steps.append(
+        {
+            "label": "candidateSpeedMargin",
+            "expression": "N_allow / n_operating",
+            "value": margin,
+            "unit": "1",
+        }
+    )
+    return f"; margin at {_s(rpm)} rpm = {_s(margin)}"
 
 
 def _calculate_critical_speed_envelope(
     inputs: dict[str, Any], context: Any = None
 ) -> dict[str, Any]:
-    diameter_mm, coefficient, spans = _support_spans(inputs)
+    diameter_mm, coefficient, spans, from_table = _support_spans(
+        inputs, CRITICAL_SPEED_COEFFICIENTS
+    )
     results = [
         {
             "id": span["id"],
@@ -999,23 +1096,34 @@ def _calculate_critical_speed_envelope(
     ]
     governing = _sorted_by(results, "rpm")[0]
     listing = ", ".join(f"{item['id']}:{_s(item['rpm'])} rpm" for item in results)
+    table_steps = (
+        [_coefficient_step("critical speed coefficient", "lambda2", inputs, coefficient)]
+        if from_table
+        else []
+    )
+    allowable = governing["rpm"] * 2 * math.pi / 60
+    outputs = {
+        "criticalSpeed": q("angularSpeed", allowable, "r/min"),
+        "governingSpan": text_value(governing["id"]),
+        "spanResults": object_value(results),
+    }
+    steps = table_steps + [
+        {
+            "label": f"critical speed at span {item['id']}",
+            "expression": "lambda2 × d1/l^2 × 1e7",
+            "value": item["rpm"],
+            "unit": "r/min",
+        }
+        for item in results
+    ]
+    check = _operating_speed_check(inputs, allowable, outputs, steps)
     return {
-        "outputs": {
-            "criticalSpeed": q("angularSpeed", governing["rpm"] * 2 * math.pi / 60, "r/min"),
-            "governingSpan": text_value(governing["id"]),
-            "spanResults": object_value(results),
-        },
+        "outputs": outputs,
         "calculation": {
-            "numericExpression": f"N1=min({listing})={_s(governing['rpm'])} rpm",
-            "steps": [
-                {
-                    "label": f"critical speed at span {item['id']}",
-                    "expression": "lambda2 × d1/l^2 × 1e7",
-                    "value": item["rpm"],
-                    "unit": "r/min",
-                }
-                for item in results
-            ],
+            "numericExpression": _table_prefix("λ2", inputs, coefficient, from_table)
+            + f"N1=min({listing})={_s(governing['rpm'])} rpm"
+            + check,
+            "steps": steps,
         },
     }
 
@@ -1031,8 +1139,9 @@ register_formula(
         "sourceIds": ["SRC-BALLSCREW-02", "SRC-BALLSCREW-07"],
         "assumptions": [
             "d₁ and each span are in mm.",
-            "The support factor is an explicit input that includes the safety policy of the selected source pack.",
+            CRITICAL_SPEED_COEFFICIENT_NOTE,
             "The input span is the actual mounting surface distance identified from the installation geometry.",
+            OPERATING_SPEED_NOTE,
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -1047,12 +1156,14 @@ register_formula(
                 },
             ),
             "supportType": _text_descriptor({"allowedValues": SUPPORT_TYPE_VALUES}),
-            "supportCoefficient": _number_descriptor(),
+            "supportCoefficient": _number_descriptor({"required": False}),
+            "operatingSpeed": _quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
         },
         "outputs": {
             "criticalSpeed": _quantity_descriptor("angularSpeed", "rad/s"),
             "governingSpan": _text_descriptor({"allowedValues": SPAN_ID_VALUES}),
             "spanResults": _object_descriptor({"shape": _array_shape(CRITICAL_SPAN_ITEM, 1, 2)}),
+            **CANDIDATE_SPEED_OUTPUTS,
         },
         "calculate": _calculate_critical_speed_envelope,
     }
@@ -1062,7 +1173,7 @@ register_formula(
 def _calculate_buckling_load_envelope(
     inputs: dict[str, Any], context: Any = None
 ) -> dict[str, Any]:
-    diameter_mm, coefficient, spans = _support_spans(inputs)
+    diameter_mm, coefficient, spans, from_table = _support_spans(inputs, BUCKLING_COEFFICIENTS)
     results = [
         {
             "id": span["id"],
@@ -1074,6 +1185,11 @@ def _calculate_buckling_load_envelope(
     ]
     governing = _sorted_by(results, "loadN")[0]
     listing = ", ".join(f"{item['id']}:{_s(item['loadN'])} N" for item in results)
+    table_steps = (
+        [_coefficient_step("buckling coefficient", "eta2", inputs, coefficient)]
+        if from_table
+        else []
+    )
     return {
         "outputs": {
             "allowableBucklingLoad": q("force", governing["loadN"], "N"),
@@ -1081,8 +1197,10 @@ def _calculate_buckling_load_envelope(
             "spanResults": object_value(results),
         },
         "calculation": {
-            "numericExpression": f"P1=min({listing})={_s(governing['loadN'])} N",
-            "steps": [
+            "numericExpression": _table_prefix("η2", inputs, coefficient, from_table)
+            + f"P1=min({listing})={_s(governing['loadN'])} N",
+            "steps": table_steps
+            + [
                 {
                     "label": f"buckling load at span {item['id']}",
                     "expression": "eta2 × d1^4/l^2 × 1e4",
@@ -1106,7 +1224,7 @@ register_formula(
         "sourceIds": ["SRC-BALLSCREW-04", "SRC-BALLSCREW-07"],
         "assumptions": [
             "d₁ and each span are in mm.",
-            "The support factor is an explicit input that includes the safety policy of the selected source pack.",
+            BUCKLING_COEFFICIENT_NOTE,
             "Enter the installation span over which the compressive load acts.",
         ],
         "contract": {**CONTRACT_COMPLETE},
@@ -1122,7 +1240,7 @@ register_formula(
                 },
             ),
             "supportType": _text_descriptor({"allowedValues": SUPPORT_TYPE_VALUES}),
-            "supportCoefficient": _number_descriptor(),
+            "supportCoefficient": _number_descriptor({"required": False}),
         },
         "outputs": {
             "allowableBucklingLoad": _quantity_descriptor("force", "N"),
@@ -1141,7 +1259,7 @@ def _calculate_buckling_load_full(inputs: dict[str, Any], context: Any = None) -
     modulus = positive(qv(inputs, "elasticModulus", "stress"), "elasticModulus")
     safety_ratio = positive(qv(inputs, "safetyRatio", "ratio"), "safetyRatio")
     if safety_ratio > 1:
-        raise num.InputRangeError("safetyRatio는 1 이하여야 합니다.")
+        raise num.InputRangeError("safetyRatio must be at most 1.")
     second_moment = math.pi * num.pow(diameter, 4) / 64
     critical_load = num.div(
         fixity * num.pow(math.pi, 2) * modulus * second_moment, num.pow(span, 2)
@@ -1229,7 +1347,7 @@ def _calculate_critical_speed_full(inputs: dict[str, Any], context: Any = None) 
     density = positive(qv(inputs, "density", "density"), "density")
     safety_ratio = positive(qv(inputs, "safetyRatio", "ratio"), "safetyRatio")
     if safety_ratio > 1:
-        raise num.InputRangeError("safetyRatio는 1 이하여야 합니다.")
+        raise num.InputRangeError("safetyRatio must be at most 1.")
     area = math.pi * num.pow(diameter, 2) / 4
     second_moment = math.pi * num.pow(diameter, 4) / 64
     natural_angular_speed = num.div(num.pow(mode, 2), num.pow(span, 2)) * num.sqrt(
@@ -1239,16 +1357,20 @@ def _calculate_critical_speed_full(inputs: dict[str, Any], context: Any = None) 
     rpm = allowable_angular_speed * 60 / (2 * math.pi)
     diameter_mm = diameter * 1000
     span_mm = span * 1000
+    outputs = {
+        "criticalSpeed": q("angularSpeed", allowable_angular_speed, "r/min"),
+        "undampedCriticalSpeed": q("angularSpeed", natural_angular_speed, "r/min"),
+        "equivalentSupportCoefficient": number_value(
+            num.div(rpm * num.pow(span_mm, 2), diameter_mm * 1e7)
+        ),
+    }
+    check_steps: list[dict[str, Any]] = []
+    check = _operating_speed_check(inputs, allowable_angular_speed, outputs, check_steps)
     return {
-        "outputs": {
-            "criticalSpeed": q("angularSpeed", allowable_angular_speed, "r/min"),
-            "undampedCriticalSpeed": q("angularSpeed", natural_angular_speed, "r/min"),
-            "equivalentSupportCoefficient": number_value(
-                num.div(rpm * num.pow(span_mm, 2), diameter_mm * 1e7)
-            ),
-        },
+        "outputs": outputs,
         "calculation": {
-            "numericExpression": f"N1=({_s(mode)}²/{_s(span_mm)}²)×√(E·I/(γ·A))×{_s(safety_ratio)}={_s(rpm)} min^-1",  # noqa: E501
+            "numericExpression": f"N1=({_s(mode)}²/{_s(span_mm)}²)×√(E·I/(γ·A))×{_s(safety_ratio)}={_s(rpm)} min^-1"  # noqa: E501
+            + check,
             "steps": [
                 {
                     "label": "section area",
@@ -1274,6 +1396,7 @@ def _calculate_critical_speed_full(inputs: dict[str, Any], context: Any = None) 
                     "value": rpm,
                     "unit": "r/min",
                 },
+                *check_steps,
             ],
         },
     }
@@ -1293,6 +1416,7 @@ register_formula(
             "The cross-section is a solid circle based on the screw shaft root diameter (d₁), and I/A = d₁²/16.",
             "S is the safety ratio given explicitly by the selected source pack.",
             "The relationship with the abbreviated equation is derived from the mode constant, elastic modulus, density and safety ratio supplied at run time.",
+            OPERATING_SPEED_NOTE,
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
@@ -1302,11 +1426,13 @@ register_formula(
             "elasticModulus": _quantity_descriptor("stress", "Pa"),
             "density": _quantity_descriptor("density", "kg/m³"),
             "safetyRatio": _quantity_descriptor("ratio", "1"),
+            "operatingSpeed": _quantity_descriptor("angularSpeed", "rad/s", {"required": False}),
         },
         "outputs": {
             "criticalSpeed": _quantity_descriptor("angularSpeed", "rad/s"),
             "undampedCriticalSpeed": _quantity_descriptor("angularSpeed", "rad/s"),
             "equivalentSupportCoefficient": _number_descriptor(),
+            **CANDIDATE_SPEED_OUTPUTS,
         },
         "calculate": _calculate_critical_speed_full,
     }
@@ -1543,11 +1669,16 @@ register_formula(
         "domain": "볼스크류",
         "latex": r"\Delta x = \frac{P_h}{N_e i}",
         "sourceIds": ["SRC-MOTOR-02"],
+        "assumptions": [
+            "gearRatio i (motor speed / screw speed) defaults to 1, a screw driven directly or through a coupling."
+        ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
             "lead": _quantity_descriptor("length", "m"),
             "encoderCountsPerRev": _quantity_descriptor("count", "1"),
-            "gearRatio": _quantity_descriptor("ratio", "1"),
+            "gearRatio": _quantity_descriptor(
+                "ratio", "1", {"required": False, "default": _literal(1)}
+            ),
         },
         "outputs": {"positionResolution": _quantity_descriptor("length", "m")},
         "calculate": _calculate_position_resolution,
@@ -1565,7 +1696,7 @@ def _calculate_support_coefficients(inputs: dict[str, Any], context: Any = None)
     overridden = override != "" and override != "inherit" and override != base_support_type
     support_type = base_support_type if override in ("", "inherit") else override
     if support_type not in SUPPORT_TYPES:
-        raise num.InputRangeError(f"지원하지 않는 지지 방식입니다: {support_type}")
+        raise num.InputRangeError(f"Unsupported support type: {support_type}")
     policy_map = _value_or_self(inputs, "supportCoefficients")
     selected_policy = _get(policy_map, support_type)
 
@@ -1575,7 +1706,7 @@ def _calculate_support_coefficients(inputs: dict[str, Any], context: Any = None)
         value = _get(selected_policy, policy_key)
         if not num.is_finite(value):
             raise num.InputTypeError(
-                f"{input_name} 입력이 없고 source-pack 지지 정책에도 값이 없습니다."
+                f"{input_name} is missing and the source-pack support policy has no value for it."
             )
         return positive(value, input_name)
 

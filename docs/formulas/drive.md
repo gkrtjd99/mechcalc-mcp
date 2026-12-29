@@ -37,7 +37,7 @@ s_{\mathrm{rev}}=P_h=\pi d=p\,z,\quad v=\frac{n_M}{i}\,s_{\mathrm{rev}},\quad n_
 **Assumptions**
 
 - Give exactly one of lead Ph (ball or lead screw), pitchDiameter d (pulley, sprocket or pinion; d = module × teeth for a spur pinion) or toothPitch p with teeth z (timing belt pulley, or a pinion on a rack with p = π × module).
-- Give exactly one of motorAngularSpeed or linearSpeed; the other is calculated. reductionRatio i (motor speed over drive-shaft speed) defaults to 1 for a direct drive.
+- Give at most one of motorAngularSpeed or linearSpeed; the other is calculated. Without either, only travelPerRevolution and travelPerMotorRevolution are returned. reductionRatio i (motor speed over drive-shaft speed) defaults to 1 for a direct drive.
 - The drive is rigid and does not slip: belt stretch, lead error and backlash are not included, and the screw's critical speed and the motor's speed limit are not checked.
 
 **Applies when**
@@ -58,7 +58,7 @@ s_{\mathrm{rev}}=P_h=\pi d=p\,z,\quad v=\frac{n_M}{i}\,s_{\mathrm{rev}},\quad n_
 - `SRC-ORIENTAL-TECH-REF-01`: https://www.orientalmotor.com/products/pdfs/2018-2019/technical-reference/Technical_Reference_Overview.pdf, pp. H-11 and H-12, belt example V = NM·π·D/(60·i)
 - `SRC-GATES-TIMING-BELT-THEORY-01`: https://gates.com/content/dam/documents-library/whitepapers/timing-belt-theory-white-paper.pdf, p. 3, Eq. (1), d = p·zp/π
 - `SRC-KHK-RACK-LINEAR-01`: http://khkgears.us/media/1223/converting-to-linear-motion-using-rack-and-pinion.pdf, p. 1, linear distance = π × pitch diameter
-- Golden tests: `test_feed_speed_ball_screw_oriental_example`, `test_feed_speed_belt_oriental_example`, `test_feed_speed_inverse_and_belt_teeth`, `test_feed_speed_input_errors`
+- Golden tests: `test_feed_speed_ball_screw_oriental_example`, `test_feed_speed_belt_oriental_example`, `test_feed_speed_inverse_and_belt_teeth`, `test_feed_speed_input_errors`, `test_travel_per_revolution_without_a_speed`, `test_travel_per_revolution_still_refuses_two_speeds`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 

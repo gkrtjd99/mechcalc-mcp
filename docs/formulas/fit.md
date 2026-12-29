@@ -29,8 +29,8 @@ p=\frac{\delta}{d\left[\frac{1}{E_o}\left(\frac{d_o^2+d^2}{d_o^2-d^2}+\nu_o\righ
 | `hubPoissonRatio` | ratio | – | required |  |
 | `shaftElasticModulus` | stress | Pa | required |  |
 | `shaftPoissonRatio` | ratio | – | required |  |
-| `fitLength` | length | m | required |  |
-| `frictionCoefficient` | ratio | – | required |  |
+| `fitLength` | length | m | optional |  |
+| `frictionCoefficient` | ratio | – | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -51,6 +51,7 @@ p=\frac{\delta}{d\left[\frac{1}{E_o}\left(\frac{d_o^2+d^2}{d_o^2-d^2}+\nu_o\righ
 - Hub and shaft have the same length and are long enough for plane stress; if the shaft is longer, the pressure and stresses at the hub ends are higher and need a stress-concentration factor.
 - Stresses are at the interface, where they are largest: hub tangential tension p·Co and radial −p; shaft tangential −p·Ci (equal to −p for a solid shaft). Compare the von Mises stresses with each part's yield strength.
 - frictionCoefficient has no default: about 0.1 to 0.2 is common for dry steel, lower for oiled pressing. The capacities assume the full contact pressure acts over the whole length.
+- fitLength and frictionCoefficient are needed only for axialForceCapacity and torqueCapacity; without both, the contact pressure, stresses and diameter changes are given alone.
 - For the heating or cooling needed to assemble a shrink fit, chain to fit.shrink-assembly-temperature.v1; for ISO tolerance widths, fit.iso286-standard-tolerance.v1.
 
 **Applies when**
@@ -70,7 +71,7 @@ p=\frac{\delta}{d\left[\frac{1}{E_o}\left(\frac{d_o^2+d^2}{d_o^2-d^2}+\nu_o\righ
 - `SRC-SHIGLEY-TUT-3-16-01`: https://highered.mheducation.com/sites/dl/free/0071311130/365764/Ch03_Section16_Press_and_Shrink_Fits.pdf, pp. 4-6, Example T3.16.1
 - `SRC-PITT-MEMS1029-HW02-01`: https://jinliuchao.github.io//files/Course_Materials/Undergraduate_Course/MEMS1029/HW02_Solution.pdf, pp. 1-2, contact pressure, hub stress and torque capacity
 - `SRC-PITT-MEMS1029-HW02-01`: https://jinliuchao.github.io//files/Course_Materials/Undergraduate_Course/MEMS1029/HW02_Solution.pdf, pp. 4-5, contact pressure, hub stresses and friction force
-- Golden tests: `test_interference_fit_shigley_tutorial`, `test_interference_fit_course_solution_mixed_materials`, `test_interference_fit_course_solution_si`
+- Golden tests: `test_interference_fit_shigley_tutorial`, `test_interference_fit_course_solution_mixed_materials`, `test_interference_fit_course_solution_si`, `test_optional_target_time_and_fit_capacity`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -86,8 +87,8 @@ p=\frac{\delta}{d\left[\frac{1}{E_o}\left(\frac{d_o^2+d^2}{d_o^2-d^2}+\nu_o\righ
     "hubPoissonRatio": "?",
     "shaftElasticModulus": "? MPa",
     "shaftPoissonRatio": "?",
-    "fitLength": "? mm",
-    "frictionCoefficient": "?"
+    "fitLength": "? mm  (optional)",
+    "frictionCoefficient": "?  (optional)"
   }
 }
 ```
@@ -250,7 +251,8 @@ Temperature to which a hub must be heated so that its bore clears the shaft by a
 | `fitDiameter` | length | m | required |  |
 | `maximumDiametralInterference` | length | m | required |  |
 | `hubExpansionCoefficient` | linearThermalExpansion | 1/K | required |  |
-| `joiningClearanceRatio` | ratio | – | optional; default 0.001 |  |
+| `joiningClearanceRatio` | ratio | – | optional |  |
+| `assemblyClearance` | length | m | optional |  |
 | `shaftExpansionCoefficient` | linearThermalExpansion | 1/K | optional; default 0 1/K |  |
 | `shaftCooling` | temperatureDifference | K | optional; default 0 K |  |
 | `ambientTemperature` | temperature | K | optional; default 293.15 K |  |
@@ -268,6 +270,7 @@ Temperature to which a hub must be heated so that its bore clears the shaft by a
 
 - maximumDiametralInterference is the tightest interference of the toleranced fit (largest shaft, smallest bore).
 - joiningClearanceRatio c defaults to 0.001, the joining clearance of 0.001·d that DIN 7190-1 proposes for individual assembly; set 0 for no clearance.
+- assemblyClearance is the joining clearance s itself, for example 0.05 mm, given instead of joiningClearanceRatio; it is used as it is.
 - shaftCooling (default 0) is how far the shaft is cooled below ambient, with shaftExpansionCoefficient its expansion coefficient; when the shaft alone shrinks enough, the hub temperature rise is 0.
 - Linear expansion with constant coefficients (steel about 11 to 13 ppm/K). Keep the hub below its tempering temperature; heat loss while handling calls for a margin.
 - The pressure and holding torque of the fit come from fit.interference-pressure.v1.
@@ -286,7 +289,7 @@ Temperature to which a hub must be heated so that its bore clears the shaft by a
 - Linear thermal expansion: the hub bore must grow by the maximum interference plus a joining clearance, less any contraction of a cooled shaft. Reproduces the source paper's shrink-fit example; its printed equation pairs the hub coefficient with the shaft temperature, but its numbers only come out with each coefficient paired with its own part's temperature, as here.
 - `SRC-ETB-SHRINK-FITS-01`: https://engineeringtoolbox.com/assembly-shrink-fits-d_951.html, Eqs. 1 and 2
 - `SRC-MDPI-MACHINES-13-776-01`: https://www.mdpi.com/2075-1702/13/9/776, Section 4.1.2, Eqs. 4 and 5
-- Golden tests: `test_shrink_temperature_reproduces_mdpi_example`
+- Golden tests: `test_shrink_temperature_reproduces_mdpi_example`, `test_shrink_fit_clearance_in_millimetres`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -297,7 +300,8 @@ Temperature to which a hub must be heated so that its bore clears the shaft by a
     "fitDiameter": "? mm",
     "maximumDiametralInterference": "? mm",
     "hubExpansionCoefficient": "? 1/K",
-    "joiningClearanceRatio": "0.001  (optional; default 0.001)",
+    "joiningClearanceRatio": "?  (optional)",
+    "assemblyClearance": "? mm  (optional)",
     "shaftExpansionCoefficient": "0 1/K  (optional; default 0 1/K)",
     "shaftCooling": "0 K  (optional; default 0 K)",
     "ambientTemperature": "293.15 K  (optional; default 293.15 K)"

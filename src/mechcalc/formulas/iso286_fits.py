@@ -13,11 +13,10 @@ import re
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..values import text_value
 from ..verification_tables import sources
 from .design_common import contract, out, quantity, read, result, shown, step, text_output
-from .helpers import primitive
+from .helpers import primitive, register_formula
 from .spring_fit import GRADES, STEPS
 
 # Main size steps up to 500 mm (ISO 286-1 Table 4), taken from the IT-grade formula.

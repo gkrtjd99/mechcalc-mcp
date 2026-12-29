@@ -29,8 +29,8 @@ p=\frac{\delta}{d\left[\frac{1}{E_o}\left(\frac{d_o^2+d^2}{d_o^2-d^2}+\nu_o\righ
 | `hubPoissonRatio` | 비율 | – | 필수 |  |
 | `shaftElasticModulus` | 응력 | Pa | 필수 |  |
 | `shaftPoissonRatio` | 비율 | – | 필수 |  |
-| `fitLength` | 길이 | m | 필수 |  |
-| `frictionCoefficient` | 비율 | – | 필수 |  |
+| `fitLength` | 길이 | m | 선택 |  |
+| `frictionCoefficient` | 비율 | – | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -51,6 +51,7 @@ p=\frac{\delta}{d\left[\frac{1}{E_o}\left(\frac{d_o^2+d^2}{d_o^2-d^2}+\nu_o\righ
 - 허브와 축의 길이가 같고 평면 응력으로 볼 수 있을 만큼 길다고 봅니다. 축이 더 길면 허브 끝단의 면압과 응력이 커지므로 응력 집중 계수를 적용해야 합니다.
 - 응력은 가장 큰 접촉면에서 계산합니다. 허브는 원주 방향 인장 p·Co와 반지름 방향 −p, 축은 원주 방향 −p·Ci(중실 축이면 −p)입니다. 폰 미세스 응력을 각 부품의 항복 강도와 비교하십시오.
 - frictionCoefficient에는 기본값이 없습니다. 건조한 강재는 보통 0.1~0.2 정도이며, 기름을 바르고 압입하면 더 낮습니다. 전달 능력은 접촉 압력이 끼워맞춤 길이 전체에 고르게 작용한다고 가정합니다.
+- fitLength와 frictionCoefficient는 axialForceCapacity와 torqueCapacity를 구할 때만 필요합니다. 둘 다 없으면 접촉 압력, 응력, 지름 변화만 보여 줍니다.
 - 열박음 조립에 필요한 가열·냉각 온도는 fit.shrink-assembly-temperature.v1로, ISO 공차 폭은 fit.iso286-standard-tolerance.v1로 이어서 계산하십시오.
 
 **적용 조건**
@@ -70,7 +71,7 @@ p=\frac{\delta}{d\left[\frac{1}{E_o}\left(\frac{d_o^2+d^2}{d_o^2-d^2}+\nu_o\righ
 - `SRC-SHIGLEY-TUT-3-16-01`: https://highered.mheducation.com/sites/dl/free/0071311130/365764/Ch03_Section16_Press_and_Shrink_Fits.pdf, 4~6쪽, 예제 T3.16.1
 - `SRC-PITT-MEMS1029-HW02-01`: https://jinliuchao.github.io//files/Course_Materials/Undergraduate_Course/MEMS1029/HW02_Solution.pdf, 1~2쪽, 접촉 압력, 허브 응력과 전달 토크
 - `SRC-PITT-MEMS1029-HW02-01`: https://jinliuchao.github.io//files/Course_Materials/Undergraduate_Course/MEMS1029/HW02_Solution.pdf, 4~5쪽, 접촉 압력, 허브 응력과 마찰력
-- 기준 테스트: `test_interference_fit_shigley_tutorial`, `test_interference_fit_course_solution_mixed_materials`, `test_interference_fit_course_solution_si`
+- 기준 테스트: `test_interference_fit_shigley_tutorial`, `test_interference_fit_course_solution_mixed_materials`, `test_interference_fit_course_solution_si`, `test_optional_target_time_and_fit_capacity`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -86,8 +87,8 @@ p=\frac{\delta}{d\left[\frac{1}{E_o}\left(\frac{d_o^2+d^2}{d_o^2-d^2}+\nu_o\righ
     "hubPoissonRatio": "?",
     "shaftElasticModulus": "? MPa",
     "shaftPoissonRatio": "?",
-    "fitLength": "? mm",
-    "frictionCoefficient": "?"
+    "fitLength": "? mm  (optional)",
+    "frictionCoefficient": "?  (optional)"
   }
 }
 ```
@@ -250,7 +251,8 @@ i=0.45\sqrt[3]{D}+0.001D\ (D\le 500\,\mathrm{mm}),\quad I=0.004D+2.1\ (500<D\le 
 | `fitDiameter` | 길이 | m | 필수 |  |
 | `maximumDiametralInterference` | 길이 | m | 필수 |  |
 | `hubExpansionCoefficient` | 선팽창계수 | 1/K | 필수 |  |
-| `joiningClearanceRatio` | 비율 | – | 선택; 기본값 0.001 |  |
+| `joiningClearanceRatio` | 비율 | – | 선택 |  |
+| `assemblyClearance` | 길이 | m | 선택 |  |
 | `shaftExpansionCoefficient` | 선팽창계수 | 1/K | 선택; 기본값 0 1/K |  |
 | `shaftCooling` | 온도차 | K | 선택; 기본값 0 K |  |
 | `ambientTemperature` | 온도 | K | 선택; 기본값 293.15 K |  |
@@ -268,6 +270,7 @@ i=0.45\sqrt[3]{D}+0.001D\ (D\le 500\,\mathrm{mm}),\quad I=0.004D+2.1\ (500<D\le 
 
 - maximumDiametralInterference는 공차가 주어진 끼워맞춤에서 가장 큰 죔새(최대 축, 최소 구멍)입니다.
 - joiningClearanceRatio c의 기본값은 0.001로, DIN 7190-1이 개별 조립에 제안하는 0.001·d의 조립 틈새입니다. 틈새 없이 계산하려면 0을 넣으십시오.
+- assemblyClearance는 조립 틈새 s 자체(예: 0.05 mm)로, joiningClearanceRatio 대신 줄 수 있으며 주어진 값을 그대로 씁니다.
 - shaftCooling(기본값 0)은 축을 주위 온도보다 낮춘 온도차이며, shaftExpansionCoefficient는 축의 열팽창 계수입니다. 축 냉각만으로 충분하면 허브 온도 상승은 0입니다.
 - 열팽창 계수가 일정한 선형 팽창으로 봅니다(강은 약 11~13 ppm/K). 허브는 뜨임 온도 아래로 유지하고, 옮기는 동안의 열 손실을 고려해 여유를 두십시오.
 - 끼워맞춤의 면압과 전달 토크는 fit.interference-pressure.v1에서 구합니다.
@@ -286,7 +289,7 @@ i=0.45\sqrt[3]{D}+0.001D\ (D\le 500\,\mathrm{mm}),\quad I=0.004D+2.1\ (500<D\le 
 - 선형 열팽창: 허브 구멍은 최대 죔새에 조립 틈새를 더하고 냉각한 축의 수축량을 뺀 만큼 커져야 합니다. 출처 논문의 열박음 예제를 재현합니다. 논문에 인쇄된 식은 허브의 열팽창 계수를 축 온도와 짝지었지만, 논문의 수치는 여기서처럼 각 계수를 그 부품의 온도와 짝지어야 나옵니다.
 - `SRC-ETB-SHRINK-FITS-01`: https://engineeringtoolbox.com/assembly-shrink-fits-d_951.html, 식 1과 2
 - `SRC-MDPI-MACHINES-13-776-01`: https://www.mdpi.com/2075-1702/13/9/776, 4.1.2절, 식 4와 5
-- 기준 테스트: `test_shrink_temperature_reproduces_mdpi_example`
+- 기준 테스트: `test_shrink_temperature_reproduces_mdpi_example`, `test_shrink_fit_clearance_in_millimetres`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -297,7 +300,8 @@ i=0.45\sqrt[3]{D}+0.001D\ (D\le 500\,\mathrm{mm}),\quad I=0.004D+2.1\ (500<D\le 
     "fitDiameter": "? mm",
     "maximumDiametralInterference": "? mm",
     "hubExpansionCoefficient": "? 1/K",
-    "joiningClearanceRatio": "0.001  (optional; default 0.001)",
+    "joiningClearanceRatio": "?  (optional)",
+    "assemblyClearance": "? mm  (optional)",
     "shaftExpansionCoefficient": "0 1/K  (optional; default 0 1/K)",
     "shaftCooling": "0 K  (optional; default 0 K)",
     "ambientTemperature": "293.15 K  (optional; default 293.15 K)"

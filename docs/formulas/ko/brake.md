@@ -25,7 +25,7 @@
 | `drumDiameter` | 길이 | m | 필수 |  |
 | `wrapAngle` | 각도 | rad | 필수 |  |
 | `frictionCoefficient` | 비율 | – | 필수 |  |
-| `allowableLiningPressure` | 응력 | Pa | 필수 |  |
+| `allowableLiningPressure` | 응력 | Pa | 선택 |  |
 | `allowableBandStress` | 응력 | Pa | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
@@ -41,6 +41,7 @@
 - 연속 라이닝을 붙인 유연한 밴드가 지름 D인 드럼에 감김각 θ만큼 감겨 있습니다. 밴드 자체의 굽힘 강성과 원심력 영향은 무시하며, 마찰계수는 미끄럼 상태의 값입니다.
 - 최대 라이닝 압력은 긴장측 끝에 생기며 2·T1/(b·D)입니다. minimumBandWidth는 이 최댓값이 allowableLiningPressure와 같아지는 밴드 폭입니다.
 - allowableBandStress는 선택 입력입니다. 주면 그 폭의 평강 밴드에 대해 minimumBandThickness = T1/(b·σa)를 구합니다. 밴드 끝의 리벳·핀 구멍은 빼지 않습니다.
+- allowableLiningPressure는 선택 입력입니다. 없으면 밴드 장력만 계산하고 minimumBandWidth와 minimumBandThickness는 빠집니다.
 - 레버 조작력과 자립 조건은 brake.band-lever-force.v1에서, 1회 제동 발열은 brake.slip-energy-temperature-rise.v1에서 확인합니다.
 - 블록을 따로 붙인 블록 밴드 브레이크에는 쓰지 않습니다. 그 경우 장력비가 다른 식을 따릅니다.
 
@@ -58,7 +59,7 @@
 - 장력비 e^(fθ), 장력 차로 구한 제동 토크, 최대 라이닝 압력 2T1/(bD), 허용 인장 응력으로 구한 밴드 두께입니다. 출처의 밴드 브레이크 설계 예제를 재현합니다.
 - `SRC-NPTEL-IITKGP-BAND-DISC-BRAKE-01`: https://archive.nptel.ac.in/content/storage2/courses/112105125/pdf/mod12les2.pdf, 3쪽, 장력비와 제동 토크; 9-10쪽, 문제 2 밴드 설계 예제
 - `SRC-SHIGLEY-CH16-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_16_slides_m.pdf, 슬라이드 42-43, 식 16-19 ~ 16-22
-- 기준 테스트: `test_band_brake_nptel_q2`
+- 기준 테스트: `test_band_brake_nptel_q2`, `test_band_brake_tensions_without_lining_pressure`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -70,7 +71,7 @@
     "drumDiameter": "? mm",
     "wrapAngle": "? rad",
     "frictionCoefficient": "?",
-    "allowableLiningPressure": "? MPa",
+    "allowableLiningPressure": "? MPa  (optional)",
     "allowableBandStress": "? MPa  (optional)"
   }
 }
@@ -166,10 +167,10 @@
 | `brakingTorque` | 토크 | N·m | 필수 |  |
 | `drumDiameter` | 길이 | m | 필수 |  |
 | `frictionCoefficient` | 비율 | – | 필수 |  |
-| `contactAngle` | 각도 | rad | 필수 |  |
-| `shoeWidth` | 길이 | m | 필수 |  |
-| `leverLength` | 길이 | m | 필수 |  |
-| `normalForceArm` | 길이 | m | 필수 |  |
+| `contactAngle` | 각도 | rad | 선택 |  |
+| `shoeWidth` | 길이 | m | 선택 |  |
+| `leverLength` | 길이 | m | 선택 |  |
+| `normalForceArm` | 길이 | m | 선택 |  |
 | `frictionForceArm` | 길이 | m | 선택; 기본값 0 m |  |
 | `frictionAction` | 텍스트 | – | 필수 | `de-energising`, `self-energising` |
 
@@ -189,6 +190,7 @@
 - frictionAction은 드럼이 블록에 주는 마찰력이 레버를 드럼에서 떼는 쪽으로 돌리는지(de-energising, P = N·(x + μ'a)/l), 드럼 쪽으로 돌리는지(self-energising, P = N·(x − μ'a)/l)를 나타냅니다. self-energising에서 x ≤ μ'·a이면 자립(selfLocking = yes)하여 레버 힘 없이도 물리므로 한 방향 역전 방지용으로만 씁니다.
 - 복식 블록 브레이크는 블록마다 그 블록이 맡는 토크로 한 번씩 계산하여(두 블록은 마찰 작용이 서로 반대) 결과를 더합니다. 접촉각이 약 90°를 넘는 긴 피벗 슈는 피벗 슈 해석이 필요하며 여기서는 다루지 않습니다.
 - peakLiningPressure는 블록 중심에서의 코사인 분포 최대 압력이며, 라이닝 허용 압력과 비교합니다.
+- contactAngle, shoeWidth, leverLength, normalForceArm은 선택 입력입니다. contactAngle이 없으면 짧은 슈로 보고 μ' = μ로 둡니다(접촉각 45°까지 보정값과 약 3 % 이내). 이때 peakLiningPressure는 빠집니다. shoeWidth가 없어도 peakLiningPressure는 빠집니다. leverLength와 normalForceArm(함께 입력)이 없으면 leverForce와 selfLocking은 빠지고, 마찰력과 수직력은 그대로 계산합니다.
 
 **적용 조건**
 
@@ -204,7 +206,7 @@
 - 코사인 압력 분포에 대한 등가 마찰계수, 두 마찰 방향에 대한 힌지 중심 레버 모멘트 평형, 수직력 적분으로 구한 최대 라이닝 압력이며, 손계산 사례로 확인했습니다.
 - `SRC-NPTEL-IITKGP-SHOE-BRAKE-01`: https://archive.nptel.ac.in/content/storage2/courses/112105125/pdf/mod12les1.pdf, 5-7쪽, 단식 블록 브레이크: 압력 분포, μ', 레버 조작력
 - `SRC-NPTEL-IITKGP-BAND-DISC-BRAKE-01`: https://archive.nptel.ac.in/content/storage2/courses/112105125/pdf/mod12les2.pdf, 8-9쪽, 문제 1 복식 블록 브레이크(μ' = 0.44와 수직력 적분)
-- 기준 테스트: `test_short_shoe_hand_worked`
+- 기준 테스트: `test_short_shoe_hand_worked`, `test_block_brake_forces_without_shoe_geometry`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -215,10 +217,10 @@
     "brakingTorque": "? N·m",
     "drumDiameter": "? mm",
     "frictionCoefficient": "?",
-    "contactAngle": "? rad",
-    "shoeWidth": "? mm",
-    "leverLength": "? mm",
-    "normalForceArm": "? mm",
+    "contactAngle": "? rad  (optional)",
+    "shoeWidth": "? mm  (optional)",
+    "leverLength": "? mm  (optional)",
+    "normalForceArm": "? mm  (optional)",
     "frictionForceArm": "0 m  (optional; default 0 m)",
     "frictionAction": "de-energising | self-energising"
   }
@@ -246,7 +248,7 @@
 | `finalSpeed` | 각속도 | rad/s | 선택; 기본값 0 rad/s |  |
 | `secondInertia` | 관성 모멘트 | kg·m² | `operation`가 `clutch` 중 하나일 때만 |  |
 | `secondSpeed` | 각속도 | rad/s | 선택; 기본값 0 rad/s |  |
-| `heatedMass` | 질량 | kg | 필수 |  |
+| `heatedMass` | 질량 | kg | 선택 |  |
 | `specificHeat` | 비열 | J/(kg·K) | 선택; 기본값 500 J/(kg·K) |  |
 | `slipTorque` | 토크 | N·m | 선택 |  |
 
@@ -263,6 +265,7 @@
 - clutch: initialSpeed의 관성 I1이 secondSpeed(기본값 0)의 관성 I2와 맞물려 같은 속도가 될 때까지입니다. 미끄럼 중의 구동·부하 토크는 무시하므로 미끄럼 동안 모터가 넣는 에너지는 포함하지 않습니다.
 - temperatureRise는 열을 흡수하는 heatedMass(드럼, 디스크, 판)가 비열 specificHeat c(기본값 500 J/(kg·K), 강과 주철)로 단열 상태에서 한 번 오르는 온도입니다. 표면 순간 온도는 이보다 높고, 반복 제동 사이의 냉각은 포함하지 않으므로 잦은 제동에서는 평균 동력을 브레이크 냉각 능력과 비교합니다.
 - slipTorque는 선택 입력입니다. 미끄럼 토크가 일정하다고 보고 미끄럼 시간과 평균 미끄럼 동력도 구합니다.
+- heatedMass는 선택 입력입니다. 없으면 에너지(slipTorque가 있으면 슬립 시간과 동력도)만 계산하고 temperatureRise는 빠집니다.
 
 **적용 조건**
 
@@ -279,7 +282,7 @@
 - `SRC-NPTEL-IITM-MD2-CLUTCH-ENERGY-01`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/3_6.pdf, 1-2쪽, 두 관성의 미끄럼 시간과 에너지
 - `SRC-NPTEL-IITM-MD2-BRAKE-ENERGY-01`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/3_4.pdf, 2쪽, ΔT = E/(C·m)
 - `SRC-SHIGLEY-CH16-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_16_slides_m.pdf, 슬라이드 68, 식 16-55; 슬라이드 75-77, 예제 16-5
-- 기준 테스트: `test_slip_energy_shigley_example_16_5`, `test_clutch_engagement_energy_and_slip_time`
+- 기준 테스트: `test_slip_energy_shigley_example_16_5`, `test_clutch_engagement_energy_and_slip_time`, `test_slip_energy_without_heated_mass`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -293,7 +296,7 @@
     "finalSpeed": "0 rad/s  (optional; default 0 rad/s)",
     "secondInertia": "? kg·m²  (only when operation is one of clutch)",
     "secondSpeed": "0 rad/s  (optional; default 0 rad/s)",
-    "heatedMass": "? kg",
+    "heatedMass": "? kg  (optional)",
     "specificHeat": "500 J/(kg·K)  (optional; default 500 J/(kg·K))",
     "slipTorque": "? N·m  (optional)"
   }

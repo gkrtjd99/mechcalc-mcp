@@ -153,7 +153,11 @@ RECORDS: dict[str, dict[str, Any]] = {
         ],
         "applicability": ["Roller chain on two sprockets in one plane"],
         "limitations": ["Chain sag and wear elongation are not included"],
-        "goldenTests": ["test_khurmi_chain_example_geometry", "test_chordal_speed_variation"],
+        "goldenTests": [
+            "test_khurmi_chain_example_geometry",
+            "test_chordal_speed_variation",
+            "test_chain_links_give_both_even_counts_with_their_centre_distances",
+        ],
     },
     "chain.centre-distance-from-links.v1": {
         "status": "golden_tested",

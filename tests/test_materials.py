@@ -11,16 +11,8 @@ from mechcalc import adapter, engine, materials
 from mechcalc.units import normalize_unit_token
 
 BASES = {"typical", "minimum", "maximum"}
-KINDS = {
-    "elasticModulus": "stress",
-    "shearModulus": "stress",
-    "yieldStrength": "stress",
-    "ultimateStrength": "stress",
-    "density": "density",
-    "thermalExpansion": "linearThermalExpansion",
-    "thermalConductivity": "thermalConductivity",
-    "maxServiceTemperature": "temperature",
-}
+KINDS = materials.KINDS
+"""The quantity kind of every property a formula can take; text-only properties have none."""
 
 
 def test_every_value_names_its_source_condition_and_basis():

@@ -336,7 +336,7 @@ F_R=\mu\left[(m_L+m_P)g+F_D\right]
 |---|---|---|---|---|
 | `loadMass` | mass | kg | required |  |
 | `movingPrimaryMass` | mass | kg | required |  |
-| `gravity` | acceleration | m/s² | required |  |
+| `gravity` | acceleration | m/s² | optional; default 9.80665 m/s² |  |
 | `magneticAttractionForce` | force | N | required |  |
 | `frictionCoefficient` | ratio | – | required |  |
 
@@ -351,6 +351,7 @@ F_R=\mu\left[(m_L+m_P)g+F_D\right]
 - The magnetic attraction force is the magnitude pressing the guide in the same direction as the gravitational normal load and is not included in the moving mass.
 - The input friction coefficient is that of the actual guide. The result is the magnitude of the sliding resistance; the direction of motion is applied separately.
 - Additional feed resistance, cable drag, external forces and acceleration and deceleration forces are not included. The magnetic attraction force is not counted again as separate friction or normal load.
+- gravity defaults to the standard 9.80665 m/s².
 
 **Applies when**
 
@@ -366,7 +367,7 @@ F_R=\mu\left[(m_L+m_P)g+F_D\right]
 
 - Guide friction from moving mass, gravity and magnetic normal attraction.
 - `SRC-SEW-SL2-GUIDE-FRICTION-01`: https://download.sew-eurodrive.com/download/pdf/11658215.pdf, printed p.36 §3.4.2
-- Golden tests: `sew-horizontal-guide-friction`
+- Golden tests: `sew-horizontal-guide-friction`, `test_defaults_for_gear_ratio_gravity_settling_and_vertical_move`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -376,7 +377,7 @@ F_R=\mu\left[(m_L+m_P)g+F_D\right]
   "inputs": {
     "loadMass": "? kg",
     "movingPrimaryMass": "? kg",
-    "gravity": "? m/s²",
+    "gravity": "9.80665 m/s²  (optional; default 9.80665 m/s²)",
     "magneticAttractionForce": "? N",
     "frictionCoefficient": "?"
   }
@@ -400,10 +401,12 @@ F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F
 |---|---|---|---|---|
 | `mass` | mass | kg | required |  |
 | `gravity` | acceleration | m/s² | optional; default 9.80665 m/s² |  |
-| `acceleration` | acceleration | m/s² | required |  |
+| `acceleration` | acceleration | m/s² | optional |  |
+| `accelerationTime` | time | s | optional |  |
+| `linearSpeed` | speed | m/s | optional |  |
 | `incline` | angle | rad | required |  |
-| `frictionCoefficient` | ratio | – | required |  |
-| `externalForce` | force | N | required |  |
+| `frictionCoefficient` | ratio | – | optional |  |
+| `externalForce` | force | N | optional; default 0 N |  |
 | `gravitySign` | number | – | optional; default 1 |  |
 | `frictionSign` | number | – | optional; default 1 |  |
 | `accelerationSign` | number | – | optional; default 1 |  |
@@ -411,6 +414,7 @@ F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F
 
 | Output | Quantity | Unit |
 |---|---|---|
+| `acceleration` | acceleration | m/s² |
 | `resistingForce` | force | N |
 | `inertialForce` | force | N |
 | `requiredForce` | force | N |
@@ -425,6 +429,8 @@ F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F
 - gravitySign and frictionSign are the signs of the resisting forces relative to the positive direction of travel.
 - externalForceSign is the sign of direction-dependent external forces such as guide resistance. The default of 1 matches the existing behaviour (resistance in the positive direction of travel). For return (reverse) segments, setting it to −1 together with frictionSign satisfies F' = 2·F_gravity − F.
 - The acceleration component is not included directly in the transmission torque; it is calculated only once through the reflected inertia.
+- Instead of acceleration, give accelerationTime with the top speed linearSpeed: a = v/t, constant from rest to the top speed, reported as acceleration.
+- frictionCoefficient is needed only when the guide carries part of the weight (incline below 90°); on a vertical axis the normal force is 0, so friction is 0 without it. externalForce defaults to 0 (no process or other external force).
 
 **Applies when**
 
@@ -440,7 +446,7 @@ F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F
 - Newton's second law with signed gravity, Coulomb guide resistance, and external axial load.
 - `SRC-MOTOR-01`: Motor Sizing Calculations: vertical, horizontal, and incline force calculations
 - `SRC-BALLSCREW-01`: Ball-screw selection conditions: mass, orientation, guide friction, and axial external load
-- Golden tests: `linear-axis-force-separation`
+- Golden tests: `linear-axis-force-separation`, `test_linear_axis_forces_from_speed_and_time_on_a_vertical_axis`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -450,10 +456,12 @@ F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F
   "inputs": {
     "mass": "? kg",
     "gravity": "9.80665 m/s²  (optional; default 9.80665 m/s²)",
-    "acceleration": "? m/s²",
+    "acceleration": "? m/s²  (optional)",
+    "accelerationTime": "? s  (optional)",
+    "linearSpeed": "? m/s  (optional)",
     "incline": "? rad",
-    "frictionCoefficient": "?",
-    "externalForce": "? N",
+    "frictionCoefficient": "?  (optional)",
+    "externalForce": "0 N  (optional; default 0 N)",
     "gravitySign": "1  (optional; default 1)",
     "frictionSign": "1  (optional; default 1)",
     "accelerationSign": "1  (optional; default 1)",
@@ -573,18 +581,21 @@ Calculates rotational speed and angular acceleration from the lead or the travel
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
 | `speed` | speed | m/s | required |  |
-| `acceleration` | acceleration | m/s² | required |  |
+| `acceleration` | acceleration | m/s² | optional |  |
+| `accelerationTime` | time | s | optional |  |
 | `travelPerRevolution` | length | m | required |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `angularSpeed` | angularSpeed | rad/s |
+| `acceleration` | acceleration | m/s² |
 | `angularAcceleration` | angularAcceleration | rad/s² |
 
 **Assumptions**
 
 - No slip.
 - p is the linear travel per revolution.
+- acceleration is optional: give it, or accelerationTime to take a = v/t with speed as the top speed reached from rest; without either, angularAcceleration is left out.
 
 **Applies when**
 
@@ -595,6 +606,7 @@ Calculates rotational speed and angular acceleration from the lead or the travel
 
 - One revolution produces one travel-per-revolution distance.
 - `SRC-MOTOR-01`: Speed conversion for ball-screw, belt, and rack mechanisms
+- Golden tests: `test_rotary_conversions_leave_out_acceleration_without_one`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -603,7 +615,8 @@ Calculates rotational speed and angular acceleration from the lead or the travel
   "formula_id": "mechanics.linear-to-rotary.v1",
   "inputs": {
     "speed": "? m/s",
-    "acceleration": "? m/s²",
+    "acceleration": "? m/s²  (optional)",
+    "accelerationTime": "? s  (optional)",
     "travelPerRevolution": "? mm"
   }
 }
@@ -712,13 +725,19 @@ J = mr^2
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
 | `speed` | speed | m/s | required |  |
-| `acceleration` | acceleration | m/s² | required |  |
+| `acceleration` | acceleration | m/s² | optional |  |
+| `accelerationTime` | time | s | optional |  |
 | `radius` | length | m | required |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `angularSpeed` | angularSpeed | rad/s |
+| `acceleration` | acceleration | m/s² |
 | `angularAcceleration` | angularAcceleration | rad/s² |
+
+**Assumptions**
+
+- acceleration is optional: give it, or accelerationTime to take a = v/t with speed as the top speed reached from rest; without either, angularAcceleration is left out.
 
 **Limitations**
 
@@ -735,7 +754,8 @@ J = mr^2
   "formula_id": "mechanics.radius-kinematics.v1",
   "inputs": {
     "speed": "? m/s",
-    "acceleration": "? m/s²",
+    "acceleration": "? m/s²  (optional)",
+    "accelerationTime": "? s  (optional)",
     "radius": "? mm"
   }
 }
@@ -1006,7 +1026,9 @@ E_k = \frac{1}{2}J\omega^2
 <a id="mechanicsrotational-powerv1"></a>
 ### Rotational mechanical power (회전 기계 동력)
 
-`mechanics.rotational-power.v1` · indicative · **review_required** (implemented, equation-level review pending)
+`mechanics.rotational-power.v1` · sizing · **source_verified** (equation checked against its cited source)
+
+Shaft power from torque and angular speed, P = T·ω, or the torque or the angular speed from the power and the other one.
 
 ```math
 P = T\omega
@@ -1014,20 +1036,34 @@ P = T\omega
 
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
-| `torque` | torque | N·m | required |  |
-| `angularSpeed` | angularSpeed | rad/s | required |  |
+| `torque` | torque | N·m | optional |  |
+| `angularSpeed` | angularSpeed | rad/s | optional |  |
+| `power` | power | W | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `power` | power | W |
+| `torque` | torque | N·m |
+| `angularSpeed` | angularSpeed | rad/s |
+
+**Assumptions**
+
+- Give exactly two of power, torque and angularSpeed; the third is returned (power from torque and angularSpeed, torque from power and angularSpeed, angularSpeed from power and torque).
+- Torque and angular speed act on the same shaft at the same instant; angular speed may be given in rpm, and the power is the mechanical shaft power, not the electrical input of a motor.
+
+**Applies when**
+
+- Torque and angular speed on the same shaft at the same instant
 
 **Limitations**
 
-- Do not use this formula for release decisions until an equation-level review is complete.
+- Instantaneous power only; losses between the motor and the load are not included
 
 **Basis**
 
-- The source is listed, but equation-level verification is not complete for this formula.
+- Rotational power as torque times angular velocity, P = τω, solved for whichever of power, torque and angular speed is not given. Reproduces the propeller-shaft torque of the source's Example 10.19.
+- `SRC-OPENSTAX-ROTATIONAL-POWER-01`: https://openstax.org/books/university-physics-volume-1/pages/10-8-work-and-power-for-rotational-motion, Eq. 10.31 and Example 10.19
+- Golden tests: `test_rotational_power_any_two_of_three`, `test_rotational_power_openstax_example_10_19`, `test_rotational_power_input_errors`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -1035,8 +1071,9 @@ P = T\omega
 {
   "formula_id": "mechanics.rotational-power.v1",
   "inputs": {
-    "torque": "? N·m",
-    "angularSpeed": "? rpm"
+    "torque": "? N·m  (optional)",
+    "angularSpeed": "? rpm  (optional)",
+    "power": "? W  (optional)"
   }
 }
 ```

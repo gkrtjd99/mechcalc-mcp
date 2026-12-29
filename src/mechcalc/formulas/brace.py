@@ -7,7 +7,6 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from .design_common import (
     contract,
     keywords,
@@ -21,6 +20,7 @@ from .design_common import (
     source_ids,
     step,
 )
+from .helpers import register_formula
 
 
 def _diagonal(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:

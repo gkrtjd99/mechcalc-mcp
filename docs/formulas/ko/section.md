@@ -36,6 +36,7 @@ A=\frac{\pi(D^2-d^2)}{4},\quad I=\frac{\pi(D^4-d^4)}{64},\quad Z=\frac{2I}{D},\q
 **가정**
 
 - 동심 구멍과 일정한 두께를 가정합니다. 배관은 호칭 치수가 아니라 실제 외경과 두께를 쓰십시오.
+- innerDiameter를 0으로 두면 속이 찬 원형 단면이 되며, section.solid-round.v1과 같은 결과입니다.
 
 **적용 조건**
 
@@ -50,7 +51,7 @@ A=\frac{\pi(D^2-d^2)}{4},\quad I=\frac{\pi(D^4-d^4)}{64},\quad Z=\frac{2I}{D},\q
 - 직사각형과 원의 닫힌 적분식으로 단면 2차모멘트를 구하고, 단면계수는 I를 최외단 거리로 나눈 값입니다.
 - `SRC-MIT-1620-HO4A-01`: https://ocw.mit.edu/courses/16-20-structural-mechanics-fall-2002/83f69483e98fe5da25aec1ce707d6efa_ho4a.pdf, 1쪽, 직사각형·원형 단면의 단면 2차모멘트
 - `SRC-UW-TORSION-01`: https://faculty.washington.edu/gmiller/WebMoM/MoMpdf/TorsionI.pdf, 14·16쪽, 중실·중공 원의 극단면 2차모멘트
-- 기준 테스트: `test_round_sections`
+- 기준 테스트: `test_round_sections`, `test_hollow_round_with_zero_bore_is_the_solid_section`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 

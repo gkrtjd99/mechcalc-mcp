@@ -4,6 +4,7 @@
 [전체 공식](README.md) · [English](../fluid.md)
 
 - [질량유량에서 실제 체적유량](#fluidactual-volume-flow-from-mass-flowv1)
+- [배치 가열 열량과 히터 출력 (Q = m·c·ΔT, P = Q/(t·η))](#fluidbatch-heatingv1)
 - [원형관 대류 열전달계수](#fluidcircular-pipe-heat-transfer-coefficientv1)
 - [원형관 Reynolds 수 (동적 점도 입력)](#fluidcircular-pipe-reynolds-dynamic-viscosityv1)
 - [일정 벽온 원형관의 열교환 길이](#fluidconstant-wall-temperature-pipe-lengthv1)
@@ -22,12 +23,12 @@
 - [Prandtl 수](#fluidprandtl-numberv1)
 - [펌프 수동력·축동력·모터 입력 (P = ρgQH/η)](#fluidpump-powerv1)
 - [순수 물질의 평형 포화 증기 부피분율](#fluidpure-substance-saturated-vapor-fractionv1)
-- [현열 제거를 위한 냉각 체적유량](#fluidsensible-cooling-airflowv1)
-- [유체가 얻는 현열 전달률](#fluidsensible-heat-to-fluidv1)
+- [냉각 유체 유량 (공기·액체): 열부하를 빼낼 체적·질량유량](#fluidsensible-cooling-airflowv1)
+- [유체가 얻는 현열 전달률 (공기·액체)](#fluidsensible-heat-to-fluidv1)
 - [단일 원형 오리피스의 비압축성 유량](#fluidsingle-orifice-incompressible-flowv1)
 - [원형관 난류 Colebrook Darcy 마찰계수](#fluidturbulent-circular-pipe-colebrook-darcy-factorv1)
 - [미국식 Cv 기준 비초크 액체 유량](#fluidus-liquid-cv-unchoked-flowv1)
-- [물·공기 물성치: 온도별 밀도와 점도 (1 atm)](#fluidwater-air-propertiesv1)
+- [물·공기 물성치: 온도별 밀도·점도·비열 (1 atm)](#fluidwater-air-propertiesv1)
 - [0.1 MPa 안정 액체 물의 동적 점도](#fluidwater-dynamic-viscosity-0p1mpav1)
 
 <a id="fluidactual-volume-flow-from-mass-flowv1"></a>
@@ -75,6 +76,93 @@ Q=\frac{\dot m}{\rho}
   "inputs": {
     "massFlow": "? kg/s",
     "density": "? kg/m³"
+  }
+}
+```
+
+</details>
+
+<a id="fluidbatch-heatingv1"></a>
+### 배치 가열 열량과 히터 출력 (Q = m·c·ΔT, P = Q/(t·η)) (Batch heating: heat required and heater power)
+
+`fluid.batch-heating.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+질량 m인 배치를 ΔT만큼 올리는 열량 Q = m·cp·ΔT와, 주어진 시간 안에 그 열을 내는 히터 출력 P = Q/(t·η) 또는 주어진 히터로 걸리는 시간을 구합니다. 질량은 부피와 밀도로 구할 수 있고, 물이나 건공기는 밀도와 cp를 물성 표에서 가져올 수 있습니다.
+
+```math
+Q=m\,c_p\,\Delta T,\quad m=\rho V,\quad P=\frac{Q}{t\,\eta},\quad t=\frac{Q}{P\,\eta}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `mass` | 질량 | kg | 선택 |  |
+| `volume` | 체적 | m³ | 선택 |  |
+| `density` | 밀도 | kg/m³ | 선택 |  |
+| `fluid` | 텍스트 | – | 선택 | `water`, `air` |
+| `specificHeat` | 비열 | J/(kg·K) | 선택 |  |
+| `initialTemperature` | 온도 | K | 선택 |  |
+| `finalTemperature` | 온도 | K | 선택 |  |
+| `temperatureChange` | 온도차 | K | 선택 |  |
+| `heatingTime` | 시간 | s | 선택 |  |
+| `heaterPower` | 동력 | W | 선택 |  |
+| `efficiency` | 비율 | – | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `mass` | 질량 | kg |
+| `densityUsed` | 밀도 | kg/m³ |
+| `specificHeatUsed` | 비열 | J/(kg·K) |
+| `temperatureChange` | 온도차 | K |
+| `heatRequired` | 에너지 | J |
+| `heatSupplied` | 에너지 | J |
+| `heaterPower` | 동력 | W |
+| `heatingTime` | 시간 | s |
+
+**가정**
+
+- mass를 주거나 volume과 density를 함께 줍니다. density 없이 fluid(물 또는 공기)를 주면 밀도는 fluid.water-air-properties.v1에서 초기 온도 기준으로 읽습니다.
+- specificHeat을 주거나, fluid를 주어 같은 표에서 초기·최종 온도의 평균 온도 기준 cp를 읽습니다. 약 1 atm에서 물은 0~100 °C, 건공기는 -25~200 °C입니다.
+- initialTemperature와 finalTemperature를 주거나 temperatureChange만 줍니다. fluid로 specificHeat이나 density를 읽을 때는 온도 하나도 함께 필요합니다. 가열만 다루므로 최종 온도는 초기 온도보다 높아야 합니다.
+- 현열만 다룹니다. 상변화(끓음, 녹음)와 반응은 없고, cp는 사용한 값으로 일정하다고 봅니다. 공기의 cp는 정압 비열이므로 공기가 데워지며 자유롭게 팽창한다고 봅니다(열린 공간이나 환기되는 공간).
+- efficiency η는 히터 출력 중 배치에 전달되는 비율이며 기본값은 1입니다. 가열 시간 동안 탱크 벽, 주위, 열린 뚜껑으로 잃는 열은 η에 반영하지 않으면 포함되지 않습니다.
+- heatingTime을 주면 평균 히터 출력 P = Q/(t·η)를, heaterPower를 주면 대신 가열 시간 t = Q/(P·η)를 구합니다. 둘 중 하나만 주십시오.
+
+**적용 조건**
+
+- 상변화 없는 배치의 현열 가열
+- 비열이 온도 구간에서 일정하거나 그 평균값을 씀
+
+**한계**
+
+- 가열 중 열손실은 효율로만 반영됨
+- 끓음, 녹음과 밀폐된 기체의 정적 가열은 다루지 않음
+
+**근거**
+
+- 열량은 질량 × 비열 × 온도 변화 Q = m·c·ΔT, 동력은 에너지를 시간으로 나눈 P = Q/t이며, 효율은 유효 출력을 전체 입력으로 나눈 값이므로 히터가 공급할 열은 Q/η입니다. 첫째 출처 예제 14.1의 물 62.8 kJ와 넷째 출처 1000 L 탱크 예제의 294000 kJ(81.7 kWh)를 재현합니다.
+- `SRC-OPENSTAX-HEAT-CAPACITY-01`: https://openstax.org/books/college-physics-2e/pages/14-2-temperature-change-and-heat-capacity, 식 14.2와 예제 14.1
+- `SRC-OPENSTAX-POWER-01`: https://openstax.org/books/college-physics-2e/pages/7-7-power, 식 7.69, P = W/t
+- `SRC-OPENSTAX-EFFICIENCY-01`: https://openstax.org/books/college-physics-2e/pages/7-6-conservation-of-energy, 'Efficiency' 절, Eff = Wout/Ein
+- `SRC-ETB-WATER-ENERGY-01`: https://www.engineeringtoolbox.com/energy-storage-water-d_1463.html, 식 (1)과 1000 L 물탱크 예제
+- 기준 테스트: `test_batch_heating_openstax_example_14_1`, `test_batch_heating_tank_from_volume_and_fluid`, `test_batch_heating_time_from_heater_power`, `test_batch_heating_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fluid.batch-heating.v1",
+  "inputs": {
+    "mass": "? kg  (optional)",
+    "volume": "? m³  (optional)",
+    "density": "? kg/m³  (optional)",
+    "fluid": "water | air  (optional)",
+    "specificHeat": "? J/(kg·K)  (optional)",
+    "initialTemperature": "? K  (optional)",
+    "finalTemperature": "? K  (optional)",
+    "temperatureChange": "? K  (optional)",
+    "heatingTime": "? s  (optional)",
+    "heaterPower": "? W  (optional)",
+    "efficiency": "?  (optional)"
   }
 }
 ```
@@ -154,12 +242,14 @@ Re=\frac{\rho vD}{\mu}
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `reynoldsNumber` | 비율 | – |
+| `flowRegime` | 텍스트 | – |
 
 **가정**
 
 - 관의 내경을 특성 길이로, 해당 단면 평균 유속의 크기를 사용합니다.
 - 밀도와 동적 점도는 같은 유체의 같은 운전 상태에 대응합니다.
 - 동적 점도 μ와 동점도 ν를 혼동하지 않습니다.
+- flowRegime은 원형관 흐름의 일반적인 기준을 씁니다. Re 2300 미만은 층류, 2300~4000은 천이, 4000 초과는 난류입니다. 천이 구간에서는 교란과 입구 조건에 따라 어느 쪽도 될 수 있습니다.
 
 **적용 조건**
 
@@ -174,7 +264,7 @@ Re=\frac{\rho vD}{\mu}
 
 - 관 내경을 대표 길이로 한 NASA 레이놀즈 수 정의.
 - `SRC-NASA-REYNOLDS-01`: https://www.grc.nasa.gov/www/k-12/airplane/reynolds.html, Re=rho V L/mu, nu=mu/rho
-- 기준 테스트: `nasa-reynolds-dynamic-viscosity`
+- 기준 테스트: `nasa-reynolds-dynamic-viscosity`, `test_reynolds_number_comes_with_the_flow_regime`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -264,6 +354,8 @@ L=\frac{\dot m c_p}{h\pi D}\ln\left(\frac{T_w-T_{\mathrm{in}}}{T_w-T_{\mathrm{ou
 
 `fluid.cross-section-mean-speed.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
 
+유로 단면의 평균 유속 v = Q/A를 구합니다. 원형 배관이나 호스는 내경으로 A = πd²/4를 쓰거나, 목표 평균 유속을 내는 내경을 구합니다.
+
 ```math
 v_{\mathrm{avg}}=\frac{Q}{A}
 ```
@@ -271,16 +363,21 @@ v_{\mathrm{avg}}=\frac{Q}{A}
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `actualVolumetricFlow` | 체적 유량 | m³/s | 필수 |  |
-| `flowArea` | 면적 | m² | 필수 |  |
+| `flowArea` | 면적 | m² | 선택 |  |
+| `innerDiameter` | 길이 | m | 선택 |  |
+| `targetSpeed` | 속도 | m/s | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `meanSpeed` | 속도 | m/s |
+| `flowArea` | 면적 | m² |
+| `innerDiameter` | 길이 | m |
 
 **가정**
 
 - Q는 해당 유로 단면의 실제 상태에서 측정한 체적유량입니다. 표준·기준 상태 체적유량은 변환 후 입력합니다.
 - 결과는 단면 평균 유속의 크기이며 국부 최대 유속이나 유속 분포가 아닙니다.
+- flowArea(임의 단면), innerDiameter(원형 배관·호스, A = πd²/4, meanSpeed와 flowArea를 줌), targetSpeed(그 평균 유속을 내는 원형 내경 d = √(4Q/(πv))와 flowArea를 줌) 중 정확히 하나를 주십시오.
 
 **적용 조건**
 
@@ -296,7 +393,7 @@ v_{\mathrm{avg}}=\frac{Q}{A}
 
 - 실제 체적 유량을 사용해 NASA 통과 체적 관계식을 시간으로 나눈 것.
 - `SRC-NASA-VOLUME-FLOW-01`: https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/mass-flow-rate/, 질량 유량(Mass Flow Rate): 통과 체적 V = A v t; Q = V/t
-- 기준 테스트: `nasa-actual-volume-flow-area`
+- 기준 테스트: `nasa-actual-volume-flow-area`, `test_pipe_speed_from_inner_diameter_and_back`, `test_pipe_speed_input_errors`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -305,7 +402,9 @@ v_{\mathrm{avg}}=\frac{Q}{A}
   "formula_id": "fluid.cross-section-mean-speed.v1",
   "inputs": {
     "actualVolumetricFlow": "? L/min",
-    "flowArea": "? m²"
+    "flowArea": "? m²  (optional)",
+    "innerDiameter": "? mm  (optional)",
+    "targetSpeed": "? m/s  (optional)"
   }
 }
 ```
@@ -387,10 +486,10 @@ Nu_D=0.023Re_D^{0.8}Pr^{0.4}
 |---|---|---|---|---|
 | `reynoldsNumber` | 비율 | – | 필수 |  |
 | `prandtlNumber` | 비율 | – | 필수 |  |
-| `tubeLength` | 길이 | m | 필수 |  |
-| `tubeInnerDiameter` | 길이 | m | 필수 |  |
-| `wallTemperature` | 온도 | K | 필수 |  |
-| `meanBulkTemperature` | 온도 | K | 필수 |  |
+| `tubeLength` | 길이 | m | 선택 |  |
+| `tubeInnerDiameter` | 길이 | m | 선택 |  |
+| `wallTemperature` | 온도 | K | 선택 |  |
+| `meanBulkTemperature` | 온도 | K | 선택 |  |
 | `conditionsConfirmed` | 참/거짓 | – | 선택; 기본값 false |  |
 
 | 출력 | 물리량 | 단위 |
@@ -404,6 +503,7 @@ Nu_D=0.023Re_D^{0.8}Pr^{0.4}
 - 유체가 가열될 때의 지수 0.4만 지원하며 벽면의 대표 온도는 평균 벌크 유체 온도보다 높아야 합니다. 유체 냉각에 적용하지 않습니다.
 - Re와 Pr은 내경과 평균 벌크 온도에서의 유체 물성으로 계산합니다. 물성의 큰 변화 또는 상변화는 이 식으로 평가하지 않습니다.
 - Argonne 표 6.1의 10000<Re<120000, 0.7<Pr<100, L/D>60 범위를 엄격히 적용합니다. 경험적 근사이며 실제 완전 발달을 숫자 조건만으로 보장하지 않습니다.
+- tubeLength와 tubeInnerDiameter, wallTemperature와 meanBulkTemperature는 각각 짝으로 주는 선택 입력으로, L/D>60인지와 유체가 가열되는지 확인하는 데만 씁니다. Nu는 이 값들과 무관합니다. 짝이 없으면 그 확인은 하지 않고, L/D>60이며 벽이 유체보다 뜨겁다고 가정합니다.
 - conditionsConfirmed는 선택 입력이며 기본값은 false입니다. 결과는 어느 경우에도 계산되며, conditionsConfirmed가 true가 될 때까지 conditionsCheck가 다음 조건이 확인되지 않았다고 경고합니다: 원형관 안의 단상 유동이고 수력학적·열적으로 완전 발달했으며, 벽면 조건이 상관식의 가정과 같습니다.
 
 **적용 조건**
@@ -421,7 +521,7 @@ Nu_D=0.023Re_D^{0.8}Pr^{0.4}
 - 가열되는 원형관 난류 유동에 한정한 Dittus–Boelter 상관식.
 - `SRC-NASA-DITTUS-BOELTER-01`: https://ntrs.nasa.gov/api/citations/20200001620/downloads/20200001620.pdf, 인쇄 p.6, 가열 지수 0.4
 - `SRC-ARGONNE-DITTUS-BOELTER-01`: https://ntrs.nasa.gov/api/citations/19830022277/downloads/19830022277.pdf, 인쇄 p.97 표 6.1, 적용 범위
-- 기준 테스트: `dittus-boelter-heating-example`
+- 기준 테스트: `dittus-boelter-heating-example`, `test_nusselt_numbers_without_check_inputs`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -431,10 +531,10 @@ Nu_D=0.023Re_D^{0.8}Pr^{0.4}
   "inputs": {
     "reynoldsNumber": "?",
     "prandtlNumber": "?",
-    "tubeLength": "? mm",
-    "tubeInnerDiameter": "? mm",
-    "wallTemperature": "? K",
-    "meanBulkTemperature": "? K",
+    "tubeLength": "? mm  (optional)",
+    "tubeInnerDiameter": "? mm  (optional)",
+    "wallTemperature": "? K  (optional)",
+    "meanBulkTemperature": "? K  (optional)",
     "conditionsConfirmed": "false  (optional; default false)"
   }
 }
@@ -510,8 +610,8 @@ Nu_D=3.66
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `reynoldsNumber` | 비율 | – | 필수 |  |
-| `prandtlNumber` | 비율 | – | 필수 |  |
+| `reynoldsNumber` | 비율 | – | 선택 |  |
+| `prandtlNumber` | 비율 | – | 선택 |  |
 | `conditionsConfirmed` | 참/거짓 | – | 선택; 기본값 false |  |
 
 | 출력 | 물리량 | 단위 |
@@ -525,6 +625,7 @@ Nu_D=3.66
 - 관 벽 온도는 축 방향 일정하고 유체 물성은 일정합니다. 일정 열유속 벽면의 값 4.36과 혼동하지 않습니다.
 - 축방향 열전도 및 점성 발열은 무시하며, 이를 포함해 입력자가 조건 확인을 명시해야 합니다.
 - 보수적으로 0<Re<2000만 허용하며 Pr>0입니다. 입구 영역과 천이는 계산하지 않습니다.
+- reynoldsNumber와 prandtlNumber는 선택 입력입니다. Nu = 3.66은 이 값들과 무관하며, 주어지면 층류 범위 안인지만 확인합니다.
 - conditionsConfirmed는 선택 입력이며 기본값은 false입니다. 결과는 어느 경우에도 계산되며, conditionsConfirmed가 true가 될 때까지 conditionsCheck가 다음 조건이 확인되지 않았다고 경고합니다: 원형관 안의 단상 유동이고 수력학적·열적으로 완전 발달했으며, 벽면 조건이 상관식의 가정과 같습니다.
 
 **적용 조건**
@@ -541,7 +642,7 @@ Nu_D=3.66
 
 - 완전 발달 원형관 층류 유동의 벽면 온도 일정 조건 누셀트 수.
 - `SRC-NASA-LAMINAR-CONSTANT-WALL-NU-01`: https://ntrs.nasa.gov/api/citations/20200001620/downloads/20200001620.pdf, 인쇄 p.6, 벽면 온도 일정
-- 기준 테스트: `nasa-constant-wall-laminar-nusselt`
+- 기준 테스트: `nasa-constant-wall-laminar-nusselt`, `test_nusselt_numbers_without_check_inputs`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -549,8 +650,8 @@ Nu_D=3.66
 {
   "formula_id": "fluid.fully-developed-laminar-constant-wall-nusselt.v1",
   "inputs": {
-    "reynoldsNumber": "?",
-    "prandtlNumber": "?",
+    "reynoldsNumber": "?  (optional)",
+    "prandtlNumber": "?  (optional)",
     "conditionsConfirmed": "false  (optional; default false)"
   }
 }
@@ -576,11 +677,13 @@ Re=\frac{vD_h}{\nu},\quad D_h=4A/P_{\mathrm{wet}}
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `reynoldsNumber` | 비율 | – |
+| `flowRegime` | 텍스트 | – |
 
 **가정**
 
 - 평균속도와 수력직경, 같은 유체 상태의 동점도를 입력합니다. 원형관 내경은 수력직경과 같습니다.
 - 비원형 유로에서 이 Reynolds 수를 다른 상관식에 사용할 때 그 상관식의 적용 범위를 별도로 확인합니다.
+- flowRegime은 원형관 흐름의 일반적인 기준을 씁니다. Re 2300 미만은 층류, 2300~4000은 천이, 4000 초과는 난류입니다. 천이 구간에서는 교란과 입구 조건에 따라 어느 쪽도 될 수 있습니다. 원형이 아닌 덕트에 수력 직경으로 이 기준을 적용하면 대략적인 참고값이며, 좁은 슬롯이나 환형 유로는 다른 값에서 흐름 상태가 바뀔 수 있습니다.
 
 **적용 조건**
 
@@ -596,7 +699,7 @@ Re=\frac{vD_h}{\nu},\quad D_h=4A/P_{\mathrm{wet}}
 - 평균 유속, 수력 직경, 동점성계수로 구한 레이놀즈 수.
 - `SRC-NASA-REYNOLDS-01`: https://www.grc.nasa.gov/www/k-12/airplane/reynolds.html, Re=VL/ν, ν=μ/ρ
 - `SRC-NASA-HYDRAULIC-DIAMETER-01`: https://ntrs.nasa.gov/api/citations/19770006424/downloads/19770006424.pdf, 인쇄 p.49, 수력 직경 4A/젖음 둘레
-- 기준 테스트: `nasa-reynolds-kinematic-hydraulic`
+- 기준 테스트: `nasa-reynolds-kinematic-hydraulic`, `test_reynolds_number_comes_with_the_flow_regime`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -1020,7 +1123,9 @@ P_h=\rho gQH=Q\,\Delta p,\quad P_s=\frac{P_h}{\eta_p},\quad P_m=\frac{P_s}{\eta_
 | `volumeFlow` | 체적 유량 | m³/s | 필수 |  |
 | `head` | 길이 | m | 선택 |  |
 | `pressureRise` | 압력 | Pa (differential) | 선택 |  |
-| `density` | 밀도 | kg/m³ | 선택; 기본값 998 kg/m³ |  |
+| `density` | 밀도 | kg/m³ | 선택 |  |
+| `fluid` | 텍스트 | – | 선택 | `water` |
+| `fluidTemperature` | 온도 | K | 선택 |  |
 | `pumpEfficiency` | 비율 | – | 선택 |  |
 | `motorEfficiency` | 비율 | – | 선택 |  |
 
@@ -1034,7 +1139,7 @@ P_h=\rho gQH=Q\,\Delta p,\quad P_s=\frac{P_h}{\eta_p},\quad P_m=\frac{P_s}{\eta_
 **가정**
 
 - head(펌프 전양정, 이송 액체의 m 단위)와 pressureRise(흡입과 토출 사이에서 펌프가 올리는 압력) 중 정확히 하나만 입력한다.
-- density는 head를 줄 때만 쓰며 기본값은 약 20 °C 물의 998 kg/m³이다. 다른 액체나 온도에서는 값을 입력한다. g는 표준 중력가속도 9.80665 m/s²이다.
+- density는 head를 쓸 때만 쓰며, 기본값은 약 20 °C 물인 998 kg/m³입니다. 다른 액체나 온도라면 값을 주거나, fluid를 'water'로 주면(fluidTemperature, 기본 20 °C) fluid.water-air-properties.v1에서 읽습니다. g는 표준값 9.80665 m/s²입니다. pressureRise는 수주(mH2O(d), mmH2O(d), 관례값 1 m당 9806.65 Pa)로도 쓸 수 있습니다.
 - pumpEfficiency와 motorEfficiency는 선택 입력이다. pumpEfficiency가 없으면 수동력만 구하고, motorInputPower에는 둘 다 필요하다. 운전점의 펌프 성능 곡선과 모터 데이터시트에서 값을 가져온다.
 - 비압축성 액체의 정상 유동으로 본다. 모터 정격은 축동력에 사용 여유를 두어 고르며, 모터 입력은 그 부하에서 모터가 받는 전기 동력이다.
 
@@ -1053,7 +1158,7 @@ P_h=\rho gQH=Q\,\Delta p,\quad P_s=\frac{P_h}{\eta_p},\quad P_m=\frac{P_s}{\eta_
 - 수동력은 q·ρ·g·h, 차압으로는 q·p이고, 축동력은 수동력을 펌프 효율로 나눈 값, 모터 입력은 축동력(제동 동력)을 모터 효율로 나눈 값이다. 첫 번째 출처의 SI 예제 0.027 kW와 두 번째 출처 예제 10.1의 모터 입력 158 hp를 재현한다.
 - `SRC-ETB-PUMP-POWER-01`: https://www.engineeringtoolbox.com/pumps-power-d_505.html, 식 (1), (3)과 SI 예제
 - `SRC-LIBRETEXTS-WATER-HP-01`: https://workforce.libretexts.org/Bookshelves/Water_Systems_Technology/Water_131%3A_Advanced_Water_Mathematics_(Alvord)/10%3A_Horsepower_and_Efficiency/10.01%3A_The_Power_of_Water, 수마력·제동마력·모터 마력; 예제 10.1
-- 기준 테스트: `test_pump_power_from_head`, `test_pump_power_from_pressure_rise`, `test_pump_power_libretexts_example_10_1`, `test_pump_power_input_errors`
+- 기준 테스트: `test_pump_power_from_head`, `test_pump_power_from_pressure_rise`, `test_pump_power_libretexts_example_10_1`, `test_pump_power_input_errors`, `test_pump_pressure_rise_in_metres_of_water`, `test_pump_power_density_from_the_water_table`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -1064,7 +1169,9 @@ P_h=\rho gQH=Q\,\Delta p,\quad P_s=\frac{P_h}{\eta_p},\quad P_m=\frac{P_s}{\eta_
     "volumeFlow": "? L/min",
     "head": "? mm  (optional)",
     "pressureRise": "? kPa(d)  (optional)",
-    "density": "998 kg/m³  (optional; default 998 kg/m³)",
+    "density": "? kg/m³  (optional)",
+    "fluid": "water  (optional)",
+    "fluidTemperature": "? K  (optional)",
     "pumpEfficiency": "?  (optional)",
     "motorEfficiency": "?  (optional)"
   }
@@ -1128,35 +1235,43 @@ y_{\mathrm{sat}}=p_{\mathrm{sat}}/P
 </details>
 
 <a id="fluidsensible-cooling-airflowv1"></a>
-### 현열 제거를 위한 냉각 체적유량 (Cooling volumetric flow rate for sensible heat removal)
+### 냉각 유체 유량 (공기·액체): 열부하를 빼낼 체적·질량유량 (Coolant flow of air or liquid to carry away a heat load)
 
 `fluid.sensible-cooling-airflow.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
 
-정상 현열 수지와 사용자가 지정한 여유율로 실제 상태의 냉각 체적유량을 계산합니다.
+냉각 공기나 액체(물, 오일, 냉각수)가 정해진 온도 상승으로 열부하를 빼내는 데 필요한 유량을, 여유 계수를 둔 정상 상태 현열 수지로 구합니다. 실제 조건의 체적유량과 질량유량을 보여 줍니다. 물이나 건조 공기는 밀도와 비열을 물성표에서 읽을 수 있습니다.
 
 ```math
-\dot V=SF\frac{P}{\rho c_p\Delta T}
+\dot V=SF\frac{P}{\rho c_p\Delta T},\quad \dot m=\rho\dot V=SF\frac{P}{c_p\Delta T}
 ```
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `coolingLoad` | 동력 | W | 필수 |  |
-| `fluidDensity` | 밀도 | kg/m³ | 필수 |  |
-| `specificHeat` | 비열 | J/(kg·K) | 필수 |  |
+| `fluidDensity` | 밀도 | kg/m³ | 선택 |  |
+| `specificHeat` | 비열 | J/(kg·K) | 선택 |  |
+| `fluid` | 텍스트 | – | 선택 | `water`, `air` |
+| `fluidTemperature` | 온도 | K | 선택 |  |
 | `temperatureRise` | 온도차 | K | 필수 |  |
-| `safetyFactor` | 비율 | – | 필수 |  |
+| `safetyFactor` | 비율 | – | 선택; 기본값 1 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
+| `densityUsed` | 밀도 | kg/m³ |
+| `specificHeatUsed` | 비열 | J/(kg·K) |
 | `requiredActualVolumetricFlow` | 체적 유량 | m³/s |
+| `requiredMassFlow` | 질량 유량 | kg/s |
 
 **가정**
 
 - 정상 단상 현열 수지이며 밀도와 정압비열은 실제 운전 조건과 온도 범위에 적합한 평균값입니다.
 - 온도상승은 냉각 유체의 출구온도에서 입구온도를 뺀 값입니다. 0보다 커야 하며 절대온도가 아닌 온도차입니다.
 - 여유율은 사용자가 선택한 무차원 값으로 1 이상입니다. 1은 여유를 더하지 않은 기본 현열 수지입니다.
+- safetyFactor는 선택 입력이며 기본값은 1(여유 없음)입니다. 유량에 곱해지기만 하므로, 다른 여유율의 유량은 이 결과에 그 배수를 곱하면 됩니다.
 - 잠열, 누출, 미입력 열원 및 축일·전기일은 따로 고려해야 합니다. 이 계산은 설비의 안전 승인이나 최소 환기량 판정이 아닙니다.
 - 결과는 실제 상태의 m³/s입니다. m³/h로 표시할 때는 3600을 곱합니다. 기준 상태나 표준 체적유량이 아닙니다.
+- 기체든 액체든 어떤 냉각 유체에도 쓸 수 있습니다. fluidDensity와 specificHeat를 주거나, fluid(water 또는 air)를 주면 약 1 atm 기준으로 fluid.water-air-properties.v1에서 읽습니다. 밀도는 fluidTemperature(기본 20 °C, 유량을 정한 지점의 온도로 보통 입구)에서, cp는 평균 온도 fluidTemperature + ΔT/2에서 읽습니다. fluidDensity나 specificHeat를 직접 주면 표 값 대신 그 값을 씁니다.
+- requiredMassFlow는 ρ·V̇ = SF·P/(cp·ΔT)로, 밀도와 관계없습니다.
 
 **적용 조건**
 
@@ -1172,7 +1287,7 @@ y_{\mathrm{sat}}=p_{\mathrm{sat}}/P
 
 - 현열 에너지 수지와 사용자가 선택한 풍량 계수로 구하며, 실제 상태 기준으로 출력함.
 - `SRC-DOE-SENSIBLE-COOLING-01`: https://www.energy.gov/documents/doe-hdbk-1169-2003chapter-7pdf, 7장 글로브박스 냉각 풍량
-- 기준 테스트: `doe-sensible-cooling-airflow`
+- 기준 테스트: `doe-sensible-cooling-airflow`, `test_coolant_flow_of_water_from_the_table`, `test_coolant_flow_margin_defaults_to_one`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -1181,10 +1296,12 @@ y_{\mathrm{sat}}=p_{\mathrm{sat}}/P
   "formula_id": "fluid.sensible-cooling-airflow.v1",
   "inputs": {
     "coolingLoad": "? W",
-    "fluidDensity": "? kg/m³",
-    "specificHeat": "? J/(kg·K)",
+    "fluidDensity": "? kg/m³  (optional)",
+    "specificHeat": "? J/(kg·K)  (optional)",
+    "fluid": "water | air  (optional)",
+    "fluidTemperature": "? K  (optional)",
     "temperatureRise": "? K",
-    "safetyFactor": "?"
+    "safetyFactor": "1  (optional; default 1)"
   }
 }
 ```
@@ -1192,23 +1309,28 @@ y_{\mathrm{sat}}=p_{\mathrm{sat}}/P
 </details>
 
 <a id="fluidsensible-heat-to-fluidv1"></a>
-### 유체가 얻는 현열 전달률 (Sensible heat transfer rate to a fluid)
+### 유체가 얻는 현열 전달률 (공기·액체) (Sensible heat transfer rate to a flowing fluid (air or liquid))
 
 `fluid.sensible-heat-to-fluid.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
 
 ```math
-\dot Q_{\mathrm{fluid}}=\dot m\,c_p(T_{\mathrm{out}}-T_{\mathrm{in}})
+\dot Q_{\mathrm{fluid}}=\dot m\,c_p(T_{\mathrm{out}}-T_{\mathrm{in}}),\quad \dot m=\rho\dot V
 ```
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `massFlow` | 질량 유량 | kg/s | 필수 |  |
-| `specificHeat` | 비열 | J/(kg·K) | 필수 |  |
+| `massFlow` | 질량 유량 | kg/s | 선택 |  |
+| `actualVolumetricFlow` | 체적 유량 | m³/s | 선택 |  |
+| `density` | 밀도 | kg/m³ | 선택 |  |
+| `fluid` | 텍스트 | – | 선택 | `water`, `air` |
+| `specificHeat` | 비열 | J/(kg·K) | 선택 |  |
 | `inletTemperature` | 온도 | K | 필수 |  |
 | `outletTemperature` | 온도 | K | 필수 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
+| `massFlowUsed` | 질량 유량 | kg/s |
+| `specificHeatUsed` | 비열 | J/(kg·K) |
 | `heatToFluid` | 동력 | W |
 
 **가정**
@@ -1216,6 +1338,7 @@ y_{\mathrm{sat}}=p_{\mathrm{sat}}/P
 - 단상 정상유동이며 정압 비열은 일정하거나 지정한 온도 범위의 평균값입니다.
 - 유체가 얻는 열을 양수로 정의합니다. MIT 원문의 벽으로 전달되는 열은 반대 부호입니다.
 - 운동·위치 에너지 변화와 상변화, 축일·전기일 등 별도 일률은 무시합니다.
+- massFlow를 주거나, actualVolumetricFlow를 density와 함께 주세요. density 대신 fluid(water 또는 air)를 주면 입구 온도(약 1 atm)에서의 밀도를 fluid.water-air-properties.v1에서 읽습니다. specificHeat도 같은 표에서 입구와 출구 온도의 평균값으로 읽을 수 있으며, 값을 직접 주면 그 값을 씁니다.
 
 **적용 조건**
 
@@ -1229,7 +1352,7 @@ y_{\mathrm{sat}}=p_{\mathrm{sat}}/P
 
 - 유체가 얻은 열을 나타내도록 부호를 반대로 한 MIT 정상 유동 열전달 관계식.
 - `SRC-MIT-HEAT-EXCHANGER-01`: https://web.mit.edu/16.unified/www/FALL/thermodynamics/notes/node131.html, 18.5절 식 (18.26), 벽으로의 열전달; 유체의 열은 부호가 반대
-- 기준 테스트: `mit-heat-to-fluid-signed`
+- 기준 테스트: `mit-heat-to-fluid-signed`, `test_heat_to_fluid_from_volumetric_flow_and_fluid_name`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -1237,8 +1360,11 @@ y_{\mathrm{sat}}=p_{\mathrm{sat}}/P
 {
   "formula_id": "fluid.sensible-heat-to-fluid.v1",
   "inputs": {
-    "massFlow": "? kg/s",
-    "specificHeat": "? J/(kg·K)",
+    "massFlow": "? kg/s  (optional)",
+    "actualVolumetricFlow": "? L/min  (optional)",
+    "density": "? kg/m³  (optional)",
+    "fluid": "water | air  (optional)",
+    "specificHeat": "? J/(kg·K)  (optional)",
     "inletTemperature": "? K",
     "outletTemperature": "? K"
   }
@@ -1262,8 +1388,9 @@ Q=C_d\frac{\pi d^2}{4}\sqrt{\frac{2\Delta P}{\rho}}
 |---|---|---|---|---|
 | `orificeDiameter` | 길이 | m | 필수 |  |
 | `dischargeCoefficient` | 비율 | – | 필수 |  |
-| `pressureDrop` | 압력 | Pa (differential) | 필수 |  |
-| `fluidDensity` | 밀도 | kg/m³ | 필수 |  |
+| `pressureDrop` | 압력 | Pa (differential) | 선택 |  |
+| `headDrop` | 길이 | m | 선택 |  |
+| `fluidDensity` | 밀도 | kg/m³ | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -1275,6 +1402,7 @@ Q=C_d\frac{\pi d^2}{4}\sqrt{\frac{2\Delta P}{\rho}}
 - Cd는 이 식의 형상·압력 탭 위치·유동 및 측정 조건에 적합하게 실험 또는 지정한 유출계수입니다. 어떤 보정이 계수에 포함되는지 확인합니다.
 - 접근유속 및 지름비 β 보정이 중요하면 이 단순식을 적용하지 말고 해당 조건에 맞는 별도 오리피스 모델과 보정을 사용합니다.
 - 이 함수는 1/sqrt(1−β⁴) 보정이나 ISO 오리피스 유량계를 자동으로 구현하지 않으며, 압축성·기포 발생·캐비테이션·점도 및 설치 영향도 검증하지 않습니다.
+- pressureDrop을 fluidDensity와 함께 주거나, 오리피스 앞뒤의 수두 headDrop h를 흐르는 액체 기준 미터로 주세요(예: 자유 배출구 위의 탱크 수위). 이때 ΔP/ρ = g·h, Q = Cd·A·√(2·g·h)이므로 밀도가 필요 없습니다. 압력 단위로 쓴 수주(mH2O(d))는 1 m당 9806.65 Pa로 보고 fluidDensity가 필요합니다.
 
 **적용 조건**
 
@@ -1290,7 +1418,7 @@ Q=C_d\frac{\pi d^2}{4}\sqrt{\frac{2\Delta P}{\rho}}
 
 - 지정한 유출계수와 유효 차압으로 구한 단일 오리피스 비압축성 실제 유량.
 - `SRC-USBR-ORIFICE-FLOW-01`: https://www.usbr.gov/tsc/techreferences/mands/wmm/chap14_03.html, 식 14-2b
-- 기준 테스트: `usbr-single-orifice-flow`
+- 기준 테스트: `usbr-single-orifice-flow`, `test_orifice_flow_from_a_liquid_head`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -1300,8 +1428,9 @@ Q=C_d\frac{\pi d^2}{4}\sqrt{\frac{2\Delta P}{\rho}}
   "inputs": {
     "orificeDiameter": "? mm",
     "dischargeCoefficient": "?",
-    "pressureDrop": "? kPa(d)",
-    "fluidDensity": "? kg/m³"
+    "pressureDrop": "? kPa(d)  (optional)",
+    "headDrop": "? mm  (optional)",
+    "fluidDensity": "? kg/m³  (optional)"
   }
 }
 ```
@@ -1427,14 +1556,14 @@ Q[\mathrm{US\ gal/min}]=C_v\sqrt{\Delta P[\mathrm{psi}]/G}
 </details>
 
 <a id="fluidwater-air-propertiesv1"></a>
-### 물·공기 물성치: 온도별 밀도와 점도 (1 atm) (Water and air properties: density and viscosity against temperature (1 atm))
+### 물·공기 물성치: 온도별 밀도·점도·비열 (1 atm) (Water and air properties: density, viscosity and specific heat against temperature (1 atm))
 
 `fluid.water-air-properties.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
 
-대기압에서 액체 물(0~100 °C) 또는 건조 공기(-25~200 °C)의 밀도, 점성계수, 동점성계수를 출처가 있는 표에서 선형 보간해 구합니다. Reynolds 수와 압력손실 공식에 바로 연결할 수 있습니다.
+대기압에서 액체 물(0~100 °C) 또는 건공기(-25~200 °C)의 밀도, 점성계수, 동점성계수와 정압비열을 출처 표에서 선형 보간해 구하며, 레이놀즈 수·압력 강하·가열 공식에 바로 연결할 수 있습니다.
 
 ```math
-\rho(T),\ \mu(T)\ \text{interpolated},\quad \nu=\frac{\mu}{\rho}
+\rho(T),\ \mu(T),\ c_p(T)\ \text{interpolated},\quad \nu=\frac{\mu}{\rho}
 ```
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
@@ -1447,12 +1576,14 @@ Q[\mathrm{US\ gal/min}]=C_v\sqrt{\Delta P[\mathrm{psi}]/G}
 | `density` | 밀도 | kg/m³ |
 | `dynamicViscosity` | 점성계수 | Pa·s |
 | `kinematicViscosity` | 동점성계수 | m²/s |
+| `specificHeat` | 비열 | J/(kg·K) |
 
 **가정**
 
 - 물은 NIST WebBook의 0.101325 MPa 순수 액체 물 값(IAPWS-95, 점도는 IAPWS 2008)을 1 K 간격으로 씁니다. 1 atm에서 물은 99.97 °C에서 끓으므로 100 °C 행은 0.102 MPa의 액체 값입니다. 0.01 °C 미만에서는 표의 첫 구간을 씁니다.
 - 공기는 Engineering ToolBox 표의 1 atm(101.325 kPa) 건조 공기입니다. 밀도는 절대압에 비례하므로(이상기체) 다른 압력에서는 비례 환산하고, 점도는 압력에 따라 거의 변하지 않습니다. 습도는 반영하지 않습니다.
 - 표의 행 사이 값은 선형 보간값이며, kinematicViscosity는 같은 온도의 dynamicViscosity를 density로 나눈 값입니다.
+- specificHeat은 정압비열 cp입니다. 물은 같은 NIST 행(IAPWS-95), 건공기는 1 bar의 Engineering ToolBox 표(127 °C 아래는 약 20 K 간격, 그 위는 227 °C 행)에서 가져오며, 공기의 cp는 1 bar와 1 atm 사이에서 거의 변하지 않습니다. fluid.batch-heating.v1이나 fluid.sensible-heat-to-fluid.v1에 연결하십시오.
 - density, dynamicViscosity, kinematicViscosity를 Reynolds 수와 압력손실 공식에 연결해 쓰십시오. 예: fluid.circular-pipe-reynolds-dynamic-viscosity.v1, fluid.darcy-weisbach-pressure-drop.v1.
 
 **적용 조건**
@@ -1467,11 +1598,13 @@ Q[\mathrm{US\ gal/min}]=C_v\sqrt{\Delta P[\mathrm{psi}]/G}
 
 **근거**
 
-- 대기압에서의 밀도와 점성계수 표를 선형 보간하고, 동점성계수는 같은 온도에서 ν = μ/ρ로 구합니다. 물은 NIST WebBook 값(IAPWS-95, 점도는 IAPWS 2008 식), 건조 공기는 Engineering ToolBox 표 값이며, 공기는 이상기체 법칙과 Sutherland 식으로 대조했습니다.
+- 대기압에서의 밀도, 점성계수, 정압비열 표를 선형 보간하고, 동점성계수는 같은 온도에서 ν = μ/ρ로 구합니다. 물은 NIST WebBook(IAPWS-95와 IAPWS 2008 점도식), 건공기는 Engineering ToolBox 표에서 가져왔고 이상기체 법칙과 Sutherland 법칙으로 확인했습니다.
 - `SRC-NIST-WEBBOOK-WATER-01`: https://webbook.nist.gov/cgi/fluid.cgi?Action=Load&ID=C7732185&Type=IsoBar&Digits=5&P=0.101325&THigh=99&TLow=1&TInc=1&RefState=DEF&TUnit=C&PUnit=MPa&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=Pa*s&STUnit=N%2Fm, 0.101325 MPa 등압 데이터, 1~99 °C, 1 K 간격. 0.01 °C 행(같은 등압선)과 100 °C 행(0.102 MPa 액체, 등온선)도 같은 방법으로 읽음
 - `SRC-ETB-AIR-DENSITY-01`: https://www.engineeringtoolbox.com/air-density-specific-weight-d_600.html, 'Density and specific weight of air at 1 atmosphere pressure' 표, °C 행
 - `SRC-ETB-AIR-VISCOSITY-01`: https://www.engineeringtoolbox.com/air-absolute-kinematic-viscosity-d_601.html, 1 bara 공기의 점성계수·동점성계수 표, °C 행
-- 기준 테스트: `test_water_rows_and_interpolation`, `test_air_rows_match_ideal_gas_and_sutherland`, `test_properties_chain_into_reynolds`
+- `SRC-NIST-WEBBOOK-WATER-01`: https://webbook.nist.gov/cgi/fluid.cgi?Action=Load&ID=C7732185&Type=IsoBar&Digits=5&P=0.101325&THigh=99&TLow=1&TInc=1&RefState=DEF&TUnit=C&PUnit=MPa&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=Pa*s&STUnit=N%2Fm, 같은 행의 Cp 열, 0.01~100 °C
+- `SRC-ETB-AIR-CP-01`: https://www.engineeringtoolbox.com/air-specific-heat-capacity-d_705.html, 'Specific heat of air at 1 bar' 표, 정압비열 Cp(kJ/kg K), 240~500 K 행
+- 기준 테스트: `test_water_rows_and_interpolation`, `test_air_rows_match_ideal_gas_and_sutherland`, `test_properties_chain_into_reynolds`, `test_water_air_specific_heat_rows`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 

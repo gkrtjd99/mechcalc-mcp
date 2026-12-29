@@ -6,7 +6,6 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..values import text_value
 from .design_common import (
     choice,
@@ -23,6 +22,7 @@ from .design_common import (
     step,
     text_output,
 )
+from .helpers import register_formula
 
 PRESSURE_MODELS = ["uniform-wear", "uniform-pressure"]
 
@@ -50,6 +50,45 @@ def _optional_positive(inputs: dict[str, Any], name: str, kind: str) -> float | 
     if inputs.get(name) is None:
         return None
     return read(inputs, name, kind)
+
+
+def _clutch_pressure(
+    inputs: dict[str, Any], outer: float, inner: float, model: str
+) -> tuple[float, float | None]:
+    """(peak pressure pa, axial force or None): maximumPressure, or the axial (actuating) force
+    axialForce turned back into the peak pressure by the same pressure model."""
+    has_pressure = inputs.get("maximumPressure") is not None
+    has_force = inputs.get("axialForce") is not None
+    if has_pressure and has_force:
+        raise num.InputRangeError("Give maximumPressure or axialForce, not both.")
+    if has_pressure:
+        return read(inputs, "maximumPressure", "stress"), None
+    if not has_force:
+        raise num.InputRangeError(
+            "Give maximumPressure (the lining's peak pressure) or axialForce (the clamping force)."
+        )
+    force = read(inputs, "axialForce", "force")
+    if model == "uniform-wear":
+        return 2 * force / (math.pi * inner * (outer - inner)), force
+    return 4 * force / (math.pi * (outer**2 - inner**2)), force
+
+
+AXIAL_FORCE_ASSUMPTION = (
+    "axialForce, the axial (actuating, clamping) force, may be given instead of maximumPressure: "
+    "the peak pressure it gives under the chosen pressure model is returned as "
+    "maximumPressureUsed (compare it with the lining's allowable pressure), and the torque "
+    "follows from it. frictionFacesNeeded is then counted at that force."
+)
+
+
+def _pressure_used(
+    outputs: dict[str, Any], steps: list[dict[str, Any]], pa: float, given: float | None, model: str
+) -> None:
+    if given is None:
+        return
+    outputs["maximumPressureUsed"] = out("stress", pa, "MPa")
+    expression = "2F/(π·d·(D − d))" if model == "uniform-wear" else "4F/(π·(D² − d²))"
+    steps.insert(0, step(f"maximumPressureUsed ({model})", expression, "stress", pa, "MPa"))
 
 
 def _required_torque_outputs(
@@ -80,9 +119,9 @@ def _required_torque_outputs(
 def _disc_clutch(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     outer, inner = _diameters(inputs)
     f = _friction(inputs)
-    pa = read(inputs, "maximumPressure", "stress")
     faces = read_optional(inputs, "frictionFaces", "count", 2.0)
     model = read_choice(inputs, "pressureModel", PRESSURE_MODELS)
+    pa, given_force = _clutch_pressure(inputs, outer, inner, model)
     required = _optional_positive(inputs, "requiredTorque", "torque")
     if faces < 1 or faces != int(faces):
         raise num.InputRangeError("frictionFaces must be a whole number of at least 1.")
@@ -110,6 +149,7 @@ def _disc_clutch(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]
         step("torquePerFace", "f·F·Rf", "torque", per_face, "N·m"),
         step("torqueCapacity", "N·f·F·Rf", "torque", torque, "N·m"),
     ]
+    _pressure_used(outputs, steps, pa, given_force, model)
     _required_torque_outputs(outputs, steps, required, torque, per_face, force / torque)
     trace = (
         f"T = {faces:g}·{f:g}·{shown('force', force, 'N')}·{shown('length', radius, 'mm')}"
@@ -150,6 +190,7 @@ register_formula(
             "frictionFaces N is the number of sliding interfaces: 2 for a single plate clamped between flywheel and pressure plate, n1 + n2 − 1 for a pack of n1 driving and n2 driven plates. The clamping force is the same for every face.",
             "Use the dynamic (slipping) friction coefficient of the lining pair, dry or in oil, and the maximum pressure allowed for the lining. Under uniform wear the torque for a given D is greatest near d = 0.577·D.",
             "requiredTorque is optional: when given, the formula returns the clamping force needed for it, the number of faces needed at maximum pressure (round up to the next whole number) and the capacity margin.",
+            AXIAL_FORCE_ASSUMPTION,
             "Engagement energy and temperature rise are not included; check them with brake.slip-energy-temperature-rise.v1. Spline friction, spring force loss with wear and torque peaks at engagement are not included.",
         ],
         "contract": contract(),
@@ -157,7 +198,8 @@ register_formula(
             "outerDiameter": quantity("length", "m"),
             "innerDiameter": quantity("length", "m"),
             "frictionCoefficient": quantity("ratio", "1"),
-            "maximumPressure": quantity("stress", "Pa"),
+            "maximumPressure": quantity("stress", "Pa", required=False),
+            "axialForce": quantity("force", "N", required=False),
             "frictionFaces": optional_quantity("count", "1", 2),
             "pressureModel": _choice_with_default(PRESSURE_MODELS, "uniform-wear"),
             "requiredTorque": quantity("torque", "N·m", required=False),
@@ -170,6 +212,7 @@ register_formula(
             "requiredActuatingForce": quantity("force", "N", required=False),
             "frictionFacesNeeded": quantity("ratio", "1", required=False),
             "torqueSafetyFactor": quantity("ratio", "1", required=False),
+            "maximumPressureUsed": quantity("stress", "Pa", required=False),
         },
         "calculate": _disc_clutch,
     }
@@ -183,8 +226,8 @@ def _cone_clutch(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]
     outer, inner = _diameters(inputs)
     alpha = read(inputs, "coneHalfAngle", "angle")
     f = _friction(inputs)
-    pa = read(inputs, "maximumPressure", "stress")
     model = read_choice(inputs, "pressureModel", PRESSURE_MODELS)
+    pa, given_force = _clutch_pressure(inputs, outer, inner, model)
     required = _optional_positive(inputs, "requiredTorque", "torque")
     if alpha >= math.pi / 2:
         raise num.InputRangeError("coneHalfAngle must be above 0° and below 90°.")
@@ -210,6 +253,7 @@ def _cone_clutch(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]
         step("torqueCapacity", torque_text, "torque", torque, "N·m"),
         step("coneFaceWidth", "(D − d)/(2·sin α)", "length", face, "mm"),
     ]
+    _pressure_used(outputs, steps, pa, given_force, model)
     _required_torque_outputs(outputs, steps, required, torque, None, force / torque)
     trace = (
         f"T = {shown('torque', torque, 'N·m')} at F = {shown('force', force, 'N')}"
@@ -246,6 +290,7 @@ register_formula(
             "Uniform wear (the default, for run-in linings) puts the peak pressure maximumPressure at the small diameter; uniform pressure (new linings) keeps it constant. Uniform wear gives the lower torque.",
             "actuatingForce is the axial force that keeps the cone engaged at maximumPressure while it carries the torque. Pushing the cone in while it is slipping needs a larger force because friction then also acts along the face; that engagement force is not computed. Small cone angles cut the axial force but make the cone harder to release.",
             "requiredTorque is optional: when given, the formula returns the axial force needed for it and the capacity margin.",
+            "axialForce, the axial force that holds the cone engaged, may be given instead of maximumPressure: the peak pressure it gives under the chosen pressure model is returned as maximumPressureUsed (compare it with the lining's allowable pressure), and the torque follows from it.",
             "Engagement energy and temperature rise are not included; check them with brake.slip-energy-temperature-rise.v1.",
         ],
         "contract": contract(),
@@ -254,7 +299,8 @@ register_formula(
             "innerDiameter": quantity("length", "m"),
             "coneHalfAngle": quantity("angle", "rad"),
             "frictionCoefficient": quantity("ratio", "1"),
-            "maximumPressure": quantity("stress", "Pa"),
+            "maximumPressure": quantity("stress", "Pa", required=False),
+            "axialForce": quantity("force", "N", required=False),
             "pressureModel": _choice_with_default(PRESSURE_MODELS, "uniform-wear"),
             "requiredTorque": quantity("torque", "N·m", required=False),
         },
@@ -264,6 +310,7 @@ register_formula(
             "coneFaceWidth": quantity("length", "m"),
             "requiredActuatingForce": quantity("force", "N", required=False),
             "torqueSafetyFactor": quantity("ratio", "1", required=False),
+            "maximumPressureUsed": quantity("stress", "Pa", required=False),
         },
         "calculate": _cone_clutch,
     }
@@ -296,25 +343,29 @@ def _band_steps(ratio: float, tight: float, slack: float) -> list[dict[str, Any]
 def _band_brake(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     ratio, tight, slack = _band_tensions(inputs)
     diameter = read(inputs, "drumDiameter", "length")
-    pa = read(inputs, "allowableLiningPressure", "stress")
+    pa = _optional_positive(inputs, "allowableLiningPressure", "stress")
     stress = _optional_positive(inputs, "allowableBandStress", "stress")
-    width = 2 * tight / (diameter * pa)
+    if pa is None and stress is not None:
+        raise num.InputRangeError(
+            "allowableBandStress gives the thickness of the band width, which needs "
+            "allowableLiningPressure: give it too."
+        )
     outputs = {
         "tightSideTension": out("force", tight, "N"),
         "slackSideTension": out("force", slack, "N"),
         "tensionRatio": out("ratio", ratio, "1"),
-        "minimumBandWidth": out("length", width, "mm"),
     }
     steps = _band_steps(ratio, tight, slack)
-    steps.append(step("minimumBandWidth", "2·T1/(D·pa)", "length", width, "mm"))
-    if stress is not None:
-        thickness = tight / (width * stress)
-        outputs["minimumBandThickness"] = out("length", thickness, "mm")
-        steps.append(step("minimumBandThickness", "T1/(b·σa)", "length", thickness, "mm"))
-    trace = (
-        f"T1 = {shown('force', tight, 'N')}, T2 = {shown('force', slack, 'N')}"
-        f", b = {shown('length', width, 'mm')}"
-    )
+    trace = f"T1 = {shown('force', tight, 'N')}, T2 = {shown('force', slack, 'N')}"
+    if pa is not None:
+        width = 2 * tight / (diameter * pa)
+        outputs["minimumBandWidth"] = out("length", width, "mm")
+        steps.append(step("minimumBandWidth", "2·T1/(D·pa)", "length", width, "mm"))
+        trace += f", b = {shown('length', width, 'mm')}"
+        if stress is not None:
+            thickness = tight / (width * stress)
+            outputs["minimumBandThickness"] = out("length", thickness, "mm")
+            steps.append(step("minimumBandThickness", "T1/(b·σa)", "length", thickness, "mm"))
     return result(outputs, steps, trace)
 
 
@@ -348,6 +399,7 @@ register_formula(
             "Flexible band with a continuous lining wrapped through wrapAngle θ on a drum of diameter D; the band's own bending stiffness and centrifugal effects are ignored. The friction coefficient is the slipping value.",
             "The peak lining pressure is at the tight end and equals 2·T1/(b·D); minimumBandWidth is the band width at which that peak equals allowableLiningPressure.",
             "allowableBandStress is optional: when given, minimumBandThickness = T1/(b·σa) for a plain steel band of that width. Rivet or pin holes at the band ends are not deducted.",
+            "allowableLiningPressure is optional: without it only the band tensions are given, and minimumBandWidth and minimumBandThickness are left out.",
             "The lever force and self-locking check are in brake.band-lever-force.v1. Heat from a stop is checked with brake.slip-energy-temperature-rise.v1.",
             "Not for band-and-block brakes with separate blocks, whose tension ratio follows a different law.",
         ],
@@ -357,14 +409,14 @@ register_formula(
             "drumDiameter": quantity("length", "m"),
             "wrapAngle": quantity("angle", "rad"),
             "frictionCoefficient": quantity("ratio", "1"),
-            "allowableLiningPressure": quantity("stress", "Pa"),
+            "allowableLiningPressure": quantity("stress", "Pa", required=False),
             "allowableBandStress": quantity("stress", "Pa", required=False),
         },
         "outputs": {
             "tightSideTension": quantity("force", "N"),
             "slackSideTension": quantity("force", "N"),
             "tensionRatio": quantity("ratio", "1"),
-            "minimumBandWidth": quantity("length", "m"),
+            "minimumBandWidth": quantity("length", "m", required=False),
             "minimumBandThickness": quantity("length", "m", required=False),
         },
         "calculate": _band_brake,
@@ -482,42 +534,54 @@ def _short_shoe(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     torque = read(inputs, "brakingTorque", "torque")
     diameter = read(inputs, "drumDiameter", "length")
     mu = _friction(inputs)
-    contact = read(inputs, "contactAngle", "angle")
-    width = read(inputs, "shoeWidth", "length")
-    lever = read(inputs, "leverLength", "length")
-    x = read(inputs, "normalForceArm", "length")
+    contact = _optional_positive(inputs, "contactAngle", "angle")
+    width = _optional_positive(inputs, "shoeWidth", "length")
+    lever = _optional_positive(inputs, "leverLength", "length")
+    x = _optional_positive(inputs, "normalForceArm", "length")
     a = read_optional(inputs, "frictionForceArm", "length", 0.0)
     action = read_choice(inputs, "frictionAction", FRICTION_ACTIONS)
-    if contact > math.pi:
+    if (lever is None) != (x is None):
+        missing = "normalForceArm" if x is None else "leverLength"
+        raise num.InputRangeError(
+            f"The lever force needs leverLength and normalForceArm together: give {missing} too."
+        )
+    if contact is not None and contact > math.pi:
         raise num.InputRangeError("contactAngle must be above 0° and at most 180°.")
-    half = contact / 2
-    mu_eq = 4 * mu * math.sin(half) / (2 * half + math.sin(2 * half))
     radius = diameter / 2
     friction = torque / radius
+    if contact is None:
+        mu_eq = mu
+        mu_text = "μ (short shoe, no contactAngle)"
+    else:
+        half = contact / 2
+        mu_eq = 4 * mu * math.sin(half) / (2 * half + math.sin(2 * half))
+        mu_text = "4μ·sin θ0/(2θ0 + sin 2θ0)"
     normal = friction / mu_eq
-    sign = 1 if action == "de-energising" else -1
-    force = normal * (x + sign * mu_eq * a) / lever
-    peak = normal / (radius * width * (half + math.sin(2 * half) / 2))
-    locking = force <= 0
     outputs = {
         "equivalentFrictionCoefficient": out("ratio", mu_eq, "1"),
         "frictionForce": out("force", friction, "N"),
         "normalForce": out("force", normal, "N"),
-        "leverForce": out("force", force, "N"),
-        "selfLocking": text_value("yes" if locking else "no"),
-        "peakLiningPressure": out("stress", peak, "MPa"),
     }
-    op = "+" if sign > 0 else "−"
     steps = [
-        step("equivalentFrictionCoefficient", "4μ·sin θ0/(2θ0 + sin 2θ0)", "ratio", mu_eq, "1"),
+        step("equivalentFrictionCoefficient", mu_text, "ratio", mu_eq, "1"),
         step("frictionForce", "T/R", "force", friction, "N"),
         step("normalForce", "F/μ'", "force", normal, "N"),
-        step(f"leverForce ({action})", f"N·(x {op} μ'·a)/l", "force", force, "N"),
-        step("peakLiningPressure", "N/(R·b·(θ0 + ½·sin 2θ0))", "stress", peak, "MPa"),
     ]
-    trace = f"N = {shown('force', normal, 'N')}, P = {shown('force', force, 'N')}" + (
-        " (self-locking)" if locking else ""
-    )
+    trace = f"N = {shown('force', normal, 'N')}"
+    if lever is not None and x is not None:
+        sign = 1 if action == "de-energising" else -1
+        force = normal * (x + sign * mu_eq * a) / lever
+        locking = force <= 0
+        outputs["leverForce"] = out("force", force, "N")
+        outputs["selfLocking"] = text_value("yes" if locking else "no")
+        op = "+" if sign > 0 else "−"
+        steps.append(step(f"leverForce ({action})", f"N·(x {op} μ'·a)/l", "force", force, "N"))
+        trace += f", P = {shown('force', force, 'N')}" + (" (self-locking)" if locking else "")
+    if contact is not None and width is not None:
+        half = contact / 2
+        peak = normal / (radius * width * (half + math.sin(2 * half) / 2))
+        outputs["peakLiningPressure"] = out("stress", peak, "MPa")
+        steps.append(step("peakLiningPressure", "N/(R·b·(θ0 + ½·sin 2θ0))", "stress", peak, "MPa"))
     return result(outputs, steps, trace)
 
 
@@ -553,16 +617,17 @@ register_formula(
             "frictionAction says whether the drum's friction on the shoe turns the lever away from the drum (de-energising, P = N·(x + μ'a)/l) or towards it (self-energising, P = N·(x − μ'a)/l). A self-energising brake with x ≤ μ'·a is self-locking (selfLocking = yes): it grabs with no lever force and only works as a one-way backstop.",
             "For a double-shoe brake run the formula once per shoe with that shoe's share of the torque (the two shoes see opposite friction actions) and add the results. Long pivoted shoes (contact over about 90°) need the pivoted-shoe analysis, which is not covered here.",
             "peakLiningPressure is the cosine-distribution peak at the shoe centre; compare it with the lining's allowable pressure.",
+            "contactAngle, shoeWidth, leverLength and normalForceArm are optional. Without contactAngle the shoe is taken as short, μ' = μ (the corrected value is within about 3 % of μ up to 45° of contact), and peakLiningPressure is left out; without shoeWidth peakLiningPressure is left out; without leverLength and normalForceArm (given together) leverForce and selfLocking are left out and the friction and normal forces are still given.",
         ],
         "contract": contract(),
         "inputs": {
             "brakingTorque": quantity("torque", "N·m"),
             "drumDiameter": quantity("length", "m"),
             "frictionCoefficient": quantity("ratio", "1"),
-            "contactAngle": quantity("angle", "rad"),
-            "shoeWidth": quantity("length", "m"),
-            "leverLength": quantity("length", "m"),
-            "normalForceArm": quantity("length", "m"),
+            "contactAngle": quantity("angle", "rad", required=False),
+            "shoeWidth": quantity("length", "m", required=False),
+            "leverLength": quantity("length", "m", required=False),
+            "normalForceArm": quantity("length", "m", required=False),
             "frictionForceArm": optional_quantity("length", "m", 0),
             "frictionAction": choice(FRICTION_ACTIONS),
         },
@@ -570,9 +635,9 @@ register_formula(
             "equivalentFrictionCoefficient": quantity("ratio", "1"),
             "frictionForce": quantity("force", "N"),
             "normalForce": quantity("force", "N"),
-            "leverForce": quantity("force", "N"),
-            "selfLocking": text_output(),
-            "peakLiningPressure": quantity("stress", "Pa"),
+            "leverForce": quantity("force", "N", required=False),
+            "selfLocking": {**text_output(), "required": False},
+            "peakLiningPressure": quantity("stress", "Pa", required=False),
         },
         "calculate": _short_shoe,
     }
@@ -588,7 +653,7 @@ def _slip_energy(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]
     operation = read_choice(inputs, "operation", OPERATIONS)
     inertia = read(inputs, "inertia", "inertia")
     w1 = read(inputs, "initialSpeed", "angularSpeed", minimum="any")
-    mass = read(inputs, "heatedMass", "mass")
+    mass = _optional_positive(inputs, "heatedMass", "mass")
     heat = read_optional(inputs, "specificHeat", "specificHeat", 500.0)
     torque = _optional_positive(inputs, "slipTorque", "torque")
     if heat <= 0:
@@ -612,15 +677,12 @@ def _slip_energy(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]
         energy = reduced * (w1 - w2) ** 2 / 2
         expression = "I1·I2·(ω1 − ω2)²/(2·(I1 + I2))"
         slip_time = None if torque is None else reduced * abs(w1 - w2) / torque
-    rise = energy / (mass * heat)
-    outputs = {
-        "dissipatedEnergy": out("energy", energy, "J"),
-        "temperatureRise": out("temperatureDifference", rise, "K"),
-    }
-    steps = [
-        step(f"dissipatedEnergy ({operation})", expression, "energy", energy, "J"),
-        step("temperatureRise", "E/(m·c)", "temperatureDifference", rise, "K"),
-    ]
+    outputs = {"dissipatedEnergy": out("energy", energy, "J")}
+    steps = [step(f"dissipatedEnergy ({operation})", expression, "energy", energy, "J")]
+    rise = None if mass is None else energy / (mass * heat)
+    if rise is not None:
+        outputs["temperatureRise"] = out("temperatureDifference", rise, "K")
+        steps.append(step("temperatureRise", "E/(m·c)", "temperatureDifference", rise, "K"))
     if slip_time is not None:
         outputs["slipTime"] = out("time", slip_time, "s")
         outputs["averageSlipPower"] = out("power", energy / slip_time, "W")
@@ -628,10 +690,9 @@ def _slip_energy(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]
             step("slipTime", "I·Δω/T (I1·I2/(I1 + I2) for a clutch)", "time", slip_time, "s")
         )
         steps.append(step("averageSlipPower", "E/t", "power", energy / slip_time, "W"))
-    trace = (
-        f"E = {shown('energy', energy, 'J')}; ΔT = E/(m·c) = "
-        f"{shown('temperatureDifference', rise, 'K')}"
-    )
+    trace = f"E = {shown('energy', energy, 'J')}"
+    if rise is not None:
+        trace += f"; ΔT = E/(m·c) = {shown('temperatureDifference', rise, 'K')}"
     return result(outputs, steps, trace)
 
 
@@ -666,6 +727,7 @@ register_formula(
             "clutch: inertia I1 at initialSpeed engages inertia I2 at secondSpeed (default 0) until both turn together; drive and load torques during the slip are ignored, so the motor's energy input during slip is not counted.",
             "temperatureRise is a single, adiabatic temperature rise of heatedMass (the drum, disc or plates that absorb the heat) with specificHeat c, default 500 J/(kg·K) for steel and cast iron. Surface flash temperatures are higher; cooling between repeated stops is not included, so for frequent stops compare the mean power with the brake's cooling.",
             "slipTorque is optional: with a constant slip torque the formula also gives the slip time and mean slip power.",
+            "heatedMass is optional: without it only the energy (and, with slipTorque, the slip time and power) is given and temperatureRise is left out.",
         ],
         "contract": contract(),
         "inputs": {
@@ -687,13 +749,13 @@ register_formula(
                 required=False,
                 default={"kind": "literal", "value": 0},
             ),
-            "heatedMass": quantity("mass", "kg"),
+            "heatedMass": quantity("mass", "kg", required=False),
             "specificHeat": optional_quantity("specificHeat", "J/(kg·K)", 500),
             "slipTorque": quantity("torque", "N·m", required=False),
         },
         "outputs": {
             "dissipatedEnergy": quantity("energy", "J"),
-            "temperatureRise": quantity("temperatureDifference", "K"),
+            "temperatureRise": quantity("temperatureDifference", "K", required=False),
             "slipTime": quantity("time", "s", required=False),
             "averageSlipPower": quantity("power", "W", required=False),
         },

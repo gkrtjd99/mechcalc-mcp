@@ -120,7 +120,10 @@ Motor torque of a directly driven ball screw axis while it accelerates: the angu
 | `movingMass` | mass | kg | required |  |
 | `lead` | length | m | required |  |
 | `efficiency` | ratio | – | required |  |
-| `linearAcceleration` | acceleration | m/s² | required |  |
+| `linearAcceleration` | acceleration | m/s² | optional |  |
+| `accelerationTime` | time | s | optional |  |
+| `linearSpeed` | speed | m/s | optional |  |
+| `motorAngularSpeed` | angularSpeed | rad/s | optional |  |
 | `frictionCoefficient` | ratio | – | optional |  |
 | `frictionForce` | force | N | optional |  |
 | `externalForce` | force | N | optional; default 0 N |  |
@@ -134,6 +137,9 @@ Motor torque of a directly driven ball screw axis while it accelerates: the angu
 
 | Output | Quantity | Unit |
 |---|---|---|
+| `linearSpeed` | speed | m/s |
+| `motorAngularSpeed` | angularSpeed | rad/s |
+| `linearAcceleration` | acceleration | m/s² |
 | `angularAcceleration` | angularAcceleration | rad/s² |
 | `frictionForce` | force | N |
 | `axialForce` | force | N |
@@ -152,8 +158,9 @@ Motor torque of a directly driven ball screw axis while it accelerates: the angu
 - Screw driven directly or through a rigid coupling (no gear stage); for a reduction, reflect the load to the motor first (servo.inertia-ratio.v1, gearbox.kinematics.v1).
 - Give at most one of frictionCoefficient μ (guide friction, Ff = μ·m·g) or frictionForce; without either the guide friction is 0. externalForce (default 0) is any other axial force, such as a cutting or pressing force; for a vertical axis put the weight m·g there and leave friction out.
 - The load torque is divided by the screw efficiency η (0.9 to 0.95 for ball screws), as in the THK and NSK catalogues; the inertia torque of the moving mass is not, so the result matches their equations rather than ballscrew.load-torque.v2 with accelerationForce.
-- Give exactly one of screwInertia Js or screwDiameter with screwLength; the latter treats the shaft as a solid cylinder of its nominal diameter, π·ρ·D⁴·L/32, with screwDensity defaulting to 7850 kg/m³ for steel. couplingInertia and motorInertia default to 0; add the motor rotor inertia to get the motor's own share.
+- At constant speed (linearAcceleration 0) the screw inertia is not needed: without screwInertia or screwDiameter and screwLength the result is the load torque, with the inertia torques 0 and screwInertia and totalInertia left out. When the axis accelerates, give exactly one of screwInertia Js or screwDiameter with screwLength; the latter treats the shaft as a solid cylinder of its nominal diameter, π·ρ·D⁴·L/32, with screwDensity defaulting to 7850 kg/m³ for steel. couplingInertia and motorInertia default to 0; add the motor rotor inertia to get the motor's own share.
 - preloadTorque (default 0) is the nut preload torque plus any support-bearing and seal friction, added to the load torque. decelerationTorque is negative when the drive must brake.
+- Instead of linearAcceleration, give accelerationTime with the top speed, as linearSpeed or as motorAngularSpeed (rpm of the screw, v = n·Ph); the acceleration is then a = v/t, constant from rest to the top speed, and is reported as linearAcceleration. A speed given alone is converted to the other (n = v/Ph) and reported; it does not change the torques.
 
 **Applies when**
 
@@ -171,7 +178,7 @@ Motor torque of a directly driven ball screw axis while it accelerates: the angu
 - `SRC-THK-BALLSCREW-CAT-01`: https://www.acorn-ind.co.uk/_assets/THK-Ball-Screw.pdf, pp. A15-61 and A15-63, Eqs. (45) to (49), rotational torque and torque for acceleration
 - `SRC-THK-BALLSCREW-CAT-01`: https://www.acorn-ind.co.uk/_assets/THK-Ball-Screw.pdf, p. B15-80, worked example: T1 = 120 N·mm, J = 3.39×10⁻³ kg·m², Tk = 4730 N·mm
 - `SRC-NSK-PRECISION-CAT-01`: https://www.nsk.com/content/dam/nsk/common/catalogs/ctrgPdf/precision/e3162.pdf, pp. B63-B64, Eqs. 26 and 28 to 31, drive torque and moment of inertia of a cylinder
-- Golden tests: `test_ballscrew_acceleration_torque_thk_example`, `test_ballscrew_acceleration_torque_from_screw_size`, `test_ballscrew_acceleration_torque_input_errors`
+- Golden tests: `test_ballscrew_acceleration_torque_thk_example`, `test_ballscrew_acceleration_torque_from_screw_size`, `test_ballscrew_acceleration_torque_input_errors`, `test_ballscrew_torque_constant_speed_needs_no_screw_inertia`, `test_ballscrew_torque_constant_speed_keeps_given_screw_inertia`, `test_ballscrew_torque_still_needs_screw_when_accelerating`, `test_ballscrew_axis_torque_from_motor_speed_and_acceleration_time`, `test_ballscrew_axis_torque_acceleration_input_errors`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -182,7 +189,10 @@ Motor torque of a directly driven ball screw axis while it accelerates: the angu
     "movingMass": "? kg",
     "lead": "? mm",
     "efficiency": "?",
-    "linearAcceleration": "? m/s²",
+    "linearAcceleration": "? m/s²  (optional)",
+    "accelerationTime": "? s  (optional)",
+    "linearSpeed": "? m/s  (optional)",
+    "motorAngularSpeed": "? rpm  (optional)",
     "frictionCoefficient": "?  (optional)",
     "frictionForce": "? N  (optional)",
     "externalForce": "0 N  (optional; default 0 N)",
@@ -216,7 +226,7 @@ P_{1,i}=\eta_2\frac{d_1^4}{\ell_i^2}\times10^4,\quad P_1=\min_i P_{1,i}
 | `supportSpanA` | length | m | required |  |
 | `supportSpanB` | length | m | only when `supportType` = `fixed-fixed` |  |
 | `supportType` | text | – | required | `fixed-free`, `supported-supported`, `fixed-supported`, `fixed-fixed` |
-| `supportCoefficient` | number | – | required |  |
+| `supportCoefficient` | number | – | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -227,7 +237,7 @@ P_{1,i}=\eta_2\frac{d_1^4}{\ell_i^2}\times10^4,\quad P_1=\min_i P_{1,i}
 **Assumptions**
 
 - d₁ and each span are in mm.
-- The support factor is an explicit input that includes the safety policy of the selected source pack.
+- supportCoefficient may be left out: it is then taken from supportType using the THK catalogue table (η₂: fixed-free 1.3, supported-supported 5.0 (NSK; THK lists no such row), fixed-supported 10, fixed-fixed 20). The table value already includes THK's safety factor of 0.5 on the Euler buckling load (do not apply it again); enter supportCoefficient to use another catalogue's value.
 - Enter the installation span over which the compressive load acts.
 
 **Applies when**
@@ -244,7 +254,7 @@ P_{1,i}=\eta_2\frac{d_1^4}{\ell_i^2}\times10^4,\quad P_1=\min_i P_{1,i}
 - Implements the THK simplified buckling equation. Fixed-fixed installations evaluate mounting spans A and B independently and use the lower result.
 - `SRC-BALLSCREW-04`: Buckling Load on the Screw Shaft, equation 5
 - `SRC-BALLSCREW-07`: Fixed-fixed mounting procedure: calculate spans A and B and use the lower permissible load
-- Golden tests: `ballscrew-buckling-load-envelope`, `ballscrew-fixed-fixed-governing-span`
+- Golden tests: `ballscrew-buckling-load-envelope`, `ballscrew-fixed-fixed-governing-span`, `test_buckling_coefficient_from_support_type`, `test_buckling_fixed_fixed_from_table_and_override`, `test_support_tables_already_include_the_catalogue_safety_factors`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -256,7 +266,7 @@ P_{1,i}=\eta_2\frac{d_1^4}{\ell_i^2}\times10^4,\quad P_1=\min_i P_{1,i}
     "supportSpanA": "? mm",
     "supportSpanB": "? mm  (only when supportType = fixed-fixed)",
     "supportType": "fixed-free | supported-supported | fixed-supported | fixed-fixed",
-    "supportCoefficient": "?"
+    "supportCoefficient": "?  (optional)"
   }
 }
 ```
@@ -346,19 +356,23 @@ N_{1,i}=\lambda_2\frac{d_1}{\ell_i^2}\times10^7,\quad N_1=\min_i N_{1,i}
 | `supportSpanA` | length | m | required |  |
 | `supportSpanB` | length | m | only when `supportType` = `fixed-fixed` |  |
 | `supportType` | text | – | required | `fixed-free`, `supported-supported`, `fixed-supported`, `fixed-fixed` |
-| `supportCoefficient` | number | – | required |  |
+| `supportCoefficient` | number | – | optional |  |
+| `operatingSpeed` | angularSpeed | rad/s | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `criticalSpeed` | angularSpeed | rad/s |
 | `governingSpan` | text | – |
 | `spanResults` | object | – |
+| `candidateSpeedMargin` | ratio | – |
+| `candidateVerdict` | text | – |
 
 **Assumptions**
 
 - d₁ and each span are in mm.
-- The support factor is an explicit input that includes the safety policy of the selected source pack.
+- supportCoefficient may be left out: it is then taken from supportType using the THK catalogue table (λ₂: fixed-free 3.4, supported-supported 9.7, fixed-supported 15.1, fixed-fixed 21.9). The table value already includes THK's safety factor of 0.8 on the critical speed (do not apply it again); enter supportCoefficient to use another catalogue's value.
 - The input span is the actual mounting surface distance identified from the installation geometry.
+- operatingSpeed is optional, to check a screw speed already in mind: candidateSpeedMargin = criticalSpeed/operatingSpeed (the allowable speed over the operating speed) and candidateVerdict 'sufficient' when that margin is at least 1, otherwise 'insufficient'. criticalSpeed already includes the safety factor of the coefficient or safetyRatio, so no further factor is applied.
 
 **Applies when**
 
@@ -375,7 +389,7 @@ N_{1,i}=\lambda_2\frac{d_1}{\ell_i^2}\times10^7,\quad N_1=\min_i N_{1,i}
 - Implements the THK simplified critical-speed equation. Fixed-fixed installations evaluate mounting spans A and B independently and use the lower result.
 - `SRC-BALLSCREW-02`: Critical Speed of the Screw Shaft, equation 7
 - `SRC-BALLSCREW-07`: Fixed-fixed mounting procedure: calculate spans A and B and use the lower permissible speed
-- Golden tests: `ballscrew-critical-speed-envelope`, `ballscrew-fixed-fixed-governing-span`
+- Golden tests: `ballscrew-critical-speed-envelope`, `ballscrew-fixed-fixed-governing-span`, `test_critical_speed_coefficient_from_support_type`, `test_critical_speed_fixed_fixed_from_table_uses_lower_span`, `test_critical_speed_explicit_coefficient_overrides_table`, `test_support_tables_already_include_the_catalogue_safety_factors`, `test_ball_screw_critical_speed_check`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -387,7 +401,8 @@ N_{1,i}=\lambda_2\frac{d_1}{\ell_i^2}\times10^7,\quad N_1=\min_i N_{1,i}
     "supportSpanA": "? mm",
     "supportSpanB": "? mm  (only when supportType = fixed-fixed)",
     "supportType": "fixed-free | supported-supported | fixed-supported | fixed-fixed",
-    "supportCoefficient": "?"
+    "supportCoefficient": "?  (optional)",
+    "operatingSpeed": "? rpm  (optional)"
   }
 }
 ```
@@ -413,12 +428,15 @@ N_1=\frac{60\lambda^2}{2\pi\ell^2}\sqrt{\frac{EI}{\gamma A}}\,S
 | `elasticModulus` | stress | Pa | required |  |
 | `density` | density | kg/m³ | required |  |
 | `safetyRatio` | ratio | – | required |  |
+| `operatingSpeed` | angularSpeed | rad/s | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `criticalSpeed` | angularSpeed | rad/s |
 | `undampedCriticalSpeed` | angularSpeed | rad/s |
 | `equivalentSupportCoefficient` | number | – |
+| `candidateSpeedMargin` | ratio | – |
+| `candidateVerdict` | text | – |
 
 **Assumptions**
 
@@ -426,6 +444,7 @@ N_1=\frac{60\lambda^2}{2\pi\ell^2}\sqrt{\frac{EI}{\gamma A}}\,S
 - The cross-section is a solid circle based on the screw shaft root diameter (d₁), and I/A = d₁²/16.
 - S is the safety ratio given explicitly by the selected source pack.
 - The relationship with the abbreviated equation is derived from the mode constant, elastic modulus, density and safety ratio supplied at run time.
+- operatingSpeed is optional, to check a screw speed already in mind: candidateSpeedMargin = criticalSpeed/operatingSpeed (the allowable speed over the operating speed) and candidateVerdict 'sufficient' when that margin is at least 1, otherwise 'insufficient'. criticalSpeed already includes the safety factor of the coefficient or safetyRatio, so no further factor is applied.
 
 **Applies when**
 
@@ -441,7 +460,7 @@ N_1=\frac{60\lambda^2}{2\pi\ell^2}\sqrt{\frac{EI}{\gamma A}}\,S
 - Full transverse-vibration (Rayleigh) form for a uniform shaft, used as the first-principles reference for the condensed coefficient equation.
 - `SRC-BALLSCREW-02`: Critical speed of the screw shaft
 - `SRC-STRUCTURE-01`: Transverse natural frequency of a uniform beam
-- Golden tests: `thk-kr5520a-horizontal-life`, `physics-critical-speed-condensation`
+- Golden tests: `thk-kr5520a-horizontal-life`, `physics-critical-speed-condensation`, `test_ball_screw_critical_speed_check`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -454,7 +473,8 @@ N_1=\frac{60\lambda^2}{2\pi\ell^2}\sqrt{\frac{EI}{\gamma A}}\,S
     "modeCoefficient": "?",
     "elasticModulus": "? MPa",
     "density": "? kg/m³",
-    "safetyRatio": "?"
+    "safetyRatio": "?",
+    "operatingSpeed": "? rpm  (optional)"
   }
 }
 ```
@@ -598,17 +618,22 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 | `additionalMotorSideInertia` | inertia | kg·m² | optional; default 0 kg·m² |  |
 | `lead` | length | m | required |  |
 | `screwEfficiency` | ratio | – | required |  |
-| `gearRatio` | ratio | – | required |  |
-| `gearEfficiency` | ratio | – | required |  |
+| `gearRatio` | ratio | – | optional; default 1 |  |
+| `gearEfficiency` | ratio | – | optional; default 1 |  |
 | `preloadTorque` | torque | N·m | optional; default 0 N·m |  |
 | `externalResistanceForce` | force | N | optional; default 0 N |  |
 | `incline` | angle | rad | required |  |
-| `frictionCoefficient` | ratio | – | required |  |
-| `acceleration` | acceleration | m/s² | required |  |
+| `frictionCoefficient` | ratio | – | optional |  |
+| `acceleration` | acceleration | m/s² | optional |  |
+| `accelerationTime` | time | s | optional |  |
+| `linearSpeed` | speed | m/s | optional |  |
+| `motorAngularSpeed` | angularSpeed | rad/s | optional |  |
 | `allowableAxialLoad` | force | N | required |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
+| `linearSpeed` | speed | m/s |
+| `acceleration` | acceleration | m/s² |
 | `torqueLimitedMass` | mass | kg |
 | `axialLoadLimitedMass` | mass | kg |
 | `maximumPayloadMass` | mass | kg |
@@ -624,6 +649,9 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 - The inertia torque of the moving mass and the resisting load torque are each included only once.
 - Screw efficiency η_s is applied only to the resisting force; the acceleration term is added without efficiency as the reflected inertia m(P_h/2π)²α, as in the THK and Oriental Motor selection equations. The payload can come out up to 1/η_s times larger than via the path that enters accelerationForce into ballscrew.load-torque.v2 (where η_s is also applied to the acceleration force).
 - The reduction ratio i is motor rotational speed / screw rotational speed.
+- gearRatio and gearEfficiency default to 1, a screw driven directly or through a coupling.
+- frictionCoefficient is needed unless the axis is vertical (incline 90°), where the guide carries no normal load.
+- Instead of acceleration, give accelerationTime with the top speed, as linearSpeed or as motorAngularSpeed (v = n/i·Ph): a = v/t, constant from rest to the top speed, reported as acceleration.
 
 **Applies when**
 
@@ -642,7 +670,7 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 - `SRC-BALLSCREW-03`: Uniform-motion, acceleration, external-load, preload, and acceleration torque equations
 - `SRC-MOTOR-01`: Ball-screw load force, load torque, load inertia, speed, and acceleration torque
 - `SRC-MOTOR-02`: Peak torque and speed-torque-curve validation workflow
-- Golden tests: `ballscrew-inverse-payload`, `inverse-no-double-count`
+- Golden tests: `ballscrew-inverse-payload`, `inverse-no-double-count`, `test_inverse_payload_vertical_direct_drive_from_speed_and_time`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -656,13 +684,16 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
     "additionalMotorSideInertia": "0 kg·m²  (optional; default 0 kg·m²)",
     "lead": "? mm",
     "screwEfficiency": "?",
-    "gearRatio": "?",
-    "gearEfficiency": "?",
+    "gearRatio": "1  (optional; default 1)",
+    "gearEfficiency": "1  (optional; default 1)",
     "preloadTorque": "0 N·m  (optional; default 0 N·m)",
     "externalResistanceForce": "0 N  (optional; default 0 N)",
     "incline": "? rad",
-    "frictionCoefficient": "?",
-    "acceleration": "? m/s²",
+    "frictionCoefficient": "?  (optional)",
+    "acceleration": "? m/s²  (optional)",
+    "accelerationTime": "? s  (optional)",
+    "linearSpeed": "? m/s  (optional)",
+    "motorAngularSpeed": "? rpm  (optional)",
     "allowableAxialLoad": "? N"
   }
 }
@@ -955,11 +986,15 @@ N_m=\frac{2 n \ell_s}{P_h}
 |---|---|---|---|---|
 | `lead` | length | m | required |  |
 | `encoderCountsPerRev` | count | – | required |  |
-| `gearRatio` | ratio | – | required |  |
+| `gearRatio` | ratio | – | optional; default 1 |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `positionResolution` | length | m |
+
+**Assumptions**
+
+- gearRatio i (motor speed / screw speed) defaults to 1, a screw driven directly or through a coupling.
 
 **Limitations**
 
@@ -977,7 +1012,7 @@ N_m=\frac{2 n \ell_s}{P_h}
   "inputs": {
     "lead": "? mm",
     "encoderCountsPerRev": "?",
-    "gearRatio": "?"
+    "gearRatio": "1  (optional; default 1)"
   }
 }
 ```
@@ -1165,7 +1200,7 @@ n_{s,\mathrm{max}}=\min\left(\frac{n_{m,\mathrm{max}}}{i},n_{\mathrm{cr}},n_{\ma
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
 | `lead` | length | m | required |  |
-| `gearRatio` | ratio | – | required |  |
+| `gearRatio` | ratio | – | optional; default 1 |  |
 | `motorMaximumSpeed` | angularSpeed | rad/s | required |  |
 | `criticalSpeed` | angularSpeed | rad/s | optional |  |
 | `dnLimitedSpeed` | angularSpeed | rad/s | optional |  |
@@ -1186,6 +1221,7 @@ n_{s,\mathrm{max}}=\min\left(\frac{n_{m,\mathrm{max}}}{i},n_{\mathrm{cr}},n_{\ma
 - The reduction ratio i is motor rotational speed / screw rotational speed.
 - The coupling is assumed to be located on the screw shaft.
 - criticalSpeed, dnLimitedSpeed and catalogMaximumSpeed are optional: a screw limit left out is not checked, the maximum speeds then follow from the limits given (at least the motor), and limitsNotChecked names the limits left out.
+- gearRatio i (motor speed / screw speed) defaults to 1, a screw driven directly or through a coupling.
 
 **Applies when**
 
@@ -1201,7 +1237,7 @@ n_{s,\mathrm{max}}=\min\left(\frac{n_{m,\mathrm{max}}}{i},n_{\mathrm{cr}},n_{\ma
 - Takes the minimum screw-side rotational-speed limit and converts it to linear speed using screw lead.
 - `SRC-BALLSCREW-02`: Permissible rotational speed is the lower of critical-speed and DN limits
 - `SRC-MOTOR-02`: Motor rotational speed from feed speed, lead, and reduction ratio
-- Golden tests: `ballscrew-speed-envelope`
+- Golden tests: `ballscrew-speed-envelope`, `test_defaults_for_gear_ratio_gravity_settling_and_vertical_move`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -1210,7 +1246,7 @@ n_{s,\mathrm{max}}=\min\left(\frac{n_{m,\mathrm{max}}}{i},n_{\mathrm{cr}},n_{\ma
   "formula_id": "ballscrew.speed-envelope.v1",
   "inputs": {
     "lead": "? mm",
-    "gearRatio": "?",
+    "gearRatio": "1  (optional; default 1)",
     "motorMaximumSpeed": "? rpm",
     "criticalSpeed": "? rpm  (optional)",
     "dnLimitedSpeed": "? rpm  (optional)",

@@ -6,6 +6,7 @@
 - [보정 피로한도 (Marin 계수)](#fatigueendurance-limitv1)
 - [평균응력 피로 안전율 (Goodman·Soderberg·Gerber·ASME)](#fatiguemean-stress-safetyv1)
 - [S–N 선도 파손 사이클 수](#fatiguesn-cycles-to-failurev1)
+- [상세 등급(FAT)의 S–N 선도로 구하는 피로 수명과 허용 응력범위 (N = N_ref·(Δσ_ref/Δσ)^m)](#fatiguesn-detail-categoryv1)
 - [S–N 선도 수명별 피로강도](#fatiguesn-strength-at-lifev1)
 - [피로 응력집중계수 Kf](#fatiguestress-concentrationv1)
 
@@ -99,8 +100,8 @@ S_e=k_ak_bk_ck_dk_ek_f\,S_e',\quad S_e'=\begin{cases}0.5S_{ut}&S_{ut}\le1400\,\m
 | `alternatingStress` | 응력 | Pa | 필수 |  |
 | `meanStress` | 응력 | Pa | 필수 |  |
 | `enduranceLimit` | 응력 | Pa | 필수 |  |
-| `ultimateStrength` | 응력 | Pa | 필수 |  |
-| `yieldStrength` | 응력 | Pa | 필수 |  |
+| `ultimateStrength` | 응력 | Pa | 선택 |  |
+| `yieldStrength` | 응력 | Pa | 선택 |  |
 | `criterion` | 텍스트 | – | 필수 | `goodman`, `soderberg`, `gerber`, `asme-elliptic` |
 
 | 출력 | 물리량 | 단위 |
@@ -115,6 +116,7 @@ S_e=k_ak_bk_ck_dk_ek_f\,S_e',\quad S_e'=\begin{cases}0.5S_{ut}&S_{ut}\le1400\,\m
 - 평균응력이 0 이하(압축)이면 유리한 효과를 보지 않고, 어떤 기준을 고르든 n = Se/σa로 계산합니다.
 - 설계에는 보통 Goodman을 씁니다. Soderberg는 더 보수적이고, Gerber와 ASME 타원은 시험 데이터에 더 가깝습니다.
 - firstCycleYieldSafetyFactor도 확인하십시오. 피로는 통과해도 첫 사이클에 항복할 수 있습니다.
+- Goodman과 Gerber는 ultimateStrength가, Soderberg와 ASME 타원은 yieldStrength가 필요하고, 나머지 강도는 선택 입력입니다. yieldStrength가 없으면 첫 사이클 항복 안전율은 빠집니다.
 
 **적용 조건**
 
@@ -129,7 +131,7 @@ S_e=k_ak_bk_ck_dk_ek_f\,S_e',\quad S_e'=\begin{cases}0.5S_{ut}&S_{ut}\le1400\,\m
 - Goodman, Soderberg, Gerber, ASME 타원 안전율과 Langer 첫 사이클 항복 검토이며, 출처의 계산 예제를 재현합니다.
 - `SRC-HU-SHIGLEY10-CH6-01`: https://eis.hu.edu.jo/ACUploads/10526/CH%206.pdf, 15-16쪽
 - `SRC-SHIGLEY8-CH7-01`: https://highered.mheducation.com/sites/dl/free/0070668612/365766/chapter07.pdf, 357쪽, 식 7-9~7-14; 358-359쪽, 예제 7-1
-- 기준 테스트: `test_kf_and_mean_stress_criteria`, `test_shigley_example_7_1`
+- 기준 테스트: `test_kf_and_mean_stress_criteria`, `test_shigley_example_7_1`, `test_goodman_without_yield_strength`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -140,8 +142,8 @@ S_e=k_ak_bk_ck_dk_ek_f\,S_e',\quad S_e'=\begin{cases}0.5S_{ut}&S_{ut}\le1400\,\m
     "alternatingStress": "? MPa",
     "meanStress": "? MPa",
     "enduranceLimit": "? MPa",
-    "ultimateStrength": "? MPa",
-    "yieldStrength": "? MPa",
+    "ultimateStrength": "? MPa  (optional)",
+    "yieldStrength": "? MPa  (optional)",
     "criterion": "goodman | soderberg | gerber | asme-elliptic"
   }
 }
@@ -207,6 +209,86 @@ S_f=aN^b,\quad a=\frac{(fS_{ut})^2}{S_e},\quad b=-\frac{1}{3}\log_{10}\frac{fS_{
     "fatigueStrengthFraction": "?",
     "reversedStress": "? MPa",
     "materialFamily": "steel  (optional; default steel)"
+  }
+}
+```
+
+</details>
+
+<a id="fatiguesn-detail-categoryv1"></a>
+### 상세 등급(FAT)의 S–N 선도로 구하는 피로 수명과 허용 응력범위 (N = N_ref·(Δσ_ref/Δσ)^m) (Fatigue life or allowable stress range from an S–N line of a detail category (EN 1993-1-9, IIW))
+
+`fatigue.sn-detail-category.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+응력범위에서 피로 수명 N = N_ref·(Δσ_ref/Δσ)^m을, 또는 목표 수명에서 허용 응력범위를 구합니다. 기준 응력범위(2·10⁶회에서의 상세 등급 FAT 또는 Δσ_C)를 지나는 멱법칙 S–N 직선을 씁니다. 단일 기울기(기본 m = 3) 외에 EN 1993-1-9 수직응력 곡선(5·10⁶회까지 m = 3, 10⁸회까지 m = 5, 차단 한계), 같은 기준의 전단 곡선(10⁸회까지 m = 5, 차단 한계), IIW 곡선(10⁷회에서 꺾임)을 고를 수 있고, 어느 구간이 적용되었는지 함께 알려 줍니다.
+
+```math
+N=N_{ref}\left(\frac{\Delta\sigma_{ref}}{\Delta\sigma}\right)^m,\quad \Delta\sigma=\Delta\sigma_{ref}\left(\frac{N_{ref}}{N}\right)^{1/m},\quad \Delta\sigma_D=\left(\tfrac{2}{5}\right)^{1/3}\Delta\sigma_C,\ \Delta\sigma_L=\left(\tfrac{5}{100}\right)^{1/5}\Delta\sigma_D
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `detailCategory` | 응력 | Pa | 필수 |  |
+| `stressRange` | 응력 | Pa | 선택 |  |
+| `targetLife` | 개수 | – | 선택 |  |
+| `curve` | 텍스트 | – | 선택; 기본값 single-slope | `single-slope`, `en1993-1-9-direct`, `en1993-1-9-shear`, `iiw-normal` |
+| `loading` | 텍스트 | – | 선택; 기본값 variable-amplitude | `variable-amplitude`, `constant-amplitude` |
+| `slope` | 비율 | – | 선택 |  |
+| `referenceCycles` | 개수 | – | 선택 |  |
+| `resistanceFactor` | 비율 | – | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `cyclesToFailure` | 개수 | – |
+| `allowableStressRange` | 응력 | Pa |
+| `referenceStressRange` | 응력 | Pa |
+| `kneeStressRange` | 응력 | Pa |
+| `cutoffStressRange` | 응력 | Pa |
+| `segment` | 텍스트 | – |
+| `slopeUsed` | 비율 | – |
+
+**가정**
+
+- 수명을 구하려면 stressRange를, 허용 응력범위를 구하려면 targetLife를 주세요. 응력범위는 상세 위치의 공칭 범위 Δσ = σmax − σmin이며, 하중 계수 γFf가 있으면 이미 곱한 값입니다.
+- detailCategory는 기준 수명에서의 기준 응력범위로, 2·10⁶회에서의 Δσ_C(EN 1993-1-9) 또는 FAT(IIW)입니다. resistanceFactor γMf(기본 1)로 나눕니다.
+- curve의 single-slope(기본)는 referenceCycles(기본 2·10⁶)에서 detailCategory를 지나고 기울기 slope(기본 3, 용접 상세의 일반값)인 하나의 log–log 직선이며 피로 한도가 없습니다.
+- curve의 en1993-1-9-direct는 5·10⁶회까지 m = 3이고 그 점에서 ΔσD = 0.737·Δσ_C입니다. loading이 variable-amplitude(기본)이면 10⁸회까지 m = 5로 이어지다 차단 한계 ΔσL = 0.549·ΔσD에서 멈추고(그 아래는 손상 없음), constant-amplitude이면 ΔσD 아래에서는 파손이 없습니다.
+- curve의 en1993-1-9-shear는 10⁸회까지 m = 5이고 그 아래는 차단 한계 ΔτL = 0.457·Δτ_C입니다. 이때 detailCategory는 Δτ_C입니다.
+- curve의 iiw-normal은 10⁷회의 꺾임점(0.585·FAT)까지 m = 3이고, 그 뒤로는 constant-amplitude면 m = 22, variable-amplitude면 m = 5입니다(IIW 표 {4.3}-2와 같음). 차단 한계는 없습니다.
+- 변동 응력 스펙트럼은 먼저 등가 일정 범위로 바꾸거나, 블록별 수명을 팜그렌–마이너 법칙으로 합산해야 합니다. 약 10⁴회보다 짧은 수명은 이 곡선들의 범위 밖입니다.
+
+**적용 조건**
+
+- 2·10⁶회 기준의 상세 등급(FAT, Δσ_C)으로 평가하는 강재 용접 상세와 강재 부재
+- S–N 자료가 알려진 한 점을 지나는 log–log 직선을 따르는 부품(single-slope 곡선 사용)
+
+**한계**
+
+- 상세 등급, 상세 위치의 응력범위, 부분 안전계수 γFf와 γMf는 사용자가 정합니다
+- 응력 스펙트럼은 먼저 등가 범위로 바꾸거나 팜그렌–마이너 법칙으로 합산해야 합니다
+- 약 10⁴회보다 짧은 수명은 두 문서의 곡선 범위 밖입니다
+
+**근거**
+
+- 기준 수명에서의 기준 응력범위를 지나는 멱법칙 S–N 직선 N = N_ref·(Δσ_ref/Δσ)^m을 응력범위에서의 수명, 또는 수명에서의 응력범위에 대해 풉니다. EN 1993-1-9 곡선은 7.1절을 따릅니다. 5·10⁶회까지 m = 3, 일정 진폭 피로 한도 Δσ_D = (2/5)^(1/3)·Δσ_C = 0.737·Δσ_C, 변동 하중에서 5·10⁶~10⁸회 m = 5, 차단 한계 Δσ_L = (5/100)^(1/5)·Δσ_D = 0.549·Δσ_D이며, 전단은 10⁸회까지 m = 5, Δτ_L = 0.457·Δτ_C입니다. IIW 곡선은 10⁷회 꺾임점까지 m = 3, 그 뒤 일정 진폭 m = 22, 변동 진폭 m = 5입니다. IIW 표 {4.3}-2의 FAT 71 행(꺾임점 41.5 MPa, m = 3일 때 C = 7.158·10¹¹, m = 5일 때 1.236·10¹⁵, m = 22일 때 3.954·10⁴², 표의 반올림 범위 안)과 EN 1993-1-9의 계수 0.737, 0.549, 0.457을 재현합니다.
+- `SRC-EN1993-1-9-01`: https://www.phd.eng.br/wp-content/uploads/2015/12/en.1993.1.9.2005.pdf, 7.1(2)·(3)절, ΔσD·ΔσL·ΔτL 식, 그림 7.1·7.2 (인쇄 쪽수 14~16)
+- `SRC-IIW-FATIGUE-2008-01`: https://svv.cz/files/IIW182307FatigueRecomm20121017.pdf, 3.2절 'Fatigue resistance of classified structural details(분류된 구조 상세의 피로 강도)' (S-N 곡선 기울기와 꺾임점)와 표 {4.3}-2 'FAT data, stress at knee point of S-N curve, constants of S-N curves(FAT 값, 꺾임점 응력, S-N 곡선 상수)'
+- 기준 테스트: `test_sn_detail_iiw_fat71_table_values`, `test_sn_detail_en1993_fat71_limits`, `test_sn_detail_single_slope_and_inverse`, `test_sn_detail_en1993_segments`, `test_sn_detail_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fatigue.sn-detail-category.v1",
+  "inputs": {
+    "detailCategory": "? MPa",
+    "stressRange": "? MPa  (optional)",
+    "targetLife": "?  (optional)",
+    "curve": "single-slope  (optional; default single-slope)",
+    "loading": "variable-amplitude  (optional; default variable-amplitude)",
+    "slope": "?  (optional)",
+    "referenceCycles": "?  (optional)",
+    "resistanceFactor": "?  (optional)"
   }
 }
 ```

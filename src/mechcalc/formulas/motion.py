@@ -6,7 +6,6 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..values import (
     boolean_value,
     number_value,
@@ -14,7 +13,7 @@ from ..values import (
     validation_list_value,
     validation_result,
 )
-from .helpers import number, positive, q, qv, text
+from .helpers import number, positive, q, qv, register_formula, text
 
 CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
 PROFILE_TYPE_VALUES = ["trapezoidal", "triangular"]
@@ -139,7 +138,7 @@ def _calculate_command_pulse_frequency(
     distance = positive(qv(inputs, "distancePerPulse", "length"), "distancePerPulse")
     frequency = num.div(speed, distance)
     if not num.is_finite(frequency):
-        raise num.InputRangeError("주파수는 유한해야 합니다.")
+        raise num.InputRangeError("The frequency must be finite.")
     return {
         "outputs": {"frequency": q("frequency", frequency, "Hz")},
         "calculation": {
@@ -560,7 +559,9 @@ DUTY_CYCLE_MODES = {"one-way", "round-trip"}
 def _calculate_duty_cycle_plan(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     cycle_mode = text(inputs, "cycleMode", "one-way")
     if cycle_mode not in DUTY_CYCLE_MODES:
-        raise num.InputRangeError(f"지원하지 않는 사이클 방식입니다: {cycle_mode}")
+        raise num.InputRangeError(
+            f"Unsupported cycleMode: {cycle_mode}; use one-way or round-trip."
+        )
     round_trip = cycle_mode == "round-trip"
     ta = positive(qv(inputs, "accelerationTime", "time"), "accelerationTime", True)
     tc = positive(qv(inputs, "constantTime", "time"), "constantTime", True)

@@ -58,6 +58,8 @@ RECORDS: dict[str, dict[str, Any]] = {
             "test_feed_speed_belt_oriental_example",
             "test_feed_speed_inverse_and_belt_teeth",
             "test_feed_speed_input_errors",
+            "test_travel_per_revolution_without_a_speed",
+            "test_travel_per_revolution_still_refuses_two_speeds",
         ],
     },
     "motion.linear-move-time-profile.v1": {
@@ -126,6 +128,11 @@ RECORDS: dict[str, dict[str, Any]] = {
             "test_ballscrew_acceleration_torque_thk_example",
             "test_ballscrew_acceleration_torque_from_screw_size",
             "test_ballscrew_acceleration_torque_input_errors",
+            "test_ballscrew_torque_constant_speed_needs_no_screw_inertia",
+            "test_ballscrew_torque_constant_speed_keeps_given_screw_inertia",
+            "test_ballscrew_torque_still_needs_screw_when_accelerating",
+            "test_ballscrew_axis_torque_from_motor_speed_and_acceleration_time",
+            "test_ballscrew_axis_torque_acceleration_input_errors",
         ],
     },
     "mechanics.gd2-inertia.v1": {

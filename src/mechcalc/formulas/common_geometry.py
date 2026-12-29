@@ -5,8 +5,7 @@ from __future__ import annotations
 import math
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import positive, q, qv
+from .helpers import positive, q, qv, register_formula
 
 
 def _descriptor(kind, unit):
@@ -46,7 +45,7 @@ def _nonnegative(inputs, name, kind):
 
 def _finite(value):
     if not num.is_finite(value):
-        raise num.InputRangeError("계산 결과는 유한해야 합니다.")
+        raise num.InputRangeError("The result must be finite.")
     return value
 
 
@@ -54,7 +53,7 @@ def _radii(inputs):
     inner = _nonnegative(inputs, "innerRadius", "length")
     outer = _nonnegative(inputs, "outerRadius", "length")
     if outer < inner:
-        raise num.InputRangeError("outerRadius는 innerRadius 이상이어야 합니다.")
+        raise num.InputRangeError("outerRadius must be at least innerRadius.")
     return inner, outer
 
 

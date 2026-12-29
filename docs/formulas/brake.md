@@ -25,7 +25,7 @@ Tight- and slack-side band tensions for a required braking torque from the capst
 | `drumDiameter` | length | m | required |  |
 | `wrapAngle` | angle | rad | required |  |
 | `frictionCoefficient` | ratio | – | required |  |
-| `allowableLiningPressure` | stress | Pa | required |  |
+| `allowableLiningPressure` | stress | Pa | optional |  |
 | `allowableBandStress` | stress | Pa | optional |  |
 
 | Output | Quantity | Unit |
@@ -41,6 +41,7 @@ Tight- and slack-side band tensions for a required braking torque from the capst
 - Flexible band with a continuous lining wrapped through wrapAngle θ on a drum of diameter D; the band's own bending stiffness and centrifugal effects are ignored. The friction coefficient is the slipping value.
 - The peak lining pressure is at the tight end and equals 2·T1/(b·D); minimumBandWidth is the band width at which that peak equals allowableLiningPressure.
 - allowableBandStress is optional: when given, minimumBandThickness = T1/(b·σa) for a plain steel band of that width. Rivet or pin holes at the band ends are not deducted.
+- allowableLiningPressure is optional: without it only the band tensions are given, and minimumBandWidth and minimumBandThickness are left out.
 - The lever force and self-locking check are in brake.band-lever-force.v1. Heat from a stop is checked with brake.slip-energy-temperature-rise.v1.
 - Not for band-and-block brakes with separate blocks, whose tension ratio follows a different law.
 
@@ -58,7 +59,7 @@ Tight- and slack-side band tensions for a required braking torque from the capst
 - Capstan tension ratio e^(fθ), braking torque from the tension difference, peak lining pressure 2T1/(bD) and band thickness from the allowable tensile stress; reproduces the source's band brake design example.
 - `SRC-NPTEL-IITKGP-BAND-DISC-BRAKE-01`: https://archive.nptel.ac.in/content/storage2/courses/112105125/pdf/mod12les2.pdf, p. 3, tension ratio and braking torque; pp. 9-10, Q.2 band design example
 - `SRC-SHIGLEY-CH16-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_16_slides_m.pdf, slides 42-43, Eqs. 16-19 to 16-22
-- Golden tests: `test_band_brake_nptel_q2`
+- Golden tests: `test_band_brake_nptel_q2`, `test_band_brake_tensions_without_lining_pressure`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -70,7 +71,7 @@ Tight- and slack-side band tensions for a required braking torque from the capst
     "drumDiameter": "? mm",
     "wrapAngle": "? rad",
     "frictionCoefficient": "?",
-    "allowableLiningPressure": "? MPa",
+    "allowableLiningPressure": "? MPa  (optional)",
     "allowableBandStress": "? MPa  (optional)"
   }
 }
@@ -166,10 +167,10 @@ Lever force a single pivoted-lever block brake needs for a required braking torq
 | `brakingTorque` | torque | N·m | required |  |
 | `drumDiameter` | length | m | required |  |
 | `frictionCoefficient` | ratio | – | required |  |
-| `contactAngle` | angle | rad | required |  |
-| `shoeWidth` | length | m | required |  |
-| `leverLength` | length | m | required |  |
-| `normalForceArm` | length | m | required |  |
+| `contactAngle` | angle | rad | optional |  |
+| `shoeWidth` | length | m | optional |  |
+| `leverLength` | length | m | optional |  |
+| `normalForceArm` | length | m | optional |  |
 | `frictionForceArm` | length | m | optional; default 0 m |  |
 | `frictionAction` | text | – | required | `de-energising`, `self-energising` |
 
@@ -189,6 +190,7 @@ Lever force a single pivoted-lever block brake needs for a required braking torq
 - frictionAction says whether the drum's friction on the shoe turns the lever away from the drum (de-energising, P = N·(x + μ'a)/l) or towards it (self-energising, P = N·(x − μ'a)/l). A self-energising brake with x ≤ μ'·a is self-locking (selfLocking = yes): it grabs with no lever force and only works as a one-way backstop.
 - For a double-shoe brake run the formula once per shoe with that shoe's share of the torque (the two shoes see opposite friction actions) and add the results. Long pivoted shoes (contact over about 90°) need the pivoted-shoe analysis, which is not covered here.
 - peakLiningPressure is the cosine-distribution peak at the shoe centre; compare it with the lining's allowable pressure.
+- contactAngle, shoeWidth, leverLength and normalForceArm are optional. Without contactAngle the shoe is taken as short, μ' = μ (the corrected value is within about 3 % of μ up to 45° of contact), and peakLiningPressure is left out; without shoeWidth peakLiningPressure is left out; without leverLength and normalForceArm (given together) leverForce and selfLocking are left out and the friction and normal forces are still given.
 
 **Applies when**
 
@@ -204,7 +206,7 @@ Lever force a single pivoted-lever block brake needs for a required braking torq
 - Equivalent friction coefficient for a cosine pressure distribution, lever moment balance about the hinge for both friction directions and the peak lining pressure from the normal-force integral; checked against hand-worked cases.
 - `SRC-NPTEL-IITKGP-SHOE-BRAKE-01`: https://archive.nptel.ac.in/content/storage2/courses/112105125/pdf/mod12les1.pdf, pp. 5-7, single shoe brake: pressure distribution, μ' and lever force
 - `SRC-NPTEL-IITKGP-BAND-DISC-BRAKE-01`: https://archive.nptel.ac.in/content/storage2/courses/112105125/pdf/mod12les2.pdf, pp. 8-9, Q.1 double shoe brake (μ' = 0.44 and the normal-force integral)
-- Golden tests: `test_short_shoe_hand_worked`
+- Golden tests: `test_short_shoe_hand_worked`, `test_block_brake_forces_without_shoe_geometry`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -215,10 +217,10 @@ Lever force a single pivoted-lever block brake needs for a required braking torq
     "brakingTorque": "? N·m",
     "drumDiameter": "? mm",
     "frictionCoefficient": "?",
-    "contactAngle": "? rad",
-    "shoeWidth": "? mm",
-    "leverLength": "? mm",
-    "normalForceArm": "? mm",
+    "contactAngle": "? rad  (optional)",
+    "shoeWidth": "? mm  (optional)",
+    "leverLength": "? mm  (optional)",
+    "normalForceArm": "? mm  (optional)",
     "frictionForceArm": "0 m  (optional; default 0 m)",
     "frictionAction": "de-energising | self-energising"
   }
@@ -246,7 +248,7 @@ Kinetic energy turned into heat when a brake slows a rotating inertia, or when a
 | `finalSpeed` | angularSpeed | rad/s | optional; default 0 rad/s |  |
 | `secondInertia` | inertia | kg·m² | only when `operation` is one of `clutch` |  |
 | `secondSpeed` | angularSpeed | rad/s | optional; default 0 rad/s |  |
-| `heatedMass` | mass | kg | required |  |
+| `heatedMass` | mass | kg | optional |  |
 | `specificHeat` | specificHeat | J/(kg·K) | optional; default 500 J/(kg·K) |  |
 | `slipTorque` | torque | N·m | optional |  |
 
@@ -263,6 +265,7 @@ Kinetic energy turned into heat when a brake slows a rotating inertia, or when a
 - clutch: inertia I1 at initialSpeed engages inertia I2 at secondSpeed (default 0) until both turn together; drive and load torques during the slip are ignored, so the motor's energy input during slip is not counted.
 - temperatureRise is a single, adiabatic temperature rise of heatedMass (the drum, disc or plates that absorb the heat) with specificHeat c, default 500 J/(kg·K) for steel and cast iron. Surface flash temperatures are higher; cooling between repeated stops is not included, so for frequent stops compare the mean power with the brake's cooling.
 - slipTorque is optional: with a constant slip torque the formula also gives the slip time and mean slip power.
+- heatedMass is optional: without it only the energy (and, with slipTorque, the slip time and power) is given and temperatureRise is left out.
 
 **Applies when**
 
@@ -279,7 +282,7 @@ Kinetic energy turned into heat when a brake slows a rotating inertia, or when a
 - `SRC-NPTEL-IITM-MD2-CLUTCH-ENERGY-01`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/3_6.pdf, pp. 1-2, slip time and energy for two inertias
 - `SRC-NPTEL-IITM-MD2-BRAKE-ENERGY-01`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/3_4.pdf, p. 2, ΔT = E/(C·m)
 - `SRC-SHIGLEY-CH16-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_16_slides_m.pdf, slide 68, Eq. 16-55; slides 75-77, Example 16-5
-- Golden tests: `test_slip_energy_shigley_example_16_5`, `test_clutch_engagement_energy_and_slip_time`
+- Golden tests: `test_slip_energy_shigley_example_16_5`, `test_clutch_engagement_energy_and_slip_time`, `test_slip_energy_without_heated_mass`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -293,7 +296,7 @@ Kinetic energy turned into heat when a brake slows a rotating inertia, or when a
     "finalSpeed": "0 rad/s  (optional; default 0 rad/s)",
     "secondInertia": "? kg·m²  (only when operation is one of clutch)",
     "secondSpeed": "0 rad/s  (optional; default 0 rad/s)",
-    "heatedMass": "? kg",
+    "heatedMass": "? kg  (optional)",
     "specificHeat": "500 J/(kg·K)  (optional; default 500 J/(kg·K))",
     "slipTorque": "? N·m  (optional)"
   }

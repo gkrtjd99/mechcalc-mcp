@@ -19,8 +19,10 @@ d=mz,\quad r=\frac{d}{2},\quad T_L=\frac{F_rr}{\eta},\quad \omega=\frac{v}{r}
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `resistingForce` | 힘 | N | 필수 |  |
-| `linearSpeed` | 속도 | m/s | 필수 |  |
-| `linearAcceleration` | 가속도 | m/s² | 필수 |  |
+| `linearSpeed` | 속도 | m/s | 선택 |  |
+| `pinionAngularSpeed` | 각속도 | rad/s | 선택 |  |
+| `linearAcceleration` | 가속도 | m/s² | 선택 |  |
+| `accelerationTime` | 시간 | s | 선택 |  |
 | `module` | 길이 | m | 필수 |  |
 | `pinionTeeth` | 개수 | – | 필수 |  |
 | `efficiency` | 비율 | – | 필수 |  |
@@ -31,7 +33,13 @@ d=mz,\quad r=\frac{d}{2},\quad T_L=\frac{F_rr}{\eta},\quad \omega=\frac{v}{r}
 | `pitchRadius` | 길이 | m |
 | `pinionLoadTorque` | 토크 | N·m |
 | `pinionAngularSpeed` | 각속도 | rad/s |
+| `linearSpeed` | 속도 | m/s |
+| `linearAcceleration` | 가속도 | m/s² |
 | `pinionAngularAcceleration` | 각가속도 | rad/s² |
+
+**가정**
+
+- linearSpeed와 linearAcceleration은 선택 입력이며, 부하 토크에는 둘 다 필요 없습니다. 속도는 linearSpeed 또는 피니언 회전 속도(pinionAngularSpeed, v = ω·r)로 주고, 가속도는 linearAcceleration 또는 속도와 함께 accelerationTime(정지에서 최고 속도까지 일정 가속, a = v/t)으로 주세요. 구할 근거가 없는 속도·가속도 결과는 빼고 보여 줍니다.
 
 **적용 조건**
 
@@ -48,7 +56,7 @@ d=mz,\quad r=\frac{d}{2},\quad T_L=\frac{F_rr}{\eta},\quad \omega=\frac{v}{r}
 - 표준 스퍼 기어 피치원 지름 d = 모듈·잇수, T = F(d/2)/η, v = ω(d/2).
 - `SRC-GEAR-02`: 모듈과 잇수로 구하는 표준 기어 피치원 지름
 - `SRC-MOTOR-01`: 랙앤피니언 부하 토크
-- 기준 테스트: `rack-radius-regression`
+- 기준 테스트: `rack-radius-regression`, `test_belt_and_rack_axis_speed_from_rotation_and_time`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -57,8 +65,10 @@ d=mz,\quad r=\frac{d}{2},\quad T_L=\frac{F_rr}{\eta},\quad \omega=\frac{v}{r}
   "formula_id": "rack-pinion.drive.v2",
   "inputs": {
     "resistingForce": "? N",
-    "linearSpeed": "? m/s",
-    "linearAcceleration": "? m/s²",
+    "linearSpeed": "? m/s  (optional)",
+    "pinionAngularSpeed": "? rpm  (optional)",
+    "linearAcceleration": "? m/s²  (optional)",
+    "accelerationTime": "? s  (optional)",
     "module": "? mm",
     "pinionTeeth": "?",
     "efficiency": "?"

@@ -401,7 +401,8 @@ Membrane stresses in a thin-walled closed cylinder (hoop p·r/t, axial p·r/2t) 
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
 | `internalPressure` | pressure | Pa (gauge) | required |  |
-| `meanDiameter` | length | m | required |  |
+| `meanDiameter` | length | m | optional |  |
+| `innerDiameter` | length | m | optional |  |
 | `wallThickness` | length | m | required |  |
 | `shape` | text | – | optional; default cylinder | `cylinder`, `sphere` |
 | `yieldStrength` | stress | Pa | optional |  |
@@ -412,12 +413,14 @@ Membrane stresses in a thin-walled closed cylinder (hoop p·r/t, axial p·r/2t) 
 | `axialStress` | stress | Pa |
 | `sphereStress` | stress | Pa |
 | `radiusToThickness` | ratio | – |
+| `meanDiameterUsed` | length | m |
 | `yieldSafetyFactor` | ratio | – |
 
 **Assumptions**
 
 - Thin wall: the radius is large against the thickness (r/t of 10 or more), so the stress is uniform through the wall and the radial stress is neglected. radiusToThickness is given so this can be checked; below 10 use a thick-wall (Lamé) analysis.
 - meanDiameter is the diameter to the middle of the wall; using the inside diameter gives a slightly lower stress.
+- Give exactly one of meanDiameter or innerDiameter; from the inner diameter the mean diameter is Di + t, returned as meanDiameterUsed.
 - internalPressure is the gauge pressure, the difference across the wall with atmosphere outside. External pressure and buckling are not covered.
 - The axial stress assumes closed ends carrying the pressure; an open-ended pipe has no pressure axial stress.
 - This is a membrane estimate, not a code calculation: joint efficiency, corrosion allowance and the ASME or EN design rules are not applied (see pressure.asme-2025-cylindrical-hoop-term.v1).
@@ -436,7 +439,7 @@ Membrane stresses in a thin-walled closed cylinder (hoop p·r/t, axial p·r/2t) 
 
 - Free-body force balances on a thin wall: sphere p·r/2b, closed-cylinder axial p·r/2b and hoop p·r/b, valid when r is much larger than the wall thickness b.
 - `SRC-MIT-311-PV-01`: https://web.mit.edu/course/3/3.11/www/modules/pv.pdf, pp. 2-3, Eqs. (1)-(3), and p. 3 on the thin-wall condition r ≫ b
-- Golden tests: `test_thin_wall_stress`
+- Golden tests: `test_thin_wall_stress`, `test_thin_wall_stress_from_inner_diameter`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -445,7 +448,8 @@ Membrane stresses in a thin-walled closed cylinder (hoop p·r/t, axial p·r/2t) 
   "formula_id": "pressure.thin-wall-stress.v1",
   "inputs": {
     "internalPressure": "? bar(g)",
-    "meanDiameter": "? mm",
+    "meanDiameter": "? mm  (optional)",
+    "innerDiameter": "? mm  (optional)",
     "wallThickness": "? mm",
     "shape": "cylinder  (optional; default cylinder)",
     "yieldStrength": "? MPa  (optional)"

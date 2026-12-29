@@ -23,7 +23,8 @@ Torque a single cone clutch or cone brake can transmit at the lining's maximum p
 | `innerDiameter` | length | m | required |  |
 | `coneHalfAngle` | angle | rad | required |  |
 | `frictionCoefficient` | ratio | – | required |  |
-| `maximumPressure` | stress | Pa | required |  |
+| `maximumPressure` | stress | Pa | optional |  |
+| `axialForce` | force | N | optional |  |
 | `pressureModel` | text | – | optional; default uniform-wear | `uniform-wear`, `uniform-pressure` |
 | `requiredTorque` | torque | N·m | optional |  |
 
@@ -34,6 +35,7 @@ Torque a single cone clutch or cone brake can transmit at the lining's maximum p
 | `coneFaceWidth` | length | m |
 | `requiredActuatingForce` | force | N |
 | `torqueSafetyFactor` | ratio | – |
+| `maximumPressureUsed` | stress | Pa |
 
 **Assumptions**
 
@@ -41,6 +43,7 @@ Torque a single cone clutch or cone brake can transmit at the lining's maximum p
 - Uniform wear (the default, for run-in linings) puts the peak pressure maximumPressure at the small diameter; uniform pressure (new linings) keeps it constant. Uniform wear gives the lower torque.
 - actuatingForce is the axial force that keeps the cone engaged at maximumPressure while it carries the torque. Pushing the cone in while it is slipping needs a larger force because friction then also acts along the face; that engagement force is not computed. Small cone angles cut the axial force but make the cone harder to release.
 - requiredTorque is optional: when given, the formula returns the axial force needed for it and the capacity margin.
+- axialForce, the axial force that holds the cone engaged, may be given instead of maximumPressure: the peak pressure it gives under the chosen pressure model is returned as maximumPressureUsed (compare it with the lining's allowable pressure), and the torque follows from it.
 - Engagement energy and temperature rise are not included; check them with brake.slip-energy-temperature-rise.v1.
 
 **Applies when**
@@ -56,7 +59,7 @@ Torque a single cone clutch or cone brake can transmit at the lining's maximum p
 
 - Shigley's cone clutch torque and axial force for uniform wear and uniform pressure; checked against a hand-worked case.
 - `SRC-SHIGLEY-CH16-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_16_slides_m.pdf, slides 63-65, Eqs. 16-44 to 16-49
-- Golden tests: `test_cone_clutch_hand_worked`
+- Golden tests: `test_cone_clutch_hand_worked`, `test_cone_clutch_from_axial_force`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -68,7 +71,8 @@ Torque a single cone clutch or cone brake can transmit at the lining's maximum p
     "innerDiameter": "? mm",
     "coneHalfAngle": "? rad",
     "frictionCoefficient": "?",
-    "maximumPressure": "? MPa",
+    "maximumPressure": "? MPa  (optional)",
+    "axialForce": "? N  (optional)",
     "pressureModel": "uniform-wear  (optional; default uniform-wear)",
     "requiredTorque": "? N·m  (optional)"
   }
@@ -93,7 +97,8 @@ Torque an annular disc or multi-plate clutch (or a full-ring disc brake) can tra
 | `outerDiameter` | length | m | required |  |
 | `innerDiameter` | length | m | required |  |
 | `frictionCoefficient` | ratio | – | required |  |
-| `maximumPressure` | stress | Pa | required |  |
+| `maximumPressure` | stress | Pa | optional |  |
+| `axialForce` | force | N | optional |  |
 | `frictionFaces` | count | – | optional; default 2 |  |
 | `pressureModel` | text | – | optional; default uniform-wear | `uniform-wear`, `uniform-pressure` |
 | `requiredTorque` | torque | N·m | optional |  |
@@ -107,6 +112,7 @@ Torque an annular disc or multi-plate clutch (or a full-ring disc brake) can tra
 | `requiredActuatingForce` | force | N |
 | `frictionFacesNeeded` | ratio | – |
 | `torqueSafetyFactor` | ratio | – |
+| `maximumPressureUsed` | stress | Pa |
 
 **Assumptions**
 
@@ -114,6 +120,7 @@ Torque an annular disc or multi-plate clutch (or a full-ring disc brake) can tra
 - frictionFaces N is the number of sliding interfaces: 2 for a single plate clamped between flywheel and pressure plate, n1 + n2 − 1 for a pack of n1 driving and n2 driven plates. The clamping force is the same for every face.
 - Use the dynamic (slipping) friction coefficient of the lining pair, dry or in oil, and the maximum pressure allowed for the lining. Under uniform wear the torque for a given D is greatest near d = 0.577·D.
 - requiredTorque is optional: when given, the formula returns the clamping force needed for it, the number of faces needed at maximum pressure (round up to the next whole number) and the capacity margin.
+- axialForce, the axial (actuating, clamping) force, may be given instead of maximumPressure: the peak pressure it gives under the chosen pressure model is returned as maximumPressureUsed (compare it with the lining's allowable pressure), and the torque follows from it. frictionFacesNeeded is then counted at that force.
 - Engagement energy and temperature rise are not included; check them with brake.slip-energy-temperature-rise.v1. Spline friction, spring force loss with wear and torque peaks at engagement are not included.
 
 **Applies when**
@@ -131,7 +138,7 @@ Torque an annular disc or multi-plate clutch (or a full-ring disc brake) can tra
 - Integrated uniform-wear and uniform-pressure torque and force for an annular face, multiplied by the number of friction faces; reproduces both worked examples of the source (single-plate automotive clutch and multi-disc wet clutch).
 - `SRC-NPTEL-IITM-MD2-CLUTCH-01`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/3_5.pdf, pp. 6-8, uniform-pressure and uniform-wear torque and force; p. 10, T = N·f·Fa·Rm
 - `SRC-NPTEL-IITM-MD2-CLUTCH-ENERGY-01`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/3_6.pdf, pp. 2-3, Worked out Example 1; pp. 4-5, Worked out Example 2
-- Golden tests: `test_disc_clutch_nptel_example_1`, `test_disc_clutch_nptel_example_2`, `test_disc_clutch_uniform_pressure`
+- Golden tests: `test_disc_clutch_nptel_example_1`, `test_disc_clutch_nptel_example_2`, `test_disc_clutch_uniform_pressure`, `test_disc_clutch_from_axial_force`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -142,7 +149,8 @@ Torque an annular disc or multi-plate clutch (or a full-ring disc brake) can tra
     "outerDiameter": "? mm",
     "innerDiameter": "? mm",
     "frictionCoefficient": "?",
-    "maximumPressure": "? MPa",
+    "maximumPressure": "? MPa  (optional)",
+    "axialForce": "? N  (optional)",
     "frictionFaces": "2  (optional; default 2)",
     "pressureModel": "uniform-wear  (optional; default uniform-wear)",
     "requiredTorque": "? N·m  (optional)"

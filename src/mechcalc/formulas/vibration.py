@@ -10,7 +10,6 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from .design_common import (
     contract,
     keywords,
@@ -24,6 +23,7 @@ from .design_common import (
     source_ids,
     step,
 )
+from .helpers import register_formula
 
 SDOF = (
     "The frame is treated as one spring k with one mass, vibrating in one direction at one "

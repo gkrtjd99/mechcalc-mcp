@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import positive, q, qv
+from .helpers import positive, q, qv, register_formula
 
 
 def _descriptor(kind, unit):
@@ -38,7 +37,9 @@ def _linear_segment(inputs, _context=None):
         or not num.is_finite(acceleration)
         or (start != end and acceleration == 0)
     ):
-        raise num.InputRangeError("평균 속도 또는 가속도를 유한한 정밀도로 표현할 수 없습니다.")
+        raise num.InputRangeError(
+            "The mean speed or acceleration cannot be represented with finite precision."
+        )
     return {
         "outputs": {
             "averageSpeed": q("speed", average, "m/s"),

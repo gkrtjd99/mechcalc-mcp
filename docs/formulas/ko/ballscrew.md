@@ -120,7 +120,10 @@ F_{\mathrm{life}}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_
 | `movingMass` | 질량 | kg | 필수 |  |
 | `lead` | 길이 | m | 필수 |  |
 | `efficiency` | 비율 | – | 필수 |  |
-| `linearAcceleration` | 가속도 | m/s² | 필수 |  |
+| `linearAcceleration` | 가속도 | m/s² | 선택 |  |
+| `accelerationTime` | 시간 | s | 선택 |  |
+| `linearSpeed` | 속도 | m/s | 선택 |  |
+| `motorAngularSpeed` | 각속도 | rad/s | 선택 |  |
 | `frictionCoefficient` | 비율 | – | 선택 |  |
 | `frictionForce` | 힘 | N | 선택 |  |
 | `externalForce` | 힘 | N | 선택; 기본값 0 N |  |
@@ -134,6 +137,9 @@ F_{\mathrm{life}}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
+| `linearSpeed` | 속도 | m/s |
+| `motorAngularSpeed` | 각속도 | rad/s |
+| `linearAcceleration` | 가속도 | m/s² |
 | `angularAcceleration` | 각가속도 | rad/s² |
 | `frictionForce` | 힘 | N |
 | `axialForce` | 힘 | N |
@@ -152,8 +158,9 @@ F_{\mathrm{life}}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_
 - 스크류를 직결하거나 강성 커플링으로 구동한다(기어단 없음). 감속기가 있으면 먼저 부하를 모터축으로 환산한다(servo.inertia-ratio.v1, gearbox.kinematics.v1).
 - frictionCoefficient μ(가이드 마찰, Ff = μ·m·g)와 frictionForce 중 하나까지만 입력한다. 둘 다 없으면 가이드 마찰은 0이다. externalForce(기본값 0)는 절삭력이나 가압력 같은 그 밖의 축방향 힘이다. 수직축이면 무게 m·g를 여기에 넣고 마찰은 빼둔다.
 - THK·NSK 카탈로그처럼 부하 토크만 스크류 효율 η(볼스크류 0.9~0.95)로 나누고 이동 질량의 관성 토크는 나누지 않는다. 따라서 결과는 accelerationForce를 넣은 ballscrew.load-torque.v2가 아니라 두 카탈로그 식과 같다.
-- screwInertia Js와, screwDiameter·screwLength 쌍 중 정확히 하나만 입력한다. 후자는 축을 호칭 지름의 속이 찬 원기둥으로 보고 π·ρ·D⁴·L/32로 계산하며, screwDensity는 강의 7850 kg/m³가 기본값이다. couplingInertia와 motorInertia는 기본값 0이며, 모터 자체 몫까지 넣으려면 모터 로터 관성을 더한다.
+- 등속(linearAcceleration 0)에서는 스크류 관성이 필요 없다. screwInertia나 screwDiameter·screwLength 없이 입력하면 부하 토크를 구하고, 관성 토크는 0으로, screwInertia와 totalInertia는 결과에서 뺀다. 가속할 때는 screwInertia Js와, screwDiameter·screwLength 쌍 중 정확히 하나만 입력한다. 후자는 축을 호칭 지름의 속이 찬 원기둥으로 보고 π·ρ·D⁴·L/32로 계산하며, screwDensity는 강의 7850 kg/m³가 기본값이다. couplingInertia와 motorInertia는 기본값 0이며, 모터 자체 몫까지 넣으려면 모터 로터 관성을 더한다.
 - preloadTorque(기본값 0)는 너트 예압 토크에 서포트 베어링·실 마찰을 더한 값으로, 부하 토크에 더한다. 구동계가 제동해야 하면 decelerationTorque는 음수가 된다.
+- linearAcceleration 대신 accelerationTime을 최고 속도와 함께 줄 수 있습니다. 최고 속도는 linearSpeed 또는 motorAngularSpeed(스크루 회전수, v = n·Ph)로 줍니다. 정지에서 최고 속도까지 일정하게 가속한다고 보고 a = v/t로 구해 linearAcceleration으로 보여 줍니다. 속도만 주면 다른 쪽 속도로 바꿔(n = v/Ph) 보여 주며, 토크는 달라지지 않습니다.
 
 **적용 조건**
 
@@ -171,7 +178,7 @@ F_{\mathrm{life}}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_
 - `SRC-THK-BALLSCREW-CAT-01`: https://www.acorn-ind.co.uk/_assets/THK-Ball-Screw.pdf, A15-61쪽과 A15-63쪽, 식 (45)~(49), 회전 토크와 가속 토크
 - `SRC-THK-BALLSCREW-CAT-01`: https://www.acorn-ind.co.uk/_assets/THK-Ball-Screw.pdf, B15-80쪽, 계산 예: T1 = 120 N·mm, J = 3.39×10⁻³ kg·m², Tk = 4730 N·mm
 - `SRC-NSK-PRECISION-CAT-01`: https://www.nsk.com/content/dam/nsk/common/catalogs/ctrgPdf/precision/e3162.pdf, B63~B64쪽, 식 26, 28~31, 구동 토크와 원기둥의 관성 모멘트
-- 기준 테스트: `test_ballscrew_acceleration_torque_thk_example`, `test_ballscrew_acceleration_torque_from_screw_size`, `test_ballscrew_acceleration_torque_input_errors`
+- 기준 테스트: `test_ballscrew_acceleration_torque_thk_example`, `test_ballscrew_acceleration_torque_from_screw_size`, `test_ballscrew_acceleration_torque_input_errors`, `test_ballscrew_torque_constant_speed_needs_no_screw_inertia`, `test_ballscrew_torque_constant_speed_keeps_given_screw_inertia`, `test_ballscrew_torque_still_needs_screw_when_accelerating`, `test_ballscrew_axis_torque_from_motor_speed_and_acceleration_time`, `test_ballscrew_axis_torque_acceleration_input_errors`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -182,7 +189,10 @@ F_{\mathrm{life}}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_
     "movingMass": "? kg",
     "lead": "? mm",
     "efficiency": "?",
-    "linearAcceleration": "? m/s²",
+    "linearAcceleration": "? m/s²  (optional)",
+    "accelerationTime": "? s  (optional)",
+    "linearSpeed": "? m/s  (optional)",
+    "motorAngularSpeed": "? rpm  (optional)",
     "frictionCoefficient": "?  (optional)",
     "frictionForce": "? N  (optional)",
     "externalForce": "0 N  (optional; default 0 N)",
@@ -216,7 +226,7 @@ P_{1,i}=\eta_2\frac{d_1^4}{\ell_i^2}\times10^4,\quad P_1=\min_i P_{1,i}
 | `supportSpanA` | 길이 | m | 필수 |  |
 | `supportSpanB` | 길이 | m | `supportType` = `fixed-fixed`일 때만 |  |
 | `supportType` | 텍스트 | – | 필수 | `fixed-free`, `supported-supported`, `fixed-supported`, `fixed-fixed` |
-| `supportCoefficient` | 수 | – | 필수 |  |
+| `supportCoefficient` | 수 | – | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -227,7 +237,7 @@ P_{1,i}=\eta_2\frac{d_1^4}{\ell_i^2}\times10^4,\quad P_1=\min_i P_{1,i}
 **가정**
 
 - d₁과 각 경간은 mm 단위입니다.
-- 지지 계수는 선택한 source pack의 안전 정책을 포함한 명시적 입력입니다.
+- supportCoefficient는 생략할 수 있습니다. 생략하면 supportType에 따라 THK 카탈로그 표에서 가져옵니다(η₂: 고정-자유 1.3, 지지-지지 5.0(NSK 값, THK 표에는 이 행이 없음), 고정-지지 10, 고정-고정 20). 표 값에는 오일러 좌굴 하중에 곱하는 THK 안전계수 0.5가 이미 들어 있으므로 다시 곱하지 마십시오. 다른 카탈로그 값을 쓰려면 supportCoefficient를 입력하십시오.
 - 압축 하중이 작용하는 설치 경간을 입력합니다.
 
 **적용 조건**
@@ -244,7 +254,7 @@ P_{1,i}=\eta_2\frac{d_1^4}{\ell_i^2}\times10^4,\quad P_1=\min_i P_{1,i}
 - THK 간이 좌굴하중 식을 구현함. 고정-고정 설치는 설치 간격 A와 B를 각각 평가하고 더 낮은 값을 사용함.
 - `SRC-BALLSCREW-04`: 나사축의 좌굴하중(Buckling Load on the Screw Shaft), 식 5
 - `SRC-BALLSCREW-07`: 고정-고정 설치 절차: 간격 A와 B를 각각 계산하고 더 낮은 허용하중을 사용함
-- 기준 테스트: `ballscrew-buckling-load-envelope`, `ballscrew-fixed-fixed-governing-span`
+- 기준 테스트: `ballscrew-buckling-load-envelope`, `ballscrew-fixed-fixed-governing-span`, `test_buckling_coefficient_from_support_type`, `test_buckling_fixed_fixed_from_table_and_override`, `test_support_tables_already_include_the_catalogue_safety_factors`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -256,7 +266,7 @@ P_{1,i}=\eta_2\frac{d_1^4}{\ell_i^2}\times10^4,\quad P_1=\min_i P_{1,i}
     "supportSpanA": "? mm",
     "supportSpanB": "? mm  (only when supportType = fixed-fixed)",
     "supportType": "fixed-free | supported-supported | fixed-supported | fixed-fixed",
-    "supportCoefficient": "?"
+    "supportCoefficient": "?  (optional)"
   }
 }
 ```
@@ -346,19 +356,23 @@ N_{1,i}=\lambda_2\frac{d_1}{\ell_i^2}\times10^7,\quad N_1=\min_i N_{1,i}
 | `supportSpanA` | 길이 | m | 필수 |  |
 | `supportSpanB` | 길이 | m | `supportType` = `fixed-fixed`일 때만 |  |
 | `supportType` | 텍스트 | – | 필수 | `fixed-free`, `supported-supported`, `fixed-supported`, `fixed-fixed` |
-| `supportCoefficient` | 수 | – | 필수 |  |
+| `supportCoefficient` | 수 | – | 선택 |  |
+| `operatingSpeed` | 각속도 | rad/s | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `criticalSpeed` | 각속도 | rad/s |
 | `governingSpan` | 텍스트 | – |
 | `spanResults` | 객체 | – |
+| `candidateSpeedMargin` | 비율 | – |
+| `candidateVerdict` | 텍스트 | – |
 
 **가정**
 
 - d₁과 각 경간은 mm 단위입니다.
-- 지지 계수는 선택한 source pack의 안전 정책을 포함한 명시적 입력입니다.
+- supportCoefficient는 생략할 수 있습니다. 생략하면 supportType에 따라 THK 카탈로그 표에서 가져옵니다(λ₂: 고정-자유 3.4, 지지-지지 9.7, 고정-지지 15.1, 고정-고정 21.9). 표 값에는 위험속도에 곱하는 THK 안전계수 0.8이 이미 들어 있으므로 다시 곱하지 마십시오. 다른 카탈로그 값을 쓰려면 supportCoefficient를 입력하십시오.
 - 입력 경간은 설치 형상에서 식별한 실제 장착면 거리입니다.
+- operatingSpeed는 생각해 둔 스크류 회전속도를 확인할 때 쓰는 선택 입력입니다. candidateSpeedMargin = criticalSpeed/operatingSpeed(허용 속도 ÷ 운전 속도)를 내고, 그 값이 1 이상이면 candidateVerdict 'sufficient', 아니면 'insufficient'로 표시합니다. criticalSpeed에 계수나 safetyRatio의 안전율이 이미 들어 있으므로 따로 안전율을 더 곱하지 않습니다.
 
 **적용 조건**
 
@@ -375,7 +389,7 @@ N_{1,i}=\lambda_2\frac{d_1}{\ell_i^2}\times10^7,\quad N_1=\min_i N_{1,i}
 - THK 간이 위험속도 식을 구현함. 고정-고정 설치는 설치 간격 A와 B를 각각 평가하고 더 낮은 값을 사용함.
 - `SRC-BALLSCREW-02`: 나사축의 위험속도(Critical Speed of the Screw Shaft), 식 7
 - `SRC-BALLSCREW-07`: 고정-고정 설치 절차: 간격 A와 B를 각각 계산하고 더 낮은 허용 회전속도를 사용함
-- 기준 테스트: `ballscrew-critical-speed-envelope`, `ballscrew-fixed-fixed-governing-span`
+- 기준 테스트: `ballscrew-critical-speed-envelope`, `ballscrew-fixed-fixed-governing-span`, `test_critical_speed_coefficient_from_support_type`, `test_critical_speed_fixed_fixed_from_table_uses_lower_span`, `test_critical_speed_explicit_coefficient_overrides_table`, `test_support_tables_already_include_the_catalogue_safety_factors`, `test_ball_screw_critical_speed_check`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -387,7 +401,8 @@ N_{1,i}=\lambda_2\frac{d_1}{\ell_i^2}\times10^7,\quad N_1=\min_i N_{1,i}
     "supportSpanA": "? mm",
     "supportSpanB": "? mm  (only when supportType = fixed-fixed)",
     "supportType": "fixed-free | supported-supported | fixed-supported | fixed-fixed",
-    "supportCoefficient": "?"
+    "supportCoefficient": "?  (optional)",
+    "operatingSpeed": "? rpm  (optional)"
   }
 }
 ```
@@ -413,12 +428,15 @@ N_1=\frac{60\lambda^2}{2\pi\ell^2}\sqrt{\frac{EI}{\gamma A}}\,S
 | `elasticModulus` | 응력 | Pa | 필수 |  |
 | `density` | 밀도 | kg/m³ | 필수 |  |
 | `safetyRatio` | 비율 | – | 필수 |  |
+| `operatingSpeed` | 각속도 | rad/s | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `criticalSpeed` | 각속도 | rad/s |
 | `undampedCriticalSpeed` | 각속도 | rad/s |
 | `equivalentSupportCoefficient` | 수 | – |
+| `candidateSpeedMargin` | 비율 | – |
+| `candidateVerdict` | 텍스트 | – |
 
 **가정**
 
@@ -426,6 +444,7 @@ N_1=\frac{60\lambda^2}{2\pi\ell^2}\sqrt{\frac{EI}{\gamma A}}\,S
 - 단면은 나사축 곡경(d₁) 기준 중실 원형이며 I/A = d₁²/16 입니다.
 - S는 선택한 source pack에서 명시적으로 제공하는 안전비입니다.
 - 축약식과의 관계는 실행 시 제공된 모드 상수, 탄성계수, 밀도, 안전비로 유도합니다.
+- operatingSpeed는 생각해 둔 스크류 회전속도를 확인할 때 쓰는 선택 입력입니다. candidateSpeedMargin = criticalSpeed/operatingSpeed(허용 속도 ÷ 운전 속도)를 내고, 그 값이 1 이상이면 candidateVerdict 'sufficient', 아니면 'insufficient'로 표시합니다. criticalSpeed에 계수나 safetyRatio의 안전율이 이미 들어 있으므로 따로 안전율을 더 곱하지 않습니다.
 
 **적용 조건**
 
@@ -441,7 +460,7 @@ N_1=\frac{60\lambda^2}{2\pi\ell^2}\sqrt{\frac{EI}{\gamma A}}\,S
 - 균일 단면 축의 횡진동(Rayleigh) 원식으로, 간이 계수식의 이론적 기준으로 사용함.
 - `SRC-BALLSCREW-02`: 나사축의 위험속도
 - `SRC-STRUCTURE-01`: 균일 단면 보의 횡방향 고유진동수
-- 기준 테스트: `thk-kr5520a-horizontal-life`, `physics-critical-speed-condensation`
+- 기준 테스트: `thk-kr5520a-horizontal-life`, `physics-critical-speed-condensation`, `test_ball_screw_critical_speed_check`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -454,7 +473,8 @@ N_1=\frac{60\lambda^2}{2\pi\ell^2}\sqrt{\frac{EI}{\gamma A}}\,S
     "modeCoefficient": "?",
     "elasticModulus": "? MPa",
     "density": "? kg/m³",
-    "safetyRatio": "?"
+    "safetyRatio": "?",
+    "operatingSpeed": "? rpm  (optional)"
   }
 }
 ```
@@ -598,17 +618,22 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 | `additionalMotorSideInertia` | 관성 모멘트 | kg·m² | 선택; 기본값 0 kg·m² |  |
 | `lead` | 길이 | m | 필수 |  |
 | `screwEfficiency` | 비율 | – | 필수 |  |
-| `gearRatio` | 비율 | – | 필수 |  |
-| `gearEfficiency` | 비율 | – | 필수 |  |
+| `gearRatio` | 비율 | – | 선택; 기본값 1 |  |
+| `gearEfficiency` | 비율 | – | 선택; 기본값 1 |  |
 | `preloadTorque` | 토크 | N·m | 선택; 기본값 0 N·m |  |
 | `externalResistanceForce` | 힘 | N | 선택; 기본값 0 N |  |
 | `incline` | 각도 | rad | 필수 |  |
-| `frictionCoefficient` | 비율 | – | 필수 |  |
-| `acceleration` | 가속도 | m/s² | 필수 |  |
+| `frictionCoefficient` | 비율 | – | 선택 |  |
+| `acceleration` | 가속도 | m/s² | 선택 |  |
+| `accelerationTime` | 시간 | s | 선택 |  |
+| `linearSpeed` | 속도 | m/s | 선택 |  |
+| `motorAngularSpeed` | 각속도 | rad/s | 선택 |  |
 | `allowableAxialLoad` | 힘 | N | 필수 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
+| `linearSpeed` | 속도 | m/s |
+| `acceleration` | 가속도 | m/s² |
 | `torqueLimitedMass` | 질량 | kg |
 | `axialLoadLimitedMass` | 질량 | kg |
 | `maximumPayloadMass` | 질량 | kg |
@@ -624,6 +649,9 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 - 이동 질량의 관성 토크와 저항 부하 토크를 한 번씩만 포함합니다.
 - 스크류 효율 η_s는 저항력에만 적용하고, 가속 항은 THK·Oriental Motor 선정식처럼 반사 관성 m(P_h/2π)²α로 효율 없이 더합니다. ballscrew.load-torque.v2에 accelerationForce를 넣는 경로(가속력에도 η_s 적용)보다 가반하중이 최대 1/η_s배 크게 나올 수 있습니다.
 - 감속비 i는 모터 회전수/스크류 회전수입니다.
+- gearRatio와 gearEfficiency는 기본값 1로, 스크루를 직결하거나 커플링으로 구동한다고 봅니다.
+- frictionCoefficient는 축이 수직(경사 90°)이 아니면 필요합니다. 수직축에서는 가이드가 수직 하중을 받지 않습니다.
+- acceleration 대신 accelerationTime을 최고 속도와 함께 줄 수 있습니다. 최고 속도는 linearSpeed 또는 motorAngularSpeed(v = n/i·Ph)로 줍니다. 정지에서 최고 속도까지 일정하게 가속한다고 보고 a = v/t로 구해 acceleration으로 보여 줍니다.
 
 **적용 조건**
 
@@ -642,7 +670,7 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 - `SRC-BALLSCREW-03`: 등속 운동, 가속, 외부 하중, 예압, 가속 토크 식
 - `SRC-MOTOR-01`: 볼스크류의 부하력, 부하 토크, 부하 관성 모멘트, 회전속도, 가속 토크
 - `SRC-MOTOR-02`: 피크 토크와 속도-토크 곡선 검증 절차
-- 기준 테스트: `ballscrew-inverse-payload`, `inverse-no-double-count`
+- 기준 테스트: `ballscrew-inverse-payload`, `inverse-no-double-count`, `test_inverse_payload_vertical_direct_drive_from_speed_and_time`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -656,13 +684,16 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
     "additionalMotorSideInertia": "0 kg·m²  (optional; default 0 kg·m²)",
     "lead": "? mm",
     "screwEfficiency": "?",
-    "gearRatio": "?",
-    "gearEfficiency": "?",
+    "gearRatio": "1  (optional; default 1)",
+    "gearEfficiency": "1  (optional; default 1)",
     "preloadTorque": "0 N·m  (optional; default 0 N·m)",
     "externalResistanceForce": "0 N  (optional; default 0 N)",
     "incline": "? rad",
-    "frictionCoefficient": "?",
-    "acceleration": "? m/s²",
+    "frictionCoefficient": "?  (optional)",
+    "acceleration": "? m/s²  (optional)",
+    "accelerationTime": "? s  (optional)",
+    "linearSpeed": "? m/s  (optional)",
+    "motorAngularSpeed": "? rpm  (optional)",
     "allowableAxialLoad": "? N"
   }
 }
@@ -955,11 +986,15 @@ N_m=\frac{2 n \ell_s}{P_h}
 |---|---|---|---|---|
 | `lead` | 길이 | m | 필수 |  |
 | `encoderCountsPerRev` | 개수 | – | 필수 |  |
-| `gearRatio` | 비율 | – | 필수 |  |
+| `gearRatio` | 비율 | – | 선택; 기본값 1 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `positionResolution` | 길이 | m |
+
+**가정**
+
+- 감속비 gearRatio i(모터 회전수 / 스크루 회전수)는 기본값 1로, 스크루를 직결하거나 커플링으로 구동한다고 봅니다.
 
 **한계**
 
@@ -977,7 +1012,7 @@ N_m=\frac{2 n \ell_s}{P_h}
   "inputs": {
     "lead": "? mm",
     "encoderCountsPerRev": "?",
-    "gearRatio": "?"
+    "gearRatio": "1  (optional; default 1)"
   }
 }
 ```
@@ -1165,7 +1200,7 @@ n_{s,\mathrm{max}}=\min\left(\frac{n_{m,\mathrm{max}}}{i},n_{\mathrm{cr}},n_{\ma
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `lead` | 길이 | m | 필수 |  |
-| `gearRatio` | 비율 | – | 필수 |  |
+| `gearRatio` | 비율 | – | 선택; 기본값 1 |  |
 | `motorMaximumSpeed` | 각속도 | rad/s | 필수 |  |
 | `criticalSpeed` | 각속도 | rad/s | 선택 |  |
 | `dnLimitedSpeed` | 각속도 | rad/s | 선택 |  |
@@ -1186,6 +1221,7 @@ n_{s,\mathrm{max}}=\min\left(\frac{n_{m,\mathrm{max}}}{i},n_{\mathrm{cr}},n_{\ma
 - 감속비 i는 모터 회전수/스크류 회전수입니다.
 - 커플링은 스크류축에 위치한다고 가정합니다.
 - criticalSpeed, dnLimitedSpeed, catalogMaximumSpeed는 선택 입력입니다. 빠진 스크류 한계는 검토하지 않으며, 최대 속도는 주어진 한계(최소한 모터)로 정하고, limitsNotChecked에 빠진 한계를 적습니다.
+- 감속비 gearRatio i(모터 회전수 / 스크루 회전수)는 기본값 1로, 스크루를 직결하거나 커플링으로 구동한다고 봅니다.
 
 **적용 조건**
 
@@ -1201,7 +1237,7 @@ n_{s,\mathrm{max}}=\min\left(\frac{n_{m,\mathrm{max}}}{i},n_{\mathrm{cr}},n_{\ma
 - 나사 측 회전속도 한계 중 최솟값을 취하고, 나사 리드를 사용해 직선 속도로 환산함.
 - `SRC-BALLSCREW-02`: 허용 회전속도는 위험속도와 DN 한계 중 낮은 값임
 - `SRC-MOTOR-02`: 이송 속도, 리드, 감속비로부터 구한 모터 회전속도
-- 기준 테스트: `ballscrew-speed-envelope`
+- 기준 테스트: `ballscrew-speed-envelope`, `test_defaults_for_gear_ratio_gravity_settling_and_vertical_move`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -1210,7 +1246,7 @@ n_{s,\mathrm{max}}=\min\left(\frac{n_{m,\mathrm{max}}}{i},n_{\mathrm{cr}},n_{\ma
   "formula_id": "ballscrew.speed-envelope.v1",
   "inputs": {
     "lead": "? mm",
-    "gearRatio": "?",
+    "gearRatio": "1  (optional; default 1)",
     "motorMaximumSpeed": "? rpm",
     "criticalSpeed": "? rpm  (optional)",
     "dnLimitedSpeed": "? rpm  (optional)",

@@ -11,6 +11,7 @@
 - [미터나사의 인장 응력 단면적](#jointmetric-thread-stress-areav1)
 - [예압된 인장 볼트 체결부의 하중과 안전율](#jointpreloaded-tension-jointv1)
 - [균등분담 단일 전단면의 최소 볼트 수](#jointsingle-shear-minimum-fastenersv1)
+- [마찰계수로 구하는 볼트 조임 토크와 예압 (VDI 2230, M_A = F_M·(0.16P + 0.58d₂μG + D_Km/2·μK))](#jointtightening-torque-frictionv1)
 
 <a id="jointbolt-axial-tensile-allowable-loadv1"></a>
 ### 볼트의 단순 축 인장 허용하중 (Bolt allowable load in simple axial tension)
@@ -549,6 +550,104 @@ n_{\min}=\left\lceil\frac{SF\,V}{F_{\mathrm{su}} A_s}\right\rceil
     "ultimateAndFittingFactor": "?",
     "ultimateShearStrength": "? MPa",
     "fastenerShearArea": "? m²"
+  }
+}
+```
+
+</details>
+
+<a id="jointtightening-torque-frictionv1"></a>
+### 마찰계수로 구하는 볼트 조임 토크와 예압 (VDI 2230, M_A = F_M·(0.16P + 0.58d₂μG + D_Km/2·μK)) (Bolt tightening torque and preload from the thread and bearing friction coefficients (VDI 2230))
+
+`joint.tightening-torque-friction.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+예압을 내는 미터 볼트·나사의 조임 토크 M_A = F_M·(0.16·P + 0.58·d2·μG + D_Km/2·μK)를 볼트를 늘이는 몫, 나사부 마찰, 머리·너트 좌면 마찰로 나누어 구하고, 등가 너트계수 K = M_A/(F_M·d)도 함께 냅니다. 토크를 주면 그 토크가 내는 예압을 구합니다. 따로 주지 않으면 피치와 유효지름은 ISO 보통나사에서, 평균 좌면 지름 D_Km = (d_w + D_Ki)/2는 ISO 4017 또는 ISO 4762 머리와 ISO 273 볼트 구멍에서 가져옵니다.
+
+```math
+M_A=F_M\left(0.16\,P+0.58\,d_2\,\mu_G+\frac{D_{Km}}{2}\,\mu_K\right),\quad D_{Km}=\frac{d_w+D_{Ki}}{2},\quad K=\frac{M_A}{F_M\,d}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `preload` | 힘 | N | 선택 |  |
+| `tighteningTorque` | 토크 | N·m | 선택 |  |
+| `nominalDiameter` | 길이 | m | 필수 |  |
+| `pitch` | 길이 | m | 선택 |  |
+| `pitchDiameter` | 길이 | m | 선택 |  |
+| `threadFriction` | 비율 | – | 필수 |  |
+| `bearingFriction` | 비율 | – | 선택; 기본값은 `threadFriction`과 같음 |  |
+| `effectiveBearingDiameter` | 길이 | m | 선택 |  |
+| `bearingOuterDiameter` | 길이 | m | 선택 |  |
+| `holeDiameter` | 길이 | m | 선택 |  |
+| `headType` | 텍스트 | – | 선택; 기본값 hex-head | `socket-head`, `hex-head` |
+| `holeSeries` | 텍스트 | – | 선택; 기본값 medium | `fine`, `medium`, `coarse` |
+| `threadTerms` | 텍스트 | – | 선택; 기본값 vdi-rounded | `vdi-rounded`, `exact` |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `tighteningTorque` | 토크 | N·m |
+| `preload` | 힘 | N |
+| `pitchTorque` | 토크 | N·m |
+| `threadFrictionTorque` | 토크 | N·m |
+| `threadTorque` | 토크 | N·m |
+| `bearingFrictionTorque` | 토크 | N·m |
+| `nutFactor` | 비율 | – |
+| `pitch` | 길이 | m |
+| `pitchDiameter` | 길이 | m |
+| `effectiveBearingDiameter` | 길이 | m |
+| `bearingOuterDiameter` | 길이 | m |
+| `holeDiameter` | 길이 | m |
+
+**가정**
+
+- 조임 토크를 구하려면 preload를, 그 토크가 내는 예압을 구하려면 tighteningTorque를 주세요. 나머지 하나가 결과로 나옵니다.
+- ISO 미터 60° 나사입니다. pitch를 주지 않으면 nominalDiameter의 ISO 261/262 보통 피치를, pitchDiameter를 주지 않으면 기준 유효지름 d2 = d − 0.649519·P를 씁니다.
+- bearingFriction μK는 따로 주지 않으면 threadFriction μG와 같게 봅니다. 마찰계수를 하나만 알 때 흔히 쓰는 가정입니다. 마찰계수는 표면 상태, 도금, 윤활에 따라 달라지므로 실제 부품의 시험값이나 표 값을 쓰는 것이 좋습니다.
+- D_Km = (d_w + D_Ki)/2는 돌리는 쪽 머리나 너트의 평균 마찰 지름입니다. effectiveBearingDiameter나 두 지름을 주지 않으면, d_w는 headType(기본 hex-head)에 따라 육각 볼트(ISO 4017, M24까지 부품 등급 A, 그 위는 B) 또는 육각 구멍붙이 볼트(ISO 4762)의 최소 좌면 지름을, D_Ki는 holeSeries(기본 medium)의 ISO 273 볼트 구멍 지름을 씁니다. 너트, 와셔, 모따기된 구멍이면 실제 좌면의 지름을 주세요.
+- threadTerms의 vdi-rounded(기본)는 VDI 2230의 반올림 계수 0.16·P와 0.58·d2·μG를, exact는 그 원래 값인 P/(2π)와 d2·μG/(2·cos 30°)를 씁니다.
+- 평균적인 관계입니다. 같은 토크에서도 마찰 편차만큼 예압이 흩어지는데(체결계수 αA) 이는 반영하지 않으며, 예압과 나사 토크에 의한 볼트 응력도 확인하지 않습니다.
+
+**적용 조건**
+
+- 토크로 조이는 미터 60° 나사, 예압이 탄성 범위 안일 때
+- 표면과 윤활 상태에 맞는 나사부·좌면 마찰계수를 알거나 가정할 수 있을 때
+
+**한계**
+
+- 마찰계수의 편차와 그에 따른 같은 토크에서의 예압 편차는 반영하지 않습니다(체결계수 αA 없음)
+- 예압과 비틀림을 함께 받는 볼트 응력, 체결부 강성, 좌면 압력은 확인하지 않습니다
+- 풀림 방지 요소의 프리베일링 토크는 포함하지 않습니다
+
+**근거**
+
+- 조임 토크를 나사부 토크와 머리·너트 좌면 마찰 토크의 합 M_A = F_M·(0.16·P + 0.58·d2·μG + D_Km/2·μK), D_Km = (d_w + D_Ki)/2로 구합니다. 첫째 출처가 반올림하지 않은 식 F_M·(d2/2·(P/(π·d2) + 1.155·μG) + D_Km/2·μK)과 함께 이 식을 제시하며, 토크에서 구하는 예압은 같은 식을 F_M에 대해 푼 것입니다. 반올림하지 않은 계수(P/2π와 d2/(2·cos 30°))로 둘째 출처의 M12 x 1.75 예제를 재현합니다. 예압 43111 N에서 볼트를 늘이는 토크 12.007 N·m, 나사부 마찰 32.447 N·m, 좌면 마찰 38.283 N·m, 합계 82.737 N·m이며, 거꾸로도 확인합니다. 반올림 계수 0.16과 0.58을 쓴 공개 예제는 열어 보지 못해 그 식은 손계산으로 확인했습니다. 좌면 지름 d_w는 ISO 4762:2004 표 1의 최솟값(M3~M12; M14~M36은 fasteners.eu 표의 값이며, 이 표는 M3~M12에서 ISO 미리보기와 일치합니다)과 ISO 4017:2022 표 1~3의 최솟값이고, 볼트 구멍은 IS 1821:1987에 실린 ISO 273 값입니다.
+- `SRC-HSANHALT-VDI2230-01`: https://www.hs-anhalt.de/fileadmin/Dateien/FB6/personen/voigt_st/Lehrunterlagen/01_ME/04_Schraubenverbindungen_VDI_2230.pdf, 4.1절 'Anziehdrehmoment(조임 토크)', 슬라이드 64~65 (M_G, M_R, D_Km, M_A)
+- `SRC-BOLTSCIENCE-TORQUE-01`: https://www.boltscience.com/pages/torque2.htm, 'TORQUE Example Calculation: Metric', M12 x 1.75 강도 등급 8.8 입력·출력 데이터
+- `SRC-ISO4762-PREVIEW-01`: https://cdn.standards.iteh.ai/samples/34460/06335046afaf46fb8e84d91a3eda001d/ISO-4762-2004.pdf, 표 1 'Dimensions', dw min 행 (M1,6~M12)
+- `SRC-FASTENERSEU-ISO4762-01`: https://www.fasteners.eu/standards/ISO/4762/, 'Table according to ISO 4762' 표, dw min 행 (M1,6~M64)
+- `SRC-ISO4017-PREVIEW-01`: https://cdn.standards.iteh.ai/samples/72585/1179998ddd594550a909d6e13c416f3e/ISO-4017-2022.pdf, 표 1·2 (부품 등급 A, M1,6~M24)와 표 3 (부품 등급 B, M16~M36), dw min 행
+- `SRC-IS1821-ISO273-01`: https://law.resource.org/pub/in/bis/S01/is.1821.1987.pdf, 2절 'Dimensions', 볼트 구멍 dh 표, 정밀·중간·거친 계열 (ISO 273-1979와 동일)
+- 기준 테스트: `test_tightening_torque_boltscience_m12_example`, `test_preload_from_torque_boltscience_m12_example`, `test_tightening_torque_rounded_vdi_coefficients`, `test_tightening_torque_bearing_diameter_from_tables`, `test_tightening_torque_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "joint.tightening-torque-friction.v1",
+  "inputs": {
+    "preload": "? N  (optional)",
+    "tighteningTorque": "? N·m  (optional)",
+    "nominalDiameter": "? mm",
+    "pitch": "? mm  (optional)",
+    "pitchDiameter": "? mm  (optional)",
+    "threadFriction": "?",
+    "bearingFriction": "?  (optional; defaults to threadFriction)",
+    "effectiveBearingDiameter": "? mm  (optional)",
+    "bearingOuterDiameter": "? mm  (optional)",
+    "holeDiameter": "? mm  (optional)",
+    "headType": "hex-head  (optional; default hex-head)",
+    "holeSeries": "medium  (optional; default medium)",
+    "threadTerms": "vdi-rounded  (optional; default vdi-rounded)"
   }
 }
 ```

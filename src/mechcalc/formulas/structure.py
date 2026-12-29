@@ -6,9 +6,8 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
-from ..values import validation_list_value, validation_result
-from .helpers import number, positive, q, qv, text
+from ..values import text_value, validation_list_value, validation_result
+from .helpers import number, positive, q, qv, register_formula, text
 
 CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
 _s = num.number_text
@@ -216,8 +215,10 @@ def _beam_deflection(inputs: dict[str, Any], context: Any = None) -> dict[str, A
     load_case = text(inputs, "loadCase")
     coefficient = _lookup_coefficient(deflection_coefficient, load_case)
     if not num.truthy(coefficient) and not (coefficient is not None and coefficient != coefficient):
-        raise num.InputRangeError(f"지원하지 않는 보 하중 조건입니다: {load_case}")
+        raise num.InputRangeError(f"Unsupported beam load case: {load_case}")
     deflection = num.div(coefficient * load * num.pow(length, 3), modulus * second_moment)
+    if inputs.get("allowableDeflection") is None:
+        return {"outputs": {"deflection": q("length", deflection, "mm")}}
     allowable = positive(qv(inputs, "allowableDeflection", "length"), "allowableDeflection")
     margin = math.inf if deflection == 0 else num.div(allowable, deflection)
     validation = validation_result(
@@ -253,6 +254,9 @@ register_formula(
         "domain": "구조",
         "latex": r"\delta = C\frac{FL^3}{EI}",
         "sourceIds": ["SRC-STRUCTURE-01"],
+        "assumptions": [
+            "allowableDeflection is optional: without it only the deflection is given and the validation against the allowable deflection is left out."
+        ],
         "contract": _contract(CONTRACT_REQUIRES_REVIEW),
         "inputs": {
             "load": quantity_descriptor("force", "N"),
@@ -260,11 +264,11 @@ register_formula(
             "elasticModulus": quantity_descriptor("stress", "Pa"),
             "secondMoment": quantity_descriptor("secondMoment", "m⁴"),
             "loadCase": text_descriptor({"allowedValues": list(BEAM_LOAD_CASES)}),
-            "allowableDeflection": quantity_descriptor("length", "m"),
+            "allowableDeflection": quantity_descriptor("length", "m", {"required": False}),
         },
         "outputs": {
             "deflection": quantity_descriptor("length", "m"),
-            "validation": descriptor("validationList"),
+            "validation": descriptor("validationList", {"required": False}),
         },
         "calculate": _beam_deflection,
     }
@@ -277,10 +281,20 @@ register_formula(
 def _bending_stress(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     moment = abs(qv(inputs, "bendingMoment", "torque"))
     section_modulus = positive(qv(inputs, "sectionModulus", "sectionModulus"), "sectionModulus")
+    if inputs.get("yieldStrength") is None:
+        if inputs.get("safetyFactor") is not None:
+            raise num.InputRangeError(
+                "safetyFactor goes with yieldStrength: give yieldStrength too."
+            )
+        return {"outputs": {"bendingStress": q("stress", moment / section_modulus, "MPa")}}
+    if inputs.get("safetyFactor") is None:
+        raise num.InputRangeError(
+            "The allowable stress needs safetyFactor with yieldStrength: give safetyFactor too."
+        )
     yield_strength = positive(qv(inputs, "yieldStrength", "stress"), "yieldStrength")
     safety_factor = positive(qv(inputs, "safetyFactor", "ratio"), "safetyFactor")
     if safety_factor < 1:
-        raise num.InputRangeError("safetyFactor는 1 이상이어야 합니다.")
+        raise num.InputRangeError("safetyFactor must be at least 1.")
     stress = moment / section_modulus
     allowable = yield_strength / safety_factor
     margin = math.inf if stress == 0 else allowable / stress
@@ -319,19 +333,20 @@ register_formula(
         "latex": r"\sigma = \frac{M}{W},\quad \sigma_{\mathrm{allow}}=\frac{R_{p0.2}}{S}",
         "sourceIds": ["SRC-STRUCTURE-01"],
         "assumptions": [
-            "The safety factor is at least 1. A value of 1 is a calculation without added margin and does not guarantee compliance with the applicable design standard."
+            "The safety factor is at least 1. A value of 1 is a calculation without added margin and does not guarantee compliance with the applicable design standard.",
+            "yieldStrength and safetyFactor are optional together: without them only the bending stress is given, and allowableStress and the validation are left out.",
         ],
         "contract": _contract(CONTRACT_REQUIRES_REVIEW),
         "inputs": {
             "bendingMoment": quantity_descriptor("torque", "N·m"),
             "sectionModulus": quantity_descriptor("sectionModulus", "m³(section)"),
-            "yieldStrength": quantity_descriptor("stress", "Pa"),
-            "safetyFactor": quantity_descriptor("ratio", "1"),
+            "yieldStrength": quantity_descriptor("stress", "Pa", {"required": False}),
+            "safetyFactor": quantity_descriptor("ratio", "1", {"required": False}),
         },
         "outputs": {
             "bendingStress": quantity_descriptor("stress", "Pa"),
-            "allowableStress": quantity_descriptor("stress", "Pa"),
-            "validation": descriptor("validationList"),
+            "allowableStress": quantity_descriptor("stress", "Pa", {"required": False}),
+            "validation": descriptor("validationList", {"required": False}),
         },
         "calculate": _bending_stress,
     }
@@ -348,12 +363,21 @@ def _euler_buckling(inputs: dict[str, Any], context: Any = None) -> dict[str, An
     k = positive(qv(inputs, "effectiveLengthFactor", "ratio"), "effectiveLengthFactor")
     safety = positive(qv(inputs, "safetyFactor", "ratio"), "safetyFactor")
     if safety < 1:
-        raise num.InputRangeError("safetyFactor는 1 이상이어야 합니다.")
-    applied = abs(qv(inputs, "appliedLoad", "force"))
-    allowable = (
-        num.div(num.pow(math.pi, 2) * modulus * second_moment, num.pow(k * length, 2)) / safety
+        raise num.InputRangeError("safetyFactor must be at least 1.")
+    critical = num.div(num.pow(math.pi, 2) * modulus * second_moment, num.pow(k * length, 2))
+    allowable = critical / safety
+    outputs: dict[str, Any] = {
+        "allowableLoad": q("force", allowable, "N"),
+        "criticalLoad": q("force", critical, "N"),
+    }
+    expression = (
+        f"Pcr = π²EI/(KL)² = {_s(critical)} N; P_allow = Pcr/{_s(safety)} = {_s(allowable)} N"
     )
+    if inputs.get("appliedLoad") is None:
+        return {"outputs": outputs, "calculation": {"numericExpression": expression}}
+    applied = abs(qv(inputs, "appliedLoad", "force"))
     margin = math.inf if applied == 0 else allowable / applied
+    factor = math.inf if applied == 0 else critical / applied
     validation = validation_result(
         {
             "id": "column-buckling",
@@ -364,13 +388,17 @@ def _euler_buckling(inputs: dict[str, Any], context: Any = None) -> dict[str, An
             "sourceIds": ["SRC-STRUCTURE-01"],
         }
     )
+    outputs["candidateSafetyFactor"] = q("ratio", factor, "1")
+    outputs["candidateVerdict"] = text_value(
+        "sufficient" if factor >= safety * (1 - 1e-9) else "insufficient"
+    )
+    outputs["validation"] = validation_list_value([validation])
+    expression += f"; n = Pcr/P = {_s(factor)}"
     return {
-        "outputs": {
-            "allowableLoad": q("force", allowable, "N"),
-            "validation": validation_list_value([validation]),
-        },
+        "outputs": outputs,
         "validations": [validation],
-    }  # noqa: E501
+        "calculation": {"numericExpression": expression},
+    }
 
 
 register_formula(
@@ -382,7 +410,8 @@ register_formula(
         "latex": r"P_{\mathrm{cr}}=\frac{\pi^2EI}{(KL)^2},\quad P_{\mathrm{allow}}=\frac{P_{\mathrm{cr}}}{S}",
         "sourceIds": ["SRC-STRUCTURE-01"],
         "assumptions": [
-            "The safety factor is at least 1. A value of 1 adds no margin to the ideal elastic buckling load and does not guarantee compliance with design standards."
+            "The safety factor is at least 1. A value of 1 adds no margin to the ideal elastic buckling load and does not guarantee compliance with design standards.",
+            "appliedLoad is optional: without it only criticalLoad and allowableLoad are given. With it, candidateSafetyFactor = Pcr/P is the safety factor against the critical load, candidateVerdict is 'sufficient' when that factor is at least safetyFactor (the load is within allowableLoad), otherwise 'insufficient', and the validation compares the load with allowableLoad.",
         ],  # noqa: E501
         "contract": _contract(CONTRACT_REQUIRES_REVIEW),
         "inputs": {
@@ -391,11 +420,16 @@ register_formula(
             "length": quantity_descriptor("length", "m"),
             "effectiveLengthFactor": quantity_descriptor("ratio", "1"),
             "safetyFactor": quantity_descriptor("ratio", "1"),
-            "appliedLoad": quantity_descriptor("force", "N"),
+            "appliedLoad": quantity_descriptor("force", "N", {"required": False}),
         },
         "outputs": {
             "allowableLoad": quantity_descriptor("force", "N"),
-            "validation": descriptor("validationList"),
+            "criticalLoad": quantity_descriptor("force", "N"),
+            "candidateSafetyFactor": quantity_descriptor(
+                "ratio", "1", {"required": False, "numericDomain": "finiteOrInfinity"}
+            ),
+            "candidateVerdict": text_descriptor({"required": False}),
+            "validation": descriptor("validationList", {"required": False}),
         },
         "calculate": _euler_buckling,
     }
@@ -449,7 +483,7 @@ def _beam_max_moment(inputs: dict[str, Any], context: Any = None) -> dict[str, A
     load_case = text(inputs, "loadCase")
     coefficient = _lookup_coefficient(coefficients, load_case)
     if not num.truthy(coefficient) and not (coefficient is not None and coefficient != coefficient):
-        raise num.InputRangeError(f"지원하지 않는 보 하중 조건입니다: {load_case}")
+        raise num.InputRangeError(f"Unsupported beam load case: {load_case}")
     length = positive(qv(inputs, "length", "length"), "length")
     return {
         "outputs": {

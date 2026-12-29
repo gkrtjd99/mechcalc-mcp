@@ -5,8 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import positive, q, qv
+from .helpers import positive, q, qv, register_formula
 
 CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
 _s = num.number_text
@@ -33,7 +32,7 @@ def _thin_lens_focal_length(inputs: dict[str, Any], context: Any = None) -> dict
     object_distance = positive(qv(inputs, "objectDistance", "length"), "objectDistance")
     image_distance = qv(inputs, "imageDistance", "length")
     if image_distance == 0:
-        raise num.InputRangeError("imageDistance는 0일 수 없습니다.")
+        raise num.InputRangeError("imageDistance cannot be 0.")
 
     # Use the smaller-magnitude distance as the numerator to avoid the
     # unnecessary product overflow in u*v/(u+v).
@@ -43,12 +42,12 @@ def _thin_lens_focal_length(inputs: dict[str, Any], context: Any = None) -> dict
         else num.div(image_distance, 1 + image_distance / object_distance)
     )
     if not num.is_finite(focal_length) or focal_length == 0:
-        raise num.InputRangeError("입력 거리로 유한한 비영 초점거리를 계산할 수 없습니다.")
+        raise num.InputRangeError("These distances do not give a finite, non-zero focal length.")
 
     inverse_object = 1 / object_distance
     inverse_image = 1 / image_distance
     if not num.is_finite(inverse_object) or not num.is_finite(inverse_image):
-        raise num.InputRangeError("입력 거리의 역수를 유한한 값으로 표현할 수 없습니다.")
+        raise num.InputRangeError("The reciprocals of the distances are not finite.")
     return {
         "outputs": {"focalLength": q("length", focal_length, "m")},
         "calculation": {

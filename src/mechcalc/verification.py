@@ -36,6 +36,10 @@ _RECORDS: dict[str, dict[str, Any]] = {
             "Forward efficiency is not reverse efficiency; the estimate does not certify backdrive torque",
             "Brake rating, wear, emergency braking, external loads and reliability require manufacturer-specific review",
         ],
+        "goldenTests": [
+            "test_defaults_for_gear_ratio_gravity_settling_and_vertical_move",
+            "test_brake_candidate_torque_ratio",
+        ],
     },
     "vacuum.required-holding-force.v1": {
         "status": VERIFIED,
@@ -157,6 +161,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "usbr-single-orifice-flow",
+            "test_orifice_flow_from_a_liquid_head",
         ],
     },
     "fluid.orifice-us-cv-reference.v1": {
@@ -343,6 +348,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "nasa-constant-wall-laminar-nusselt",
+            "test_nusselt_numbers_without_check_inputs",
         ],
     },
     "fluid.dittus-boelter-heating-nusselt.v1": {
@@ -369,6 +375,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "dittus-boelter-heating-example",
+            "test_nusselt_numbers_without_check_inputs",
         ],
     },
     "mechanics.rectangular-solid-mass.v1": {
@@ -528,6 +535,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "thk-peak-angular-speed-from-timing",
+            "test_defaults_for_gear_ratio_gravity_settling_and_vertical_move",
         ],
     },
     "mechanics.horizontal-linear-motor-guide-friction.v1": {
@@ -550,6 +558,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "sew-horizontal-guide-friction",
+            "test_defaults_for_gear_ratio_gravity_settling_and_vertical_move",
         ],
     },
     "motion.constant-angular-acceleration-segment.v1": {
@@ -616,6 +625,8 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "doe-sensible-cooling-airflow",
+            "test_coolant_flow_of_water_from_the_table",
+            "test_coolant_flow_margin_defaults_to_one",
         ],
     },
     "mechanics.cycle-rms-force.v1": {
@@ -707,6 +718,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "nasa-reynolds-kinematic-hydraulic",
+            "test_reynolds_number_comes_with_the_flow_regime",
         ],
     },
     "fluid.pure-substance-saturated-vapor-fraction.v1": {
@@ -904,6 +916,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "mit-heat-to-fluid-signed",
+            "test_heat_to_fluid_from_volumetric_flow_and_fluid_name",
         ],
     },
     "fluid.prandtl-number.v1": {
@@ -1012,6 +1025,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "nasa-reynolds-dynamic-viscosity",
+            "test_reynolds_number_comes_with_the_flow_regime",
         ],
     },
     "fluid.water-dynamic-viscosity-0p1mpa.v1": {
@@ -1244,6 +1258,8 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "nasa-actual-volume-flow-area",
+            "test_pipe_speed_from_inner_diameter_and_back",
+            "test_pipe_speed_input_errors",
         ],
     },
     "fluid.darcy-weisbach-pressure-drop.v1": {
@@ -1473,6 +1489,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "linear-axis-force-separation",
+            "test_linear_axis_forces_from_speed_and_time_on_a_vertical_axis",
         ],
     },
     "mechanics.linear-power.v1": {
@@ -1565,6 +1582,9 @@ _RECORDS: dict[str, dict[str, Any]] = {
             "Constant travel per revolution",
         ],
         "limitations": [],
+        "goldenTests": [
+            "test_rotary_conversions_leave_out_acceleration_without_one",
+        ],
     },
     "mechanics.point-mass-rotational-inertia.v1": {
         "status": VERIFIED,
@@ -1655,6 +1675,11 @@ _RECORDS: dict[str, dict[str, Any]] = {
         "goldenTests": [
             "ballscrew-critical-speed-envelope",
             "ballscrew-fixed-fixed-governing-span",
+            "test_critical_speed_coefficient_from_support_type",
+            "test_critical_speed_fixed_fixed_from_table_uses_lower_span",
+            "test_critical_speed_explicit_coefficient_overrides_table",
+            "test_support_tables_already_include_the_catalogue_safety_factors",
+            "test_ball_screw_critical_speed_check",
         ],
     },
     "ballscrew.dn-limit.v2": {
@@ -1701,6 +1726,9 @@ _RECORDS: dict[str, dict[str, Any]] = {
         "goldenTests": [
             "ballscrew-buckling-load-envelope",
             "ballscrew-fixed-fixed-governing-span",
+            "test_buckling_coefficient_from_support_type",
+            "test_buckling_fixed_fixed_from_table_and_override",
+            "test_support_tables_already_include_the_catalogue_safety_factors",
         ],
     },
     "ballscrew.material-allowable-load.v1": {
@@ -1999,6 +2027,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         "goldenTests": [
             "thk-kr5520a-horizontal-life",
             "physics-critical-speed-condensation",
+            "test_ball_screw_critical_speed_check",
         ],
     },
     "linear-guide.moment-equivalent-load.v1": {
@@ -2137,6 +2166,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         "goldenTests": [
             "regen-horizontal",
             "regen-descending",
+            "test_defaults_for_gear_ratio_gravity_settling_and_vertical_move",
         ],
     },
     "belt.pulley-drive.v2": {
@@ -2159,6 +2189,9 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "servo-no-double-count",
+            "test_pulley_drive_from_pitch_diameter",
+            "test_pulley_drive_pitch_input_errors",
+            "test_belt_and_rack_axis_speed_from_rotation_and_time",
         ],
     },
     "rack-pinion.drive.v2": {
@@ -2182,6 +2215,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "rack-radius-regression",
+            "test_belt_and_rack_axis_speed_from_rotation_and_time",
         ],
     },
     "rotary.resisting-torque.v2": {
@@ -2227,6 +2261,9 @@ _RECORDS: dict[str, dict[str, Any]] = {
             "Reverse travel and downhill regeneration are not modelled",
             "Belt sag, rolling-element losses, startup breakaway, and distributed dynamics require catalog or measured corrections",
         ],
+        "goldenTests": [
+            "test_conveyor_acceleration_from_speed_and_time",
+        ],
     },
     "pneumatic.cylinder-areas.v2": {
         "status": GOLDEN,
@@ -2266,6 +2303,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "festo-32mm-force",
+            "test_cylinder_force_from_bore_and_rod",
         ],
     },
     "pneumatic.net-force.v2": {
@@ -2283,6 +2321,9 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "limitations": [
             "Friction is an input or catalog-derived estimate",
+        ],
+        "goldenTests": [
+            "test_cylinder_force_from_bore_and_rod",
         ],
     },
     "pneumatic.air-consumption.v2": {
@@ -2306,6 +2347,12 @@ _RECORDS: dict[str, dict[str, Any]] = {
         "limitations": [
             "Additional dead volume is divided equally between strokes and its full contents are converted at working absolute pressure",
             "Residual air, tubing initial pressure and exhaust conditions are not modelled; actual supply consumption may differ",
+        ],
+        "goldenTests": [
+            "test_air_consumption_retract_area_defaults_to_extend_area",
+            "test_air_consumption_given_retract_area_is_used",
+            "test_air_consumption_from_bore_and_rod",
+            "test_side_outputs_left_out_elsewhere",
         ],
     },
     "pneumatic.required-average-flow.v2": {
@@ -2376,6 +2423,8 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "pneumatic-flow-speed-upper-bound",
+            "test_ideal_cylinder_speed_from_bore",
+            "test_side_outputs_left_out_elsewhere",
         ],
     },
     "servo.estimated-torque-envelope.v2": {
@@ -2527,6 +2576,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         "goldenTests": [
             "bearing-modified-life-gating",
             "bearing-modified-life",
+            "test_bearing_life_factors_default_to_one",
         ],
     },
     "bearing.required-dynamic-load-rating.v1": {
@@ -2547,6 +2597,9 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "bearing-required-rating-round-trip",
+            "test_bearing_life_factors_default_to_one",
+            "test_bearing_candidate_rating_life_and_verdict",
+            "test_bearing_candidate_uses_the_life_factors",
         ],
     },
     "bearing.static-safety.v1": {
@@ -2594,6 +2647,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "electrical-three-phase-motor-load",
+            "test_side_outputs_left_out_elsewhere",
         ],
     },
     "lighting.lumen-method-count.v1": {
@@ -2622,6 +2676,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "lighting-lumen-method-count",
+            "test_side_outputs_left_out_elsewhere",
         ],
     },
     "linear-guide.four-block-normal-load-distribution.v1": {
@@ -2670,6 +2725,9 @@ _RECORDS: dict[str, dict[str, Any]] = {
             "linear-guide-required-rating-round-trip",
             "test_guide_travel_life_without_stroke",
             "test_guide_life_hours_with_stroke",
+            "test_guide_life_correction_factors_default_to_one",
+            "test_guide_life_given_contact_factor_overrides_default",
+            "test_guide_load_factor_has_no_default",
         ],
     },
     "linear-guide.required-dynamic-load-rating.v1": {
@@ -2691,6 +2749,10 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "linear-guide-required-rating-round-trip",
+            "test_guide_required_rating_correction_factors_default_to_one",
+            "test_guide_load_factor_has_no_default",
+            "test_guide_candidate_travel_life_and_verdict",
+            "test_guide_candidate_uses_the_correction_factors",
         ],
     },
     "ballscrew.speed-envelope.v1": {
@@ -2716,6 +2778,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         ],
         "goldenTests": [
             "ballscrew-speed-envelope",
+            "test_defaults_for_gear_ratio_gravity_settling_and_vertical_move",
         ],
     },
     "ballscrew.allowable-axial-load-envelope.v1": {
@@ -2779,6 +2842,7 @@ _RECORDS: dict[str, dict[str, Any]] = {
         "goldenTests": [
             "ballscrew-inverse-payload",
             "inverse-no-double-count",
+            "test_inverse_payload_vertical_direct_drive_from_speed_and_time",
         ],
     },
 }

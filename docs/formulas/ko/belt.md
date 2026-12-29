@@ -299,16 +299,19 @@ P_d=K_sP=b\,t\,(\sigma-\rho v^2)\left(1-e^{-\mu\theta}\right)v,\quad b=\frac{A}{
 저항력만 부하 토크로 변환하고 질량 가속 성분은 환산 관성 계산에 남깁니다.
 
 ```math
-r_p=\frac{pz}{2\pi},\quad T_L=\frac{F_rr_p}{\eta},\quad \omega=\frac{v}{r_p},\quad \alpha=\frac{a}{r_p}
+r_p=\frac{pz}{2\pi}=\frac{D}{2},\quad T_L=\frac{F_rr_p}{\eta},\quad \omega=\frac{v}{r_p},\quad \alpha=\frac{a}{r_p}
 ```
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `resistingForce` | 힘 | N | 필수 |  |
-| `linearSpeed` | 속도 | m/s | 필수 |  |
-| `linearAcceleration` | 가속도 | m/s² | 필수 |  |
-| `beltPitch` | 길이 | m | 필수 |  |
-| `pulleyTeeth` | 개수 | – | 필수 |  |
+| `linearSpeed` | 속도 | m/s | 선택 |  |
+| `pulleyAngularSpeed` | 각속도 | rad/s | 선택 |  |
+| `linearAcceleration` | 가속도 | m/s² | 선택 |  |
+| `accelerationTime` | 시간 | s | 선택 |  |
+| `beltPitch` | 길이 | m | 선택 |  |
+| `pulleyTeeth` | 개수 | – | 선택 |  |
+| `pitchDiameter` | 길이 | m | 선택 |  |
 | `efficiency` | 비율 | – | 필수 |  |
 
 | 출력 | 물리량 | 단위 |
@@ -316,7 +319,14 @@ r_p=\frac{pz}{2\pi},\quad T_L=\frac{F_rr_p}{\eta},\quad \omega=\frac{v}{r_p},\qu
 | `pitchRadius` | 길이 | m |
 | `pulleyLoadTorque` | 토크 | N·m |
 | `pulleyAngularSpeed` | 각속도 | rad/s |
+| `linearSpeed` | 속도 | m/s |
+| `linearAcceleration` | 가속도 | m/s² |
 | `pulleyAngularAcceleration` | 각가속도 | rad/s² |
+
+**가정**
+
+- beltPitch와 pulleyTeeth(치형 풀리, r = p·z/(2π))를 함께 주거나, pitchDiameter D(풀리의 피치원 지름, 또는 벨트·로프 중심선까지 잰 드럼·롤러 지름, r = D/2)를 주되 둘을 함께 주지는 마십시오.
+- linearSpeed와 linearAcceleration은 선택 입력이며, 부하 토크에는 둘 다 필요 없습니다. 속도는 linearSpeed 또는 풀리 회전 속도(pulleyAngularSpeed, v = ω·r)로 주고, 가속도는 linearAcceleration 또는 속도와 함께 accelerationTime(정지에서 최고 속도까지 일정 가속, a = v/t)으로 주세요. 구할 근거가 없는 속도·가속도 결과는 빼고 보여 줍니다.
 
 **적용 조건**
 
@@ -332,7 +342,7 @@ r_p=\frac{pz}{2\pi},\quad T_L=\frac{F_rr_p}{\eta},\quad \omega=\frac{v}{r_p},\qu
 
 - 접선 방향 부하 토크 T = F r / η와 운동학 관계 v = rω.
 - `SRC-MOTOR-01`: 풀리·벨트 구동의 부하 토크 계산
-- 기준 테스트: `servo-no-double-count`
+- 기준 테스트: `servo-no-double-count`, `test_pulley_drive_from_pitch_diameter`, `test_pulley_drive_pitch_input_errors`, `test_belt_and_rack_axis_speed_from_rotation_and_time`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -341,10 +351,13 @@ r_p=\frac{pz}{2\pi},\quad T_L=\frac{F_rr_p}{\eta},\quad \omega=\frac{v}{r_p},\qu
   "formula_id": "belt.pulley-drive.v2",
   "inputs": {
     "resistingForce": "? N",
-    "linearSpeed": "? m/s",
-    "linearAcceleration": "? m/s²",
-    "beltPitch": "? mm",
-    "pulleyTeeth": "?",
+    "linearSpeed": "? m/s  (optional)",
+    "pulleyAngularSpeed": "? rpm  (optional)",
+    "linearAcceleration": "? m/s²  (optional)",
+    "accelerationTime": "? s  (optional)",
+    "beltPitch": "? mm  (optional)",
+    "pulleyTeeth": "?  (optional)",
+    "pitchDiameter": "? mm  (optional)",
     "efficiency": "?"
   }
 }

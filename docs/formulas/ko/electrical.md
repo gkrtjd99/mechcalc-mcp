@@ -21,7 +21,7 @@ P_{\mathrm{in}}=P_{\mathrm{shaft}}/\eta,\quad S=P_{\mathrm{in}}/PF,\quad I=S/(\s
 | `shaftPower` | 동력 | W | 필수 |  |
 | `efficiency` | 비율 | – | 필수 |  |
 | `powerFactor` | 비율 | – | 필수 |  |
-| `lineVoltage` | 전압 | V | 필수 |  |
+| `lineVoltage` | 전압 | V | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -35,6 +35,7 @@ P_{\mathrm{in}}=P_{\mathrm{shaft}}/\eta,\quad S=P_{\mathrm{in}}/PF,\quad I=S/(\s
 - 축 출력, 효율 및 역률은 같은 운전점의 실측값 또는 타당한 추정값이어야 합니다.
 - 결과는 모터 단자의 전기 입력이며 인버터·변압기·배선 손실과 기동전류를 포함하지 않습니다.
 - 계산값은 보호기기, 케이블 또는 변압기 정격의 최종 선정이 아닙니다.
+- lineVoltage는 선택 입력입니다. 없으면 입력 전력과 피상 전력을 계산하고 lineCurrent는 빠집니다.
 
 **적용 조건**
 
@@ -50,7 +51,7 @@ P_{\mathrm{in}}=P_{\mathrm{shaft}}/\eta,\quad S=P_{\mathrm{in}}/PF,\quad I=S/(\s
 
 - 축 출력과 효율로부터 모터 단자의 유효 입력 전력을 구한 뒤, 실제 역률로 피상 전력을, S=√3·VLL·I로 평형 3상 선전류를 계산함.
 - `SRC-ELECTRICAL-01`: ABB Technical Note 013, pp. 1–2: 3상 교류 전력 √3·I·V·PF와 모터 축 출력을 모터 효율로 나눈 값. https://library.e.abb.com/public/a53a9daf528c44f5b75907fc5509ae3f/TechnicalNote013-PowerthroughtheVFD.pdf
-- 기준 테스트: `electrical-three-phase-motor-load`
+- 기준 테스트: `electrical-three-phase-motor-load`, `test_side_outputs_left_out_elsewhere`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -61,7 +62,7 @@ P_{\mathrm{in}}=P_{\mathrm{shaft}}/\eta,\quad S=P_{\mathrm{in}}/PF,\quad I=S/(\s
     "shaftPower": "? W",
     "efficiency": "?",
     "powerFactor": "?",
-    "lineVoltage": "? V"
+    "lineVoltage": "? V  (optional)"
   }
 }
 ```

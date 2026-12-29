@@ -6,7 +6,6 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..values import text_value
 from .design_common import (
     choice,
@@ -23,6 +22,7 @@ from .design_common import (
     step,
     text_output,
 )
+from .helpers import register_formula
 
 SQRT3 = math.sqrt(3.0)
 # Shear yield strength from the distortion-energy theory, Ssy = 0.577·Sy.

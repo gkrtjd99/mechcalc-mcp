@@ -15,6 +15,7 @@ NIST_WATER = (
 )
 ETB_AIR_DENSITY = "https://www.engineeringtoolbox.com/air-density-specific-weight-d_600.html"
 ETB_AIR_VISCOSITY = "https://www.engineeringtoolbox.com/air-absolute-kinematic-viscosity-d_601.html"
+ETB_AIR_CP = "https://www.engineeringtoolbox.com/air-specific-heat-capacity-d_705.html"
 
 ISO286_1 = "SRC-IS919-1-ISO286-1-01"
 ISO286_2 = "SRC-IS919-2-ISO286-2-01"
@@ -56,7 +57,7 @@ RECORDS: dict[str, dict[str, Any]] = {
     "fluid.water-air-properties.v1": {
         "status": "source_verified",
         "level": "sizing",
-        "method": "Linear interpolation in tables of density and dynamic viscosity at atmospheric pressure; the kinematic viscosity is ν = μ/ρ at the same temperature. Water is from the NIST WebBook (IAPWS-95 and the IAPWS 2008 viscosity formulation); dry air from the Engineering ToolBox tables, checked against the ideal gas law and Sutherland's law.",
+        "method": "Linear interpolation in tables of density, dynamic viscosity and isobaric specific heat at atmospheric pressure; the kinematic viscosity is ν = μ/ρ at the same temperature. Water is from the NIST WebBook (IAPWS-95 and the IAPWS 2008 viscosity formulation); dry air from the Engineering ToolBox tables, checked against the ideal gas law and Sutherland's law.",
         "sourceLocators": [
             _at(
                 "SRC-NIST-WEBBOOK-WATER-01",
@@ -73,6 +74,16 @@ RECORDS: dict[str, dict[str, Any]] = {
                 ETB_AIR_VISCOSITY,
                 "table of air dynamic and kinematic viscosity at 1 bara, °C rows",
             ),
+            _at(
+                "SRC-NIST-WEBBOOK-WATER-01",
+                NIST_WATER,
+                "Cp column of the same rows, 0.01 to 100 °C",
+            ),
+            _at(
+                "SRC-ETB-AIR-CP-01",
+                ETB_AIR_CP,
+                "table 'Specific heat of air at 1 bar', isobaric specific heat Cp in kJ/kg K, 240 to 500 K rows",
+            ),
         ],
         "applicability": [
             "Liquid water at about 1 atm, 0 to 100 °C",
@@ -86,6 +97,7 @@ RECORDS: dict[str, dict[str, Any]] = {
             "test_water_rows_and_interpolation",
             "test_air_rows_match_ideal_gas_and_sutherland",
             "test_properties_chain_into_reynolds",
+            "test_water_air_specific_heat_rows",
         ],
     },
 }

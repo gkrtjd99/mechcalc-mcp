@@ -299,16 +299,19 @@ Tight-side, slack-side and initial tension of a flat belt transmitting a given p
 Only the resisting force is converted to load torque; the mass acceleration component is left to the reflected inertia calculation.
 
 ```math
-r_p=\frac{pz}{2\pi},\quad T_L=\frac{F_rr_p}{\eta},\quad \omega=\frac{v}{r_p},\quad \alpha=\frac{a}{r_p}
+r_p=\frac{pz}{2\pi}=\frac{D}{2},\quad T_L=\frac{F_rr_p}{\eta},\quad \omega=\frac{v}{r_p},\quad \alpha=\frac{a}{r_p}
 ```
 
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
 | `resistingForce` | force | N | required |  |
-| `linearSpeed` | speed | m/s | required |  |
-| `linearAcceleration` | acceleration | m/s² | required |  |
-| `beltPitch` | length | m | required |  |
-| `pulleyTeeth` | count | – | required |  |
+| `linearSpeed` | speed | m/s | optional |  |
+| `pulleyAngularSpeed` | angularSpeed | rad/s | optional |  |
+| `linearAcceleration` | acceleration | m/s² | optional |  |
+| `accelerationTime` | time | s | optional |  |
+| `beltPitch` | length | m | optional |  |
+| `pulleyTeeth` | count | – | optional |  |
+| `pitchDiameter` | length | m | optional |  |
 | `efficiency` | ratio | – | required |  |
 
 | Output | Quantity | Unit |
@@ -316,7 +319,14 @@ r_p=\frac{pz}{2\pi},\quad T_L=\frac{F_rr_p}{\eta},\quad \omega=\frac{v}{r_p},\qu
 | `pitchRadius` | length | m |
 | `pulleyLoadTorque` | torque | N·m |
 | `pulleyAngularSpeed` | angularSpeed | rad/s |
+| `linearSpeed` | speed | m/s |
+| `linearAcceleration` | acceleration | m/s² |
 | `pulleyAngularAcceleration` | angularAcceleration | rad/s² |
+
+**Assumptions**
+
+- Give beltPitch with pulleyTeeth (a toothed pulley, r = p·z/(2π)), or pitchDiameter D, the pitch diameter of a pulley or the diameter of a drum or roller to the belt or rope centre line (r = D/2), but not both.
+- linearSpeed and linearAcceleration are optional; the load torque needs neither. Give the speed as linearSpeed or as the rotational speed of the pulley (pulleyAngularSpeed, v = ω·r), and the acceleration as linearAcceleration or as accelerationTime with a speed (a = v/t, constant from rest to the top speed). Each speed or acceleration output is left out when nothing gives it.
 
 **Applies when**
 
@@ -332,7 +342,7 @@ r_p=\frac{pz}{2\pi},\quad T_L=\frac{F_rr_p}{\eta},\quad \omega=\frac{v}{r_p},\qu
 
 - Tangential load torque T = F r / η and kinematics v = rω.
 - `SRC-MOTOR-01`: Pulley and belt drive load-torque calculations
-- Golden tests: `servo-no-double-count`
+- Golden tests: `servo-no-double-count`, `test_pulley_drive_from_pitch_diameter`, `test_pulley_drive_pitch_input_errors`, `test_belt_and_rack_axis_speed_from_rotation_and_time`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -341,10 +351,13 @@ r_p=\frac{pz}{2\pi},\quad T_L=\frac{F_rr_p}{\eta},\quad \omega=\frac{v}{r_p},\qu
   "formula_id": "belt.pulley-drive.v2",
   "inputs": {
     "resistingForce": "? N",
-    "linearSpeed": "? m/s",
-    "linearAcceleration": "? m/s²",
-    "beltPitch": "? mm",
-    "pulleyTeeth": "?",
+    "linearSpeed": "? m/s  (optional)",
+    "pulleyAngularSpeed": "? rpm  (optional)",
+    "linearAcceleration": "? m/s²  (optional)",
+    "accelerationTime": "? s  (optional)",
+    "beltPitch": "? mm  (optional)",
+    "pulleyTeeth": "?  (optional)",
+    "pitchDiameter": "? mm  (optional)",
     "efficiency": "?"
   }
 }

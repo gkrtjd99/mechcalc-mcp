@@ -7,7 +7,7 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
+from ..values import text_value
 from .design_common import (
     contract,
     keywords,
@@ -20,7 +20,36 @@ from .design_common import (
     shown,
     source_ids,
     step,
+    text_output,
 )
+from .helpers import register_formula
+
+
+def _candidate_diameter(
+    inputs: dict[str, Any], minimum: float, safety: float, criterion: str
+) -> tuple[dict[str, Any], list[dict[str, Any]], str] | None:
+    """'Is diameter d enough?': the safety factor d gives by the same criterion, which scales
+    with d³ (n_d = n·(d/d_min)³), the ratio d/d_min and the verdict. None without one."""
+    if inputs.get("candidateDiameter") is None:
+        return None
+    diameter = read(inputs, "candidateDiameter", "length")
+    ratio = diameter / minimum
+    safety_at = safety * ratio**3
+    verdict = "sufficient" if ratio >= 1 - 1e-9 else "insufficient"
+    outputs = {
+        "candidateSafetyFactor": out("ratio", safety_at, "1"),
+        "candidateDiameterRatio": out("ratio", ratio, "1"),
+        "candidateVerdict": text_value(verdict),
+    }
+    steps = [
+        step("candidateDiameterRatio", "d/d_min", "ratio", ratio, "1"),
+        step("candidateSafetyFactor", f"n·(d/d_min)³ ({criterion})", "ratio", safety_at, "1"),
+    ]
+    trace = (
+        f"candidate d {shown('length', diameter, 'mm')}: d/d_min = {ratio:.4g}, "
+        f"n = {safety_at:.4g} vs {safety:g}: {verdict}"
+    )
+    return outputs, steps, trace
 
 
 def _bore(inputs: dict[str, Any], outer: float) -> float:
@@ -244,6 +273,11 @@ def _static_diameter(inputs: dict[str, Any], _context: Any = None) -> dict[str, 
         f"d = [32·{n:g}/(π·{shown('stress', yield_strength, 'MPa')})·√(M²+¾T²)]^(1/3) = "
         f"{shown('length', distortion, 'mm')}"
     )
+    candidate = _candidate_diameter(inputs, distortion, n, "von Mises")
+    if candidate is not None:
+        outputs |= candidate[0]
+        steps += candidate[1]
+        trace += f"; {candidate[2]}"
     return result(outputs, steps, trace)
 
 
@@ -261,6 +295,7 @@ register_formula(
             "Solid round shaft, static (non-fluctuating) bending and torque, no axial force and no stress concentration.",
             "A rotating shaft under steady bending sees fully reversed bending stress; size it with shaft.fatigue-minimum-diameter.v1.",
             "The Tresca diameter is slightly larger and is given for comparison with codes that use it.",
+            "To check a diameter already in mind, give candidateDiameter: the von Mises safety factor that diameter gives, n·(d/d_min)³, the ratio d/d_min and candidateVerdict 'sufficient' when d is at least the minimum diameter, otherwise 'insufficient', are reported beside the minimum diameter.",
         ],
         "contract": contract(),
         "inputs": {
@@ -268,10 +303,14 @@ register_formula(
             "torque": quantity("torque", "N·m"),
             "yieldStrength": quantity("stress", "Pa"),
             "safetyFactor": quantity("ratio", "1"),
+            "candidateDiameter": quantity("length", "m", required=False),
         },
         "outputs": {
             "minimumDiameter": quantity("length", "m"),
             "minimumDiameterMaxShear": quantity("length", "m"),
+            "candidateSafetyFactor": quantity("ratio", "1", required=False),
+            "candidateDiameterRatio": quantity("ratio", "1", required=False),
+            "candidateVerdict": {**text_output(), "required": False},
         },
         "calculate": _static_diameter,
     }
@@ -309,6 +348,11 @@ def _fatigue_diameter(inputs: dict[str, Any], _context: Any = None) -> dict[str,
         f"{shown('torque', mean, 'N·m')}/{shown('stress', sut, 'MPa')})]^(1/3) = "
         f"{shown('length', diameter, 'mm')}"
     )
+    candidate = _candidate_diameter(inputs, diameter, n, "DE-Goodman")
+    if candidate is not None:
+        outputs |= candidate[0]
+        steps += candidate[1]
+        trace += f"; {candidate[2]}"
     return result(outputs, steps, trace)
 
 
@@ -327,6 +371,7 @@ register_formula(
             "enduranceLimit Se is the fully corrected value (Marin factors applied, kc = 1 because the stresses are combined by von Mises); see fatigue.endurance-limit.v1.",
             "Kf and Kfs depend on the diameter, which is not known yet: start from conservative values, size the shaft, then recheck with the actual notch geometry.",
             "No axial load. Goodman ignores first-cycle yielding; check that separately with fatigue.mean-stress-safety.v1.",
+            "To check a diameter already in mind, give candidateDiameter: the DE-Goodman safety factor that diameter gives with the same Kf, Kfs and Se, n·(d/d_min)³, the ratio d/d_min and candidateVerdict 'sufficient' when d is at least the minimum diameter, otherwise 'insufficient', are reported beside the minimum diameter.",
         ],
         "contract": contract(),
         "inputs": {
@@ -339,8 +384,14 @@ register_formula(
             "enduranceLimit": quantity("stress", "Pa"),
             "ultimateStrength": quantity("stress", "Pa"),
             "safetyFactor": quantity("ratio", "1"),
+            "candidateDiameter": quantity("length", "m", required=False),
         },
-        "outputs": {"minimumDiameter": quantity("length", "m")},
+        "outputs": {
+            "minimumDiameter": quantity("length", "m"),
+            "candidateSafetyFactor": quantity("ratio", "1", required=False),
+            "candidateDiameterRatio": quantity("ratio", "1", required=False),
+            "candidateVerdict": {**text_output(), "required": False},
+        },
         "calculate": _fatigue_diameter,
     }
 )

@@ -75,9 +75,9 @@ L=\left(\frac{f_Hf_Tf_C}{f_W}\frac{C}{P}\right)^pL_{\mathrm{ref}}
 | `stroke` | 길이 | m | 선택 |  |
 | `cyclesPerMinute` | 진동수 | Hz | 선택 |  |
 | `requiredLife` | 시간 | s | 선택 |  |
-| `hardnessFactor` | 비율 | – | 필수 |  |
-| `temperatureFactor` | 비율 | – | 필수 |  |
-| `contactFactor` | 비율 | – | 필수 |  |
+| `hardnessFactor` | 비율 | – | 선택; 기본값 1 |  |
+| `temperatureFactor` | 비율 | – | 선택; 기본값 1 |  |
+| `contactFactor` | 비율 | – | 선택; 기본값 1 |  |
 | `loadFactor` | 비율 | – | 필수 |  |
 
 | 출력 | 물리량 | 단위 |
@@ -95,6 +95,8 @@ L=\left(\frac{f_Hf_Tf_C}{f_W}\frac{C}{P}\right)^pL_{\mathrm{ref}}
 - 1회 왕복은 스트로크의 두 배 거리입니다. 스트로크가 블록 길이의 2배 이하인 경우에는 이 수명식이 적용되지 않을 수 있으므로 제조사에 확인합니다.
 - THK 하중계수 f_W는 1 이상입니다. 1은 운전 하중 보정을 더하지 않습니다.
 - THK 경도·온도·접촉 보정계수는 각각 0보다 크고 1 이하여야 합니다. 적용할 값은 실제 제품과 설치 조건에 따라 확인합니다.
+- hardnessFactor fH, temperatureFactor fT, contactFactor fC는 기본값 1이다. 이는 궤도면이 충분한 경도(HRC 58~64)이고, 가이드 온도가 100 °C 이하이며, 블록 하나를 다른 블록과 밀착시키지 않고 쓰는 경우다(밀착 사용 시 2개 0.81, 3개 0.72, 4개 0.66, 5개 0.61, 6개 이상 0.6). 이 중 하나라도 맞지 않으면 카탈로그 값을 입력한다.
+- loadFactor fW는 기본값이 없다. 용도의 진동·충격과 속도에 따라 설계자가 고른다(THK: 진동이 미미하고 V ≤ 0.25 m/s이면 1~1.2, 진동·충격이 강하고 V > 2 m/s이면 2~3.5).
 
 **적용 조건**
 
@@ -110,7 +112,7 @@ L=\left(\frac{f_Hf_Tf_C}{f_W}\frac{C}{P}\right)^pL_{\mathrm{ref}}
 
 - 경도·온도·접촉·하중 계수를 반영한 THK 수정 수명식을 구현한다. 볼 가이드는 50 km, 롤러 가이드는 100 km를 기준으로 한다.
 - `SRC-LMG-02`: LM 가이드 정격 수명식과 fH, fT, fC, fW 계수
-- 기준 테스트: `linear-guide-modified-life`, `linear-guide-required-rating-round-trip`, `test_guide_travel_life_without_stroke`, `test_guide_life_hours_with_stroke`
+- 기준 테스트: `linear-guide-modified-life`, `linear-guide-required-rating-round-trip`, `test_guide_travel_life_without_stroke`, `test_guide_life_hours_with_stroke`, `test_guide_life_correction_factors_default_to_one`, `test_guide_life_given_contact_factor_overrides_default`, `test_guide_load_factor_has_no_default`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -124,9 +126,9 @@ L=\left(\frac{f_Hf_Tf_C}{f_W}\frac{C}{P}\right)^pL_{\mathrm{ref}}
     "stroke": "? mm  (optional)",
     "cyclesPerMinute": "? Hz  (optional)",
     "requiredLife": "? s  (optional)",
-    "hardnessFactor": "?",
-    "temperatureFactor": "?",
-    "contactFactor": "?",
+    "hardnessFactor": "1  (optional; default 1)",
+    "temperatureFactor": "1  (optional; default 1)",
+    "contactFactor": "1  (optional; default 1)",
     "loadFactor": "?"
   }
 }
@@ -220,15 +222,20 @@ C_{\mathrm{req}}=\frac{f_WP}{f_Hf_Tf_C}\left(\frac{L_{\mathrm{req}}}{L_{\mathrm{
 | `stroke` | 길이 | m | 필수 |  |
 | `cyclesPerMinute` | 진동수 | Hz | 필수 |  |
 | `requiredLife` | 시간 | s | 필수 |  |
-| `hardnessFactor` | 비율 | – | 필수 |  |
-| `temperatureFactor` | 비율 | – | 필수 |  |
-| `contactFactor` | 비율 | – | 필수 |  |
+| `hardnessFactor` | 비율 | – | 선택; 기본값 1 |  |
+| `temperatureFactor` | 비율 | – | 선택; 기본값 1 |  |
+| `contactFactor` | 비율 | – | 선택; 기본값 1 |  |
 | `loadFactor` | 비율 | – | 필수 |  |
+| `candidateDynamicLoadRating` | 힘 | N | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `requiredDynamicLoadRating` | 힘 | N |
 | `requiredTravelDistance` | 길이 | m |
+| `candidateLifeDistance` | 길이 | m |
+| `candidateLifeHours` | 시간 | s |
+| `candidateRatingRatio` | 비율 | – |
+| `candidateVerdict` | 텍스트 | – |
 
 **가정**
 
@@ -236,6 +243,9 @@ C_{\mathrm{req}}=\frac{f_WP}{f_Hf_Tf_C}\left(\frac{L_{\mathrm{req}}}{L_{\mathrm{
 - 1회 왕복은 스트로크의 두 배 거리입니다. 스트로크가 블록 길이의 2배 이하인 경우에는 이 수명식이 적용되지 않을 수 있으므로 제조사에 확인합니다.
 - THK 하중계수 f_W는 1 이상입니다. 1은 운전 하중 보정을 더하지 않습니다.
 - THK 경도·온도·접촉 보정계수는 각각 0보다 크고 1 이하여야 합니다. 적용할 값은 실제 제품과 설치 조건에 따라 확인합니다.
+- hardnessFactor fH, temperatureFactor fT, contactFactor fC는 기본값 1이다. 이는 궤도면이 충분한 경도(HRC 58~64)이고, 가이드 온도가 100 °C 이하이며, 블록 하나를 다른 블록과 밀착시키지 않고 쓰는 경우다(밀착 사용 시 2개 0.81, 3개 0.72, 4개 0.66, 5개 0.61, 6개 이상 0.6). 이 중 하나라도 맞지 않으면 카탈로그 값을 입력한다.
+- loadFactor fW는 기본값이 없다. 용도의 진동·충격과 속도에 따라 설계자가 고른다(THK: 진동이 미미하고 V ≤ 0.25 m/s이면 1~1.2, 진동·충격이 강하고 V > 2 m/s이면 2~3.5).
+- 생각해 둔 블록이 충분한지 보려면 candidateDynamicLoadRating을 넣어 주세요. 같은 하중·계수로 구한 그 블록의 정격 주행 수명 L = (fH·fT·fC·C/(fW·P))^p·L_ref(km, 그리고 주어진 스트로크와 왕복 횟수에서의 시간), 비 C_candidate/C_required, 그리고 그 비가 1 이상이면 'sufficient', 아니면 'insufficient'인 candidateVerdict를 필요 C와 함께 보여 줍니다.
 
 **적용 조건**
 
@@ -250,7 +260,7 @@ C_{\mathrm{req}}=\frac{f_WP}{f_Hf_Tf_C}\left(\frac{L_{\mathrm{req}}}{L_{\mathrm{
 
 - THK 보정 LM 가이드 수명식의 대수적 역산.
 - `SRC-LMG-02`: LM 가이드 정격수명 식과 보정계수
-- 기준 테스트: `linear-guide-required-rating-round-trip`
+- 기준 테스트: `linear-guide-required-rating-round-trip`, `test_guide_required_rating_correction_factors_default_to_one`, `test_guide_load_factor_has_no_default`, `test_guide_candidate_travel_life_and_verdict`, `test_guide_candidate_uses_the_correction_factors`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -263,10 +273,11 @@ C_{\mathrm{req}}=\frac{f_WP}{f_Hf_Tf_C}\left(\frac{L_{\mathrm{req}}}{L_{\mathrm{
     "stroke": "? mm",
     "cyclesPerMinute": "? Hz",
     "requiredLife": "? s",
-    "hardnessFactor": "?",
-    "temperatureFactor": "?",
-    "contactFactor": "?",
-    "loadFactor": "?"
+    "hardnessFactor": "1  (optional; default 1)",
+    "temperatureFactor": "1  (optional; default 1)",
+    "contactFactor": "1  (optional; default 1)",
+    "loadFactor": "?",
+    "candidateDynamicLoadRating": "? N  (optional)"
   }
 }
 ```

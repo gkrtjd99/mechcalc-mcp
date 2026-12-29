@@ -401,7 +401,8 @@ P_{\mathrm{two\ parts}}=\min(P_{\mathrm{cone}},P_{\mathrm{knuckle}})
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `internalPressure` | 압력 | Pa (gauge) | 필수 |  |
-| `meanDiameter` | 길이 | m | 필수 |  |
+| `meanDiameter` | 길이 | m | 선택 |  |
+| `innerDiameter` | 길이 | m | 선택 |  |
 | `wallThickness` | 길이 | m | 필수 |  |
 | `shape` | 텍스트 | – | 선택; 기본값 cylinder | `cylinder`, `sphere` |
 | `yieldStrength` | 응력 | Pa | 선택 |  |
@@ -412,12 +413,14 @@ P_{\mathrm{two\ parts}}=\min(P_{\mathrm{cone}},P_{\mathrm{knuckle}})
 | `axialStress` | 응력 | Pa |
 | `sphereStress` | 응력 | Pa |
 | `radiusToThickness` | 비율 | – |
+| `meanDiameterUsed` | 길이 | m |
 | `yieldSafetyFactor` | 비율 | – |
 
 **가정**
 
 - 얇은 벽: 반지름이 두께보다 충분히 커서(r/t 10 이상) 벽 두께 방향 응력이 균일하고 반지름 방향 응력은 무시합니다. 확인할 수 있게 radiusToThickness를 함께 내며, 10 미만이면 두꺼운 벽(라메) 해석을 씁니다.
 - meanDiameter는 벽 두께 중앙까지의 지름입니다. 안지름을 쓰면 응력이 조금 낮게 나옵니다.
+- meanDiameter와 innerDiameter 중 정확히 하나를 주십시오. 내경을 주면 평균 지름은 Di + t이며 meanDiameterUsed로 돌려줍니다.
 - internalPressure는 게이지 압력, 즉 바깥이 대기일 때 벽 양쪽의 압력차입니다. 외압과 좌굴은 다루지 않습니다.
 - 축방향 응력은 양끝이 막혀 압력을 받는 경우입니다. 끝이 열린 배관에는 압력에 의한 축방향 응력이 없습니다.
 - 막응력 추정이며 규격 계산이 아닙니다. 이음 효율, 부식 여유, ASME·EN 설계 규칙은 적용하지 않습니다(pressure.asme-2025-cylindrical-hoop-term.v1 참고).
@@ -436,7 +439,7 @@ P_{\mathrm{two\ parts}}=\min(P_{\mathrm{cone}},P_{\mathrm{knuckle}})
 
 - 얇은 벽의 자유물체도 힘 평형: 구 p·r/2b, 막힌 원통 축방향 p·r/2b, 원주 p·r/b이며, r이 벽 두께 b보다 충분히 클 때 성립합니다.
 - `SRC-MIT-311-PV-01`: https://web.mit.edu/course/3/3.11/www/modules/pv.pdf, 2-3쪽, 식 (1)-(3), 3쪽 얇은 벽 조건 r ≫ b
-- 기준 테스트: `test_thin_wall_stress`
+- 기준 테스트: `test_thin_wall_stress`, `test_thin_wall_stress_from_inner_diameter`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -445,7 +448,8 @@ P_{\mathrm{two\ parts}}=\min(P_{\mathrm{cone}},P_{\mathrm{knuckle}})
   "formula_id": "pressure.thin-wall-stress.v1",
   "inputs": {
     "internalPressure": "? bar(g)",
-    "meanDiameter": "? mm",
+    "meanDiameter": "? mm  (optional)",
+    "innerDiameter": "? mm  (optional)",
     "wallThickness": "? mm",
     "shape": "cylinder  (optional; default cylinder)",
     "yieldStrength": "? MPa  (optional)"

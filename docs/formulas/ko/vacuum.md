@@ -21,12 +21,21 @@ A_{\mathrm{req}}=\frac{F_{\mathrm{req}}}{\Delta p},\quad D=\sqrt{\frac{4A_{\math
 | `requiredHoldingForce` | 힘 | N | 필수 |  |
 | `vacuumPressureDifference` | 압력 | Pa (differential) | 필수 |  |
 | `cupCount` | 개수 | – | 필수 |  |
+| `candidateCupDiameter` | 길이 | m | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
 | `requiredTotalArea` | 면적 | m² |
 | `requiredAreaPerCup` | 면적 | m² |
 | `idealCupDiameter` | 길이 | m |
+| `candidateTotalArea` | 면적 | m² |
+| `candidateHoldingForce` | 힘 | N |
+| `candidateForceRatio` | 비율 | – |
+| `candidateVerdict` | 텍스트 | – |
+
+**가정**
+
+- 생각해 둔 흡착 패드가 충분한지 보려면 candidateCupDiameter를 넣어 주세요. 그 패드 cupCount개의 전체 면적 n·π/4·D², 같은 진공도에서 내는 유지력 Δp·A, requiredHoldingForce에 대한 비, 그리고 그 비가 1 이상이면 'sufficient', 아니면 'insufficient'인 candidateVerdict를 필요 면적과 함께 보여 줍니다. 지름은 유효 흡착 지름으로 봅니다.
 
 **한계**
 
@@ -44,7 +53,8 @@ A_{\mathrm{req}}=\frac{F_{\mathrm{req}}}{\Delta p},\quad D=\sqrt{\frac{4A_{\math
   "inputs": {
     "requiredHoldingForce": "? N",
     "vacuumPressureDifference": "? kPa(d)",
-    "cupCount": "?"
+    "cupCount": "?",
+    "candidateCupDiameter": "? mm  (optional)"
   }
 }
 ```
@@ -120,10 +130,10 @@ F_{\mathrm{TH}}=m\left(g+\frac{a_t}{\mu}+a_n\right)S
 
 `vacuum.suction-cup-holding-force.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
 
-패드 지름과 진공도(대기압과의 압력차)로 패드 하나 이상의 이론 흡착력을 구하고, 안전율을 나눈 허용 흡착력도 냅니다.
+패드 지름과 진공도(대기와의 압력 차)로 하나 이상의 진공 패드 이론 흡착력을 구하고, 안전율을 적용한 허용 흡착력과 들 수 있는 질량 F/(g·S)를 함께 구합니다.
 
 ```math
-F=\Delta p\,A\,n,\quad A=\frac{\pi d^2}{4},\quad F_{\mathrm{allow}}=\frac{F}{S}
+F=\Delta p\,A\,n,\quad A=\frac{\pi d^2}{4},\quad F_{\mathrm{allow}}=\frac{F}{S},\quad m=\frac{F}{gS}
 ```
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
@@ -138,6 +148,7 @@ F=\Delta p\,A\,n,\quad A=\frac{\pi d^2}{4},\quad F_{\mathrm{allow}}=\frac{F}{S}
 | `effectiveArea` | 면적 | m² |
 | `theoreticalHoldingForce` | 힘 | N |
 | `allowableHoldingForce` | 힘 | N |
+| `liftableMass` | 질량 | kg |
 
 **가정**
 
@@ -145,6 +156,7 @@ F=\Delta p\,A\,n,\quad A=\frac{\pi d^2}{4},\quad F_{\mathrm{allow}}=\frac{F}{S}
 - cupDiameter로 유효 면적 π·d²/4를 구합니다. 실제 패드의 진공 시 유효 면적은 공칭 지름과 다르므로, 제조사가 유효 지름을 주면 그 값을 씁니다.
 - 매끄럽고 밀폐된 공작물을 면에 수직으로 당길 때의 힘입니다. 전단, 벗겨짐, 다공성·거친 면, 누설은 힘을 낮추므로 패드는 vacuum.required-holding-force.v1의 필요 유지력으로 선정합니다.
 - safetyFactor는 선택 입력입니다. Schmalz는 매끄럽고 치밀한 공작물에 1.5 이상, 까다롭거나 다공성·거칠거나 기름 묻은 공작물에 2 이상을 씁니다.
+- liftableMass = F/(g·S)는 패드면에 수직으로 당기는 정적 수직 들어올림에서 패드가 붙잡을 수 있는 질량이며 g = 9.80665 m/s²입니다. safetyFactor가 없으면 여유 없는 이론값 F/g입니다. 이동 가속도와 수평(전단) 방향 당김은 vacuum.required-holding-force.v1로 확인하십시오.
 
 **적용 조건**
 
@@ -161,7 +173,7 @@ F=\Delta p\,A\,n,\quad A=\frac{\pi d^2}{4},\quad F_{\mathrm{allow}}=\frac{F}{S}
 - 흡착력은 압력차와 유효 흡착 면적의 곱 F = Δp × A이며 패드 n개에 적용합니다. 안전율 값은 두 번째 출처가 선정용으로 제시한 값입니다.
 - `SRC-SCHMALZ-SUCTION-CUPS-01`: https://www.schmalz.com/en/support/know-how/vacuum-knowledge/the-vacuum-system-and-its-components/vacuum-suction-cups, 흡착력 F = Δp × A
 - `SRC-VACUUM-01`: https://www.schmalz.com/en-at/support/know-how/vacuum-knowledge/the-vacuum-system-and-its-components/system-design-calculation-example/theoretical-holding-force-of-a-suction-cup, 안전율 S ≥ 1.5, 까다로운 공작물은 ≥ 2.0
-- 기준 테스트: `test_suction_cup_holding_force`
+- 기준 테스트: `test_suction_cup_holding_force`, `test_suction_cup_liftable_mass`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 

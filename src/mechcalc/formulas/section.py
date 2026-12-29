@@ -7,8 +7,8 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from .design_common import contract, keywords, out, quantity, read, result, source_ids, step
+from .helpers import register_formula
 
 
 def _rect_props(b: float, h: float) -> tuple[float, float, float]:
@@ -215,7 +215,7 @@ _register(
 
 def _hollow_round(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     outer = read(inputs, "outerDiameter", "length")
-    inner = read(inputs, "innerDiameter", "length")
+    inner = read(inputs, "innerDiameter", "length", minimum="non-negative")
     if inner >= outer:
         raise num.InputRangeError("innerDiameter must be smaller than outerDiameter.")
     return _round(
@@ -239,7 +239,8 @@ _register(
     "Area, second moment, section modulus, polar moment, polar section modulus and radius of gyration of a round tube or hollow shaft.",
     r"A=\frac{\pi(D^2-d^2)}{4},\quad I=\frac{\pi(D^4-d^4)}{64},\quad Z=\frac{2I}{D},\quad J=2I,\quad Z_p=\frac{2J}{D},\quad r=\sqrt{\frac{I}{A}}",
     [
-        "Concentric bore with uniform wall; for pipe, use the actual outer diameter and wall, not the nominal size."
+        "Concentric bore with uniform wall; for pipe, use the actual outer diameter and wall, not the nominal size.",
+        "innerDiameter 0 gives the solid round section, the same as section.solid-round.v1.",
     ],
     {"outerDiameter": quantity("length", "m"), "innerDiameter": quantity("length", "m")},
     ROUND_OUTPUTS,

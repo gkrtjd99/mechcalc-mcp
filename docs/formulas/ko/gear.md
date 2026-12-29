@@ -101,7 +101,7 @@ m_t=\frac{m_n}{\cos\beta},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\qua
 | `normalModule` | 길이 | m | 필수 |  |
 | `helixAngle` | 각도 | rad | 필수 |  |
 | `pinionTeeth` | 개수 | – | 필수 |  |
-| `gearTeeth` | 개수 | – | 필수 |  |
+| `gearTeeth` | 개수 | – | 선택 |  |
 | `normalPressureAngle` | 각도 | rad | 선택; 기본값 20 deg |  |
 
 | 출력 | 물리량 | 단위 |
@@ -133,6 +133,7 @@ m_t=\frac{m_n}{\cos\beta},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\qua
 - 상당 잇수 z/cos³β는 헬리컬기어의 루이스 치형계수나 AGMA 형상계수를 읽을 때 쓰는 상당 평기어의 잇수입니다.
 - 축방향 피치는 치폭을 정할 때 씁니다. 치폭이 축방향 피치 1개 이상이면 겹침 물림률이 1 이상이 됩니다(NPTEL 예제는 축방향 피치의 1.2배를 씀).
 - 축방향 스러스트를 포함한 치면 하중은 비틀림각을 넣어 gear.tooth-forces.v1에서 구합니다.
+- gearTeeth는 선택 입력입니다. 없으면 피니언만 따로 계산하고, 상대 기어의 지름, 중심거리, 상대 기어의 상당 잇수, 기어비는 빠집니다.
 
 **적용 조건**
 
@@ -149,7 +150,7 @@ m_t=\frac{m_n}{\cos\beta},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\qua
 - 치직각 모듈 헬리컬 관계식이며, NPTEL 12강 문제 2(mn = 4, β = 30°, z = 18/72)의 축직각 모듈·압력각, 지름, 피치, 상당 잇수와 KHK 표 4.9의 기준 피치원·기초원 지름 및 축직각 압력각을 재현합니다.
 - `SRC-NPTEL-MD2-GEARS-L12`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/2_12.pdf, 5쪽, 문제 2, 1-12단계; 6쪽, 상당 잇수
 - `SRC-KHK-GTR-DIMENSIONS-01`: https://khkgears.net/new/gear_knowledge/gear_technical_reference/calculation_gear_dimensions.html, 4.3절 (1), 표 4.9
-- 기준 테스트: `test_helical_geometry_nptel_lecture_12_problem_2`, `test_helical_geometry_khk_table_4_9_diameters`
+- 기준 테스트: `test_helical_geometry_nptel_lecture_12_problem_2`, `test_helical_geometry_khk_table_4_9_diameters`, `test_helical_gear_pinion_alone`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -160,7 +161,7 @@ m_t=\frac{m_n}{\cos\beta},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\qua
     "normalModule": "? mm",
     "helixAngle": "? rad",
     "pinionTeeth": "?",
-    "gearTeeth": "?",
+    "gearTeeth": "?  (optional)",
     "normalPressureAngle": "20 deg  (optional; default 20 deg)"
   }
 }
@@ -221,7 +222,7 @@ m_t=\frac{m_n}{\cos\beta},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\qua
 - SI 형식의 루이스 식과 Barth 및 AGMA 속도계수, Shigley 표 14-2의 루이스 치형계수를 선형 보간해 씁니다. 손으로 푼 사례로 확인했습니다.
 - `SRC-SHIGLEY10-SI-CH14-01`: https://highered.mheducation.com/sites/dl/free/9814595284/1054140/Budynas_Chapter_14.pdf, 730쪽, 표 14-2; 731쪽, 식 (14-6a)~(14-6d)와 (14-8)
 - `SRC-NPTEL-MD2-GEARS-L07`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/2_7.pdf, 2-4쪽, 7.3절, 식 (7.6)~(7.11)
-- 기준 테스트: `test_lewis_bending_by_hand`, `test_lewis_table_interpolation`
+- 기준 테스트: `test_lewis_bending_by_hand`, `test_lewis_table_interpolation`, `test_lewis_form_factor_at_tabulated_teeth`, `test_lewis_form_factor_between_rows_is_linear`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -506,9 +507,9 @@ F_t=\frac{2T}{d}=\frac{P}{v},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `pitchDiameter` | 길이 | m | 필수 |  |
-| `torque` | 토크 | N·m | 선택; 기본값 0 N·m |  |
-| `power` | 동력 | W | 선택; 기본값 0 W |  |
-| `angularSpeed` | 각속도 | rad/s | 선택; 기본값 0 rad/s |  |
+| `torque` | 토크 | N·m | 선택 |  |
+| `power` | 동력 | W | 선택 |  |
+| `angularSpeed` | 각속도 | rad/s | 선택 |  |
 | `normalPressureAngle` | 각도 | rad | 선택; 기본값 20 deg |  |
 | `helixAngle` | 각도 | rad | 선택; 기본값 0 rad |  |
 
@@ -527,7 +528,7 @@ F_t=\frac{2T}{d}=\frac{P}{v},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\
 
 - 전체 하중이 치폭 중앙면의 피치점에 작용한다고 보며, 물림부 마찰과 동력 손실은 무시하므로 두 기어에는 크기가 같고 방향이 반대인 힘이 걸립니다.
 - 스퍼기어는 helixAngle을 0으로 두면 축방향력이 0이 되고 normalPressureAngle은 그냥 압력각입니다. 헬리컬기어는 비틀림각과 치직각 압력각(기본 20°)을 넣고, pitchDiameter에는 축직각 피치원 지름 z·mn/cos β(gear.helical-geometry.v1 결과)를 넣습니다.
-- 토크를 넣거나, 동력과 angularSpeed를 함께 넣으십시오. 토크와 angularSpeed를 함께 넣으면 동력도 함께 나옵니다. 회전속도가 없으면 피치원 속도와 동력은 0으로 표시됩니다.
+- torque를 주거나, power를 angularSpeed와 함께 주세요. torque와 angularSpeed를 모두 주면 동력도 함께 보여 줍니다. 회전 속도가 없으면 피치원 속도와 동력은 빼고 보여 줍니다.
 - 축방향력의 방향은 비틀림 방향과 회전 방향에 따라 달라지므로, 어느 베어링이 스러스트를 받을지 정하기 전에 그림으로 확인하십시오.
 - 베벨기어는 gear.straight-bevel-geometry.v1을, 웜기어는 gear.worm-geometry-efficiency.v1을 쓰십시오.
 
@@ -556,9 +557,9 @@ F_t=\frac{2T}{d}=\frac{P}{v},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\
   "formula_id": "gear.tooth-forces.v1",
   "inputs": {
     "pitchDiameter": "? mm",
-    "torque": "0 N·m  (optional; default 0 N·m)",
-    "power": "0 W  (optional; default 0 W)",
-    "angularSpeed": "0 rad/s  (optional; default 0 rad/s)",
+    "torque": "? N·m  (optional)",
+    "power": "? W  (optional)",
+    "angularSpeed": "? rpm  (optional)",
     "normalPressureAngle": "20 deg  (optional; default 20 deg)",
     "helixAngle": "0 rad  (optional; default 0 rad)"
   }
@@ -586,8 +587,8 @@ i=\prod_{k}\frac{z_{\mathrm{driven},k}}{z_{\mathrm{driver},k}}=\frac{n_{\mathrm{
 | `stage2DrivenTeeth` | 개수 | – | 선택; 기본값 0 |  |
 | `stage3DriverTeeth` | 개수 | – | 선택; 기본값 0 |  |
 | `stage3DrivenTeeth` | 개수 | – | 선택; 기본값 0 |  |
-| `inputSpeed` | 각속도 | rad/s | 선택; 기본값 0 rad/s |  |
-| `inputTorque` | 토크 | N·m | 선택; 기본값 0 N·m |  |
+| `inputSpeed` | 각속도 | rad/s | 선택 |  |
+| `inputTorque` | 토크 | N·m | 선택 |  |
 | `stageEfficiency` | 비율 | – | 선택; 기본값 1 |  |
 
 | 출력 | 물리량 | 단위 |
@@ -604,7 +605,7 @@ i=\prod_{k}\frac{z_{\mathrm{driven},k}}{z_{\mathrm{driver},k}}=\frac{n_{\mathrm{
 - 각 단은 구동 기어와 피동 기어의 외접 물림 하나이며, 복합 기어열에서는 앞 단의 피동 기어와 다음 단의 구동 기어가 같은 축에 있습니다. 단은 순서대로 채우고 쓰지 않는 단은 0으로 두십시오.
 - 중간 기어(아이들 기어)는 잇수가 상쇄되어 속도비를 바꾸지 않으므로 잇수에서 빼되, 중간 기어 하나마다 출력 회전 방향이 다시 바뀝니다. 내접(링) 기어는 회전 방향을 유지합니다. 유성 기어열은 다루지 않습니다.
 - stageEfficiency(기본 1)는 단마다 한 번씩 곱하며, 기어 제조사나 편람 값을 쓰십시오.
-- inputSpeed와 inputTorque는 선택 입력(기본 0)입니다. 감속비를 알고 환산 관성과 모터측 토크가 필요하면 gearbox.kinematics.v1으로 이어 계산하십시오.
+- inputSpeed와 inputTorque는 선택 입력이며, outputSpeed와 outputTorque는 준 입력에 해당하는 것만 보여 줍니다. 감속비를 알 때 환산 관성과 모터 쪽 토크는 gearbox.kinematics.v1로 이어서 구하세요.
 
 **적용 조건**
 
@@ -620,7 +621,7 @@ i=\prod_{k}\frac{z_{\mathrm{driven},k}}{z_{\mathrm{driver},k}}=\frac{n_{\mathrm{
 
 - 단별 피동/구동 잇수비를 곱하며, KHK 표 2.1(10/24와 12/30, 전체 속도비 6, 1200 rpm에서 200 rpm, 출력이 입력과 같은 방향)을 재현합니다.
 - `SRC-KHK-GTR-TRAINS-01`: https://khkgears.net/new/gear_knowledge/gear_technical_reference/gear-trains.html, 2.1절과 2.2절, 식 (2.1), (2.3), (2.4), 표 2.1
-- 기준 테스트: `test_gear_train_khk_table_2_1`, `test_gear_train_single_stage`
+- 기준 테스트: `test_gear_train_khk_table_2_1`, `test_gear_train_single_stage`, `test_speed_outputs_are_left_out_without_a_speed`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -634,8 +635,8 @@ i=\prod_{k}\frac{z_{\mathrm{driven},k}}{z_{\mathrm{driver},k}}=\frac{n_{\mathrm{
     "stage2DrivenTeeth": "0  (optional; default 0)",
     "stage3DriverTeeth": "0  (optional; default 0)",
     "stage3DrivenTeeth": "0  (optional; default 0)",
-    "inputSpeed": "0 rad/s  (optional; default 0 rad/s)",
-    "inputTorque": "0 N·m  (optional; default 0 N·m)",
+    "inputSpeed": "? rpm  (optional)",
+    "inputTorque": "? N·m  (optional)",
     "stageEfficiency": "1  (optional; default 1)"
   }
 }
@@ -664,7 +665,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 | `frictionCoefficient` | 비율 | – | 필수 |  |
 | `pressureAngle` | 각도 | rad | 선택; 기본값 20 deg |  |
 | `pressureAnglePlane` | 텍스트 | – | 선택; 기본값 normal | `normal`, `axial` |
-| `wormSpeed` | 각속도 | rad/s | 선택; 기본값 0 rad/s |  |
+| `wormSpeed` | 각속도 | rad/s | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -688,7 +689,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 - pressureAngle(기본 20°)은 치직각 압력각입니다. 주어진 각이 축방향 단면 값이면 pressureAnglePlane을 axial로 두십시오. tan αn = tan αx·cos γ로 환산합니다.
 - 효율은 웜이 구동할 때의 물림 효율만이며, 베어링·시일·교반 손실로 전체 효율은 더 낮습니다. 마찰계수는 미끄럼 속도와 재료에 따라 달라지므로(NPTEL 예제에서 침탄 경화강 웜과 인청동 웜휠, 7.8 m/s일 때 약 0.024) slidingVelocity에서 마찰 선도를 읽어 넣으십시오.
 - 자립은 정지 마찰 상태에서 웜휠이 웜을 돌릴 수 없다는 뜻입니다. 진동이나 운전 중 낮아진 마찰로 명목상 자립하는 구동부도 밀려 돌 수 있으므로, 호이스트나 안전 하중의 브레이크로 이것만 믿지 마십시오.
-- wormSpeed는 선택 입력(기본 0)이며, 넣으면 미끄럼 속도와 웜휠 회전속도가 나옵니다. 웜휠 강도와 열 정격은 검토하지 않습니다.
+- wormSpeed는 선택 입력입니다. 주면 미끄럼 속도와 휠 회전수를 보여 주고, 없으면 빼고 보여 줍니다. 휠 강도와 열 정격은 검토하지 않습니다.
 - wormPitchDiameter와 leadAngle 중 정확히 하나만 입력한다. wormPitchDiameter를 주면 리드각을 구하는 데 axialModule과 wormStarts가 필요하다. leadAngle을 주면 효율과 자립 조건은 리드각과 frictionCoefficient만으로 구하며, axialModule과 wormStarts를 더하면 리드와 웜 피치원 지름 d₁ = L/(π·tan γ)를, wheelTeeth를 더하면 웜휠 지름·감속비·중심거리·웜휠 회전수를 함께 구한다.
 
 **적용 조건**
@@ -707,7 +708,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 - `SRC-NPTEL-MD2-GEARS-L16`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/2_16.pdf, 2-3쪽, 문제 1 (a)와 (b); 7쪽, 효율
 - `SRC-NPTEL-MD2-GEARS-L15`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/2_15.pdf, 4쪽, 식 (15.7); 12쪽, 식 (15.21)
 - `SRC-KHK-GTR-DIMENSIONS-01`: https://khkgears.net/new/gear_knowledge/gear_technical_reference/calculation_gear_dimensions.html, 4.6절 (1), 표 4.23; 4.6절 (4), 식 (4.27)
-- 기준 테스트: `test_worm_nptel_lecture_16_problem_1`, `test_worm_khk_table_4_23_and_self_locking`, `test_worm_efficiency_from_lead_angle_only`, `test_worm_lead_angle_with_geometry_matches_pitch_diameter_path`
+- 기준 테스트: `test_worm_nptel_lecture_16_problem_1`, `test_worm_khk_table_4_23_and_self_locking`, `test_worm_efficiency_from_lead_angle_only`, `test_worm_lead_angle_with_geometry_matches_pitch_diameter_path`, `test_speed_outputs_are_left_out_without_a_speed`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -723,7 +724,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
     "frictionCoefficient": "?",
     "pressureAngle": "20 deg  (optional; default 20 deg)",
     "pressureAnglePlane": "normal  (optional; default normal)",
-    "wormSpeed": "0 rad/s  (optional; default 0 rad/s)"
+    "wormSpeed": "? rpm  (optional)"
   }
 }
 ```

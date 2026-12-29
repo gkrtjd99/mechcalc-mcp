@@ -6,14 +6,13 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..values import (
     object_value,
     text_value,
     validation_list_value,
     validation_result,
 )
-from .helpers import q, qv
+from .helpers import q, qv, register_formula
 
 _MISSING = object()
 
@@ -220,25 +219,25 @@ def _raw_object(value: Any, name: str) -> Any:
         else value
     )
     if raw is None or raw is _MISSING or not _is_object(raw):
-        raise num.InputTypeError(f"{name} 입력은 객체여야 합니다.")
+        raise num.InputTypeError(f"{name} must be an object.")
     return raw
 
 
 def _finite_nonnegative(value: Any, name: str) -> float:
     numeric = _number(value)
     if not num.is_finite(numeric) or numeric < 0:
-        raise num.InputRangeError(f"{name} 값은 0 이상의 유한한 수여야 합니다.")
+        raise num.InputRangeError(f"{name} must be a finite number of at least 0.")
     return numeric
 
 
 def normalize_servo_torque_curve(value: Any = _MISSING) -> list[dict[str, float]]:
     raw = _raw_object(value, "torqueCurve")
     if not isinstance(raw, list) or len(raw) < 2:
-        raise num.InputRangeError("torqueCurve에는 두 개 이상의 곡선점이 필요합니다.")
+        raise num.InputRangeError("torqueCurve needs at least two points.")
     points = []
     for index, point in enumerate(raw):
         if not num.truthy(point) or not _is_object(point):
-            raise num.InputTypeError(f"torqueCurve[{index}]는 객체여야 합니다.")
+            raise num.InputTypeError(f"torqueCurve[{index}] must be an object.")
         speed_rpm = _finite_nonnegative(_prop(point, "speedRpm"), f"torqueCurve[{index}].speedRpm")
         continuous_torque_nm = _finite_nonnegative(
             _prop(point, "continuousTorqueNm"),
@@ -248,7 +247,9 @@ def normalize_servo_torque_curve(value: Any = _MISSING) -> list[dict[str, float]
             _prop(point, "peakTorqueNm"), f"torqueCurve[{index}].peakTorqueNm"
         )
         if peak_torque_nm + EPSILON < continuous_torque_nm:
-            raise num.InputRangeError(f"torqueCurve[{index}]의 피크 토크가 연속 토크보다 작습니다.")
+            raise num.InputRangeError(
+                f"torqueCurve[{index}] has a peak torque below its continuous torque."
+            )
         points.append(
             {
                 "speedRpm": speed_rpm,
@@ -258,11 +259,13 @@ def normalize_servo_torque_curve(value: Any = _MISSING) -> list[dict[str, float]
         )
     if abs(points[0]["speedRpm"]) > EPSILON:
         raise num.InputRangeError(
-            "torqueCurve의 첫 곡선점은 0 rpm이어야 합니다. 저속 외삽은 허용하지 않습니다."
+            "The first torqueCurve point must be at 0 rpm; low-speed extrapolation is not allowed."
         )
     for index in range(1, len(points)):
         if points[index]["speedRpm"] <= points[index - 1]["speedRpm"]:
-            raise num.InputRangeError("torqueCurve의 speedRpm은 중복 없이 오름차순이어야 합니다.")
+            raise num.InputRangeError(
+                "torqueCurve speedRpm values must be strictly increasing, with no duplicates."
+            )
     return points
 
 
@@ -272,7 +275,7 @@ def interpolate_servo_torque_curve(
     points = normalize_servo_torque_curve(value)
     requested_speed_rpm = abs(_number(speed_rpm))
     if not num.is_finite(requested_speed_rpm):
-        raise num.InputTypeError("speedRpm은 유한한 수여야 합니다.")
+        raise num.InputTypeError("speedRpm must be a finite number.")
     maximum_speed_rpm = points[-1]["speedRpm"]
     if requested_speed_rpm > maximum_speed_rpm + EPSILON:
         return {
@@ -453,11 +456,11 @@ def _calculate_duty_cycle(inputs: dict[str, Any], context: Any = None) -> dict[s
     curve = normalize_servo_torque_curve(inputs.get("torqueCurve", _MISSING))
     raw_segments = _raw_object(inputs.get("segments", _MISSING), "segments")
     if not isinstance(raw_segments, list) or len(raw_segments) == 0:
-        raise num.InputRangeError("segments에는 하나 이상의 운전 구간이 필요합니다.")
+        raise num.InputRangeError("segments needs at least one segment.")
     segments = []
     for index, segment in enumerate(raw_segments):
         if not num.truthy(segment) or not _is_object(segment):
-            raise num.InputTypeError(f"segments[{index}]는 객체여야 합니다.")
+            raise num.InputTypeError(f"segments[{index}] must be an object.")
         duration_s = _finite_nonnegative(
             _prop(segment, "durationS"), f"segments[{index}].durationS"
         )
@@ -466,7 +469,7 @@ def _calculate_duty_cycle(inputs: dict[str, Any], context: Any = None) -> dict[s
         )
         torque_nm = _number(_prop(segment, "torqueNm"))
         if not num.is_finite(torque_nm):
-            raise num.InputTypeError(f"segments[{index}].torqueNm은 유한한 수여야 합니다.")
+            raise num.InputTypeError(f"segments[{index}].torqueNm must be a finite number.")
         available = interpolate_servo_torque_curve(curve, speed_rpm)
         absolute_torque = abs(torque_nm)
         peak_utilization = _utilization(absolute_torque, available["peakTorqueNm"])
@@ -491,7 +494,7 @@ def _calculate_duty_cycle(inputs: dict[str, Any], context: Any = None) -> dict[s
     for segment in segments:
         total_duration = total_duration + segment["durationS"]
     if not total_duration > 0:
-        raise num.InputRangeError("segments의 전체 durationS는 0보다 커야 합니다.")
+        raise num.InputRangeError("The total durationS of segments must be greater than 0.")
     active_segments = [segment for segment in segments if segment["durationS"] > 0]
     torque_sum = 0
     for segment in active_segments:

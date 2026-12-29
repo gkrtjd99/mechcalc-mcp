@@ -8,7 +8,6 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..values import text_value
 from .design_common import (
     choice,
@@ -25,6 +24,7 @@ from .design_common import (
     step,
     text_output,
 )
+from .helpers import register_formula
 
 PSI = 6894.757293168361  # Pa
 INF = "finiteOrInfinity"  # outputs that are infinite when nothing loads them
@@ -45,8 +45,30 @@ def _bergstrasser(index: float) -> float:
     return (4 * index + 2) / (4 * index - 3)
 
 
+def _wahl(index: float) -> float:
+    return (4 * index - 1) / (4 * index - 4) + 0.615 / index
+
+
 def _rate(wire: float, mean: float, shear: float, active: float) -> float:
     return wire**4 * shear / (8 * mean**3 * active)
+
+
+def _spring_count(inputs: dict[str, Any]) -> float | None:
+    """springCount: identical springs side by side sharing the load (None when not given)."""
+    if inputs.get("springCount") is None:
+        return None
+    count = read(inputs, "springCount", "count")
+    if count != int(count):
+        raise num.InputRangeError("springCount must be a whole number of at least 1.")
+    return count
+
+
+SPRING_COUNT_ASSUMPTION = (
+    "springCount is optional, for several identical springs side by side (in parallel) that "
+    "share the load equally: the force inputs are the total load, each spring carries 1/n of "
+    "it, the stresses are those of one spring, totalForce is the load on all of them and "
+    "combinedSpringRate = n·k."
+)
 
 
 # --- spring.wire-strength.v1 ----------------------------------------------------------------
@@ -178,14 +200,40 @@ register_formula(
 # --- spring.compression-static-design.v1 ----------------------------------------------------
 
 END_TYPES = ["plain", "plain-ground", "squared", "squared-ground"]
+END_COILS = {"plain": 0, "plain-ground": 1, "squared": 2, "squared-ground": 2}
+STRESS_FACTORS = ["bergstrasser", "wahl"]
+
+
+def _coils(inputs: dict[str, Any]) -> tuple[float | None, float | None, str | None]:
+    """(active coils, total coils or None, end type or None): activeCoils directly, or totalCoils
+    with endType; with both, activeCoils sets the rate and totalCoils the solid length. With
+    neither the active coils are None (the rate cannot be worked out)."""
+    total = None if inputs.get("totalCoils") is None else read(inputs, "totalCoils", "count")
+    ends = None if inputs.get("endType") is None else read_choice(inputs, "endType", END_TYPES)
+    if total is not None and ends is None:
+        raise num.InputRangeError("totalCoils needs endType for the end coils and solid length.")
+    if inputs.get("activeCoils") is not None:
+        return read(inputs, "activeCoils", "count"), total, ends
+    if total is None:
+        return None, None, None
+    active = total - END_COILS[ends]
+    if active <= 0:
+        raise num.InputRangeError(
+            f"totalCoils must exceed the {END_COILS[ends]} end coils of a {ends} spring."
+        )
+    return active, total, ends
 
 
 def _compression_static(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     wire = read(inputs, "wireDiameter", "length")
     mean = read(inputs, "meanCoilDiameter", "length")
-    shear = read(inputs, "shearModulus", "stress")
-    total = read(inputs, "totalCoils", "count")
-    ends = read_choice(inputs, "endType", END_TYPES)
+    shear = None if inputs.get("shearModulus") is None else read(inputs, "shearModulus", "stress")
+    count = _spring_count(inputs)
+    factor_name = (
+        "bergstrasser"
+        if inputs.get("stressFactor") is None
+        else read_choice(inputs, "stressFactor", STRESS_FACTORS)
+    )
     ssy = (
         None
         if inputs.get("torsionalYieldStrength") is None
@@ -199,54 +247,78 @@ def _compression_static(inputs: dict[str, Any], _context: Any = None) -> dict[st
     if force > 0 and deflection > 0:
         raise num.InputRangeError("Give either workingForce or deflection, not both.")
     index = _index(wire, mean)
-    end_coils = {"plain": 0, "plain-ground": 1, "squared": 2, "squared-ground": 2}[ends]
-    active = total - end_coils
-    if active <= 0:
-        raise num.InputRangeError(
-            f"totalCoils must exceed the {end_coils} end coils of a {ends} spring."
-        )
-    kb = _bergstrasser(index)
+    active, total, ends = _coils(inputs)
+    wahl = factor_name == "wahl"
+    kb = _wahl(index) if wahl else _bergstrasser(index)
+    symbol = "KW" if wahl else "KB"
     unit_stress = kb * 8 * mean / (math.pi * wire**3)  # τ per newton
-    rate = _rate(wire, mean, shear, active)
+    rate = None if shear is None or active is None else _rate(wire, mean, shear, active)
+    if rate is None and (deflection > 0 or free > 0):
+        raise num.InputRangeError(
+            "deflection and freeLength need the spring rate: give shearModulus and activeCoils "
+            "(or totalCoils with endType)."
+        )
+    if count is not None:
+        force /= count
     if deflection > 0:
         force = rate * deflection
-    solid = wire * (total + 1) if ends in ("plain", "squared") else wire * total
+    solid = None
+    if total is not None:
+        solid = wire * (total + 1) if ends in ("plain", "squared") else wire * total
     working_stress = unit_stress * force
     outputs = {
         "springIndex": out("ratio", index, "1"),
-        "bergstrasserFactor": out("ratio", kb, "1"),
-        "activeCoils": out("count", active, "1"),
-        "springRate": out("linearStiffness", rate, "N/mm"),
-        "solidLength": out("length", solid, "mm"),
+        ("wahlFactor" if wahl else "bergstrasserFactor"): out("ratio", kb, "1"),
+        **({} if active is None else {"activeCoils": out("count", active, "1")}),
+        **({} if rate is None else {"springRate": out("linearStiffness", rate, "N/mm")}),
+        **({} if solid is None else {"solidLength": out("length", solid, "mm")}),
         "workingForceUsed": out("force", force, "N"),
         "workingStress": out("stress", working_stress, "MPa"),
-        "workingDeflection": out("length", force / rate, "mm"),
+        **({} if rate is None else {"workingDeflection": out("length", force / rate, "mm")}),
     }
     steps = [
         step("springIndex", "D/d", "ratio", index, "1"),
-        step("bergstrasserFactor", "(4C + 2)/(4C − 3)", "ratio", kb, "1"),
-        step("springRate", "d⁴G/(8D³Na)", "linearStiffness", rate, "N/mm"),
-        step("solidLength", f"Table 10-1, {ends}", "length", solid, "mm"),
+        step("wahlFactor", "(4C − 1)/(4C − 4) + 0.615/C", "ratio", kb, "1")
+        if wahl
+        else step("bergstrasserFactor", "(4C + 2)/(4C − 3)", "ratio", kb, "1"),
     ]
+    if rate is not None:
+        steps.append(step("springRate", "d⁴G/(8D³Na)", "linearStiffness", rate, "N/mm"))
+    if count is not None:
+        outputs["totalForce"] = out("force", count * force, "N")
+        if deflection == 0:
+            steps.append(step("workingForceUsed", "F/n (one of n springs)", "force", force, "N"))
+        if rate is not None:
+            outputs["combinedSpringRate"] = out("linearStiffness", count * rate, "N/mm")
+            steps.append(step("combinedSpringRate", "n·k", "linearStiffness", count * rate, "N/mm"))
+    if solid is not None:
+        steps.append(step("solidLength", f"Table 10-1, {ends}", "length", solid, "mm"))
     if deflection > 0:
         steps.append(step("workingForceUsed", "F = k·y", "force", force, "N"))
-    steps.append(step("workingStress", "KB·8FD/(πd³)", "stress", working_stress, "MPa"))
-    trace = (
-        f"C = {index:.6g}, KB = {kb:.6g}, k = {shown('linearStiffness', rate, 'N/mm')}, "
-        f"Ls = {shown('length', solid, 'mm')}, τ = {shown('stress', working_stress, 'MPa')}"
-    )
+    steps.append(step("workingStress", f"{symbol}·8FD/(πd³)", "stress", working_stress, "MPa"))
+    trace = f"C = {index:.6g}, {symbol} = {kb:.6g}, "
+    if rate is not None:
+        trace += f"k = {shown('linearStiffness', rate, 'N/mm')}, "
+    if solid is not None:
+        trace += f"Ls = {shown('length', solid, 'mm')}, "
+    trace += f"τ = {shown('stress', working_stress, 'MPa')}"
     if ssy is not None:
         yield_force = ssy / unit_stress
-        solid_safe = solid + yield_force / rate
         outputs["yieldForce"] = out("force", yield_force, "N")
-        outputs["solidSafeFreeLength"] = out("length", solid_safe, "mm")
         outputs["workingSafetyFactor"] = out(
             "ratio", math.inf if force == 0 else ssy / working_stress, "1"
         )
-        steps.append(step("yieldForce", "πd³Ssy/(8·KB·D)", "force", yield_force, "N"))
+        steps.append(step("yieldForce", f"πd³Ssy/(8·{symbol}·D)", "force", yield_force, "N"))
         trace += f", Fsy = {shown('force', yield_force, 'N')}"
-        if free == 0:
-            free = solid_safe
+        if solid is not None and rate is not None:
+            solid_safe = solid + yield_force / rate
+            outputs["solidSafeFreeLength"] = out("length", solid_safe, "mm")
+            if free == 0:
+                free = solid_safe
+    if free > 0 and solid is None:
+        raise num.InputRangeError(
+            "freeLength needs totalCoils and endType for the solid length and pitch."
+        )
     if free > 0:
         if free <= solid:
             raise num.InputRangeError("freeLength must be longer than the solid length.")
@@ -294,6 +366,10 @@ register_formula(
             "pitch",
             "bergstrasser",
             "spring index",
+            "와알",
+            "wahl factor",
+            "유효 감김수",
+            "active coils",
         ],
         "title": "압축 코일 스프링 정하중 설계 (응력·밀착 길이·안전율)",
         "titleEn": "Helical compression spring static design (stress, solid length, safety)",
@@ -307,26 +383,34 @@ register_formula(
             "freeLength defaults to the solid-safe length Ls + Fsy/k, at which closing the spring solid just reaches the allowable stress (safety factor at solid 1).",
             "Recommended: spring index 4 to 12, 3 to 15 active coils, fractional overrun to closure at least 0.15 and safety factor at solid at least 1.2.",
             "torsionalYieldStrength is optional: without it the yield force, solid-safe length and safety factors are left out, and the free-length results need freeLength. deflection may be given instead of workingForce; the force is then k·y.",
+            "stressFactor chooses the stress correction: bergstrasser (the default when it is left out) KB = (4C + 2)/(4C − 3), or wahl KW = (4C − 1)/(4C − 4) + 0.615/C; both include direct shear and curvature, and Wahl gives a slightly higher stress. The factor used is returned as bergstrasserFactor or wahlFactor.",
+            "Give activeCoils directly, or totalCoils with endType. With activeCoils alone, the solid length and everything that needs it (solidSafeFreeLength, pitch and the results at solid) are left out, and freeLength cannot be used; give totalCoils and endType as well to get them.",
+            "shearModulus and the coils are needed only for the rate: without shearModulus, or without activeCoils and totalCoils, the stress, Bergsträsser or Wahl factor and yield force are still given, and springRate, workingDeflection, solidSafeFreeLength (and activeCoils when no coils are given) are left out; deflection and freeLength then cannot be used.",
+            SPRING_COUNT_ASSUMPTION,
             "The Bergsträsser factor includes direct shear and curvature. Use spring.compression-rate.v1 for the rate alone, spring.compression-buckling.v1 for buckling, spring.surge-frequency.v1 for surge and spring.compression-fatigue.v1 for fluctuating loads.",
         ],
         "contract": contract(),
         "inputs": {
             "wireDiameter": quantity("length", "m"),
             "meanCoilDiameter": quantity("length", "m"),
-            "shearModulus": quantity("stress", "Pa"),
-            "totalCoils": quantity("count", "1"),
-            "endType": choice(END_TYPES),
+            "shearModulus": quantity("stress", "Pa", required=False),
+            "totalCoils": quantity("count", "1", required=False),
+            "endType": choice(END_TYPES, required=False),
+            "activeCoils": quantity("count", "1", required=False),
+            "stressFactor": choice(STRESS_FACTORS, required=False),
             "torsionalYieldStrength": quantity("stress", "Pa", required=False),
             "workingForce": optional_quantity("force", "N", 0),
             "deflection": optional_quantity("length", "m", 0),
             "freeLength": optional_quantity("length", "m", 0),
+            "springCount": quantity("count", "1", required=False),
         },
         "outputs": {
             "springIndex": quantity("ratio", "1"),
-            "bergstrasserFactor": quantity("ratio", "1"),
-            "activeCoils": quantity("count", "1"),
-            "springRate": quantity("linearStiffness", "N/m"),
-            "solidLength": quantity("length", "m"),
+            "bergstrasserFactor": quantity("ratio", "1", required=False),
+            "wahlFactor": quantity("ratio", "1", required=False),
+            "activeCoils": quantity("count", "1", required=False),
+            "springRate": quantity("linearStiffness", "N/m", required=False),
+            "solidLength": quantity("length", "m", required=False),
             "yieldForce": quantity("force", "N", required=False),
             "solidSafeFreeLength": quantity("length", "m", required=False),
             "freeLengthUsed": quantity("length", "m", required=False),
@@ -336,9 +420,11 @@ register_formula(
             "safetyFactorAtSolid": quantity("ratio", "1", required=False),
             "workingForceUsed": quantity("force", "N"),
             "workingStress": quantity("stress", "Pa"),
-            "workingDeflection": quantity("length", "m"),
+            "workingDeflection": quantity("length", "m", required=False),
             "workingSafetyFactor": quantity("ratio", "1", numericDomain=INF, required=False),
             "fractionalOverrun": quantity("ratio", "1", numericDomain=INF, required=False),
+            "totalForce": quantity("force", "N", required=False),
+            "combinedSpringRate": quantity("linearStiffness", "N/m", required=False),
         },
         "calculate": _compression_static,
     }
@@ -461,14 +547,15 @@ def _surge(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     rate = _rate(wire, mean, shear, active)
     mass = math.pi**2 * wire**2 * mean * active * density / 4
     frequency = SURGE_ENDS[ends] * math.sqrt(rate / mass)
-    ratio = math.inf if excitation == 0 else frequency / excitation
     outputs = {
         "springRate": out("linearStiffness", rate, "N/mm"),
         "activeCoilMass": out("mass", mass, "g"),
         "surgeFrequency": out("frequency", frequency, "Hz"),
-        "frequencyRatio": out("ratio", ratio, "1"),
-        "maximumExcitationFrequency": out("frequency", frequency / 20, "Hz"),
     }
+    # The ratio to the excitation only for an excitation frequency that was given.
+    if excitation > 0:
+        outputs["frequencyRatio"] = out("ratio", frequency / excitation, "1")
+    outputs["maximumExcitationFrequency"] = out("frequency", frequency / 20, "Hz")
     steps = [
         step("springRate", "d⁴G/(8D³Na)", "linearStiffness", rate, "N/mm"),
         step("activeCoilMass", "π²d²D·Na·ρ/4", "mass", mass, "g"),
@@ -503,7 +590,7 @@ register_formula(
         "assumptions": [
             "both-ends-on-plates covers a spring held between two flat parallel plates, one of which may drive it (a valve or cam follower spring); one-end-free has one end against a plate that drives it and the other end free.",
             "Only the active coils count as moving mass; end coils, retainers and the moved load are not included.",
-            "Keep the surge frequency at least 15 to 20 times the forcing frequency; maximumExcitationFrequency gives f/20 and frequencyRatio compares with excitationFrequency (default 0, giving infinity).",
+            "Keep the surge frequency at least 15 to 20 times the forcing frequency; maximumExcitationFrequency gives f/20 and frequencyRatio compares with excitationFrequency, given only when an excitation frequency is given.",
             "Steel wire density is about 7850 kg/m³.",
         ],
         "contract": contract(),
@@ -514,13 +601,13 @@ register_formula(
             "shearModulus": quantity("stress", "Pa"),
             "density": quantity("density", "kg/m³"),
             "endCondition": choice(list(SURGE_ENDS)),
-            "excitationFrequency": optional_quantity("frequency", "Hz", 0),
+            "excitationFrequency": quantity("frequency", "Hz", required=False),
         },
         "outputs": {
             "springRate": quantity("linearStiffness", "N/m"),
             "activeCoilMass": quantity("mass", "kg"),
             "surgeFrequency": quantity("frequency", "Hz"),
-            "frequencyRatio": quantity("ratio", "1", numericDomain=INF),
+            "frequencyRatio": quantity("ratio", "1", required=False),
             "maximumExcitationFrequency": quantity("frequency", "Hz"),
         },
         "calculate": _surge,
@@ -544,6 +631,9 @@ def _compression_fatigue(inputs: dict[str, Any], _context: Any = None) -> dict[s
     criterion = read_choice(inputs, "criterion", SPRING_CRITERIA)
     if fmin > fmax:
         raise num.InputRangeError("minimumForce must not exceed maximumForce.")
+    count = _spring_count(inputs)
+    if count is not None:
+        fmax, fmin = fmax / count, fmin / count
     if wire >= 0.010:
         raise num.InputRangeError("Zimmerli data cover spring wire under 10 mm only.")
     index = _index(wire, mean)
@@ -582,6 +672,9 @@ def _compression_fatigue(inputs: dict[str, Any], _context: Any = None) -> dict[s
         "fatigueSafetyFactor": out("ratio", nf, "1"),
         "maximumStress": out("stress", unit * fmax, "MPa"),
     }
+    if count is not None:
+        outputs["maximumForcePerSpring"] = out("force", fmax, "N")
+        outputs["minimumForcePerSpring"] = out("force", fmin, "N")
     steps = [
         step("bergstrasserFactor", "(4C + 2)/(4C − 3)", "ratio", kb, "1"),
         step("alternatingStress", "KB·8FaD/(πd³)", "stress", tau_a, "MPa"),
@@ -626,6 +719,7 @@ register_formula(
             "tensileStrength is the wire's Sut, for example from spring.wire-strength.v1; Ssu = 0.67·Sut.",
             "The load line is radial (r = τa/τm constant). Goodman: Sse = Ssa'/(1 − Ssm'/Ssu), Ssa = r·Sse·Ssu/(r·Ssu + Sse). Sines ignores the mean stress and uses Ssa = Ssa'.",
             "Check the static case and the stress at solid with spring.compression-static-design.v1; maximumStress is the stress at maximumForce.",
+            "springCount is optional, for several identical springs side by side (in parallel) that share the load equally: maximumForce and minimumForce are then the total loads, each spring carries 1/n of them (maximumForcePerSpring, minimumForcePerSpring) and the stresses and safety factor are those of one spring.",
         ],
         "contract": contract(),
         "inputs": {
@@ -636,6 +730,7 @@ register_formula(
             "tensileStrength": quantity("stress", "Pa"),
             "surface": choice(list(ZIMMERLI)),
             "criterion": choice(SPRING_CRITERIA),
+            "springCount": quantity("count", "1", required=False),
         },
         "outputs": {
             "bergstrasserFactor": quantity("ratio", "1"),
@@ -646,6 +741,8 @@ register_formula(
             "alternatingStrength": quantity("stress", "Pa"),
             "fatigueSafetyFactor": quantity("ratio", "1", numericDomain=INF),
             "maximumStress": quantity("stress", "Pa"),
+            "maximumForcePerSpring": quantity("force", "N", required=False),
+            "minimumForcePerSpring": quantity("force", "N", required=False),
         },
         "calculate": _compression_fatigue,
     }
@@ -663,9 +760,18 @@ def _extension(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     modulus = read(inputs, "elasticModulus", "stress")
     initial = read(inputs, "initialTension", "force", minimum="non-negative")
     force = read(inputs, "maximumForce", "force")
-    r1 = read(inputs, "hookBendRadius", "length")
-    r2 = read(inputs, "hookTorsionRadius", "length")
-    sut = read(inputs, "tensileStrength", "stress")
+    count = _spring_count(inputs)
+    if count is not None:
+        force /= count
+    r1 = None if inputs.get("hookBendRadius") is None else read(inputs, "hookBendRadius", "length")
+    r2 = (
+        None
+        if inputs.get("hookTorsionRadius") is None
+        else read(inputs, "hookTorsionRadius", "length")
+    )
+    sut = (
+        None if inputs.get("tensileStrength") is None else read(inputs, "tensileStrength", "stress")
+    )
     f_body = read_optional(inputs, "bodyAllowableFraction", "ratio", 0.45)
     f_hook_t = read_optional(inputs, "hookTorsionFraction", "ratio", 0.40)
     f_hook_b = read_optional(inputs, "hookBendingFraction", "ratio", 0.75)
@@ -677,9 +783,9 @@ def _extension(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
         if not 0 < value <= 1:
             raise num.InputRangeError(f"{name} must be above 0 and at most 1.")
     index = _index(wire, mean)
-    c1 = 2 * r1 / wire
-    c2 = 2 * r2 / wire
-    if c1 <= 1.5 or c2 <= 1.5:
+    c1 = None if r1 is None else 2 * r1 / wire
+    c2 = None if r2 is None else 2 * r2 / wire
+    if (c1 is not None and c1 <= 1.5) or (c2 is not None and c2 <= 1.5):
         raise num.InputRangeError("Hook radii must exceed 0.75·wireDiameter (2r/d above 1.5).")
     kb = _bergstrasser(index)
     active = body + shear / modulus
@@ -690,10 +796,6 @@ def _extension(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     centre = 33500 / math.exp(0.105 * index) * PSI
     band = 1000 * (4 - (index - 3) / 6.5) * PSI
     tau_body = kb * 8 * force * mean / (math.pi * wire**3)
-    k_a = (4 * c1**2 - c1 - 1) / (4 * c1 * (c1 - 1))
-    sigma_a = force * (k_a * 16 * mean / (math.pi * wire**3) + 4 / (math.pi * wire**2))
-    k_b = (4 * c2 - 1) / (4 * c2 - 4)
-    tau_b = k_b * 8 * force * mean / (math.pi * wire**3)
     outputs = {
         "springIndex": out("ratio", index, "1"),
         "bergstrasserFactor": out("ratio", kb, "1"),
@@ -706,11 +808,6 @@ def _extension(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
         "preferredInitialStressMinimum": out("stress", centre - band, "MPa"),
         "preferredInitialStressMaximum": out("stress", centre + band, "MPa"),
         "bodyStress": out("stress", tau_body, "MPa"),
-        "bodySafetyFactor": out("ratio", f_body * sut / tau_body, "1"),
-        "hookBendingStress": out("stress", sigma_a, "MPa"),
-        "hookBendingSafetyFactor": out("ratio", f_hook_b * sut / sigma_a, "1"),
-        "hookTorsionStress": out("stress", tau_b, "MPa"),
-        "hookTorsionSafetyFactor": out("ratio", f_hook_t * sut / tau_b, "1"),
     }
     steps = [
         step("activeCoils", "Nb + G/E", "count", active, "1"),
@@ -718,14 +815,35 @@ def _extension(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
         step("freeLength", "(2C − 1 + Nb)d", "length", free, "mm"),
         step("initialStress", "8FiD/(πd³)", "stress", tau_i, "MPa"),
         step("bodyStress", "KB·8FD/(πd³)", "stress", tau_body, "MPa"),
-        step("hookBendingStress", "F[(K)A·16D/(πd³) + 4/(πd²)]", "stress", sigma_a, "MPa"),
-        step("hookTorsionStress", "(K)B·8FD/(πd³)", "stress", tau_b, "MPa"),
     ]
     trace = (
         f"k = {shown('linearStiffness', rate, 'N/mm')}, τi = {shown('stress', tau_i, 'MPa')}, "
-        f"τ = {shown('stress', tau_body, 'MPa')}, σA = {shown('stress', sigma_a, 'MPa')}, "
-        f"τB = {shown('stress', tau_b, 'MPa')}"
+        f"τ = {shown('stress', tau_body, 'MPa')}"
     )
+    if sut is not None:
+        outputs["bodySafetyFactor"] = out("ratio", f_body * sut / tau_body, "1")
+    if c1 is not None:
+        k_a = (4 * c1**2 - c1 - 1) / (4 * c1 * (c1 - 1))
+        sigma_a = force * (k_a * 16 * mean / (math.pi * wire**3) + 4 / (math.pi * wire**2))
+        outputs["hookBendingStress"] = out("stress", sigma_a, "MPa")
+        if sut is not None:
+            outputs["hookBendingSafetyFactor"] = out("ratio", f_hook_b * sut / sigma_a, "1")
+        steps.append(
+            step("hookBendingStress", "F[(K)A·16D/(πd³) + 4/(πd²)]", "stress", sigma_a, "MPa")
+        )
+        trace += f", σA = {shown('stress', sigma_a, 'MPa')}"
+    if c2 is not None:
+        k_b = (4 * c2 - 1) / (4 * c2 - 4)
+        tau_b = k_b * 8 * force * mean / (math.pi * wire**3)
+        outputs["hookTorsionStress"] = out("stress", tau_b, "MPa")
+        if sut is not None:
+            outputs["hookTorsionSafetyFactor"] = out("ratio", f_hook_t * sut / tau_b, "1")
+        steps.append(step("hookTorsionStress", "(K)B·8FD/(πd³)", "stress", tau_b, "MPa"))
+        trace += f", τB = {shown('stress', tau_b, 'MPa')}"
+    if count is not None:
+        outputs["maximumForcePerSpring"] = out("force", force, "N")
+        outputs["combinedSpringRate"] = out("linearStiffness", count * rate, "N/mm")
+        steps.append(step("combinedSpringRate", "n·k", "linearStiffness", count * rate, "N/mm"))
     return result(outputs, steps, trace)
 
 
@@ -756,6 +874,8 @@ register_formula(
             "The preferred initial stress range is Shigley's empirical band 33 500/exp(0.105C) ± 1000(4 − (C − 3)/6.5) psi, uncorrected for curvature.",
             "Allowable fractions default to Shigley Table 10-7 for cold-drawn or hardened and tempered steels: body 0.45·Sut, hook torsion 0.40·Sut, hook bending 0.75·Sut; for stainless or non-ferrous wire use 0.35, 0.30 and 0.55 (spring.wire-strength.v1 gives these stresses).",
             "Below the initial tension the spring does not extend, so deflection is 0.",
+            "hookBendRadius, hookTorsionRadius and tensileStrength are optional: without a hook radius the stress at that hook (and its safety factor) is left out, and without tensileStrength the safety factors are left out; the rate, lengths and body stress are still given.",
+            "springCount is optional, for several identical extension springs side by side (in parallel) that share the load equally: maximumForce is then the total load, each spring carries 1/n of it (maximumForcePerSpring), the stresses, deflection and lengths are those of one spring, and combinedSpringRate = n·k.",
         ],
         "contract": contract(),
         "inputs": {
@@ -766,9 +886,10 @@ register_formula(
             "elasticModulus": quantity("stress", "Pa"),
             "initialTension": quantity("force", "N"),
             "maximumForce": quantity("force", "N"),
-            "hookBendRadius": quantity("length", "m"),
-            "hookTorsionRadius": quantity("length", "m"),
-            "tensileStrength": quantity("stress", "Pa"),
+            "hookBendRadius": quantity("length", "m", required=False),
+            "hookTorsionRadius": quantity("length", "m", required=False),
+            "tensileStrength": quantity("stress", "Pa", required=False),
+            "springCount": quantity("count", "1", required=False),
             "bodyAllowableFraction": optional_quantity("ratio", "1", 0.45),
             "hookTorsionFraction": optional_quantity("ratio", "1", 0.40),
             "hookBendingFraction": optional_quantity("ratio", "1", 0.75),
@@ -785,11 +906,13 @@ register_formula(
             "preferredInitialStressMinimum": quantity("stress", "Pa"),
             "preferredInitialStressMaximum": quantity("stress", "Pa"),
             "bodyStress": quantity("stress", "Pa"),
-            "bodySafetyFactor": quantity("ratio", "1"),
-            "hookBendingStress": quantity("stress", "Pa"),
-            "hookBendingSafetyFactor": quantity("ratio", "1"),
-            "hookTorsionStress": quantity("stress", "Pa"),
-            "hookTorsionSafetyFactor": quantity("ratio", "1"),
+            "bodySafetyFactor": quantity("ratio", "1", required=False),
+            "hookBendingStress": quantity("stress", "Pa", required=False),
+            "hookBendingSafetyFactor": quantity("ratio", "1", required=False),
+            "hookTorsionStress": quantity("stress", "Pa", required=False),
+            "hookTorsionSafetyFactor": quantity("ratio", "1", required=False),
+            "maximumForcePerSpring": quantity("force", "N", required=False),
+            "combinedSpringRate": quantity("linearStiffness", "N/m", required=False),
         },
         "calculate": _extension,
     }
@@ -805,7 +928,11 @@ def _torsion_spring(inputs: dict[str, Any], _context: Any = None) -> dict[str, A
     body = read(inputs, "bodyTurns", "count")
     modulus = read(inputs, "elasticModulus", "stress")
     moment = read(inputs, "moment", "torque")
-    sy = read(inputs, "bendingYieldStrength", "stress")
+    sy = (
+        None
+        if inputs.get("bendingYieldStrength") is None
+        else read(inputs, "bendingYieldStrength", "stress")
+    )
     l1 = read_optional(inputs, "endLength1", "length", 0.0)
     l2 = read_optional(inputs, "endLength2", "length", 0.0)
     pin = read_optional(inputs, "pinDiameter", "length", 0.0)
@@ -815,7 +942,6 @@ def _torsion_spring(inputs: dict[str, Any], _context: Any = None) -> dict[str, A
     ki = (4 * index**2 - index - 1) / (4 * index * (index - 1))
     unit = ki * 32 / (math.pi * wire**3)
     stress = unit * moment
-    yield_moment = sy / unit
     active = body + (l1 + l2) / (3 * math.pi * mean)
     per_turn = wire**4 * modulus / (10.8 * mean * active)
     stiffness = per_turn / (2 * math.pi)
@@ -830,8 +956,14 @@ def _torsion_spring(inputs: dict[str, Any], _context: Any = None) -> dict[str, A
         "springIndex": out("ratio", index, "1"),
         "stressCorrectionFactor": out("ratio", ki, "1"),
         "bendingStress": out("stress", stress, "MPa"),
-        "yieldMoment": out("torque", yield_moment, "N·mm"),
-        "safetyFactor": out("ratio", sy / stress, "1"),
+        **(
+            {}
+            if sy is None
+            else {
+                "yieldMoment": out("torque", sy / unit, "N·mm"),
+                "safetyFactor": out("ratio", sy / stress, "1"),
+            }
+        ),
         "activeTurns": out("count", active, "1"),
         "torsionalStiffness": out("torsionalStiffness", stiffness, "N·mm/rad"),
         "torquePerTurn": out("torque", per_turn, "N·mm"),
@@ -881,7 +1013,7 @@ register_formula(
             "The moment winds the coils tighter (the usual way to load a torsion spring), which shrinks the coil diameter; the inner-fibre factor Ki then governs.",
             "The rate uses 10.8 instead of the theoretical 10.2 (= 64/2π) to allow for friction between coils and with the arbor, as Shigley recommends; torsionalStiffness is that per-turn rate divided by 2π.",
             "endLength1 and endLength2 are the straight tangent ends (default 0); they add (l1 + l2)/(3πD) turns.",
-            "bendingYieldStrength is the wire's bending yield, for example torsionSpringBendingYield from spring.wire-strength.v1; yieldMoment is the moment at which the stress reaches it.",
+            "bendingYieldStrength is the wire's bending yield, for example torsionSpringBendingYield from spring.wire-strength.v1; yieldMoment is the moment at which the stress reaches it. It is optional: without it yieldMoment and safetyFactor are left out and the stress and rates are still given.",
             "pinDiameter (default 0) gives pinClearance = D' − d − Dp; with no pin the clearance equals the loaded inside diameter. Fatigue is not covered.",
         ],
         "contract": contract(),
@@ -891,7 +1023,7 @@ register_formula(
             "bodyTurns": quantity("count", "1"),
             "elasticModulus": quantity("stress", "Pa"),
             "moment": quantity("torque", "N·m"),
-            "bendingYieldStrength": quantity("stress", "Pa"),
+            "bendingYieldStrength": quantity("stress", "Pa", required=False),
             "endLength1": optional_quantity("length", "m", 0),
             "endLength2": optional_quantity("length", "m", 0),
             "pinDiameter": optional_quantity("length", "m", 0),
@@ -900,8 +1032,8 @@ register_formula(
             "springIndex": quantity("ratio", "1"),
             "stressCorrectionFactor": quantity("ratio", "1"),
             "bendingStress": quantity("stress", "Pa"),
-            "yieldMoment": quantity("torque", "N·m"),
-            "safetyFactor": quantity("ratio", "1"),
+            "yieldMoment": quantity("torque", "N·m", required=False),
+            "safetyFactor": quantity("ratio", "1", required=False),
             "activeTurns": quantity("count", "1"),
             "torsionalStiffness": quantity("torsionalStiffness", "N·m/rad"),
             "torquePerTurn": quantity("torque", "N·m"),
@@ -939,8 +1071,17 @@ def _interference(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any
     nu_hub = _poisson(inputs, "hubPoissonRatio")
     e_shaft = read(inputs, "shaftElasticModulus", "stress")
     nu_shaft = _poisson(inputs, "shaftPoissonRatio")
-    length = read(inputs, "fitLength", "length")
-    mu = read(inputs, "frictionCoefficient", "ratio")
+    # The holding capacities need the fit length and the friction coefficient; the pressure and
+    # the stresses need neither.
+    given = [n for n in ("fitLength", "frictionCoefficient") if inputs.get(n) is not None]
+    if len(given) == 1:
+        missing = "frictionCoefficient" if given == ["fitLength"] else "fitLength"
+        raise num.InputRangeError(
+            f"The holding capacities need fitLength and frictionCoefficient together: give {missing} too."
+        )
+    capacity = len(given) == 2
+    length = read(inputs, "fitLength", "length") if capacity else 0.0
+    mu = read(inputs, "frictionCoefficient", "ratio") if capacity else 0.0
     if hub_od <= d:
         raise num.InputRangeError("hubOuterDiameter must be larger than fitDiameter.")
     if not 0 <= shaft_id < d:
@@ -965,8 +1106,6 @@ def _interference(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any
         "shaftVonMisesStress": out("stress", _von_mises(shaft_t, -pressure), "MPa"),
         "hubBoreExpansion": out("length", d * pressure * k_o, "µm"),
         "shaftContraction": out("length", d * pressure * k_i, "µm"),
-        "axialForceCapacity": out("force", axial, "N"),
-        "torqueCapacity": out("torque", torque, "N·m"),
     }
     steps = [
         step("hubConstant Co", "(do² + d²)/(do² − d²)", "ratio", c_o, "1"),
@@ -974,13 +1113,19 @@ def _interference(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any
         step("contactPressure", "δ/[d((Co + νo)/Eo + (Ci − νi)/Ei)]", "pressure", pressure, "MPa"),
         step("hubTangentialStress", "p·Co", "stress", hub_t, "MPa"),
         step("shaftTangentialStress", "−p·Ci", "stress", shaft_t, "MPa"),
-        step("axialForceCapacity", "μ·p·π·d·L", "force", axial, "N"),
-        step("torqueCapacity", "μ·p·π·d²·L/2", "torque", torque, "N·m"),
     ]
     trace = (
         f"p = {shown('length', delta, 'µm')}/[{shown('length', d, 'mm')}·(Ko + Ki)] = "
-        f"{shown('pressure', pressure, 'MPa')}; T = {shown('torque', torque, 'N·m')}"
+        f"{shown('pressure', pressure, 'MPa')}"
     )
+    if capacity:
+        outputs["axialForceCapacity"] = out("force", axial, "N")
+        outputs["torqueCapacity"] = out("torque", torque, "N·m")
+        steps += [
+            step("axialForceCapacity", "μ·p·π·d·L", "force", axial, "N"),
+            step("torqueCapacity", "μ·p·π·d²·L/2", "torque", torque, "N·m"),
+        ]
+        trace += f"; T = {shown('torque', torque, 'N·m')}"
     return result(outputs, steps, trace)
 
 
@@ -1017,6 +1162,7 @@ register_formula(
             "Hub and shaft have the same length and are long enough for plane stress; if the shaft is longer, the pressure and stresses at the hub ends are higher and need a stress-concentration factor.",
             "Stresses are at the interface, where they are largest: hub tangential tension p·Co and radial −p; shaft tangential −p·Ci (equal to −p for a solid shaft). Compare the von Mises stresses with each part's yield strength.",
             "frictionCoefficient has no default: about 0.1 to 0.2 is common for dry steel, lower for oiled pressing. The capacities assume the full contact pressure acts over the whole length.",
+            "fitLength and frictionCoefficient are needed only for axialForceCapacity and torqueCapacity; without both, the contact pressure, stresses and diameter changes are given alone.",
             "For the heating or cooling needed to assemble a shrink fit, chain to fit.shrink-assembly-temperature.v1; for ISO tolerance widths, fit.iso286-standard-tolerance.v1.",
         ],
         "contract": contract(),
@@ -1029,8 +1175,8 @@ register_formula(
             "hubPoissonRatio": quantity("ratio", "1"),
             "shaftElasticModulus": quantity("stress", "Pa"),
             "shaftPoissonRatio": quantity("ratio", "1"),
-            "fitLength": quantity("length", "m"),
-            "frictionCoefficient": quantity("ratio", "1"),
+            "fitLength": quantity("length", "m", required=False),
+            "frictionCoefficient": quantity("ratio", "1", required=False),
         },
         "outputs": {
             "contactPressure": quantity("pressure", "Pa"),
@@ -1041,8 +1187,8 @@ register_formula(
             "shaftVonMisesStress": quantity("stress", "Pa"),
             "hubBoreExpansion": quantity("length", "m"),
             "shaftContraction": quantity("length", "m"),
-            "axialForceCapacity": quantity("force", "N"),
-            "torqueCapacity": quantity("torque", "N·m"),
+            "axialForceCapacity": quantity("force", "N", required=False),
+            "torqueCapacity": quantity("torque", "N·m", required=False),
         },
         "calculate": _interference,
     }
@@ -1056,6 +1202,16 @@ def _shrink(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     d = read(inputs, "fitDiameter", "length")
     delta = read(inputs, "maximumDiametralInterference", "length", minimum="non-negative")
     alpha_hub = read(inputs, "hubExpansionCoefficient", "linearThermalExpansion")
+    if inputs.get("assemblyClearance") is not None and inputs.get("joiningClearanceRatio"):
+        raise num.InputRangeError(
+            "Give joiningClearanceRatio (clearance per unit diameter) or assemblyClearance "
+            "(the clearance itself), not both."
+        )
+    given_clearance = (
+        None
+        if inputs.get("assemblyClearance") is None
+        else read(inputs, "assemblyClearance", "length", minimum="non-negative")
+    )
     ratio = read_optional(inputs, "joiningClearanceRatio", "ratio", 0.001)
     alpha_shaft = read_optional(inputs, "shaftExpansionCoefficient", "linearThermalExpansion", 0.0)
     cooling = read_optional(inputs, "shaftCooling", "temperatureDifference", 0.0)
@@ -1066,7 +1222,7 @@ def _shrink(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
         )
     if delta >= 0.01 * d:
         raise num.InputRangeError("maximumDiametralInterference must be below 1 % of fitDiameter.")
-    clearance = ratio * d
+    clearance = ratio * d if given_clearance is None else given_clearance
     contraction = alpha_shaft * d * cooling
     rise = max(0.0, (delta + clearance - contraction) / (alpha_hub * d))
     outputs = {
@@ -1078,7 +1234,13 @@ def _shrink(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
         "shaftTemperature": out("temperature", ambient - cooling, "°C"),
     }
     steps = [
-        step("joiningClearance", "ratio·d", "length", clearance, "µm"),
+        step(
+            "joiningClearance",
+            "ratio·d" if given_clearance is None else "s (given assemblyClearance)",
+            "length",
+            clearance,
+            "µm",
+        ),
         step("shaftContraction", "αs·d·ΔTs", "length", contraction, "µm"),
         step("hubTemperatureRise", "(δ + s − αs·d·ΔTs)/(αh·d)", "temperatureDifference", rise, "K"),
     ]
@@ -1116,6 +1278,7 @@ register_formula(
         "assumptions": [
             "maximumDiametralInterference is the tightest interference of the toleranced fit (largest shaft, smallest bore).",
             "joiningClearanceRatio c defaults to 0.001, the joining clearance of 0.001·d that DIN 7190-1 proposes for individual assembly; set 0 for no clearance.",
+            "assemblyClearance is the joining clearance s itself, for example 0.05 mm, given instead of joiningClearanceRatio; it is used as it is.",
             "shaftCooling (default 0) is how far the shaft is cooled below ambient, with shaftExpansionCoefficient its expansion coefficient; when the shaft alone shrinks enough, the hub temperature rise is 0.",
             "Linear expansion with constant coefficients (steel about 11 to 13 ppm/K). Keep the hub below its tempering temperature; heat loss while handling calls for a margin.",
             "The pressure and holding torque of the fit come from fit.interference-pressure.v1.",
@@ -1125,7 +1288,8 @@ register_formula(
             "fitDiameter": quantity("length", "m"),
             "maximumDiametralInterference": quantity("length", "m"),
             "hubExpansionCoefficient": quantity("linearThermalExpansion", "1/K"),
-            "joiningClearanceRatio": optional_quantity("ratio", "1", 0.001),
+            "joiningClearanceRatio": quantity("ratio", "1", required=False),
+            "assemblyClearance": quantity("length", "m", required=False),
             "shaftExpansionCoefficient": optional_quantity("linearThermalExpansion", "1/K", 0),
             "shaftCooling": optional_quantity("temperatureDifference", "K", 0),
             "ambientTemperature": optional_quantity("temperature", "K", 293.15),

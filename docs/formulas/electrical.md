@@ -21,7 +21,7 @@ P_{\mathrm{in}}=P_{\mathrm{shaft}}/\eta,\quad S=P_{\mathrm{in}}/PF,\quad I=S/(\s
 | `shaftPower` | power | W | required |  |
 | `efficiency` | ratio | – | required |  |
 | `powerFactor` | ratio | – | required |  |
-| `lineVoltage` | voltage | V | required |  |
+| `lineVoltage` | voltage | V | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -35,6 +35,7 @@ P_{\mathrm{in}}=P_{\mathrm{shaft}}/\eta,\quad S=P_{\mathrm{in}}/PF,\quad I=S/(\s
 - Shaft output, efficiency and power factor must be measured or reasonably estimated values at the same operating point.
 - The result is the electrical input at the motor terminals and excludes inverter, transformer and wiring losses and starting current.
 - The calculated value is not a final selection of protective device, cable or transformer ratings.
+- lineVoltage is optional: without it the input and apparent power are given and lineCurrent is left out.
 
 **Applies when**
 
@@ -50,7 +51,7 @@ P_{\mathrm{in}}=P_{\mathrm{shaft}}/\eta,\quad S=P_{\mathrm{in}}/PF,\quad I=S/(\s
 
 - Computes motor terminal real input power from shaft output and efficiency, then apparent power from true power factor and balanced three-phase line current from S=√3·VLL·I.
 - `SRC-ELECTRICAL-01`: ABB Technical Note 013, pp. 1–2: three-phase AC power √3·I·V·PF and motor shaft power divided by motor efficiency. https://library.e.abb.com/public/a53a9daf528c44f5b75907fc5509ae3f/TechnicalNote013-PowerthroughtheVFD.pdf
-- Golden tests: `electrical-three-phase-motor-load`
+- Golden tests: `electrical-three-phase-motor-load`, `test_side_outputs_left_out_elsewhere`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -61,7 +62,7 @@ P_{\mathrm{in}}=P_{\mathrm{shaft}}/\eta,\quad S=P_{\mathrm{in}}/PF,\quad I=S/(\s
     "shaftPower": "? W",
     "efficiency": "?",
     "powerFactor": "?",
-    "lineVoltage": "? V"
+    "lineVoltage": "? V  (optional)"
   }
 }
 ```

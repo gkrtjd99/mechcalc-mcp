@@ -402,7 +402,7 @@ v_p=\frac{L}{t-t_s-\frac{t_a+t_d}{2}},\quad a=\frac{v_p}{t_a};\qquad t_{\min}=\f
 |---|---|---|---|---|
 | `angle` | 각도 | rad | 필수 |  |
 | `totalTime` | 시간 | s | 필수 |  |
-| `settlingTime` | 시간 | s | 필수 |  |
+| `settlingTime` | 시간 | s | 선택; 기본값 0 s |  |
 | `accelerationTime` | 시간 | s | 필수 |  |
 | `decelerationTime` | 시간 | s | 필수 |  |
 
@@ -417,6 +417,7 @@ v_p=\frac{L}{t-t_s-\frac{t_a+t_d}{2}},\quad a=\frac{v_p}{t_a};\qquad t_{\min}=\f
 - 회전각은 방향을 제외한 음이 아닌 크기입니다. 방향은 별도로 제어합니다.
 - 전체 시간은 정착·가속·감속 시간의 합 이상입니다. 유한한 0이 아닌 회전에는 가속·감속 시간이 각각 양수여야 합니다.
 - 삼각형 속도 프로파일(등속 시간 0)은 포함하지만 순간적인 속도 점프는 포함하지 않습니다.
+- settlingTime은 기본값 0으로, totalTime을 이동 시간만으로 봅니다.
 
 **적용 조건**
 
@@ -432,7 +433,7 @@ v_p=\frac{L}{t-t_s-\frac{t_a+t_d}{2}},\quad a=\frac{v_p}{t_a};\qquad t_{\min}=\f
 
 - 각변위와 정지-정지 사다리꼴 시간 배분으로 구한 최고 속도.
 - `SRC-THK-ANGULAR-TIMING-01`: https://tech.thk.com/en/products/pdf/en_a15_008.pdf, PDF p.3, 가속·등속·감속 운동 면적
-- 기준 테스트: `thk-peak-angular-speed-from-timing`
+- 기준 테스트: `thk-peak-angular-speed-from-timing`, `test_defaults_for_gear_ratio_gravity_settling_and_vertical_move`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -442,7 +443,7 @@ v_p=\frac{L}{t-t_s-\frac{t_a+t_d}{2}},\quad a=\frac{v_p}{t_a};\qquad t_{\min}=\f
   "inputs": {
     "angle": "? rad",
     "totalTime": "? s",
-    "settlingTime": "? s",
+    "settlingTime": "0 s  (optional; default 0 s)",
     "accelerationTime": "? s",
     "decelerationTime": "? s"
   }

@@ -37,7 +37,7 @@ s_{\mathrm{rev}}=P_h=\pi d=p\,z,\quad v=\frac{n_M}{i}\,s_{\mathrm{rev}},\quad n_
 **가정**
 
 - 리드 lead Ph(볼스크류·리드스크류), 피치원 지름 pitchDiameter d(풀리·스프로킷·피니언, 평기어 피니언이면 d = 모듈 × 잇수), 이 피치 toothPitch p와 잇수 teeth z(타이밍 벨트 풀리, 또는 p = π × 모듈인 랙의 피니언) 중 정확히 하나만 입력한다.
-- motorAngularSpeed와 linearSpeed 중 정확히 하나만 입력하면 다른 하나를 계산한다. reductionRatio i(모터 회전수 ÷ 구동축 회전수)는 직결 구동인 1이 기본값이다.
+- motorAngularSpeed와 linearSpeed 중 하나까지만 입력하면 다른 하나를 계산한다. 둘 다 없으면 travelPerRevolution과 travelPerMotorRevolution만 구한다. reductionRatio i(모터 회전수 ÷ 구동축 회전수)는 직결 구동인 1이 기본값이다.
 - 구동계는 강체이고 미끄러지지 않는다고 본다. 벨트 늘어남, 리드 오차, 백래시는 포함하지 않으며, 스크류 위험 속도와 모터 회전수 한계는 검토하지 않는다.
 
 **적용 조건**
@@ -58,7 +58,7 @@ s_{\mathrm{rev}}=P_h=\pi d=p\,z,\quad v=\frac{n_M}{i}\,s_{\mathrm{rev}},\quad n_
 - `SRC-ORIENTAL-TECH-REF-01`: https://www.orientalmotor.com/products/pdfs/2018-2019/technical-reference/Technical_Reference_Overview.pdf, H-11쪽과 H-12쪽, 벨트 예 V = NM·π·D/(60·i)
 - `SRC-GATES-TIMING-BELT-THEORY-01`: https://gates.com/content/dam/documents-library/whitepapers/timing-belt-theory-white-paper.pdf, 3쪽, 식 (1), d = p·zp/π
 - `SRC-KHK-RACK-LINEAR-01`: http://khkgears.us/media/1223/converting-to-linear-motion-using-rack-and-pinion.pdf, 1쪽, 직선 이동 거리 = π × 피치원 지름
-- 기준 테스트: `test_feed_speed_ball_screw_oriental_example`, `test_feed_speed_belt_oriental_example`, `test_feed_speed_inverse_and_belt_teeth`, `test_feed_speed_input_errors`
+- 기준 테스트: `test_feed_speed_ball_screw_oriental_example`, `test_feed_speed_belt_oriental_example`, `test_feed_speed_inverse_and_belt_teeth`, `test_feed_speed_input_errors`, `test_travel_per_revolution_without_a_speed`, `test_travel_per_revolution_still_refuses_two_speeds`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 

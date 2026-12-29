@@ -8,7 +8,7 @@
 |---|---|---|
 |  |  |  |
 
-Engine `mechcalc 0.3.1` · formula pack `1.10.0` · graph `calcgraph_47307345b7273d48798a7ff5275bd826` · fingerprint `sha256:67fdf4c24c6a…`
+Engine `mechcalc 0.3.2` · formula pack `1.11.0` · graph `calcgraph_513f4b3ea0d2a3de1c7da46e6218e424` · fingerprint `sha256:67fdf4c24c6a…`
 
 ## 1. Key results
 
@@ -61,7 +61,7 @@ $$
 | preloadTorque | 0 N·m | default |
 
 ```text
-T_load = 300×0.01/(2π×0.9) + 0 = 0.5305164769729844 N·m
+T_load = 300×0.01/(2π×0.9) + 0 = 0.530516 N·m
   resisting-force torque: F_r P_h / (2 pi eta) = 0.5305 N·m
   load torque: T_load = T_resist + T_preload = 0.5305 N·m
 ```
@@ -158,10 +158,10 @@ Recompute with the `verify_calculation` tool or `mechcalc.report.verify(replay)`
  "schema": "mechcalc.replay.v1",
  "engine": {
   "name": "mechcalc",
-  "version": "0.3.1",
-  "formulaPackVersion": "1.10.0"
+  "version": "0.3.2",
+  "formulaPackVersion": "1.11.0"
  },
- "graphId": "calcgraph_47307345b7273d48798a7ff5275bd826",
+ "graphId": "calcgraph_513f4b3ea0d2a3de1c7da46e6218e424",
  "fingerprint": "sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176",
  "nodes": [
   {

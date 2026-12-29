@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from .. import numeric as num
-from ..registry import register_formula
 from .confirmed_scalar import confirmation_gate
-from .helpers import pressure_qv, q, qv
+from .helpers import pressure_qv, q, qv, register_formula
 
 
 def _quantity_descriptor(kind, unit, pressure_reference=None):
@@ -29,31 +28,33 @@ def _hemispherical_thickness(inputs, _context=None):
     efficiency = qv(inputs, "jointOrLigamentEfficiency", "ratio")
     if pressure < 0 or radius <= 0 or stress <= 0 or efficiency <= 0 or efficiency > 1:
         raise num.InputRangeError(
-            "내부 차압은 0 이상, 반경·허용응력은 양수, 효율은 0<E≤1이어야 합니다."
+            "Internal differential pressure must be at least 0, radius and allowable stress must be positive, and efficiency must satisfy 0<E≤1."
         )
     strength = stress * efficiency
     if not num.is_finite(strength) or strength <= 0:
-        raise num.InputRangeError("허용응력과 효율의 곱을 유한한 양수로 표현할 수 없습니다.")
+        raise num.InputRangeError(
+            "The product of allowable stress and efficiency is not a finite positive number."
+        )
     normalized_pressure = num.div(pressure, strength)
     if not num.is_finite(normalized_pressure) or (pressure > 0 and normalized_pressure == 0):
-        raise num.InputRangeError("압력과 허용응력의 비율을 유한하게 표현할 수 없습니다.")
+        raise num.InputRangeError("The ratio of pressure to allowable stress is not finite.")
     denominator = 2 - 0.2 * normalized_pressure
     if not num.is_finite(denominator) or denominator <= 0:
-        raise num.InputRangeError("2SE−0.2P 분모는 양수여야 합니다.")
+        raise num.InputRangeError("The denominator 2SE−0.2P must be positive.")
     thickness_ratio = num.div(normalized_pressure, denominator)
     if not num.is_finite(thickness_ratio) or (pressure > 0 and thickness_ratio == 0):
-        raise num.InputRangeError("두께와 반경의 비율을 유한하게 표현할 수 없습니다.")
+        raise num.InputRangeError("The ratio of thickness to radius is not finite.")
     # The standard uses thickness <= 0.356R OR pressure <= 0.665SE.
     # Nondimensional comparison avoids overflow in 0.665*S*E or 0.356*R.
     if not (thickness_ratio <= 0.356 or normalized_pressure <= 0.665):
-        raise num.InputRangeError("UG-32(e)의 두께 또는 압력 적용 범위를 벗어났습니다.")
+        raise num.InputRangeError("Outside the thickness or pressure limits of UG-32(e).")
     thickness = radius * thickness_ratio
     if (
         not num.is_finite(thickness)
         or (pressure > 0 and thickness == 0)
         or not num.is_finite(thickness * 1000)
     ):
-        raise num.InputRangeError("두께항을 유한하게 표현할 수 없습니다.")
+        raise num.InputRangeError("The thickness term is not finite.")
     return {
         "outputs": {"effectiveThicknessTerm": q("length", thickness, "mm")},
         "calculation": {

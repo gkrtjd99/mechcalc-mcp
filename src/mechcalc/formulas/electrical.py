@@ -6,8 +6,7 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import ceil_count, positive, q, qv
+from .helpers import ceil_count, positive, q, qv, register_formula
 
 CONTRACT_SCHEMA_VERSION = "fa.calc.graph-port-contract.v1"
 _s = num.number_text
@@ -33,13 +32,13 @@ def quantity_descriptor(kind: str, unit: str) -> dict[str, Any]:
 def fraction(value: float, name: str) -> float:
     positive(value, name)
     if value > 1:
-        raise num.InputRangeError(f"{name} 값은 1을 초과할 수 없습니다.")
+        raise num.InputRangeError(f"{name} must be at most 1.")
     return value
 
 
 def finite_positive(value: float, name: str) -> float:
     if not num.is_finite(value) or value <= 0:
-        raise num.InputRangeError(f"{name} 결과는 유한한 양수여야 합니다.")
+        raise num.InputRangeError(f"{name} must be a finite positive number.")
     return value
 
 
@@ -50,22 +49,40 @@ def _three_phase_motor_load(inputs: dict[str, Any], context: Any = None) -> dict
     shaft = positive(qv(inputs, "shaftPower", "power"), "shaftPower")
     efficiency = fraction(qv(inputs, "efficiency", "ratio"), "efficiency")
     power_factor = fraction(qv(inputs, "powerFactor", "ratio"), "powerFactor")
-    voltage = positive(qv(inputs, "lineVoltage", "voltage"), "lineVoltage")
+    voltage = (
+        None
+        if inputs.get("lineVoltage") is None
+        else positive(qv(inputs, "lineVoltage", "voltage"), "lineVoltage")
+    )
     input_power = finite_positive(shaft / efficiency, "inputPower")
     apparent_power = finite_positive(input_power / power_factor, "apparentPower")
-    line_current = finite_positive((apparent_power / voltage) / math.sqrt(3), "lineCurrent")
+    outputs = {
+        "inputPower": q("power", input_power, "kW"),
+        "apparentPower": q("apparentPower", apparent_power, "kVA"),
+    }
+    expression = (
+        f"P_in = {_s(shaft)} / {_s(efficiency)} = {_s(input_power)} W; "
+        f"S = {_s(input_power)} / {_s(power_factor)} = {_s(apparent_power)} VA"
+    )
+    current_steps = []
+    if voltage is not None:
+        line_current = finite_positive((apparent_power / voltage) / math.sqrt(3), "lineCurrent")
+        outputs["lineCurrent"] = q("current", line_current, "A")
+        expression += (
+            f"; I = {_s(apparent_power)} / (sqrt(3) × {_s(voltage)}) = {_s(line_current)} A"
+        )
+        current_steps.append(
+            {
+                "label": "three-phase line current",
+                "expression": "I = S / (sqrt(3) × V_LL)",
+                "value": line_current,
+                "unit": "A",
+            }
+        )
     return {
-        "outputs": {
-            "inputPower": q("power", input_power, "kW"),
-            "apparentPower": q("apparentPower", apparent_power, "kVA"),
-            "lineCurrent": q("current", line_current, "A"),
-        },
+        "outputs": outputs,
         "calculation": {
-            "numericExpression": (
-                f"P_in = {_s(shaft)} / {_s(efficiency)} = {_s(input_power)} W; "
-                f"S = {_s(input_power)} / {_s(power_factor)} = {_s(apparent_power)} VA; "
-                f"I = {_s(apparent_power)} / (sqrt(3) × {_s(voltage)}) = {_s(line_current)} A"
-            ),
+            "numericExpression": expression,
             "steps": [
                 {
                     "label": "motor electrical input power",
@@ -79,12 +96,7 @@ def _three_phase_motor_load(inputs: dict[str, Any], context: Any = None) -> dict
                     "value": apparent_power,
                     "unit": "VA",
                 },  # noqa: E501
-                {
-                    "label": "three-phase line current",
-                    "expression": "I = S / (sqrt(3) × V_LL)",
-                    "value": line_current,
-                    "unit": "A",
-                },  # noqa: E501
+                *current_steps,
             ],
         },
     }
@@ -104,6 +116,7 @@ register_formula(
             "Shaft output, efficiency and power factor must be measured or reasonably estimated values at the same operating point.",
             "The result is the electrical input at the motor terminals and excludes inverter, transformer and wiring losses and starting current.",
             "The calculated value is not a final selection of protective device, cable or transformer ratings.",
+            "lineVoltage is optional: without it the input and apparent power are given and lineCurrent is left out.",
         ],
         "contract": {
             "schemaVersion": CONTRACT_SCHEMA_VERSION,
@@ -114,12 +127,12 @@ register_formula(
             "shaftPower": quantity_descriptor("power", "W"),
             "efficiency": quantity_descriptor("ratio", "1"),
             "powerFactor": quantity_descriptor("ratio", "1"),
-            "lineVoltage": quantity_descriptor("voltage", "V"),
+            "lineVoltage": {**quantity_descriptor("voltage", "V"), "required": False},
         },
         "outputs": {
             "inputPower": quantity_descriptor("power", "W"),
             "apparentPower": quantity_descriptor("apparentPower", "VA"),
-            "lineCurrent": quantity_descriptor("current", "A"),
+            "lineCurrent": {**quantity_descriptor("current", "A"), "required": False},
         },
         "calculate": _three_phase_motor_load,
     }
@@ -135,25 +148,39 @@ def _lumen_method_count(inputs: dict[str, Any], context: Any = None) -> dict[str
     flux = positive(qv(inputs, "luminaireFlux", "luminousFlux"), "luminaireFlux")
     utilization = positive(qv(inputs, "utilizationFactor", "ratio"), "utilizationFactor")
     maintenance = fraction(qv(inputs, "maintenanceFactor", "ratio"), "maintenanceFactor")
-    luminaire_power = positive(qv(inputs, "luminairePower", "power"), "luminairePower")
+    luminaire_power = (
+        None
+        if inputs.get("luminairePower") is None
+        else positive(qv(inputs, "luminairePower", "power"), "luminairePower")
+    )
     delivered_flux = finite_positive((flux * utilization) * maintenance, "deliveredFlux")
     unrounded_count = finite_positive((target / delivered_flux) * area, "unroundedCount")
     count = float(ceil_count(unrounded_count))
     if not num.is_safe_integer(count) or count < 1:
-        raise num.InputRangeError("등기구 수가 안전한 정수 범위를 벗어났습니다.")
-    power = finite_positive(count * luminaire_power, "connectedPower")
+        raise num.InputRangeError(
+            "The luminaire count is too large to represent as a safe integer."
+        )
+    power = (
+        None
+        if luminaire_power is None
+        else finite_positive(count * luminaire_power, "connectedPower")
+    )
     achieved = finite_positive((delivered_flux / area) * count, "maintainedIlluminance")
-    return {
-        "outputs": {
-            "luminaireCount": q("count", count, "1"),
-            "connectedPower": q("power", power, "kW"),
-            "maintainedIlluminance": q("illuminance", achieved, "lx"),
-        },
+    outputs = {
+        "luminaireCount": q("count", count, "1"),
+        "maintainedIlluminance": q("illuminance", achieved, "lx"),
+    }
+    expression = (
+        f"N = ceil(({_s(target)} × {_s(area)}) / ({_s(flux)} × {_s(utilization)} × {_s(maintenance)}))"
+        f" = {_s(count)}"
+    )
+    if power is not None:
+        outputs["connectedPower"] = q("power", power, "kW")
+        expression += f"; P = {_s(count)} × {_s(luminaire_power)} = {_s(power)} W"
+    result = {
+        "outputs": outputs,
         "calculation": {
-            "numericExpression": (
-                f"N = ceil(({_s(target)} × {_s(area)}) / ({_s(flux)} × {_s(utilization)} × {_s(maintenance)}))"
-                f" = {_s(count)}; P = {_s(count)} × {_s(luminaire_power)} = {_s(power)} W"
-            ),
+            "numericExpression": expression,
             "steps": [
                 {
                     "label": "maintained work-plane flux per luminaire",
@@ -188,6 +215,11 @@ def _lumen_method_count(inputs: dict[str, Any], context: Any = None) -> dict[str
             ],
         },
     }
+    if power is None:
+        result["calculation"]["steps"] = [
+            s for s in result["calculation"]["steps"] if s["label"] != "connected lighting power"
+        ]
+    return result
 
 
 register_formula(
@@ -206,6 +238,7 @@ register_formula(
             "The maintenance factor is applied to the initial value of the selected luminous flux; if an already depreciated maintained flux is entered, depreciation must not be applied twice.",
             "Power per luminaire is the input power at the relevant operating condition, including the driver. Dimming and wiring and control losses must be accounted for separately.",  # noqa: E501
             "Uniformity, glare, light distribution, emergency lighting, daylight and local lighting, and wiring and control losses are not assessed.",
+            "luminairePower is optional: without it the luminaire count and illuminance are given and connectedPower is left out.",
         ],
         "contract": {
             "schemaVersion": CONTRACT_SCHEMA_VERSION,
@@ -218,11 +251,11 @@ register_formula(
             "luminaireFlux": quantity_descriptor("luminousFlux", "lm"),
             "utilizationFactor": quantity_descriptor("ratio", "1"),
             "maintenanceFactor": quantity_descriptor("ratio", "1"),
-            "luminairePower": quantity_descriptor("power", "W"),
+            "luminairePower": {**quantity_descriptor("power", "W"), "required": False},
         },
         "outputs": {
             "luminaireCount": quantity_descriptor("count", "1"),
-            "connectedPower": quantity_descriptor("power", "W"),
+            "connectedPower": {**quantity_descriptor("power", "W"), "required": False},
             "maintainedIlluminance": quantity_descriptor("illuminance", "lx"),
         },
         "calculate": _lumen_method_count,

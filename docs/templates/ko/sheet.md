@@ -8,7 +8,7 @@
 |---|---|---|
 |  |  |  |
 
-엔진 `mechcalc 0.3.1` · formula pack `1.10.0` · graph `calcgraph_52dc55843babd771c9615ed17f3a473f` · fingerprint `sha256:67fdf4c24c6a…`
+엔진 `mechcalc 0.3.2` · formula pack `1.11.0` · graph `calcgraph_26f04cb2bb28a739f89133a61ee9cb5c` · fingerprint `sha256:67fdf4c24c6a…`
 
 ## 1. 주요 결과
 
@@ -61,7 +61,7 @@ $$
 | 예압 토크 (preloadTorque) | 0 N·m | 기본값 |
 
 ```text
-T_load = 300×0.01/(2π×0.9) + 0 = 0.5305164769729844 N·m
+T_load = 300×0.01/(2π×0.9) + 0 = 0.530516 N·m
   resisting-force torque: F_r P_h / (2 pi eta) = 0.5305 N·m
   부하 토크: T_load = T_resist + T_preload = 0.5305 N·m
 ```
@@ -158,10 +158,10 @@ $$
  "schema": "mechcalc.replay.v1",
  "engine": {
   "name": "mechcalc",
-  "version": "0.3.1",
-  "formulaPackVersion": "1.10.0"
+  "version": "0.3.2",
+  "formulaPackVersion": "1.11.0"
  },
- "graphId": "calcgraph_52dc55843babd771c9615ed17f3a473f",
+ "graphId": "calcgraph_26f04cb2bb28a739f89133a61ee9cb5c",
  "fingerprint": "sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176",
  "nodes": [
   {

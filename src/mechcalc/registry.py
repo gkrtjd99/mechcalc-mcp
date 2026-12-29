@@ -12,15 +12,15 @@ _formulas: dict[str, dict[str, Any]] = {}
 def _validate_definition(definition: Any, kind: str) -> None:
     identifier = definition.get("id") if isinstance(definition, dict) else None
     if not num.truthy(identifier) or not isinstance(identifier, str):
-        raise num.InputTypeError(f"{kind} 정의에는 문자열 id가 필요합니다.")
+        raise num.InputTypeError(f"A {kind} definition needs a string id.")
     if not callable(definition.get("calculate")):
-        raise num.InputTypeError(f"{identifier} 정의에는 calculate 함수가 필요합니다.")
+        raise num.InputTypeError(f"The {identifier} definition needs a calculate function.")
 
 
 def register_formula(definition: dict[str, Any]) -> dict[str, Any]:
-    _validate_definition(definition, "공식")
+    _validate_definition(definition, "formula")
     if definition["id"] in _formulas:
-        raise num.KernelError(f"공식 ID가 중복되었습니다: {definition['id']}")
+        raise num.KernelError(f"Duplicate formula id: {definition['id']}")
     _formulas[definition["id"]] = definition
     return definition
 
@@ -28,7 +28,7 @@ def register_formula(definition: dict[str, Any]) -> dict[str, Any]:
 def get_formula(identifier: Any) -> dict[str, Any]:
     definition = _formulas.get(identifier) if isinstance(identifier, str) else None
     if not definition:
-        raise num.KernelError(f"등록되지 않은 공식입니다: {num.to_text(identifier)}")
+        raise num.KernelError(f"Unknown formula id: {num.to_text(identifier)}")
     return definition
 
 

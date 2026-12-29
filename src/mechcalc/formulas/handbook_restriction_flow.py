@@ -5,9 +5,8 @@ from __future__ import annotations
 import math
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..values import number_value
-from .helpers import pressure_qv, q, qv
+from .helpers import pressure_qv, q, qv, register_formula
 
 
 def _quantity_descriptor(kind, unit, pressure_reference=None):
@@ -33,6 +32,7 @@ _contract = {
 # by this engine's pressure unit table. 1 U.S. liquid gpm = 6.30901964e-5 m³/s.
 US_GPM_M3_S = 3.785411784e-3 / 60
 PSI_PA = 6894.757293168361
+STANDARD_GRAVITY = 9.80665  # m/s²
 
 
 def _us_cv_flow(inputs, _context=None):
@@ -44,12 +44,14 @@ def _us_cv_flow(inputs, _context=None):
     else:
         cv = math.nan
     if not num.is_number(cv) or not num.is_finite(cv):
-        raise num.InputTypeError("미국식 Cv는 유한한 수치여야 합니다.")
+        raise num.InputTypeError("The US Cv must be a finite number.")
     cv = float(cv)
     dp = pressure_qv(inputs, "pressureDrop", "differential")
     gravity = qv(inputs, "specificGravity60F", "ratio")
     if cv < 0 or dp < 0 or gravity <= 0:
-        raise num.InputRangeError("미국식 Cv와 차압은 0 이상, 60°F 기준 비중은 양수여야 합니다.")
+        raise num.InputRangeError(
+            "The US Cv and differential pressure must be at least 0, and the specific gravity at 60°F must be positive."
+        )
     flow = 0.0
     if cv > 0 and dp > 0:
         log_flow = (
@@ -59,7 +61,7 @@ def _us_cv_flow(inputs, _context=None):
         )
         flow = num.exp(log_flow)
         if not num.is_finite(flow) or flow <= 0:
-            raise num.InputRangeError("Cv 액체유량을 표현할 수 없습니다.")
+            raise num.InputRangeError("The Cv liquid flow rate is out of range.")
     return {
         "outputs": {"actualVolumetricFlow": q("flow", flow, "m³/s")},
         "calculation": {
@@ -109,11 +111,40 @@ register_formula(
 def _orifice_flow(inputs, _context=None):
     diameter = qv(inputs, "orificeDiameter", "length")
     coefficient = qv(inputs, "dischargeCoefficient", "ratio")
-    pressure = pressure_qv(inputs, "pressureDrop", "differential")
-    density = qv(inputs, "fluidDensity", "density")
+    has_pressure = inputs.get("pressureDrop") is not None
+    has_head = inputs.get("headDrop") is not None
+    if has_pressure == has_head:
+        raise num.InputRangeError(
+            "Give pressureDrop (with fluidDensity), or headDrop, the liquid head across the "
+            "orifice in metres of the flowing liquid; one of them."
+        )
+    head_steps = []
+    if has_head:
+        if inputs.get("fluidDensity") is not None:
+            raise num.InputRangeError(
+                "headDrop needs no fluidDensity: Q = Cd·A·√(2·g·h) for any liquid."
+            )
+        head = qv(inputs, "headDrop", "length")
+        if head < 0:
+            raise num.InputRangeError("headDrop must be at least 0.")
+        density = 1000.0  # cancels: ΔP/ρ = g·h
+        pressure = density * STANDARD_GRAVITY * head
+        head_steps.append(
+            {
+                "label": "head as ΔP/ρ",
+                "expression": "ΔP/ρ = g h",
+                "value": STANDARD_GRAVITY * head,
+                "unit": "J/kg",
+            }
+        )
+    else:
+        if inputs.get("fluidDensity") is None:
+            raise num.InputRangeError("pressureDrop needs fluidDensity, the liquid density.")
+        pressure = pressure_qv(inputs, "pressureDrop", "differential")
+        density = qv(inputs, "fluidDensity", "density")
     if diameter <= 0 or coefficient < 0 or pressure < 0 or density <= 0:
         raise num.InputRangeError(
-            "오리피스 직경과 밀도는 양수, 유출계수와 유효 차압은 0 이상이어야 합니다."
+            "Orifice diameter and density must be positive, and discharge coefficient and effective differential pressure must be at least 0."
         )
     flow = 0.0
     if coefficient > 0 and pressure > 0:
@@ -125,17 +156,18 @@ def _orifice_flow(inputs, _context=None):
         )
         flow = num.exp(log_flow)
         if not num.is_finite(flow) or flow <= 0:
-            raise num.InputRangeError("오리피스 유량을 표현할 수 없습니다.")
+            raise num.InputRangeError("The orifice flow rate is out of range.")
     return {
         "outputs": {"actualVolumetricFlow": q("flow", flow, "m³/s")},
         "calculation": {
             "steps": [
+                *head_steps,
                 {
                     "label": "single-orifice actual flow",
                     "expression": "Q = Cd (pi d²/4) sqrt(2 ΔP/rho)",
                     "value": flow,
                     "unit": "m³/s",
-                }
+                },
             ]
         },
     }
@@ -157,13 +189,18 @@ register_formula(
             "Cd is the discharge coefficient measured or specified to suit this equation's geometry, pressure tap locations, and flow and measurement conditions. Check which corrections are included in the coefficient.",
             "If approach velocity and diameter ratio β corrections matter, do not apply this simple equation; use a separate orifice model and correction suited to those conditions.",
             "This function does not automatically implement the 1/sqrt(1−β⁴) correction or ISO orifice flowmeters, and does not verify compressibility, gas bubble formation, cavitation, viscosity or installation effects.",
+            "Give pressureDrop with fluidDensity, or headDrop h, the head across the orifice in metres of the flowing liquid (a tank level above a free outlet, for example): then ΔP/ρ = g·h and Q = Cd·A·√(2·g·h), so no density is needed. A water column written as a pressure (mH2O(d)) uses 9806.65 Pa per metre and needs fluidDensity.",
         ],
         "contract": _contract,
         "inputs": {
             "orificeDiameter": _quantity_descriptor("length", "m"),
             "dischargeCoefficient": _quantity_descriptor("ratio", "1"),
-            "pressureDrop": _quantity_descriptor("pressure", "Pa", "differential"),
-            "fluidDensity": _quantity_descriptor("density", "kg/m³"),
+            "pressureDrop": {
+                **_quantity_descriptor("pressure", "Pa", "differential"),
+                "required": False,
+            },
+            "headDrop": {**_quantity_descriptor("length", "m"), "required": False},
+            "fluidDensity": {**_quantity_descriptor("density", "kg/m³"), "required": False},
         },
         "outputs": {"actualVolumetricFlow": _quantity_descriptor("flow", "m³/s")},
         "calculate": _orifice_flow,
@@ -177,7 +214,7 @@ def _orifice_cv(inputs, _context=None):
     density = qv(inputs, "referenceWaterDensity60F", "density")
     if diameter <= 0 or coefficient < 0 or density <= 0:
         raise num.InputRangeError(
-            "오리피스 직경과 60°F 물 밀도는 양수, 기준 유출계수는 0 이상이어야 합니다."
+            "Orifice diameter and the density of water at 60°F must be positive, and the reference discharge coefficient must be at least 0."
         )
     cv = 0.0
     if coefficient > 0:
@@ -190,7 +227,7 @@ def _orifice_cv(inputs, _context=None):
         )
         cv = num.exp(log_cv)
         if not num.is_finite(cv) or cv <= 0:
-            raise num.InputRangeError("미국식 기준 Cv 수치를 표현할 수 없습니다.")
+            raise num.InputRangeError("The US Cv value is out of range.")
     return {
         "outputs": {"usLiquidCv": number_value(cv)},
         "calculation": {

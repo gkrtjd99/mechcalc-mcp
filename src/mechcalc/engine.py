@@ -36,8 +36,8 @@ from .units import (
 from .verification import get_formula_verification
 
 ENGINE_NAME = "mechcalc"
-ENGINE_VERSION = "0.3.1"
-FORMULA_PACK_VERSION = "1.10.0"
+ENGINE_VERSION = "0.3.2"
+FORMULA_PACK_VERSION = "1.11.0"
 ENGINE = {
     "name": ENGINE_NAME,
     "version": ENGINE_VERSION,
@@ -638,7 +638,22 @@ def evaluate(formula_id: Any, inputs: Any) -> dict[str, Any]:
         or not all(isinstance(name, str) for name in inputs)
         or not all(is_input_record(value) for value in inputs.values())
     ):
-        return error("invalid_input", "Calculation inputs are invalid.")
+        bad = (
+            [name for name, value in inputs.items() if not is_input_record(value)][:5]
+            if isinstance(inputs, dict) and len(inputs) <= MAX_INPUTS
+            else []
+        )
+        return error(
+            "invalid_input",
+            "Calculation inputs are invalid."
+            + (
+                f" Not an input record: {', '.join(map(str, bad))}; give each input as "
+                "{'value': ..., 'unit': ..., 'source': ...} (a choice without a unit), with "
+                f"source one of {', '.join(sorted(SOURCES))}."
+                if bad
+                else ""
+            ),
+        )
     formula = get_formula(formula_id)
     if formula is None:
         return error("not_found", f"No formula {formula_id!r} is registered.")
@@ -665,7 +680,11 @@ def evaluate(formula_id: Any, inputs: Any) -> dict[str, Any]:
         return error(
             "invalid_input",
             _reference_problem(formula, prepared["values"])
-            or "The formula rejected these values or their unit combination.",
+            or (
+                f"The formula rejected these values: {detail}"
+                if detail
+                else "The formula rejected these values or their unit combination."
+            ),
             **({"detail": detail} if detail else {}),
         )
     outputs = evaluation.get("outputs") or {}

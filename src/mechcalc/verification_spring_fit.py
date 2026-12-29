@@ -50,10 +50,10 @@ RECORDS: dict[str, dict[str, Any]] = {
     "spring.compression-static-design.v1": {
         "status": "source_verified",
         "level": "sizing",
-        "method": "Bergsträsser-corrected shear stress, rate from d⁴G/(8D³Na), and active coils, solid length and pitch from the end-type table. The free length defaults to the solid-safe length Ls + Fsy/k. Reproduces the source's worked example.",
+        "method": "Bergsträsser-corrected shear stress (or Wahl-corrected, Eq. 10-4, when chosen), rate from d⁴G/(8D³Na), and active coils, solid length and pitch from the end-type table. The free length defaults to the solid-safe length Ls + Fsy/k. Reproduces the source's worked example.",
         "sourceLocators": [
             _at(SLIDES, SH10, "PDF p. 6, Eqs. 10-1 and 10-2"),
-            _at(SLIDES, SH10, "PDF p. 7, Eqs. 10-5 and 10-7"),
+            _at(SLIDES, SH10, "PDF p. 7, Eqs. 10-4, 10-5 and 10-7"),
             _at(SLIDES, SH10, "PDF p. 8, Eq. 10-9"),
             _at(SLIDES, SH10, "PDF p. 10, Table 10-1"),
             _at(SLIDES, SH10, "PDF p. 28, Eq. 10-17; p. 29, Eqs. 10-18 to 10-21"),
@@ -67,7 +67,13 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Buckling, surge and fatigue are checked by separate formulas",
             "The solid length is nominal; real solid height depends on end grinding and coil tolerances",
         ],
-        "goldenTests": ["test_compression_static_shigley_example_10_1"],
+        "goldenTests": [
+            "test_compression_static_shigley_example_10_1",
+            "test_compression_static_wahl_factor",
+            "test_compression_static_active_coils_direct",
+            "test_compression_spring_stress_without_rate_inputs",
+            "test_parallel_compression_springs_share_the_load",
+        ],
     },
     "spring.compression-buckling.v1": {
         "status": "golden_tested",
@@ -100,7 +106,10 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Inactive end coils and attached masses are not included",
             "The 15 to 20 times rule is guidance, not a guarantee against resonance",
         ],
-        "goldenTests": ["test_surge_frequency_shigley_example_10_4"],
+        "goldenTests": [
+            "test_surge_frequency_shigley_example_10_4",
+            "test_speed_outputs_are_left_out_without_a_speed",
+        ],
     },
     "spring.compression-fatigue.v1": {
         "status": "source_verified",
@@ -120,7 +129,10 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Zimmerli data do not apply to non-ferrous wire or to wire of 10 mm and over",
             "Surge, buckling and temperature effects are not included",
         ],
-        "goldenTests": ["test_compression_fatigue_shigley_example_10_4"],
+        "goldenTests": [
+            "test_compression_fatigue_shigley_example_10_4",
+            "test_parallel_springs_in_rate_fatigue_extension_and_wahl",
+        ],
     },
     "spring.extension-design.v1": {
         "status": "source_verified",
@@ -138,7 +150,10 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Other hook shapes need their own stress factors",
             "Static load only; fatigue of the hooks is not checked",
         ],
-        "goldenTests": ["test_extension_spring_shigley_example_10_6"],
+        "goldenTests": [
+            "test_extension_spring_shigley_example_10_6",
+            "test_extension_spring_without_hooks_or_strength",
+        ],
     },
     "spring.torsion-design.v1": {
         "status": "source_verified",
@@ -159,7 +174,10 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Loading that unwinds the coils changes the stress factor and the diameter change",
             "Fatigue of torsion springs is not included",
         ],
-        "goldenTests": ["test_torsion_spring_shigley_example_10_8"],
+        "goldenTests": [
+            "test_torsion_spring_shigley_example_10_8",
+            "test_torsion_spring_without_yield_strength",
+        ],
     },
     "fit.interference-pressure.v1": {
         "status": "source_verified",
@@ -191,6 +209,7 @@ RECORDS: dict[str, dict[str, Any]] = {
             "test_interference_fit_shigley_tutorial",
             "test_interference_fit_course_solution_mixed_materials",
             "test_interference_fit_course_solution_si",
+            "test_optional_target_time_and_fit_capacity",
         ],
     },
     "fit.shrink-assembly-temperature.v1": {
@@ -208,7 +227,10 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Constant expansion coefficients; over large temperature ranges use mean coefficients",
             "Tempering limits of the hub material and heat loss during transfer are not checked",
         ],
-        "goldenTests": ["test_shrink_temperature_reproduces_mdpi_example"],
+        "goldenTests": [
+            "test_shrink_temperature_reproduces_mdpi_example",
+            "test_shrink_fit_clearance_in_millimetres",
+        ],
     },
     "fit.iso286-standard-tolerance.v1": {
         "status": "golden_tested",

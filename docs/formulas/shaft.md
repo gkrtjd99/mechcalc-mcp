@@ -160,10 +160,14 @@ d=\left\{\frac{16n}{\pi}\left[\frac{\sqrt{4(K_fM_a)^2+3(K_{fs}T_a)^2}}{S_e}+\fra
 | `enduranceLimit` | stress | Pa | required |  |
 | `ultimateStrength` | stress | Pa | required |  |
 | `safetyFactor` | ratio | – | required |  |
+| `candidateDiameter` | length | m | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `minimumDiameter` | length | m |
+| `candidateSafetyFactor` | ratio | – |
+| `candidateDiameterRatio` | ratio | – |
+| `candidateVerdict` | text | – |
 
 **Assumptions**
 
@@ -171,6 +175,7 @@ d=\left\{\frac{16n}{\pi}\left[\frac{\sqrt{4(K_fM_a)^2+3(K_{fs}T_a)^2}}{S_e}+\fra
 - enduranceLimit Se is the fully corrected value (Marin factors applied, kc = 1 because the stresses are combined by von Mises); see fatigue.endurance-limit.v1.
 - Kf and Kfs depend on the diameter, which is not known yet: start from conservative values, size the shaft, then recheck with the actual notch geometry.
 - No axial load. Goodman ignores first-cycle yielding; check that separately with fatigue.mean-stress-safety.v1.
+- To check a diameter already in mind, give candidateDiameter: the DE-Goodman safety factor that diameter gives with the same Kf, Kfs and Se, n·(d/d_min)³, the ratio d/d_min and candidateVerdict 'sufficient' when d is at least the minimum diameter, otherwise 'insufficient', are reported beside the minimum diameter.
 
 **Applies when**
 
@@ -185,7 +190,7 @@ d=\left\{\frac{16n}{\pi}\left[\frac{\sqrt{4(K_fM_a)^2+3(K_{fs}T_a)^2}}{S_e}+\fra
 
 - Distortion-energy Goodman shaft equation solved for the diameter; reproduces the source's worked example.
 - `SRC-SHIGLEY8-CH7-01`: https://highered.mheducation.com/sites/dl/free/0070668612/365766/chapter07.pdf, p. 356, Eqs. 7-7 and 7-8; pp. 358-359, Example 7-1
-- Golden tests: `test_fatigue_diameter_de_goodman`, `test_shigley_example_7_1`
+- Golden tests: `test_fatigue_diameter_de_goodman`, `test_shigley_example_7_1`, `test_fatigue_shaft_candidate_safety_factor`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -201,7 +206,8 @@ d=\left\{\frac{16n}{\pi}\left[\frac{\sqrt{4(K_fM_a)^2+3(K_{fs}T_a)^2}}{S_e}+\fra
     "torsionStressConcentration": "?",
     "enduranceLimit": "? MPa",
     "ultimateStrength": "? MPa",
-    "safetyFactor": "?"
+    "safetyFactor": "?",
+    "candidateDiameter": "? mm  (optional)"
   }
 }
 ```
@@ -225,17 +231,22 @@ d=\left[\frac{32n}{\pi S_y}\sqrt{M^2+\tfrac{3}{4}T^2}\right]^{1/3}\ (\text{von M
 | `torque` | torque | N·m | required |  |
 | `yieldStrength` | stress | Pa | required |  |
 | `safetyFactor` | ratio | – | required |  |
+| `candidateDiameter` | length | m | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `minimumDiameter` | length | m |
 | `minimumDiameterMaxShear` | length | m |
+| `candidateSafetyFactor` | ratio | – |
+| `candidateDiameterRatio` | ratio | – |
+| `candidateVerdict` | text | – |
 
 **Assumptions**
 
 - Solid round shaft, static (non-fluctuating) bending and torque, no axial force and no stress concentration.
 - A rotating shaft under steady bending sees fully reversed bending stress; size it with shaft.fatigue-minimum-diameter.v1.
 - The Tresca diameter is slightly larger and is given for comparison with codes that use it.
+- To check a diameter already in mind, give candidateDiameter: the von Mises safety factor that diameter gives, n·(d/d_min)³, the ratio d/d_min and candidateVerdict 'sufficient' when d is at least the minimum diameter, otherwise 'insufficient', are reported beside the minimum diameter.
 
 **Applies when**
 
@@ -249,7 +260,7 @@ d=\left[\frac{32n}{\pi S_y}\sqrt{M^2+\tfrac{3}{4}T^2}\right]^{1/3}\ (\text{von M
 
 - Eqs. 7-15 and 7-16 of the source solved for d with Kf = 1 and no alternating component; the maximum-shear variant replaces 3/4 T² by T².
 - `SRC-SHIGLEY8-CH7-01`: https://highered.mheducation.com/sites/dl/free/0070668612/365766/chapter07.pdf, p. 358, Eqs. 7-15 and 7-16
-- Golden tests: `test_static_diameter_gives_back_the_safety_factor`
+- Golden tests: `test_static_diameter_gives_back_the_safety_factor`, `test_static_shaft_candidate_safety_factor`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -260,7 +271,8 @@ d=\left[\frac{32n}{\pi S_y}\sqrt{M^2+\tfrac{3}{4}T^2}\right]^{1/3}\ (\text{von M
     "bendingMoment": "? N·m",
     "torque": "? N·m",
     "yieldStrength": "? MPa",
-    "safetyFactor": "?"
+    "safetyFactor": "?",
+    "candidateDiameter": "? mm  (optional)"
   }
 }
 ```

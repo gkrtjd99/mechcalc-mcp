@@ -4,6 +4,7 @@
 [전체 공식](README.md) · [English](../pneumatic.md)
 
 - [복동 실린더 표준 공기 소비량](#pneumaticair-consumptionv2)
+- [공압 실린더 내경 선정 (A = F/(p·η))](#pneumaticbore-from-forcev1)
 - [단로드 공압 실린더 유효 면적](#pneumaticcylinder-areasv2)
 - [일정 챔버 상태를 가정한 실린더 이상 속도](#pneumaticflow-speed-upper-boundv2)
 - [완전기체 음속 임계 압력비](#pneumaticisentropic-critical-pressure-ratiov1)
@@ -24,11 +25,13 @@ V_N=V_w\frac{P_{\mathrm{abs}}}{P_N}\frac{T_N}{T_w}
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `extendArea` | 면적 | m² | 필수 |  |
-| `retractArea` | 면적 | m² | 필수 |  |
+| `extendArea` | 면적 | m² | 선택 |  |
+| `boreDiameter` | 길이 | m | 선택 |  |
+| `rodDiameter` | 길이 | m | 선택 |  |
+| `retractArea` | 면적 | m² | 선택; 기본값은 `extendArea`과 같음 |  |
 | `stroke` | 길이 | m | 필수 |  |
 | `workingGaugePressure` | 압력 | Pa (gauge) | 필수 |  |
-| `cyclesPerMinute` | 진동수 | Hz | 필수 |  |
+| `cyclesPerMinute` | 진동수 | Hz | 선택 |  |
 | `standardAbsolutePressure` | 압력 | Pa (absolute) | 선택; 기본값 100000 Pa |  |
 | `ambientAbsolutePressure` | 압력 | Pa (absolute) | 선택; 기본값 101325 Pa |  |
 | `workingTemperature` | 온도 | K | 선택; 기본값 293.15 K |  |
@@ -37,6 +40,8 @@ V_N=V_w\frac{P_{\mathrm{abs}}}{P_N}\frac{T_N}{T_w}
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
+| `extendAreaUsed` | 면적 | m² |
+| `retractAreaUsed` | 면적 | m² |
 | `extendStandardVolume` | 표준 체적 | m³(std) |
 | `retractStandardVolume` | 표준 체적 | m³(std) |
 | `standardVolumePerCycle` | 표준 체적 | m³(std) |
@@ -47,6 +52,9 @@ V_N=V_w\frac{P_{\mathrm{abs}}}{P_N}\frac{T_N}{T_w}
 - 이상기체와 등온 충전을 사용합니다. 표준 상태와 작동 온도를 입력 또는 명시적 기본 상수로 둡니다.
 - deadVolume은 한 사이클의 추가 체적을 신장·복귀에 절반씩 나눠 그 전체를 작동 절대압 상태로 환산합니다. 잔류 공기와 배관의 초기압력·배기 조건은 모델링하지 않습니다.
 - 배관 등 잔류 공기가 있는 실제 공급 소비량과 다를 수 있으므로 이 추가 체적의 의미와 충전 조건을 별도 검토해야 합니다.
+- retractArea는 기본값이 extendArea와 같습니다. 이는 피스톤 로드를 무시하므로 후진 소비량을 크게 잡습니다(공급 용량 산정에는 안전한 쪽). 단로드 실린더는 pneumatic.cylinder-areas.v2로 retractArea = π(D²−d²)/4를 구해 넣으십시오.
+- 면적 대신 boreDiameter D와 rodDiameter d를 줄 수 있습니다. extendArea = πD²/4, retractArea = π(D²−d²)/4로 구해 extendAreaUsed와 retractAreaUsed로 보여 줍니다. rodDiameter가 없으면 위와 같이 후진 면적도 πD²/4로 봅니다.
+- cyclesPerMinute는 선택 입력입니다. 없으면 행정당·사이클당 표준 체적을 계산하고 standardFlow는 빠집니다.
 
 **적용 조건**
 
@@ -63,6 +71,7 @@ V_N=V_w\frac{P_{\mathrm{abs}}}{P_N}\frac{T_N}{T_w}
 - 챔버 행정 체적을 지정된 표준 압력·온도 기준으로 이상기체 환산.
 - `SRC-PNEUMATIC-02`: 공기 소비량 및 필요 유량 계산 절차
 - `SRC-PNEUMATIC-05`: 실린더 공기 소비량 예제 및 컴프레서 용량 안내
+- 기준 테스트: `test_air_consumption_retract_area_defaults_to_extend_area`, `test_air_consumption_given_retract_area_is_used`, `test_air_consumption_from_bore_and_rod`, `test_side_outputs_left_out_elsewhere`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -70,16 +79,101 @@ V_N=V_w\frac{P_{\mathrm{abs}}}{P_N}\frac{T_N}{T_w}
 {
   "formula_id": "pneumatic.air-consumption.v2",
   "inputs": {
-    "extendArea": "? m²",
-    "retractArea": "? m²",
+    "extendArea": "? m²  (optional)",
+    "boreDiameter": "? mm  (optional)",
+    "rodDiameter": "? mm  (optional)",
+    "retractArea": "? m²  (optional; defaults to extendArea)",
     "stroke": "? mm",
     "workingGaugePressure": "? bar(g)",
-    "cyclesPerMinute": "? Hz",
+    "cyclesPerMinute": "? Hz  (optional)",
     "standardAbsolutePressure": "100000 Pa(a)  (optional; default 100000 Pa(a))",
     "ambientAbsolutePressure": "101325 Pa(a)  (optional; default 101325 Pa(a))",
     "workingTemperature": "293.15 K  (optional; default 293.15 K)",
     "standardTemperature": "293.15 K  (optional; default 293.15 K)",
     "deadVolume": "0 m³  (optional; default 0 m³)"
+  }
+}
+```
+
+</details>
+
+<a id="pneumaticbore-from-forcev1"></a>
+### 공압 실린더 내경 선정 (A = F/(p·η)) (Pneumatic cylinder bore from the required force)
+
+`pneumatic.bore-from-force.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+작업에 필요한 실린더 내경입니다. 사용 게이지 압력과 부하율로 필요한 힘을 내는 피스톤 면적 A = F/(p·η), 그 면적의 최소 내경, 그 이상인 가장 작은 표준 내경과 그때의 이론 추력·부하율을 구합니다. 전진은 피스톤 면, 후진은 로드를 뺀 고리 면적을 씁니다.
+
+```math
+A=\frac{F}{p\,\eta},\quad D_{\min}=\sqrt{\frac{4A}{\pi}+d^2}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `requiredForce` | 힘 | N | 선택 |  |
+| `loadMass` | 질량 | kg | 선택 |  |
+| `gaugePressure` | 압력 | Pa (gauge) | 필수 |  |
+| `loadFactor` | 비율 | – | 선택 |  |
+| `operation` | 텍스트 | – | 선택 | `static`, `guided-horizontal`, `moving-load` |
+| `direction` | 텍스트 | – | 선택 | `extend`, `retract` |
+| `rodDiameter` | 길이 | m | 선택 |  |
+| `candidateBoreDiameter` | 길이 | m | 선택 |  |
+| `candidateRodDiameter` | 길이 | m | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `requiredForce` | 힘 | N |
+| `loadFactorUsed` | 비율 | – |
+| `requiredArea` | 면적 | m² |
+| `minimumBoreDiameter` | 길이 | m |
+| `standardBoreDiameter` | 길이 | m |
+| `rodDiameterUsed` | 길이 | m |
+| `theoreticalForceAtStandardBore` | 힘 | N |
+| `loadRatioAtStandardBore` | 비율 | – |
+| `candidateTheoreticalForce` | 힘 | N |
+| `candidateLoadRatio` | 비율 | – |
+| `candidateVerdict` | 텍스트 | – |
+
+**가정**
+
+- requiredForce를 주거나, 실린더가 무게를 받는 부하라면 loadMass를 줍니다. loadMass는 F = m·g(g = 9.80665 m/s²)로 환산합니다. 가이드 위를 수평으로 움직이는 부하라면 마찰력이 아니라 SMC 가이드의 보수적인 잡는 법입니다.
+- 부하율 η는 이론 추력 중 작업에 쓸 수 있는 비율입니다. loadFactor를 주거나, operation으로 SMC 가이드 값을 고릅니다: static(클램프, 저속 압입) 0.7, guided-horizontal(가이드 위 수평 이동) 1, moving-load(수직·수평으로 부하 이동) 0.5. 둘 다 없으면 moving-load(0.5)를 씁니다. 고속이면 가이드는 0.4 이하로 더 낮추라고 합니다.
+- gaugePressure는 실린더에 걸리는 게이지 압력입니다. SMC 가이드는 레귤레이터를 공급 압력의 약 85 %로 잡습니다.
+- direction 'extend'(기본)는 피스톤 면적 전체를, 'retract'는 로드를 뺀 고리 면적을 씁니다. rodDiameter를 주면 모든 내경에 그 로드를, 없으면 각 표준 내경의 로드(25 mm까지 ISO 6432, 32 mm부터 ISO 15552)를 씁니다. 같은 부하를 밀고 당기기도 한다면 후진 기준으로 선정합니다.
+- 표준 내경은 8, 10, 12, 16, 20, 25(ISO 6432)와 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 320 mm(ISO 15552)입니다. 카탈로그 시리즈마다 내경이나 로드가 다를 수 있으니 결과를 카탈로그와 맞춰 보세요.
+- 힘만 봅니다. 행정 끝 쿠션, 로드 횡하중, 로드 좌굴, 속도에 필요한 공기량은 따로 확인합니다(pneumatic.kinetic-energy, pneumatic.rod-buckling, pneumatic.air-consumption).
+- 생각해 둔 보어가 있으면 candidateBoreDiameter로 확인할 수 있습니다. 그 보어의 이론 추력 p·A_eff, 그때의 부하율 F/F_th, 부하율이 부하 계수 η 이하이면 'sufficient', 아니면 'insufficient'인 candidateVerdict를 표준 보어와 함께 보여 줍니다. 후진 쪽은 candidateRodDiameter, 없으면 rodDiameter, 그것도 없으면 그 보어의 표준 로드를 씁니다.
+
+**적용 조건**
+
+- 사용 압력이 정해진 복동 공압 실린더를 힘으로 선정할 때
+
+**한계**
+
+- 행정 끝 충격, 로드 횡하중, 좌굴, 속도는 확인하지 않음
+- 표준 내경과 로드는 ISO 6432·ISO 15552 기준이며 카탈로그 시리즈는 다를 수 있음
+
+**근거**
+
+- 힘, 게이지 압력, 부하율로 필요한 피스톤 면적 A = F/(p·η)을 구하고, 피스톤 면(전진) 또는 로드를 뺀 고리 면적(후진)이 그 이상인 가장 작은 표준 내경을 고릅니다. SMC 선정 예제의 내경 세 가지를 재현합니다: 1000 N 전진, 0.5 MPa, η 0.7에서 63 mm, 30 kg 후진, 0.4 MPa, η 1에서 40 mm, 100 kg 들어올림 후진, 0.5 MPa, η 0.5에서 80 mm. 용도별 부하율도 같은 가이드의 값입니다. 내경·로드 계열은 ISO 6432와 ISO 15552의 치수표로, 흔히 인용되는 값을 썼고 규격 원문은 열어 보지 않았습니다.
+- `SRC-SMC-CYLINDER-SELECTION-01`: https://ca01.smcworld.com/catalog/BEST-technical-data-en/pdf/6-2-1-m21-43-tech_en.pdf, 'Air Cylinders Model Selection', Step 1 부하율 표와 예제 1~3
+- 기준 테스트: `test_bore_from_force_smc_examples`, `test_bore_from_force_given_rod_and_load_factor`, `test_bore_from_force_input_errors`, `test_bore_from_force_checks_a_candidate_bore`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "pneumatic.bore-from-force.v1",
+  "inputs": {
+    "requiredForce": "? N  (optional)",
+    "loadMass": "? kg  (optional)",
+    "gaugePressure": "? bar(g)",
+    "loadFactor": "?  (optional)",
+    "operation": "static | guided-horizontal | moving-load  (optional)",
+    "direction": "extend | retract  (optional)",
+    "rodDiameter": "? mm  (optional)",
+    "candidateBoreDiameter": "? mm  (optional)",
+    "candidateRodDiameter": "? mm  (optional)"
   }
 }
 ```
@@ -152,9 +246,12 @@ Q_w=Q_N\frac{P_N}{P_m}\frac{T_m}{T_N},\quad v_{\mathrm{ideal}}=\frac{Q_w}{A},\qu
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `availableStandardFlow` | 표준 유량 | m³(std)/s | 필수 |  |
-| `effectiveArea` | 면적 | m² | 필수 |  |
+| `effectiveArea` | 면적 | m² | 선택 |  |
+| `boreDiameter` | 길이 | m | 선택 |  |
+| `rodDiameter` | 길이 | m | 선택 |  |
+| `direction` | 텍스트 | – | 선택 | `extend`, `retract` |
 | `meanChamberGaugePressure` | 압력 | Pa (gauge) | 필수 |  |
-| `stroke` | 길이 | m | 필수 |  |
+| `stroke` | 길이 | m | 선택 |  |
 | `standardAbsolutePressure` | 압력 | Pa (absolute) | 선택; 기본값 100000 Pa |  |
 | `ambientAbsolutePressure` | 압력 | Pa (absolute) | 선택; 기본값 101325 Pa |  |
 | `chamberTemperature` | 온도 | K | 선택; 기본값 293.15 K |  |
@@ -162,6 +259,7 @@ Q_w=Q_N\frac{P_N}{P_m}\frac{T_m}{T_N},\quad v_{\mathrm{ideal}}=\frac{Q_w}{A},\qu
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
+| `effectiveAreaUsed` | 면적 | m² |
 | `idealSpeedUpperBound` | 속도 | m/s |
 | `idealMoveTimeLowerBound` | 시간 | s |
 | `workingVolumetricFlow` | 체적 유량 | m³/s |
@@ -171,6 +269,8 @@ Q_w=Q_N\frac{P_N}{P_m}\frac{T_m}{T_N},\quad v_{\mathrm{ideal}}=\frac{Q_w}{A},\qu
 - 챔버 압력과 온도가 일정한 준정상 상태이며 유입 기체의 체적 유량이 피스톤 체적 변화에 대응합니다.
 - 압축 기체의 팽창·저장, 배출측 압력 변화, 배관 동특성, 쿠션, 마찰, stick-slip을 포함하지 않습니다.
 - 출력 이름에 upper/lower가 남아 있지만 이 결과는 실제 속도의 보편적 상한이나 이동시간의 하한이 아니며, 그 자체로 설계 요구사항의 합격·기각에 사용할 수 없습니다.
+- effectiveArea를 주거나 boreDiameter D를 주세요. 그러면 direction이 'extend'(기본값)일 때 피스톤 면 πD²/4, 'retract'일 때 환형 면 π(D²−d²)/4를 쓰며, 'retract'에는 rodDiameter d가 필요합니다. 사용한 면적은 effectiveAreaUsed로 보여 줍니다.
+- stroke는 선택 입력입니다. 없으면 이상 속도와 작동 유량을 계산하고 idealMoveTimeLowerBound는 빠집니다.
 
 **적용 조건**
 
@@ -188,7 +288,7 @@ Q_w=Q_N\frac{P_N}{P_m}\frac{T_m}{T_N},\quad v_{\mathrm{ideal}}=\frac{Q_w}{A},\qu
 - 표준 유량을 지정 압력·온도에서의 챔버 유량으로 환산한 뒤 피스톤 면적으로 나누어 정상 상태 이상(ideal) 추정값을 구함.
 - `SRC-PNEUMATIC-02`: 유량 및 압력손실 기준 선정; 실제 장비는 사이징 계산과 다를 수 있음
 - `SRC-PNEUMATIC-07`: SMC 선정 절차는 평균 속도, 최대 속도, 행정 끝 속도를 구분함
-- 기준 테스트: `pneumatic-flow-speed-upper-bound`
+- 기준 테스트: `pneumatic-flow-speed-upper-bound`, `test_ideal_cylinder_speed_from_bore`, `test_side_outputs_left_out_elsewhere`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -197,9 +297,12 @@ Q_w=Q_N\frac{P_N}{P_m}\frac{T_m}{T_N},\quad v_{\mathrm{ideal}}=\frac{Q_w}{A},\qu
   "formula_id": "pneumatic.flow-speed-upper-bound.v2",
   "inputs": {
     "availableStandardFlow": "? m³(std)/s",
-    "effectiveArea": "? m²",
+    "effectiveArea": "? m²  (optional)",
+    "boreDiameter": "? mm  (optional)",
+    "rodDiameter": "? mm  (optional)",
+    "direction": "extend | retract  (optional)",
     "meanChamberGaugePressure": "? bar(g)",
-    "stroke": "? mm",
+    "stroke": "? mm  (optional)",
     "standardAbsolutePressure": "100000 Pa(a)  (optional; default 100000 Pa(a))",
     "ambientAbsolutePressure": "101325 Pa(a)  (optional; default 101325 Pa(a))",
     "chamberTemperature": "293.15 K  (optional; default 293.15 K)",
@@ -379,17 +482,27 @@ F_{\mathrm{net}}=p_{\mathrm{drive}}A_{\mathrm{drive}}-p_{\mathrm{back}}A_{\mathr
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `drivePressure` | 압력 | Pa (gauge) | 필수 |  |
-| `backPressure` | 압력 | Pa (gauge) | 필수 |  |
-| `driveArea` | 면적 | m² | 필수 |  |
-| `backArea` | 면적 | m² | 필수 |  |
+| `backPressure` | 압력 | Pa (gauge) | 선택; 기본값 0 Pa |  |
+| `driveArea` | 면적 | m² | 선택 |  |
+| `backArea` | 면적 | m² | 선택 |  |
+| `boreDiameter` | 길이 | m | 선택 |  |
+| `rodDiameter` | 길이 | m | 선택 |  |
+| `direction` | 텍스트 | – | 선택 | `extend`, `retract` |
 | `frictionForce` | 힘 | N | 필수 |  |
 | `externalResistingForce` | 힘 | N | 선택; 기본값 0 N |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
+| `driveAreaUsed` | 면적 | m² |
+| `backAreaUsed` | 면적 | m² |
 | `drivePressureForce` | 힘 | N |
 | `backPressureForce` | 힘 | N |
 | `netForce` | 힘 | N |
+
+**가정**
+
+- backPressure는 기본값 0(게이지)으로, 배기 쪽이 대기에 열려 있다고 봅니다. backArea는 배압이 있을 때만 필요합니다.
+- driveArea와 backArea를 주거나, boreDiameter와 rodDiameter를 주세요. direction이 'extend'(기본값)이면 구동 쪽은 피스톤 면 πD²/4, 배압 쪽은 환형 면 π(D²−d²)/4이고, 'retract'이면 반대입니다. 사용한 면적도 함께 보여 줍니다.
 
 **적용 조건**
 
@@ -403,6 +516,7 @@ F_{\mathrm{net}}=p_{\mathrm{drive}}A_{\mathrm{drive}}-p_{\mathrm{back}}A_{\mathr
 
 - 구동측 챔버 압력에 의한 힘에서 배압측 챔버 압력에 의한 힘, 마찰, 외부 저항 하중을 뺀 값.
 - `SRC-PNEUMATIC-01`: 실린더 힘 평형 및 사용 조건
+- 기준 테스트: `test_cylinder_force_from_bore_and_rod`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -411,9 +525,12 @@ F_{\mathrm{net}}=p_{\mathrm{drive}}A_{\mathrm{drive}}-p_{\mathrm{back}}A_{\mathr
   "formula_id": "pneumatic.net-force.v2",
   "inputs": {
     "drivePressure": "? bar(g)",
-    "backPressure": "? bar(g)",
-    "driveArea": "? m²",
-    "backArea": "? m²",
+    "backPressure": "0 Pa(g)  (optional; default 0 Pa(g))",
+    "driveArea": "? m²  (optional)",
+    "backArea": "? m²  (optional)",
+    "boreDiameter": "? mm  (optional)",
+    "rodDiameter": "? mm  (optional)",
+    "direction": "extend | retract  (optional)",
     "frictionForce": "? N",
     "externalResistingForce": "0 N  (optional; default 0 N)"
   }
@@ -482,16 +599,24 @@ F_{\mathrm{th}}=p_gA
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `gaugePressure` | 압력 | Pa (gauge) | 필수 |  |
-| `effectiveArea` | 면적 | m² | 필수 |  |
+| `effectiveArea` | 면적 | m² | 선택 |  |
+| `boreDiameter` | 길이 | m | 선택 |  |
+| `rodDiameter` | 길이 | m | 선택 |  |
+| `direction` | 텍스트 | – | 선택 | `extend`, `retract` |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
+| `effectiveAreaUsed` | 면적 | m² |
 | `theoreticalForce` | 힘 | N |
+| `extendForce` | 힘 | N |
+| `retractForce` | 힘 | N |
 
 **가정**
 
 - 게이지 압력과 대기 배기를 사용합니다.
 - 마찰, 배압, 동적 압력 강하는 포함하지 않습니다.
+- effectiveArea를 주거나 boreDiameter D를 주세요. 그러면 direction이 'extend'(기본값)일 때 피스톤 면 πD²/4, 'retract'일 때 환형 면 π(D²−d²)/4를 쓰며, 'retract'에는 rodDiameter d가 필요합니다. 사용한 면적은 effectiveAreaUsed로 보여 줍니다.
+- boreDiameter와 rodDiameter를 모두 주면 extendForce와 retractForce도 함께 보여 줍니다.
 
 **적용 조건**
 
@@ -505,7 +630,7 @@ F_{\mathrm{th}}=p_gA
 
 - 대기 배기 기준 게이지압을 사용한 이론 추력 F = pA.
 - `SRC-PNEUMATIC-03`: 0.6 MPa에서의 Festo 실린더 이론 추력
-- 기준 테스트: `festo-32mm-force`
+- 기준 테스트: `festo-32mm-force`, `test_cylinder_force_from_bore_and_rod`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -514,7 +639,10 @@ F_{\mathrm{th}}=p_gA
   "formula_id": "pneumatic.theoretical-force.v1",
   "inputs": {
     "gaugePressure": "? bar(g)",
-    "effectiveArea": "? m²"
+    "effectiveArea": "? m²  (optional)",
+    "boreDiameter": "? mm  (optional)",
+    "rodDiameter": "? mm  (optional)",
+    "direction": "extend | retract  (optional)"
   }
 }
 ```

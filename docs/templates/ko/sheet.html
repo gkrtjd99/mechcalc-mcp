@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Z축 구동 검토 · CALC-Z-001 · A</title>
-<meta name="generator" content="mechcalc 0.3.1">
+<meta name="generator" content="mechcalc 0.3.2">
 <script>window.MathJax = {tex: {inlineMath: [['\\(', '\\)']]}, svg: {fontCache: 'global'}};</script>
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
 <style>
@@ -45,8 +45,8 @@
 </head>
 <body>
 <h1>Z축 구동 검토</h1>
-<div class="titleblock"><div><b>프로젝트</b>Gantry line 2</div><div><b>문서번호</b>CALC-Z-001</div><div><b>개정</b>A</div><div><b>일자</b>2026-12-28</div><div><b>작성</b></div><div><b>검토</b></div><div><b>승인</b></div><div><b>엔진</b>mechcalc 0.3.1 · pack 1.10.0</div></div>
-<p class="meta">graph <code>calcgraph_52dc55843babd771c9615ed17f3a473f</code> · fingerprint <code>sha256:67fdf4c24c6a…</code></p>
+<div class="titleblock"><div><b>프로젝트</b>Gantry line 2</div><div><b>문서번호</b>CALC-Z-001</div><div><b>개정</b>A</div><div><b>일자</b>2026-12-28</div><div><b>작성</b></div><div><b>검토</b></div><div><b>승인</b></div><div><b>엔진</b>mechcalc 0.3.2 · pack 1.11.0</div></div>
+<p class="meta">graph <code>calcgraph_26f04cb2bb28a739f89133a61ee9cb5c</code> · fingerprint <code>sha256:67fdf4c24c6a…</code></p>
 <h2>1. 주요 결과</h2>
 <table class="key">
 <tr><th>단계</th><th>결과</th><th>값</th><th>판정</th></tr>
@@ -70,7 +70,7 @@
 <tr><th>입력</th><th>값</th><th>구분</th></tr>
 <tr><td>저항력 (resistingForce)</td><td class="num">300 N</td><td><span class="badge given">제공값</span></td></tr><tr><td>가속력 (accelerationForce)</td><td class="num">0 N</td><td><span class="badge default">기본값</span></td></tr><tr><td>리드 (lead)</td><td class="num">10 mm</td><td><span class="badge given">제공값</span></td></tr><tr><td>효율 (efficiency)</td><td class="num">0.9</td><td><span class="badge assumed">가정값</span></td></tr><tr><td>예압 토크 (preloadTorque)</td><td class="num">0 N·m</td><td><span class="badge default">기본값</span></td></tr>
 </table>
-<pre>T_load = 300×0.01/(2π×0.9) + 0 = 0.5305164769729844 N·m
+<pre>T_load = 300×0.01/(2π×0.9) + 0 = 0.530516 N·m
   resisting-force torque: F_r P_h / (2 pi eta) = 0.5305 N·m
   부하 토크: T_load = T_resist + T_preload = 0.5305 N·m</pre>
 <table>
@@ -121,10 +121,10 @@
  &quot;schema&quot;: &quot;mechcalc.replay.v1&quot;,
  &quot;engine&quot;: {
   &quot;name&quot;: &quot;mechcalc&quot;,
-  &quot;version&quot;: &quot;0.3.1&quot;,
-  &quot;formulaPackVersion&quot;: &quot;1.10.0&quot;
+  &quot;version&quot;: &quot;0.3.2&quot;,
+  &quot;formulaPackVersion&quot;: &quot;1.11.0&quot;
  },
- &quot;graphId&quot;: &quot;calcgraph_52dc55843babd771c9615ed17f3a473f&quot;,
+ &quot;graphId&quot;: &quot;calcgraph_26f04cb2bb28a739f89133a61ee9cb5c&quot;,
  &quot;fingerprint&quot;: &quot;sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176&quot;,
  &quot;nodes&quot;: [
   {
@@ -201,6 +201,6 @@
   &quot;servo.current-from-torque.v1&quot;: &quot;v1&quot;
  }
 }</pre>
-<footer>mechcalc 0.3.1 · 설계 선정을 돕는 도구이며 인증된 설계 도구가 아닙니다 · fingerprint sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176</footer>
+<footer>mechcalc 0.3.2 · 설계 선정을 돕는 도구이며 인증된 설계 도구가 아닙니다 · fingerprint sha256:67fdf4c24c6a4062d3f3def81142a750e8af005b02eda55a77dce252ee08e176</footer>
 </body>
 </html>

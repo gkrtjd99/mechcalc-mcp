@@ -57,4 +57,7 @@ from . import (  # noqa: F401 - imported for their registration side effects
     iso286_fits,
     fluid_properties,
     motion_drives,
+    common_energy,
+    pneumatic_sizing,
+    tightening_fatigue,
 )

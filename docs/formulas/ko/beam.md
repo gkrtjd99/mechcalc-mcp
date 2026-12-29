@@ -88,8 +88,10 @@ R=P,\quad M_{\max}=PL,\quad \delta_{\max}=\frac{PL^3}{3EI},\quad \theta_{\mathrm
 |---|---|---|---|---|
 | `load` | 힘 | N | 필수 |  |
 | `length` | 길이 | m | 필수 |  |
-| `elasticModulus` | 응력 | Pa | 필수 |  |
-| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 선택 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 선택 |  |
+| `sectionModulus` | sectionModulus | m³(section) | 선택 |  |
+| `yieldStrength` | 응력 | Pa | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -98,6 +100,8 @@ R=P,\quad M_{\max}=PL,\quad \delta_{\max}=\frac{PL^3}{3EI},\quad \theta_{\mathrm
 | `maximumDeflection` | 길이 | m |
 | `freeEndSlope` | 각도 | rad |
 | `stiffnessAtLoad` | 직선 강성 | N/m |
+| `maximumBendingStress` | 응력 | Pa |
+| `yieldSafetyFactor` | 비율 | – |
 
 **가정**
 
@@ -105,6 +109,8 @@ R=P,\quad M_{\max}=PL,\quad \delta_{\max}=\frac{PL^3}{3EI},\quad \theta_{\mathrm
 - 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
 - 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
 - 고정단은 회전과 이동이 전혀 없다고 봅니다. 실제 베이스 플레이트나 볼트 체결 발은 더 유연하므로 실제 처짐은 더 큽니다.
+- sectionModulus Z와 yieldStrength Sy는 선택 입력입니다. Z를 주면 바깥 섬유의 maximumBendingStress = maximumBendingMoment / Z를, Sy도 주면 yieldSafetyFactor = Sy / σ를 구합니다. Z는 굽힘 축에 대한 값을 쓰십시오(단면 공식의 sectionModulus 또는 sectionModulusWeak).
+- elasticModulus와 secondMoment는 함께 주는 선택 입력으로, 처짐·처짐각·강성에만 필요합니다. 없으면 반력, 전단력, 굽힘 모멘트(sectionModulus가 있으면 굽힘 응력도)는 그대로 계산하고 EI가 필요한 출력은 빠집니다.
 
 **적용 조건**
 
@@ -121,7 +127,7 @@ R=P,\quad M_{\max}=PL,\quad \delta_{\max}=\frac{PL^3}{3EI},\quad \theta_{\mathrm
 - 탄성 외팔보의 닫힌 해이며, 끝단 강성은 P를 끝단 처짐으로 나눈 값입니다.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 10쪽, 그림 13
 - `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, 사례 19 (자유단 처짐각)
-- 기준 테스트: `test_beam_cases`, `test_cantilever_tip_stiffness_and_slope`, `test_gantry_frame_chain`
+- 기준 테스트: `test_beam_moment_without_stiffness`, `test_beam_cases`, `test_cantilever_tip_stiffness_and_slope`, `test_gantry_frame_chain`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -131,8 +137,10 @@ R=P,\quad M_{\max}=PL,\quad \delta_{\max}=\frac{PL^3}{3EI},\quad \theta_{\mathrm
   "inputs": {
     "load": "? N",
     "length": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```
@@ -155,8 +163,10 @@ R=W,\quad M_{\max}=\frac{WL}{2},\quad \delta_{\max}=\frac{WL^3}{8EI},\quad \thet
 | `totalLoad` | 힘 | N | 선택 |  |
 | `distributedLoad` | 직선 강성 | N/m | 선택 |  |
 | `length` | 길이 | m | 필수 |  |
-| `elasticModulus` | 응력 | Pa | 필수 |  |
-| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 선택 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 선택 |  |
+| `sectionModulus` | sectionModulus | m³(section) | 선택 |  |
+| `yieldStrength` | 응력 | Pa | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -165,6 +175,8 @@ R=W,\quad M_{\max}=\frac{WL}{2},\quad \delta_{\max}=\frac{WL^3}{8EI},\quad \thet
 | `maximumBendingMoment` | 토크 | N·m |
 | `maximumDeflection` | 길이 | m |
 | `freeEndSlope` | 각도 | rad |
+| `maximumBendingStress` | 응력 | Pa |
+| `yieldSafetyFactor` | 비율 | – |
 
 **가정**
 
@@ -173,6 +185,8 @@ R=W,\quad M_{\max}=\frac{WL}{2},\quad \delta_{\max}=\frac{WL^3}{8EI},\quad \thet
 - 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
 - 하중은 전체 분포하중 W(totalLoad)나 단위 길이당 하중 w(distributedLoad, 예: N/m, kN/m) 중 하나로만 입력한다. W = w·L. maximumShear는 가장 큰 지점 반력과 같다.
 - 고정단은 회전과 이동이 전혀 없다고 봅니다. 실제 바닥 고정부는 더 유연합니다.
+- sectionModulus Z와 yieldStrength Sy는 선택 입력입니다. Z를 주면 바깥 섬유의 maximumBendingStress = maximumBendingMoment / Z를, Sy도 주면 yieldSafetyFactor = Sy / σ를 구합니다. Z는 굽힘 축에 대한 값을 쓰십시오(단면 공식의 sectionModulus 또는 sectionModulusWeak).
+- elasticModulus와 secondMoment는 함께 주는 선택 입력으로, 처짐·처짐각·강성에만 필요합니다. 없으면 반력, 전단력, 굽힘 모멘트(sectionModulus가 있으면 굽힘 응력도)는 그대로 계산하고 EI가 필요한 출력은 빠집니다.
 
 **적용 조건**
 
@@ -189,7 +203,7 @@ R=W,\quad M_{\max}=\frac{WL}{2},\quad \delta_{\max}=\frac{WL^3}{8EI},\quad \thet
 - 전체 하중 W = w·L로 쓴 탄성 외팔보의 닫힌 해입니다.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 9쪽, 그림 12
 - `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, 사례 28 (자유단 처짐각)
-- 기준 테스트: `test_beam_cases`, `test_cantilever_from_load_per_length`
+- 기준 테스트: `test_beam_cases`, `test_cantilever_from_load_per_length`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -200,8 +214,10 @@ R=W,\quad M_{\max}=\frac{WL}{2},\quad \delta_{\max}=\frac{WL^3}{8EI},\quad \thet
     "totalLoad": "? N  (optional)",
     "distributedLoad": "? N/m  (optional)",
     "length": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```
@@ -223,8 +239,10 @@ R=\frac{P}{2},\quad M_{\mathrm{end}}=M_{\mathrm{center}}=\frac{PL}{8},\quad \del
 |---|---|---|---|---|
 | `load` | 힘 | N | 필수 |  |
 | `length` | 길이 | m | 필수 |  |
-| `elasticModulus` | 응력 | Pa | 필수 |  |
-| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 선택 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 선택 |  |
+| `sectionModulus` | sectionModulus | m³(section) | 선택 |  |
+| `yieldStrength` | 응력 | Pa | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -233,6 +251,8 @@ R=\frac{P}{2},\quad M_{\mathrm{end}}=M_{\mathrm{center}}=\frac{PL}{8},\quad \del
 | `centerMoment` | 토크 | N·m |
 | `maximumDeflection` | 길이 | m |
 | `stiffnessAtLoad` | 직선 강성 | N/m |
+| `maximumBendingStress` | 응력 | Pa |
+| `yieldSafetyFactor` | 비율 | – |
 
 **가정**
 
@@ -240,6 +260,8 @@ R=\frac{P}{2},\quad M_{\mathrm{end}}=M_{\mathrm{center}}=\frac{PL}{8},\quad \del
 - 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
 - 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
 - 양 끝은 회전이 완전히 구속된다고 봅니다. 볼트·용접 끝단은 그만큼 강하지 않은 경우가 많으므로 결과를 처짐의 하한으로 보십시오.
+- sectionModulus Z와 yieldStrength Sy는 선택 입력입니다. Z를 주면 바깥 섬유의 maximumBendingStress = maximumBendingMoment / Z를, Sy도 주면 yieldSafetyFactor = Sy / σ를 구합니다. Z는 굽힘 축에 대한 값을 쓰십시오(단면 공식의 sectionModulus 또는 sectionModulusWeak).
+- elasticModulus와 secondMoment는 함께 주는 선택 입력으로, 처짐·처짐각·강성에만 필요합니다. 없으면 반력, 전단력, 굽힘 모멘트(sectionModulus가 있으면 굽힘 응력도)는 그대로 계산하고 EI가 필요한 출력은 빠집니다.
 
 **적용 조건**
 
@@ -255,7 +277,7 @@ R=\frac{P}{2},\quad M_{\mathrm{end}}=M_{\mathrm{center}}=\frac{PL}{8},\quad \del
 
 - 양단고정보의 탄성 닫힌 해이며, 강성은 P를 중앙 처짐으로 나눈 값입니다.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 15쪽, 그림 24
-- 기준 테스트: `test_beam_cases`
+- 기준 테스트: `test_beam_cases`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -265,8 +287,10 @@ R=\frac{P}{2},\quad M_{\mathrm{end}}=M_{\mathrm{center}}=\frac{PL}{8},\quad \del
   "inputs": {
     "load": "? N",
     "length": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```
@@ -289,8 +313,10 @@ R=\frac{W}{2},\quad M_{\mathrm{end}}=\frac{WL}{12},\quad M_{\mathrm{center}}=\fr
 | `totalLoad` | 힘 | N | 선택 |  |
 | `distributedLoad` | 직선 강성 | N/m | 선택 |  |
 | `length` | 길이 | m | 필수 |  |
-| `elasticModulus` | 응력 | Pa | 필수 |  |
-| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 선택 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 선택 |  |
+| `sectionModulus` | sectionModulus | m³(section) | 선택 |  |
+| `yieldStrength` | 응력 | Pa | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -299,6 +325,8 @@ R=\frac{W}{2},\quad M_{\mathrm{end}}=\frac{WL}{12},\quad M_{\mathrm{center}}=\fr
 | `maximumBendingMoment` | 토크 | N·m |
 | `centerMoment` | 토크 | N·m |
 | `maximumDeflection` | 길이 | m |
+| `maximumBendingStress` | 응력 | Pa |
+| `yieldSafetyFactor` | 비율 | – |
 
 **가정**
 
@@ -307,6 +335,8 @@ R=\frac{W}{2},\quad M_{\mathrm{end}}=\frac{WL}{12},\quad M_{\mathrm{center}}=\fr
 - 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
 - 하중은 전체 분포하중 W(totalLoad)나 단위 길이당 하중 w(distributedLoad, 예: N/m, kN/m) 중 하나로만 입력한다. W = w·L. maximumShear는 가장 큰 지점 반력과 같다.
 - 양 끝은 회전이 완전히 구속된다고 봅니다. 실제 끝단 연결부는 더 유연합니다.
+- sectionModulus Z와 yieldStrength Sy는 선택 입력입니다. Z를 주면 바깥 섬유의 maximumBendingStress = maximumBendingMoment / Z를, Sy도 주면 yieldSafetyFactor = Sy / σ를 구합니다. Z는 굽힘 축에 대한 값을 쓰십시오(단면 공식의 sectionModulus 또는 sectionModulusWeak).
+- elasticModulus와 secondMoment는 함께 주는 선택 입력으로, 처짐·처짐각·강성에만 필요합니다. 없으면 반력, 전단력, 굽힘 모멘트(sectionModulus가 있으면 굽힘 응력도)는 그대로 계산하고 EI가 필요한 출력은 빠집니다.
 
 **적용 조건**
 
@@ -322,7 +352,7 @@ R=\frac{W}{2},\quad M_{\mathrm{end}}=\frac{WL}{12},\quad M_{\mathrm{center}}=\fr
 
 - 전체 하중 W = w·L로 쓴 양단고정보의 탄성 닫힌 해입니다.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 15쪽, 그림 23
-- 기준 테스트: `test_beam_cases`
+- 기준 테스트: `test_beam_cases`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -333,8 +363,10 @@ R=\frac{W}{2},\quad M_{\mathrm{end}}=\frac{WL}{12},\quad M_{\mathrm{center}}=\fr
     "totalLoad": "? N  (optional)",
     "distributedLoad": "? N/m  (optional)",
     "length": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```
@@ -356,8 +388,10 @@ R=P,\quad M_{\mathrm{fixed}}=M_{\mathrm{guided}}=\frac{PL}{2},\quad \delta_{\max
 |---|---|---|---|---|
 | `load` | 힘 | N | 필수 |  |
 | `length` | 길이 | m | 필수 |  |
-| `elasticModulus` | 응력 | Pa | 필수 |  |
-| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 선택 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 선택 |  |
+| `sectionModulus` | sectionModulus | m³(section) | 선택 |  |
+| `yieldStrength` | 응력 | Pa | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -365,6 +399,8 @@ R=P,\quad M_{\mathrm{fixed}}=M_{\mathrm{guided}}=\frac{PL}{2},\quad \delta_{\max
 | `maximumBendingMoment` | 토크 | N·m |
 | `maximumDeflection` | 길이 | m |
 | `stiffnessAtLoad` | 직선 강성 | N/m |
+| `maximumBendingStress` | 응력 | Pa |
+| `yieldSafetyFactor` | 비율 | – |
 
 **가정**
 
@@ -373,6 +409,8 @@ R=P,\quad M_{\mathrm{fixed}}=M_{\mathrm{guided}}=\frac{PL}{2},\quad \delta_{\max
 - 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
 - 안내단은 자유롭게 이동하지만 회전하지 않습니다. 상부 보 아래 기둥이라면 상부 보가 강체라고 가정한 것이며, 상부 보가 유연하면 이 경우와 외팔보 사이의 값이 됩니다.
 - 같은 기둥 여러 개가 하나의 강한 상부 보를 공유하면 횡강성은 더해집니다: n·12EI/L³.
+- sectionModulus Z와 yieldStrength Sy는 선택 입력입니다. Z를 주면 바깥 섬유의 maximumBendingStress = maximumBendingMoment / Z를, Sy도 주면 yieldSafetyFactor = Sy / σ를 구합니다. Z는 굽힘 축에 대한 값을 쓰십시오(단면 공식의 sectionModulus 또는 sectionModulusWeak).
+- elasticModulus와 secondMoment는 함께 주는 선택 입력으로, 처짐·처짐각·강성에만 필요합니다. 없으면 반력, 전단력, 굽힘 모멘트(sectionModulus가 있으면 굽힘 응력도)는 그대로 계산하고 EI가 필요한 출력은 빠집니다.
 
 **적용 조건**
 
@@ -389,7 +427,7 @@ R=P,\quad M_{\mathrm{fixed}}=M_{\mathrm{guided}}=\frac{PL}{2},\quad \delta_{\max
 
 - 양단고정보 중앙 집중하중 사례에서 대칭으로 유도했습니다. 2P를 받는 경간 2L 보의 절반은 한 끝이 고정되고 중앙에서 안내되는 길이 L, 하중 P의 부재입니다. 따라서 δ = 2P(2L)³/(192EI) = PL³/(12EI), M = 2P·2L/8 = PL/2입니다.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 15쪽, 그림 24, 대칭으로 유도
-- 기준 테스트: `test_beam_cases`
+- 기준 테스트: `test_beam_cases`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -399,8 +437,10 @@ R=P,\quad M_{\mathrm{fixed}}=M_{\mathrm{guided}}=\frac{PL}{2},\quad \delta_{\max
   "inputs": {
     "load": "? N",
     "length": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```
@@ -422,8 +462,10 @@ R=\frac{P}{2},\quad M_{\max}=\frac{PL}{4},\quad \delta_{\max}=\frac{PL^3}{48EI},
 |---|---|---|---|---|
 | `load` | 힘 | N | 필수 |  |
 | `length` | 길이 | m | 필수 |  |
-| `elasticModulus` | 응력 | Pa | 필수 |  |
-| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 선택 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 선택 |  |
+| `sectionModulus` | sectionModulus | m³(section) | 선택 |  |
+| `yieldStrength` | 응력 | Pa | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -432,6 +474,8 @@ R=\frac{P}{2},\quad M_{\max}=\frac{PL}{4},\quad \delta_{\max}=\frac{PL^3}{48EI},
 | `maximumDeflection` | 길이 | m |
 | `endSlope` | 각도 | rad |
 | `stiffnessAtLoad` | 직선 강성 | N/m |
+| `maximumBendingStress` | 응력 | Pa |
+| `yieldSafetyFactor` | 비율 | – |
 
 **가정**
 
@@ -439,6 +483,8 @@ R=\frac{P}{2},\quad M_{\max}=\frac{PL}{4},\quad \delta_{\max}=\frac{PL^3}{48EI},
 - 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
 - 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
 - 두 지점은 핀 지지(회전 자유)이고 하중은 정확히 L/2에 작용합니다.
+- sectionModulus Z와 yieldStrength Sy는 선택 입력입니다. Z를 주면 바깥 섬유의 maximumBendingStress = maximumBendingMoment / Z를, Sy도 주면 yieldSafetyFactor = Sy / σ를 구합니다. Z는 굽힘 축에 대한 값을 쓰십시오(단면 공식의 sectionModulus 또는 sectionModulusWeak).
+- elasticModulus와 secondMoment는 함께 주는 선택 입력으로, 처짐·처짐각·강성에만 필요합니다. 없으면 반력, 전단력, 굽힘 모멘트(sectionModulus가 있으면 굽힘 응력도)는 그대로 계산하고 EI가 필요한 출력은 빠집니다.
 
 **적용 조건**
 
@@ -455,7 +501,7 @@ R=\frac{P}{2},\quad M_{\max}=\frac{PL}{4},\quad \delta_{\max}=\frac{PL^3}{48EI},
 - 탄성 보의 닫힌 해이며, 하중점 강성은 P를 중앙 처짐으로 나눈 값입니다.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 7쪽, 그림 7
 - `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, 1쪽, 사례 1 (끝단 처짐각)
-- 기준 테스트: `test_beam_cases`, `test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment`
+- 기준 테스트: `test_beam_moment_without_stiffness`, `test_beam_cases`, `test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -465,8 +511,10 @@ R=\frac{P}{2},\quad M_{\max}=\frac{PL}{4},\quad \delta_{\max}=\frac{PL^3}{48EI},
   "inputs": {
     "load": "? N",
     "length": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```
@@ -489,8 +537,10 @@ R_1=\frac{Pb}{L},\ R_2=\frac{Pa}{L},\ M_{\max}=\frac{Pab}{L},\ \delta_P=\frac{Pa
 | `load` | 힘 | N | 필수 |  |
 | `length` | 길이 | m | 필수 |  |
 | `loadPosition` | 길이 | m | 필수 |  |
-| `elasticModulus` | 응력 | Pa | 필수 |  |
-| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 선택 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 선택 |  |
+| `sectionModulus` | sectionModulus | m³(section) | 선택 |  |
+| `yieldStrength` | 응력 | Pa | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -501,6 +551,8 @@ R_1=\frac{Pb}{L},\ R_2=\frac{Pa}{L},\ M_{\max}=\frac{Pab}{L},\ \delta_P=\frac{Pa
 | `deflectionAtLoad` | 길이 | m |
 | `maximumDeflection` | 길이 | m |
 | `maximumDeflectionPosition` | 길이 | m |
+| `maximumBendingStress` | 응력 | Pa |
+| `yieldSafetyFactor` | 비율 | – |
 
 **가정**
 
@@ -508,6 +560,8 @@ R_1=\frac{Pb}{L},\ R_2=\frac{Pa}{L},\ M_{\max}=\frac{Pab}{L},\ \delta_P=\frac{Pa
 - 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
 - 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
 - loadPosition a는 왼쪽 지점에서 잰 거리이고 b = L − a입니다. 최대 처짐 식은 a ≥ b 기준이며, a < b이면 보를 좌우 반전해 계산하고 위치는 항상 왼쪽 지점에서 잰 값으로 보고합니다.
+- sectionModulus Z와 yieldStrength Sy는 선택 입력입니다. Z를 주면 바깥 섬유의 maximumBendingStress = maximumBendingMoment / Z를, Sy도 주면 yieldSafetyFactor = Sy / σ를 구합니다. Z는 굽힘 축에 대한 값을 쓰십시오(단면 공식의 sectionModulus 또는 sectionModulusWeak).
+- elasticModulus와 secondMoment는 함께 주는 선택 입력으로, 처짐·처짐각·강성에만 필요합니다. 없으면 반력, 전단력, 굽힘 모멘트(sectionModulus가 있으면 굽힘 응력도)는 그대로 계산하고 EI가 필요한 출력은 빠집니다.
 
 **적용 조건**
 
@@ -524,7 +578,7 @@ R_1=\frac{Pb}{L},\ R_2=\frac{Pa}{L},\ M_{\max}=\frac{Pab}{L},\ \delta_P=\frac{Pa
 - 임의 위치 집중하중에 대한 탄성 보의 닫힌 해이며, 하중이 오른쪽 지점에 더 가까우면 보를 좌우 반전해 계산합니다.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 7쪽, 그림 8
 - `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, 사례 4·5
-- 기준 테스트: `test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment`
+- 기준 테스트: `test_beam_moment_without_stiffness`, `test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -535,8 +589,10 @@ R_1=\frac{Pb}{L},\ R_2=\frac{Pa}{L},\ M_{\max}=\frac{Pab}{L},\ \delta_P=\frac{Pa
     "load": "? N",
     "length": "? mm",
     "loadPosition": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```
@@ -559,8 +615,10 @@ R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI
 | `totalLoad` | 힘 | N | 선택 |  |
 | `distributedLoad` | 직선 강성 | N/m | 선택 |  |
 | `length` | 길이 | m | 필수 |  |
-| `elasticModulus` | 응력 | Pa | 필수 |  |
-| `secondMoment` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 선택 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 선택 |  |
+| `sectionModulus` | sectionModulus | m³(section) | 선택 |  |
+| `yieldStrength` | 응력 | Pa | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -569,6 +627,8 @@ R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI
 | `maximumBendingMoment` | 토크 | N·m |
 | `maximumDeflection` | 길이 | m |
 | `endSlope` | 각도 | rad |
+| `maximumBendingStress` | 응력 | Pa |
+| `yieldSafetyFactor` | 비율 | – |
 
 **가정**
 
@@ -576,6 +636,8 @@ R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI
 - 전단 변형은 무시합니다. 짧고 깊은 보(경간이 높이의 약 10배 미만)에서는 영향이 큽니다.
 - 결과는 크기입니다. 자중은 하중에 더하지 않으면 포함되지 않습니다.
 - 하중은 전체 분포하중 W(totalLoad)나 단위 길이당 하중 w(distributedLoad, 예: N/m, kN/m) 중 하나로만 입력한다. W = w·L. maximumShear는 가장 큰 지점 반력과 같다.
+- sectionModulus Z와 yieldStrength Sy는 선택 입력입니다. Z를 주면 바깥 섬유의 maximumBendingStress = maximumBendingMoment / Z를, Sy도 주면 yieldSafetyFactor = Sy / σ를 구합니다. Z는 굽힘 축에 대한 값을 쓰십시오(단면 공식의 sectionModulus 또는 sectionModulusWeak).
+- elasticModulus와 secondMoment는 함께 주는 선택 입력으로, 처짐·처짐각·강성에만 필요합니다. 없으면 반력, 전단력, 굽힘 모멘트(sectionModulus가 있으면 굽힘 응력도)는 그대로 계산하고 EI가 필요한 출력은 빠집니다.
 
 **적용 조건**
 
@@ -592,7 +654,7 @@ R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI
 - 전체 하중 W = w·L로 쓴 탄성 보의 닫힌 해입니다.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 4쪽, 그림 1
 - `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, 사례 10 (끝단 처짐각)
-- 기준 테스트: `test_beam_cases`, `test_simply_supported_beam_from_load_per_length`, `test_uniform_beam_needs_exactly_one_load`
+- 기준 테스트: `test_beam_cases`, `test_simply_supported_beam_from_load_per_length`, `test_uniform_beam_needs_exactly_one_load`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -603,8 +665,10 @@ R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI
     "totalLoad": "? N  (optional)",
     "distributedLoad": "? N/m  (optional)",
     "length": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```

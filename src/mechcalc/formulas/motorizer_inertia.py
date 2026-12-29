@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import positive, q, qv
+from .helpers import positive, q, qv, register_formula
 
 
 def _descriptor(kind, unit):
@@ -38,7 +37,7 @@ def _moment_result(value, mass_value, expression):
     # Do not silently report zero when a non-zero mass and valid shape produce
     # a mathematically non-zero result smaller than the floating-point range.
     if not num.is_finite(value) or (mass_value > 0 and value == 0):
-        raise num.InputRangeError("관성 결과를 유한한 양수로 표현할 수 없습니다.")
+        raise num.InputRangeError("The inertia is not a finite positive number.")
     return {
         "outputs": {"inertia": q("inertia", value, "kg·m²")},
         "calculation": {
@@ -90,7 +89,7 @@ def _conical_frustum(inputs, _context=None):
     r2 = positive(qv(inputs, "endRadius2", "length"), "endRadius2", True)
     R = num.nan_max(r1, r2)
     if R == 0:
-        raise num.InputRangeError("두 끝면 반지름이 모두 0인 원뿔대는 계산할 수 없습니다.")
+        raise num.InputRangeError("A frustum needs at least one end radius greater than 0.")
     t = num.div(num.nan_min(r1, r2), R)
     # (R^5-r^5)/(R^3-r^3) = R²(1+t+t²+t³+t⁴)/(1+t+t²).
     # This has the correct t=1 limit and avoids subtracting near-equal powers.

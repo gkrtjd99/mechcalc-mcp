@@ -19,16 +19,18 @@ F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
 | `totalMass` | mass | kg | required |  |
-| `acceleration` | acceleration | m/s² | required |  |
-| `frictionCoefficient` | ratio | – | required |  |
+| `acceleration` | acceleration | m/s² | optional |  |
+| `accelerationTime` | time | s | optional |  |
+| `frictionCoefficient` | ratio | – | optional |  |
 | `incline` | angle | rad | required |  |
-| `externalResistance` | force | N | required |  |
+| `externalResistance` | force | N | optional; default 0 N |  |
 | `driveRadius` | length | m | optional |  |
 | `speed` | speed | m/s | optional |  |
 | `efficiency` | ratio | – | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
+| `acceleration` | acceleration | m/s² |
 | `resistingForce` | force | N |
 | `inertialForce` | force | N |
 | `maximumForce` | force | N |
@@ -41,6 +43,8 @@ F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\
 - The acceleration component is calculated only once, from the servo-referred inertia and the angular acceleration. maximumForce is the instantaneous force at the entered acceleration, not the maximum over the whole cycle.
 - Downhill regeneration, reverse motion, separate rotational inertia of belts and pulleys, and machine-specific friction and efficiency are assessed separately.
 - driveRadius, speed and efficiency are optional when only the forces are wanted: loadTorque needs driveRadius and efficiency, loadPower needs speed and efficiency, and each is left out without them.
+- Instead of acceleration, give accelerationTime with speed: a = v/t, constant from rest to the conveyor speed, reported as acceleration. Speed used this way does not need efficiency; loadPower is then given only with efficiency.
+- frictionCoefficient is needed unless the conveyor lifts vertically (incline 90°), where the belt carries no normal load. externalResistance defaults to 0 (no scraper, process or other external force).
 
 **Applies when**
 
@@ -58,6 +62,7 @@ F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\
 - Force balance for friction, grade resistance, external resistance, and acceleration. Load torque contains only the resisting-force component.
 - `SRC-MOTOR-01`: https://qa.orientalmotor.com/motor-sizing/beltConveyor-sizing.html, horizontal and incline force, load torque and acceleration
 - `SRC-CONVEYOR-02`: Effective pull and conveyor service-factor workflow
+- Golden tests: `test_conveyor_acceleration_from_speed_and_time`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -66,10 +71,11 @@ F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\
   "formula_id": "conveyor.drive-load.v2",
   "inputs": {
     "totalMass": "? kg",
-    "acceleration": "? m/s²",
-    "frictionCoefficient": "?",
+    "acceleration": "? m/s²  (optional)",
+    "accelerationTime": "? s  (optional)",
+    "frictionCoefficient": "?  (optional)",
     "incline": "? rad",
-    "externalResistance": "? N",
+    "externalResistance": "0 N  (optional; default 0 N)",
     "driveRadius": "? mm  (optional)",
     "speed": "? m/s  (optional)",
     "efficiency": "?  (optional)"

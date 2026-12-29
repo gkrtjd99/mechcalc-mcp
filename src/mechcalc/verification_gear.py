@@ -68,6 +68,7 @@ RECORDS: dict[str, dict[str, Any]] = {
         "goldenTests": [
             "test_helical_geometry_nptel_lecture_12_problem_2",
             "test_helical_geometry_khk_table_4_9_diameters",
+            "test_helical_gear_pinion_alone",
         ],
     },
     "gear.contact-ratio.v1": {
@@ -131,7 +132,12 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Load at the tooth tip without load sharing; fillet stress concentration ignored",
             "AGMA 2001 overload, size, load-distribution, rim and life factors not included",
         ],
-        "goldenTests": ["test_lewis_bending_by_hand", "test_lewis_table_interpolation"],
+        "goldenTests": [
+            "test_lewis_bending_by_hand",
+            "test_lewis_table_interpolation",
+            "test_lewis_form_factor_at_tabulated_teeth",
+            "test_lewis_form_factor_between_rows_is_linear",
+        ],
     },
     "gear.spur-contact-stress.v1": {
         "status": "source_verified",
@@ -173,7 +179,11 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Planetary trains are not covered",
             "Mesh efficiency is one value for every stage",
         ],
-        "goldenTests": ["test_gear_train_khk_table_2_1", "test_gear_train_single_stage"],
+        "goldenTests": [
+            "test_gear_train_khk_table_2_1",
+            "test_gear_train_single_stage",
+            "test_speed_outputs_are_left_out_without_a_speed",
+        ],
     },
     "gear.worm-geometry-efficiency.v1": {
         "status": "source_verified",
@@ -201,6 +211,7 @@ RECORDS: dict[str, dict[str, Any]] = {
             "test_worm_khk_table_4_23_and_self_locking",
             "test_worm_efficiency_from_lead_angle_only",
             "test_worm_lead_angle_with_geometry_matches_pitch_diameter_path",
+            "test_speed_outputs_are_left_out_without_a_speed",
         ],
     },
     "gear.straight-bevel-geometry.v1": {

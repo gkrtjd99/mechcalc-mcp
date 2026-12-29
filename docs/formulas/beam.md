@@ -88,8 +88,10 @@ R=P,\quad M_{\max}=PL,\quad \delta_{\max}=\frac{PL^3}{3EI},\quad \theta_{\mathrm
 |---|---|---|---|---|
 | `load` | force | N | required |  |
 | `length` | length | m | required |  |
-| `elasticModulus` | stress | Pa | required |  |
-| `secondMoment` | secondMoment | m⁴ | required |  |
+| `elasticModulus` | stress | Pa | optional |  |
+| `secondMoment` | secondMoment | m⁴ | optional |  |
+| `sectionModulus` | sectionModulus | m³(section) | optional |  |
+| `yieldStrength` | stress | Pa | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -98,6 +100,8 @@ R=P,\quad M_{\max}=PL,\quad \delta_{\max}=\frac{PL^3}{3EI},\quad \theta_{\mathrm
 | `maximumDeflection` | length | m |
 | `freeEndSlope` | angle | rad |
 | `stiffnessAtLoad` | linearStiffness | N/m |
+| `maximumBendingStress` | stress | Pa |
+| `yieldSafetyFactor` | ratio | – |
 
 **Assumptions**
 
@@ -105,6 +109,8 @@ R=P,\quad M_{\max}=PL,\quad \delta_{\max}=\frac{PL^3}{3EI},\quad \theta_{\mathrm
 - Shear deformation is ignored; it matters for short, deep beams (span under about 10 times the depth).
 - Results are magnitudes. Self-weight is not included unless you add it to the load.
 - The fixed end allows no rotation or translation; a real base plate or bolted foot is more flexible, so the actual deflection is larger.
+- sectionModulus Z and yieldStrength Sy are optional. With Z, maximumBendingStress = maximumBendingMoment / Z at the outer fibre; with Sy as well, yieldSafetyFactor = Sy / σ. Use Z about the bending axis (sectionModulus or sectionModulusWeak from the section formulas).
+- elasticModulus and secondMoment are optional together: they are needed only for the deflections, slopes and stiffness. Without them the reactions, shear and bending moments (and the bending stress with sectionModulus) are still given, and the outputs that need EI are left out.
 
 **Applies when**
 
@@ -121,7 +127,7 @@ R=P,\quad M_{\max}=PL,\quad \delta_{\max}=\frac{PL^3}{3EI},\quad \theta_{\mathrm
 - Closed-form elastic cantilever formulas; tip stiffness is P divided by the tip deflection.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, p. 10, Fig. 13
 - `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, case 19 (free-end slope)
-- Golden tests: `test_beam_cases`, `test_cantilever_tip_stiffness_and_slope`, `test_gantry_frame_chain`
+- Golden tests: `test_beam_moment_without_stiffness`, `test_beam_cases`, `test_cantilever_tip_stiffness_and_slope`, `test_gantry_frame_chain`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -131,8 +137,10 @@ R=P,\quad M_{\max}=PL,\quad \delta_{\max}=\frac{PL^3}{3EI},\quad \theta_{\mathrm
   "inputs": {
     "load": "? N",
     "length": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```
@@ -155,8 +163,10 @@ R=W,\quad M_{\max}=\frac{WL}{2},\quad \delta_{\max}=\frac{WL^3}{8EI},\quad \thet
 | `totalLoad` | force | N | optional |  |
 | `distributedLoad` | linearStiffness | N/m | optional |  |
 | `length` | length | m | required |  |
-| `elasticModulus` | stress | Pa | required |  |
-| `secondMoment` | secondMoment | m⁴ | required |  |
+| `elasticModulus` | stress | Pa | optional |  |
+| `secondMoment` | secondMoment | m⁴ | optional |  |
+| `sectionModulus` | sectionModulus | m³(section) | optional |  |
+| `yieldStrength` | stress | Pa | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -165,6 +175,8 @@ R=W,\quad M_{\max}=\frac{WL}{2},\quad \delta_{\max}=\frac{WL^3}{8EI},\quad \thet
 | `maximumBendingMoment` | torque | N·m |
 | `maximumDeflection` | length | m |
 | `freeEndSlope` | angle | rad |
+| `maximumBendingStress` | stress | Pa |
+| `yieldSafetyFactor` | ratio | – |
 
 **Assumptions**
 
@@ -173,6 +185,8 @@ R=W,\quad M_{\max}=\frac{WL}{2},\quad \delta_{\max}=\frac{WL^3}{8EI},\quad \thet
 - Results are magnitudes. Self-weight is not included unless you add it to the load.
 - Give the load either as totalLoad, the whole distributed load W, or as distributedLoad, the load per unit length w (for example N/m or kN/m), but not both; W = w·L. maximumShear is also the largest support reaction.
 - The fixed end allows no rotation or translation; a real base is more flexible.
+- sectionModulus Z and yieldStrength Sy are optional. With Z, maximumBendingStress = maximumBendingMoment / Z at the outer fibre; with Sy as well, yieldSafetyFactor = Sy / σ. Use Z about the bending axis (sectionModulus or sectionModulusWeak from the section formulas).
+- elasticModulus and secondMoment are optional together: they are needed only for the deflections, slopes and stiffness. Without them the reactions, shear and bending moments (and the bending stress with sectionModulus) are still given, and the outputs that need EI are left out.
 
 **Applies when**
 
@@ -189,7 +203,7 @@ R=W,\quad M_{\max}=\frac{WL}{2},\quad \delta_{\max}=\frac{WL^3}{8EI},\quad \thet
 - Closed-form elastic cantilever formulas written with the total load W = w·L.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, p. 9, Fig. 12
 - `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, case 28 (free-end slope)
-- Golden tests: `test_beam_cases`, `test_cantilever_from_load_per_length`
+- Golden tests: `test_beam_cases`, `test_cantilever_from_load_per_length`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -200,8 +214,10 @@ R=W,\quad M_{\max}=\frac{WL}{2},\quad \delta_{\max}=\frac{WL^3}{8EI},\quad \thet
     "totalLoad": "? N  (optional)",
     "distributedLoad": "? N/m  (optional)",
     "length": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```
@@ -223,8 +239,10 @@ R=\frac{P}{2},\quad M_{\mathrm{end}}=M_{\mathrm{center}}=\frac{PL}{8},\quad \del
 |---|---|---|---|---|
 | `load` | force | N | required |  |
 | `length` | length | m | required |  |
-| `elasticModulus` | stress | Pa | required |  |
-| `secondMoment` | secondMoment | m⁴ | required |  |
+| `elasticModulus` | stress | Pa | optional |  |
+| `secondMoment` | secondMoment | m⁴ | optional |  |
+| `sectionModulus` | sectionModulus | m³(section) | optional |  |
+| `yieldStrength` | stress | Pa | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -233,6 +251,8 @@ R=\frac{P}{2},\quad M_{\mathrm{end}}=M_{\mathrm{center}}=\frac{PL}{8},\quad \del
 | `centerMoment` | torque | N·m |
 | `maximumDeflection` | length | m |
 | `stiffnessAtLoad` | linearStiffness | N/m |
+| `maximumBendingStress` | stress | Pa |
+| `yieldSafetyFactor` | ratio | – |
 
 **Assumptions**
 
@@ -240,6 +260,8 @@ R=\frac{P}{2},\quad M_{\mathrm{end}}=M_{\mathrm{center}}=\frac{PL}{8},\quad \del
 - Shear deformation is ignored; it matters for short, deep beams (span under about 10 times the depth).
 - Results are magnitudes. Self-weight is not included unless you add it to the load.
 - Both ends are fully fixed against rotation. Bolted or welded ends are rarely that stiff, so treat the result as a lower bound on deflection.
+- sectionModulus Z and yieldStrength Sy are optional. With Z, maximumBendingStress = maximumBendingMoment / Z at the outer fibre; with Sy as well, yieldSafetyFactor = Sy / σ. Use Z about the bending axis (sectionModulus or sectionModulusWeak from the section formulas).
+- elasticModulus and secondMoment are optional together: they are needed only for the deflections, slopes and stiffness. Without them the reactions, shear and bending moments (and the bending stress with sectionModulus) are still given, and the outputs that need EI are left out.
 
 **Applies when**
 
@@ -255,7 +277,7 @@ R=\frac{P}{2},\quad M_{\mathrm{end}}=M_{\mathrm{center}}=\frac{PL}{8},\quad \del
 
 - Closed-form elastic formulas for a beam fixed at both ends; stiffness is P divided by the midspan deflection.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, p. 15, Fig. 24
-- Golden tests: `test_beam_cases`
+- Golden tests: `test_beam_cases`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -265,8 +287,10 @@ R=\frac{P}{2},\quad M_{\mathrm{end}}=M_{\mathrm{center}}=\frac{PL}{8},\quad \del
   "inputs": {
     "load": "? N",
     "length": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```
@@ -289,8 +313,10 @@ R=\frac{W}{2},\quad M_{\mathrm{end}}=\frac{WL}{12},\quad M_{\mathrm{center}}=\fr
 | `totalLoad` | force | N | optional |  |
 | `distributedLoad` | linearStiffness | N/m | optional |  |
 | `length` | length | m | required |  |
-| `elasticModulus` | stress | Pa | required |  |
-| `secondMoment` | secondMoment | m⁴ | required |  |
+| `elasticModulus` | stress | Pa | optional |  |
+| `secondMoment` | secondMoment | m⁴ | optional |  |
+| `sectionModulus` | sectionModulus | m³(section) | optional |  |
+| `yieldStrength` | stress | Pa | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -299,6 +325,8 @@ R=\frac{W}{2},\quad M_{\mathrm{end}}=\frac{WL}{12},\quad M_{\mathrm{center}}=\fr
 | `maximumBendingMoment` | torque | N·m |
 | `centerMoment` | torque | N·m |
 | `maximumDeflection` | length | m |
+| `maximumBendingStress` | stress | Pa |
+| `yieldSafetyFactor` | ratio | – |
 
 **Assumptions**
 
@@ -307,6 +335,8 @@ R=\frac{W}{2},\quad M_{\mathrm{end}}=\frac{WL}{12},\quad M_{\mathrm{center}}=\fr
 - Results are magnitudes. Self-weight is not included unless you add it to the load.
 - Give the load either as totalLoad, the whole distributed load W, or as distributedLoad, the load per unit length w (for example N/m or kN/m), but not both; W = w·L. maximumShear is also the largest support reaction.
 - Both ends are fully fixed against rotation; real end connections are more flexible.
+- sectionModulus Z and yieldStrength Sy are optional. With Z, maximumBendingStress = maximumBendingMoment / Z at the outer fibre; with Sy as well, yieldSafetyFactor = Sy / σ. Use Z about the bending axis (sectionModulus or sectionModulusWeak from the section formulas).
+- elasticModulus and secondMoment are optional together: they are needed only for the deflections, slopes and stiffness. Without them the reactions, shear and bending moments (and the bending stress with sectionModulus) are still given, and the outputs that need EI are left out.
 
 **Applies when**
 
@@ -322,7 +352,7 @@ R=\frac{W}{2},\quad M_{\mathrm{end}}=\frac{WL}{12},\quad M_{\mathrm{center}}=\fr
 
 - Closed-form elastic formulas for a beam fixed at both ends, written with the total load W = w·L.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, p. 15, Fig. 23
-- Golden tests: `test_beam_cases`
+- Golden tests: `test_beam_cases`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -333,8 +363,10 @@ R=\frac{W}{2},\quad M_{\mathrm{end}}=\frac{WL}{12},\quad M_{\mathrm{center}}=\fr
     "totalLoad": "? N  (optional)",
     "distributedLoad": "? N/m  (optional)",
     "length": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```
@@ -356,8 +388,10 @@ R=P,\quad M_{\mathrm{fixed}}=M_{\mathrm{guided}}=\frac{PL}{2},\quad \delta_{\max
 |---|---|---|---|---|
 | `load` | force | N | required |  |
 | `length` | length | m | required |  |
-| `elasticModulus` | stress | Pa | required |  |
-| `secondMoment` | secondMoment | m⁴ | required |  |
+| `elasticModulus` | stress | Pa | optional |  |
+| `secondMoment` | secondMoment | m⁴ | optional |  |
+| `sectionModulus` | sectionModulus | m³(section) | optional |  |
+| `yieldStrength` | stress | Pa | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -365,6 +399,8 @@ R=P,\quad M_{\mathrm{fixed}}=M_{\mathrm{guided}}=\frac{PL}{2},\quad \delta_{\max
 | `maximumBendingMoment` | torque | N·m |
 | `maximumDeflection` | length | m |
 | `stiffnessAtLoad` | linearStiffness | N/m |
+| `maximumBendingStress` | stress | Pa |
+| `yieldSafetyFactor` | ratio | – |
 
 **Assumptions**
 
@@ -373,6 +409,8 @@ R=P,\quad M_{\mathrm{fixed}}=M_{\mathrm{guided}}=\frac{PL}{2},\quad \delta_{\max
 - Results are magnitudes. Self-weight is not included unless you add it to the load.
 - The guided end translates freely but cannot rotate. For a post under a crossbeam this assumes the crossbeam is rigid; a flexible crossbeam gives a value between this case and a free cantilever.
 - For several identical posts sharing one rigid crossbeam, the lateral stiffness adds: n·12EI/L³.
+- sectionModulus Z and yieldStrength Sy are optional. With Z, maximumBendingStress = maximumBendingMoment / Z at the outer fibre; with Sy as well, yieldSafetyFactor = Sy / σ. Use Z about the bending axis (sectionModulus or sectionModulusWeak from the section formulas).
+- elasticModulus and secondMoment are optional together: they are needed only for the deflections, slopes and stiffness. Without them the reactions, shear and bending moments (and the bending stress with sectionModulus) are still given, and the outputs that need EI are left out.
 
 **Applies when**
 
@@ -389,7 +427,7 @@ R=P,\quad M_{\mathrm{fixed}}=M_{\mathrm{guided}}=\frac{PL}{2},\quad \delta_{\max
 
 - Derived from the fixed-fixed centre-load case by symmetry: each half of a span 2L carrying 2P is a member of length L, fixed at one end and guided at midspan, with load P. Hence δ = 2P(2L)³/(192EI) = PL³/(12EI) and M = 2P·2L/8 = PL/2.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, p. 15, Fig. 24, by symmetry
-- Golden tests: `test_beam_cases`
+- Golden tests: `test_beam_cases`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -399,8 +437,10 @@ R=P,\quad M_{\mathrm{fixed}}=M_{\mathrm{guided}}=\frac{PL}{2},\quad \delta_{\max
   "inputs": {
     "load": "? N",
     "length": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```
@@ -422,8 +462,10 @@ R=\frac{P}{2},\quad M_{\max}=\frac{PL}{4},\quad \delta_{\max}=\frac{PL^3}{48EI},
 |---|---|---|---|---|
 | `load` | force | N | required |  |
 | `length` | length | m | required |  |
-| `elasticModulus` | stress | Pa | required |  |
-| `secondMoment` | secondMoment | m⁴ | required |  |
+| `elasticModulus` | stress | Pa | optional |  |
+| `secondMoment` | secondMoment | m⁴ | optional |  |
+| `sectionModulus` | sectionModulus | m³(section) | optional |  |
+| `yieldStrength` | stress | Pa | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -432,6 +474,8 @@ R=\frac{P}{2},\quad M_{\max}=\frac{PL}{4},\quad \delta_{\max}=\frac{PL^3}{48EI},
 | `maximumDeflection` | length | m |
 | `endSlope` | angle | rad |
 | `stiffnessAtLoad` | linearStiffness | N/m |
+| `maximumBendingStress` | stress | Pa |
+| `yieldSafetyFactor` | ratio | – |
 
 **Assumptions**
 
@@ -439,6 +483,8 @@ R=\frac{P}{2},\quad M_{\max}=\frac{PL}{4},\quad \delta_{\max}=\frac{PL^3}{48EI},
 - Shear deformation is ignored; it matters for short, deep beams (span under about 10 times the depth).
 - Results are magnitudes. Self-weight is not included unless you add it to the load.
 - Both supports are pinned (free to rotate) and the load acts at exactly L/2.
+- sectionModulus Z and yieldStrength Sy are optional. With Z, maximumBendingStress = maximumBendingMoment / Z at the outer fibre; with Sy as well, yieldSafetyFactor = Sy / σ. Use Z about the bending axis (sectionModulus or sectionModulusWeak from the section formulas).
+- elasticModulus and secondMoment are optional together: they are needed only for the deflections, slopes and stiffness. Without them the reactions, shear and bending moments (and the bending stress with sectionModulus) are still given, and the outputs that need EI are left out.
 
 **Applies when**
 
@@ -455,7 +501,7 @@ R=\frac{P}{2},\quad M_{\max}=\frac{PL}{4},\quad \delta_{\max}=\frac{PL^3}{48EI},
 - Closed-form elastic beam formulas; stiffness at the load is P divided by the midspan deflection.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, p. 7, Fig. 7
 - `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, p. 1, case 1 (end slope)
-- Golden tests: `test_beam_cases`, `test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment`
+- Golden tests: `test_beam_moment_without_stiffness`, `test_beam_cases`, `test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -465,8 +511,10 @@ R=\frac{P}{2},\quad M_{\max}=\frac{PL}{4},\quad \delta_{\max}=\frac{PL^3}{48EI},
   "inputs": {
     "load": "? N",
     "length": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```
@@ -489,8 +537,10 @@ R_1=\frac{Pb}{L},\ R_2=\frac{Pa}{L},\ M_{\max}=\frac{Pab}{L},\ \delta_P=\frac{Pa
 | `load` | force | N | required |  |
 | `length` | length | m | required |  |
 | `loadPosition` | length | m | required |  |
-| `elasticModulus` | stress | Pa | required |  |
-| `secondMoment` | secondMoment | m⁴ | required |  |
+| `elasticModulus` | stress | Pa | optional |  |
+| `secondMoment` | secondMoment | m⁴ | optional |  |
+| `sectionModulus` | sectionModulus | m³(section) | optional |  |
+| `yieldStrength` | stress | Pa | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -501,6 +551,8 @@ R_1=\frac{Pb}{L},\ R_2=\frac{Pa}{L},\ M_{\max}=\frac{Pab}{L},\ \delta_P=\frac{Pa
 | `deflectionAtLoad` | length | m |
 | `maximumDeflection` | length | m |
 | `maximumDeflectionPosition` | length | m |
+| `maximumBendingStress` | stress | Pa |
+| `yieldSafetyFactor` | ratio | – |
 
 **Assumptions**
 
@@ -508,6 +560,8 @@ R_1=\frac{Pb}{L},\ R_2=\frac{Pa}{L},\ M_{\max}=\frac{Pab}{L},\ \delta_P=\frac{Pa
 - Shear deformation is ignored; it matters for short, deep beams (span under about 10 times the depth).
 - Results are magnitudes. Self-weight is not included unless you add it to the load.
 - loadPosition a is measured from the left support and b = L − a. The maximum-deflection formula is written for a ≥ b; when a < b the beam is mirrored, and the reported position is always measured from the left support.
+- sectionModulus Z and yieldStrength Sy are optional. With Z, maximumBendingStress = maximumBendingMoment / Z at the outer fibre; with Sy as well, yieldSafetyFactor = Sy / σ. Use Z about the bending axis (sectionModulus or sectionModulusWeak from the section formulas).
+- elasticModulus and secondMoment are optional together: they are needed only for the deflections, slopes and stiffness. Without them the reactions, shear and bending moments (and the bending stress with sectionModulus) are still given, and the outputs that need EI are left out.
 
 **Applies when**
 
@@ -524,7 +578,7 @@ R_1=\frac{Pb}{L},\ R_2=\frac{Pa}{L},\ M_{\max}=\frac{Pab}{L},\ \delta_P=\frac{Pa
 - Closed-form elastic beam formulas for a point load at any position; for a load nearer the right support the beam is mirrored.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, p. 7, Fig. 8
 - `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, cases 4 and 5
-- Golden tests: `test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment`
+- Golden tests: `test_beam_moment_without_stiffness`, `test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -535,8 +589,10 @@ R_1=\frac{Pb}{L},\ R_2=\frac{Pa}{L},\ M_{\max}=\frac{Pab}{L},\ \delta_P=\frac{Pa
     "load": "? N",
     "length": "? mm",
     "loadPosition": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```
@@ -559,8 +615,10 @@ R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI
 | `totalLoad` | force | N | optional |  |
 | `distributedLoad` | linearStiffness | N/m | optional |  |
 | `length` | length | m | required |  |
-| `elasticModulus` | stress | Pa | required |  |
-| `secondMoment` | secondMoment | m⁴ | required |  |
+| `elasticModulus` | stress | Pa | optional |  |
+| `secondMoment` | secondMoment | m⁴ | optional |  |
+| `sectionModulus` | sectionModulus | m³(section) | optional |  |
+| `yieldStrength` | stress | Pa | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -569,6 +627,8 @@ R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI
 | `maximumBendingMoment` | torque | N·m |
 | `maximumDeflection` | length | m |
 | `endSlope` | angle | rad |
+| `maximumBendingStress` | stress | Pa |
+| `yieldSafetyFactor` | ratio | – |
 
 **Assumptions**
 
@@ -576,6 +636,8 @@ R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI
 - Shear deformation is ignored; it matters for short, deep beams (span under about 10 times the depth).
 - Results are magnitudes. Self-weight is not included unless you add it to the load.
 - Give the load either as totalLoad, the whole distributed load W, or as distributedLoad, the load per unit length w (for example N/m or kN/m), but not both; W = w·L. maximumShear is also the largest support reaction.
+- sectionModulus Z and yieldStrength Sy are optional. With Z, maximumBendingStress = maximumBendingMoment / Z at the outer fibre; with Sy as well, yieldSafetyFactor = Sy / σ. Use Z about the bending axis (sectionModulus or sectionModulusWeak from the section formulas).
+- elasticModulus and secondMoment are optional together: they are needed only for the deflections, slopes and stiffness. Without them the reactions, shear and bending moments (and the bending stress with sectionModulus) are still given, and the outputs that need EI are left out.
 
 **Applies when**
 
@@ -592,7 +654,7 @@ R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI
 - Closed-form elastic beam formulas written with the total load W = w·L.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, p. 4, Fig. 1
 - `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, case 10 (end slope)
-- Golden tests: `test_beam_cases`, `test_simply_supported_beam_from_load_per_length`, `test_uniform_beam_needs_exactly_one_load`
+- Golden tests: `test_beam_cases`, `test_simply_supported_beam_from_load_per_length`, `test_uniform_beam_needs_exactly_one_load`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -603,8 +665,10 @@ R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI
     "totalLoad": "? N  (optional)",
     "distributedLoad": "? N/m  (optional)",
     "length": "? mm",
-    "elasticModulus": "? MPa",
-    "secondMoment": "? m⁴"
+    "elasticModulus": "? MPa  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
   }
 }
 ```

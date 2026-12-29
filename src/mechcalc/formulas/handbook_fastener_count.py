@@ -5,8 +5,7 @@ from __future__ import annotations
 from fractions import Fraction
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import ceil_count, q, qv
+from .helpers import ceil_count, q, qv, register_formula
 
 
 def _quantity_descriptor(kind, unit):
@@ -26,13 +25,15 @@ _contract = {
 def _ceil_count_of_product_ratio(a, b, c, d):
     """ceil(a b / (c d)) with a ratio within a relative 1e-9 of an integer taken as that integer."""
     if not all(num.is_finite(v) and v > 0 for v in [a, b, c, d]):
-        raise num.InputRangeError("하중, 계수 및 저항 입력은 모두 0보다 큰 유한한 수여야 합니다.")
+        raise num.InputRangeError(
+            "The load, factor and resistance inputs must all be finite and greater than 0."
+        )
     # Exact rational of the IEEE-754 inputs, so only the snap tolerance decides integer edges.
     ratio = (Fraction(a) * Fraction(b)) / (Fraction(c) * Fraction(d))
     count = ceil_count(ratio)
     if count < 1 or count > num.MAX_SAFE_INTEGER:
         raise num.InputRangeError(
-            "필요 체결품 수가 안전하게 표현할 수 있는 양의 정수 범위를 벗어났습니다."
+            "The required fastener count is too large to represent as a safe positive integer."
         )
     return float(count)
 
@@ -43,7 +44,7 @@ def _friction_slip(inputs, _context=None):
     friction = qv(inputs, "frictionCoefficient", "ratio")
     preload = qv(inputs, "minimumPreloadPerFastener", "force")
     if factor < 1:
-        raise num.InputRangeError("slipSafetyFactor는 1 이상이어야 합니다.")
+        raise num.InputRangeError("slipSafetyFactor must be at least 1.")
     count = _ceil_count_of_product_ratio(load, factor, friction, preload)
     return {
         "outputs": {"minimumFasteners": q("count", count, "1")},
@@ -98,7 +99,7 @@ def _single_shear(inputs, _context=None):
     strength = qv(inputs, "ultimateShearStrength", "stress")
     area = qv(inputs, "fastenerShearArea", "area")
     if factor < 1:
-        raise num.InputRangeError("ultimateAndFittingFactor는 1 이상이어야 합니다.")
+        raise num.InputRangeError("ultimateAndFittingFactor must be at least 1.")
     count = _ceil_count_of_product_ratio(load, factor, strength, area)
     return {
         "outputs": {"minimumFasteners": q("count", count, "1")},

@@ -103,6 +103,7 @@ Infinite-life fatigue safety factor of a steel helical compression spring cyclin
 | `tensileStrength` | stress | Pa | required |  |
 | `surface` | text | – | required | `unpeened`, `peened` |
 | `criterion` | text | – | required | `gerber`, `goodman`, `sines` |
+| `springCount` | count | – | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -114,6 +115,8 @@ Infinite-life fatigue safety factor of a steel helical compression spring cyclin
 | `alternatingStrength` | stress | Pa |
 | `fatigueSafetyFactor` | ratio | – |
 | `maximumStress` | stress | Pa |
+| `maximumForcePerSpring` | force | N |
+| `minimumForcePerSpring` | force | N |
 
 **Assumptions**
 
@@ -121,6 +124,7 @@ Infinite-life fatigue safety factor of a steel helical compression spring cyclin
 - tensileStrength is the wire's Sut, for example from spring.wire-strength.v1; Ssu = 0.67·Sut.
 - The load line is radial (r = τa/τm constant). Goodman: Sse = Ssa'/(1 − Ssm'/Ssu), Ssa = r·Sse·Ssu/(r·Ssu + Sse). Sines ignores the mean stress and uses Ssa = Ssa'.
 - Check the static case and the stress at solid with spring.compression-static-design.v1; maximumStress is the stress at maximumForce.
+- springCount is optional, for several identical springs side by side (in parallel) that share the load equally: maximumForce and minimumForce are then the total loads, each spring carries 1/n of them (maximumForcePerSpring, minimumForcePerSpring) and the stresses and safety factor are those of one spring.
 
 **Applies when**
 
@@ -139,7 +143,7 @@ Infinite-life fatigue safety factor of a steel helical compression spring cyclin
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF p. 54, Eq. 10-30
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF p. 55, Eqs. 10-31 to 10-33
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF pp. 56-61, Example 10-4 (a) to (c)
-- Golden tests: `test_compression_fatigue_shigley_example_10_4`
+- Golden tests: `test_compression_fatigue_shigley_example_10_4`, `test_parallel_springs_in_rate_fatigue_extension_and_wahl`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -153,7 +157,8 @@ Infinite-life fatigue safety factor of a steel helical compression spring cyclin
     "minimumForce": "? N",
     "tensileStrength": "? MPa",
     "surface": "unpeened | peened",
-    "criterion": "gerber | goodman | sines"
+    "criterion": "gerber | goodman | sines",
+    "springCount": "?  (optional)"
   }
 }
 ```
@@ -175,10 +180,16 @@ k=\frac{Gd^4}{8D^3N_a}
 | `wireDiameter` | length | m | required |  |
 | `meanCoilDiameter` | length | m | required |  |
 | `activeCoils` | count | – | required |  |
+| `springCount` | count | – | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `springRate` | linearStiffness | N/m |
+| `combinedSpringRate` | linearStiffness | N/m |
+
+**Assumptions**
+
+- springCount is optional, for several identical springs side by side (in parallel) that deflect together: combinedSpringRate = n·k, and springRate stays the rate of one spring.
 
 **Limitations**
 
@@ -197,7 +208,8 @@ k=\frac{Gd^4}{8D^3N_a}
     "shearModulus": "? MPa",
     "wireDiameter": "? mm",
     "meanCoilDiameter": "? mm",
-    "activeCoils": "?"
+    "activeCoils": "?",
+    "springCount": "?  (optional)"
   }
 }
 ```
@@ -219,18 +231,22 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
 |---|---|---|---|---|
 | `wireDiameter` | length | m | required |  |
 | `meanCoilDiameter` | length | m | required |  |
-| `shearModulus` | stress | Pa | required |  |
-| `totalCoils` | count | – | required |  |
-| `endType` | text | – | required | `plain`, `plain-ground`, `squared`, `squared-ground` |
+| `shearModulus` | stress | Pa | optional |  |
+| `totalCoils` | count | – | optional |  |
+| `endType` | text | – | optional | `plain`, `plain-ground`, `squared`, `squared-ground` |
+| `activeCoils` | count | – | optional |  |
+| `stressFactor` | text | – | optional | `bergstrasser`, `wahl` |
 | `torsionalYieldStrength` | stress | Pa | optional |  |
 | `workingForce` | force | N | optional; default 0 N |  |
 | `deflection` | length | m | optional; default 0 m |  |
 | `freeLength` | length | m | optional; default 0 m |  |
+| `springCount` | count | – | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `springIndex` | ratio | – |
 | `bergstrasserFactor` | ratio | – |
+| `wahlFactor` | ratio | – |
 | `activeCoils` | count | – |
 | `springRate` | linearStiffness | N/m |
 | `solidLength` | length | m |
@@ -246,6 +262,8 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
 | `workingDeflection` | length | m |
 | `workingSafetyFactor` | ratio | – |
 | `fractionalOverrun` | ratio | – |
+| `totalForce` | force | N |
+| `combinedSpringRate` | linearStiffness | N/m |
 
 **Assumptions**
 
@@ -254,6 +272,10 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
 - freeLength defaults to the solid-safe length Ls + Fsy/k, at which closing the spring solid just reaches the allowable stress (safety factor at solid 1).
 - Recommended: spring index 4 to 12, 3 to 15 active coils, fractional overrun to closure at least 0.15 and safety factor at solid at least 1.2.
 - torsionalYieldStrength is optional: without it the yield force, solid-safe length and safety factors are left out, and the free-length results need freeLength. deflection may be given instead of workingForce; the force is then k·y.
+- stressFactor chooses the stress correction: bergstrasser (the default when it is left out) KB = (4C + 2)/(4C − 3), or wahl KW = (4C − 1)/(4C − 4) + 0.615/C; both include direct shear and curvature, and Wahl gives a slightly higher stress. The factor used is returned as bergstrasserFactor or wahlFactor.
+- Give activeCoils directly, or totalCoils with endType. With activeCoils alone, the solid length and everything that needs it (solidSafeFreeLength, pitch and the results at solid) are left out, and freeLength cannot be used; give totalCoils and endType as well to get them.
+- shearModulus and the coils are needed only for the rate: without shearModulus, or without activeCoils and totalCoils, the stress, Bergsträsser or Wahl factor and yield force are still given, and springRate, workingDeflection, solidSafeFreeLength (and activeCoils when no coils are given) are left out; deflection and freeLength then cannot be used.
+- springCount is optional, for several identical springs side by side (in parallel) that share the load equally: the force inputs are the total load, each spring carries 1/n of it, the stresses are those of one spring, totalForce is the load on all of them and combinedSpringRate = n·k.
 - The Bergsträsser factor includes direct shear and curvature. Use spring.compression-rate.v1 for the rate alone, spring.compression-buckling.v1 for buckling, spring.surge-frequency.v1 for surge and spring.compression-fatigue.v1 for fluctuating loads.
 
 **Applies when**
@@ -268,14 +290,14 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
 
 **Basis**
 
-- Bergsträsser-corrected shear stress, rate from d⁴G/(8D³Na), and active coils, solid length and pitch from the end-type table. The free length defaults to the solid-safe length Ls + Fsy/k. Reproduces the source's worked example.
+- Bergsträsser-corrected shear stress (or Wahl-corrected, Eq. 10-4, when chosen), rate from d⁴G/(8D³Na), and active coils, solid length and pitch from the end-type table. The free length defaults to the solid-safe length Ls + Fsy/k. Reproduces the source's worked example.
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF p. 6, Eqs. 10-1 and 10-2
-- `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF p. 7, Eqs. 10-5 and 10-7
+- `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF p. 7, Eqs. 10-4, 10-5 and 10-7
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF p. 8, Eq. 10-9
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF p. 10, Table 10-1
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF p. 28, Eq. 10-17; p. 29, Eqs. 10-18 to 10-21
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF pp. 22-26, Example 10-1
-- Golden tests: `test_compression_static_shigley_example_10_1`
+- Golden tests: `test_compression_static_shigley_example_10_1`, `test_compression_static_wahl_factor`, `test_compression_static_active_coils_direct`, `test_compression_spring_stress_without_rate_inputs`, `test_parallel_compression_springs_share_the_load`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -285,13 +307,16 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
   "inputs": {
     "wireDiameter": "? mm",
     "meanCoilDiameter": "? mm",
-    "shearModulus": "? MPa",
-    "totalCoils": "?",
-    "endType": "plain | plain-ground | squared | squared-ground",
+    "shearModulus": "? MPa  (optional)",
+    "totalCoils": "?  (optional)",
+    "endType": "plain | plain-ground | squared | squared-ground  (optional)",
+    "activeCoils": "?  (optional)",
+    "stressFactor": "bergstrasser | wahl  (optional)",
     "torsionalYieldStrength": "? MPa  (optional)",
     "workingForce": "0 N  (optional; default 0 N)",
     "deflection": "0 m  (optional; default 0 m)",
-    "freeLength": "0 m  (optional; default 0 m)"
+    "freeLength": "0 m  (optional; default 0 m)",
+    "springCount": "?  (optional)"
   }
 }
 ```
@@ -318,9 +343,10 @@ N_a=N_b+\frac{G}{E},\quad k=\frac{d^4G}{8D^3N_a},\quad F=F_i+ky,\quad \sigma_A=F
 | `elasticModulus` | stress | Pa | required |  |
 | `initialTension` | force | N | required |  |
 | `maximumForce` | force | N | required |  |
-| `hookBendRadius` | length | m | required |  |
-| `hookTorsionRadius` | length | m | required |  |
-| `tensileStrength` | stress | Pa | required |  |
+| `hookBendRadius` | length | m | optional |  |
+| `hookTorsionRadius` | length | m | optional |  |
+| `tensileStrength` | stress | Pa | optional |  |
+| `springCount` | count | – | optional |  |
 | `bodyAllowableFraction` | ratio | – | optional; default 0.45 |  |
 | `hookTorsionFraction` | ratio | – | optional; default 0.4 |  |
 | `hookBendingFraction` | ratio | – | optional; default 0.75 |  |
@@ -343,6 +369,8 @@ N_a=N_b+\frac{G}{E},\quad k=\frac{d^4G}{8D^3N_a},\quad F=F_i+ky,\quad \sigma_A=F
 | `hookBendingSafetyFactor` | ratio | – |
 | `hookTorsionStress` | stress | Pa |
 | `hookTorsionSafetyFactor` | ratio | – |
+| `maximumForcePerSpring` | force | N |
+| `combinedSpringRate` | linearStiffness | N/m |
 
 **Assumptions**
 
@@ -351,6 +379,8 @@ N_a=N_b+\frac{G}{E},\quad k=\frac{d^4G}{8D^3N_a},\quad F=F_i+ky,\quad \sigma_A=F
 - The preferred initial stress range is Shigley's empirical band 33 500/exp(0.105C) ± 1000(4 − (C − 3)/6.5) psi, uncorrected for curvature.
 - Allowable fractions default to Shigley Table 10-7 for cold-drawn or hardened and tempered steels: body 0.45·Sut, hook torsion 0.40·Sut, hook bending 0.75·Sut; for stainless or non-ferrous wire use 0.35, 0.30 and 0.55 (spring.wire-strength.v1 gives these stresses).
 - Below the initial tension the spring does not extend, so deflection is 0.
+- hookBendRadius, hookTorsionRadius and tensileStrength are optional: without a hook radius the stress at that hook (and its safety factor) is left out, and without tensileStrength the safety factors are left out; the rate, lengths and body stress are still given.
+- springCount is optional, for several identical extension springs side by side (in parallel) that share the load equally: maximumForce is then the total load, each spring carries 1/n of it (maximumForcePerSpring), the stresses, deflection and lengths are those of one spring, and combinedSpringRate = n·k.
 
 **Applies when**
 
@@ -369,7 +399,7 @@ N_a=N_b+\frac{G}{E},\quad k=\frac{d^4G}{8D^3N_a},\quad F=F_i+ky,\quad \sigma_A=F
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF p. 76, Eq. 10-38; p. 77, Eqs. 10-39 and 10-40
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF p. 78, Eq. 10-41; p. 79, Table 10-7
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF pp. 80-85, Example 10-6
-- Golden tests: `test_extension_spring_shigley_example_10_6`
+- Golden tests: `test_extension_spring_shigley_example_10_6`, `test_extension_spring_without_hooks_or_strength`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -384,9 +414,10 @@ N_a=N_b+\frac{G}{E},\quad k=\frac{d^4G}{8D^3N_a},\quad F=F_i+ky,\quad \sigma_A=F
     "elasticModulus": "? MPa",
     "initialTension": "? N",
     "maximumForce": "? N",
-    "hookBendRadius": "? mm",
-    "hookTorsionRadius": "? mm",
-    "tensileStrength": "? MPa",
+    "hookBendRadius": "? mm  (optional)",
+    "hookTorsionRadius": "? mm  (optional)",
+    "tensileStrength": "? MPa  (optional)",
+    "springCount": "?  (optional)",
     "bodyAllowableFraction": "0.45  (optional; default 0.45)",
     "hookTorsionFraction": "0.4  (optional; default 0.4)",
     "hookBendingFraction": "0.75  (optional; default 0.75)"
@@ -415,7 +446,7 @@ k=\frac{d^4G}{8D^3N_a},\quad m=\frac{\pi^2d^2DN_a\rho}{4},\quad f=\frac{1}{2}\sq
 | `shearModulus` | stress | Pa | required |  |
 | `density` | density | kg/m³ | required |  |
 | `endCondition` | text | – | required | `both-ends-on-plates`, `one-end-free` |
-| `excitationFrequency` | frequency | Hz | optional; default 0 Hz |  |
+| `excitationFrequency` | frequency | Hz | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -429,7 +460,7 @@ k=\frac{d^4G}{8D^3N_a},\quad m=\frac{\pi^2d^2DN_a\rho}{4},\quad f=\frac{1}{2}\sq
 
 - both-ends-on-plates covers a spring held between two flat parallel plates, one of which may drive it (a valve or cam follower spring); one-end-free has one end against a plate that drives it and the other end free.
 - Only the active coils count as moving mass; end coils, retainers and the moved load are not included.
-- Keep the surge frequency at least 15 to 20 times the forcing frequency; maximumExcitationFrequency gives f/20 and frequencyRatio compares with excitationFrequency (default 0, giving infinity).
+- Keep the surge frequency at least 15 to 20 times the forcing frequency; maximumExcitationFrequency gives f/20 and frequencyRatio compares with excitationFrequency, given only when an excitation frequency is given.
 - Steel wire density is about 7850 kg/m³.
 
 **Applies when**
@@ -447,7 +478,7 @@ k=\frac{d^4G}{8D^3N_a},\quad m=\frac{\pi^2d^2DN_a\rho}{4},\quad f=\frac{1}{2}\sq
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF p. 49, Eqs. 10-25 and 10-26
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF p. 50, Eq. 10-27
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF p. 62, Example 10-4 (d)
-- Golden tests: `test_surge_frequency_shigley_example_10_4`
+- Golden tests: `test_surge_frequency_shigley_example_10_4`, `test_speed_outputs_are_left_out_without_a_speed`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -461,7 +492,7 @@ k=\frac{d^4G}{8D^3N_a},\quad m=\frac{\pi^2d^2DN_a\rho}{4},\quad f=\frac{1}{2}\sq
     "shearModulus": "? MPa",
     "density": "? kg/m³",
     "endCondition": "both-ends-on-plates | one-end-free",
-    "excitationFrequency": "0 Hz  (optional; default 0 Hz)"
+    "excitationFrequency": "? Hz  (optional)"
   }
 }
 ```
@@ -486,7 +517,7 @@ K_i=\frac{4C^2-C-1}{4C(C-1)},\quad \sigma=K_i\frac{32M}{\pi d^3},\quad N_a=N_b+\
 | `bodyTurns` | count | – | required |  |
 | `elasticModulus` | stress | Pa | required |  |
 | `moment` | torque | N·m | required |  |
-| `bendingYieldStrength` | stress | Pa | required |  |
+| `bendingYieldStrength` | stress | Pa | optional |  |
 | `endLength1` | length | m | optional; default 0 m |  |
 | `endLength2` | length | m | optional; default 0 m |  |
 | `pinDiameter` | length | m | optional; default 0 m |  |
@@ -512,7 +543,7 @@ K_i=\frac{4C^2-C-1}{4C(C-1)},\quad \sigma=K_i\frac{32M}{\pi d^3},\quad N_a=N_b+\
 - The moment winds the coils tighter (the usual way to load a torsion spring), which shrinks the coil diameter; the inner-fibre factor Ki then governs.
 - The rate uses 10.8 instead of the theoretical 10.2 (= 64/2π) to allow for friction between coils and with the arbor, as Shigley recommends; torsionalStiffness is that per-turn rate divided by 2π.
 - endLength1 and endLength2 are the straight tangent ends (default 0); they add (l1 + l2)/(3πD) turns.
-- bendingYieldStrength is the wire's bending yield, for example torsionSpringBendingYield from spring.wire-strength.v1; yieldMoment is the moment at which the stress reaches it.
+- bendingYieldStrength is the wire's bending yield, for example torsionSpringBendingYield from spring.wire-strength.v1; yieldMoment is the moment at which the stress reaches it. It is optional: without it yieldMoment and safetyFactor are left out and the stress and rates are still given.
 - pinDiameter (default 0) gives pinClearance = D' − d − Dp; with no pin the clearance equals the loaded inside diameter. Fatigue is not covered.
 
 **Applies when**
@@ -533,7 +564,7 @@ K_i=\frac{4C^2-C-1}{4C(C-1)},\quad \sigma=K_i\frac{32M}{\pi d^3},\quad N_a=N_b+\
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF p. 100, Eqs. 10-50 to 10-52
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF p. 101, Eqs. 10-53 and 10-54; p. 102, Eq. 10-55
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF pp. 107-111, Example 10-8
-- Golden tests: `test_torsion_spring_shigley_example_10_8`
+- Golden tests: `test_torsion_spring_shigley_example_10_8`, `test_torsion_spring_without_yield_strength`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -546,7 +577,7 @@ K_i=\frac{4C^2-C-1}{4C(C-1)},\quad \sigma=K_i\frac{32M}{\pi d^3},\quad N_a=N_b+\
     "bodyTurns": "?",
     "elasticModulus": "? MPa",
     "moment": "? N·m",
-    "bendingYieldStrength": "? MPa",
+    "bendingYieldStrength": "? MPa  (optional)",
     "endLength1": "0 m  (optional; default 0 m)",
     "endLength2": "0 m  (optional; default 0 m)",
     "pinDiameter": "0 m  (optional; default 0 m)"

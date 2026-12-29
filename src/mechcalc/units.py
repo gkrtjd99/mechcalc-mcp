@@ -86,6 +86,28 @@ canonical_unit_by_kind = {
     "backEmfConstant": "V·s/rad",
 }
 
+# Liquid-column (manometer) pressure units use the conventional values: water at 4 °C
+# (1000 kg/m³) under standard gravity 9.80665 m/s², so 1 mH₂O = 9806.65 Pa, and mercury at
+# 0 °C, so 1 mmHg = 133.322387415 Pa and 1 inHg = 3386.389 Pa; 1 Torr = 101325/760 Pa.
+# Each also comes with the gauge (g), absolute (a) and differential (d) suffix, as kPa does.
+_LIQUID_COLUMN_FACTORS = {
+    "mH₂O": 9806.65,
+    "cmH₂O": 98.0665,
+    "mmH₂O": 9.80665,
+    "inH₂O": 249.08891,
+    "mmHg": 133.322387415,
+    "inHg": 3386.389,
+    "Torr": 101325 / 760,
+}
+_LIQUID_COLUMN_UNITS: dict[str, dict[str, Any]] = {}
+for _name, _factor in _LIQUID_COLUMN_FACTORS.items():
+    _LIQUID_COLUMN_UNITS[_name] = _linear(_factor, ["pressure"])
+    for _reference, _suffix in (("gauge", "(g)"), ("absolute", "(a)"), ("differential", "(d)")):
+        _LIQUID_COLUMN_UNITS[_name + _suffix] = _linear(
+            _factor, ["pressure"], {"pressureReference": _reference}
+        )
+del _name, _factor, _reference, _suffix
+
 _UNIT_DEFINITIONS = {
     "1": _linear(1, ["ratio", "count"]),
     "%": _linear(0.01, ["ratio"]),
@@ -184,11 +206,8 @@ _UNIT_DEFINITIONS = {
     "psi": _linear(6894.757293168361, ["pressure", "stress"]),
     "hPa": _linear(100, ["pressure"]),
     "atm": _linear(101325, ["pressure"]),
-    "Torr": _linear(101325 / 760, ["pressure"]),
-    "mmHg": _linear(133.322387415, ["pressure"]),
-    "inHg": _linear(3386.389, ["pressure"]),
-    "mmH₂O": _linear(9.80665, ["pressure"]),
-    "inH₂O": _linear(249.08891, ["pressure"]),
+    # Liquid-column (manometer) pressures and Torr, each with (g), (a) and (d) variants.
+    **_LIQUID_COLUMN_UNITS,
     # ksi and Msi are stresses and moduli in US data sheets (1 ksi = 1000 psi).
     "ksi": _linear(6894757.293168361, ["stress"]),
     "Msi": _linear(6894757293.168361, ["stress"]),
@@ -399,6 +418,29 @@ _UNIT_DEFINITIONS = {
     "V/krpm": _linear(1 / (1000 * 2 * math.pi / 60), ["backEmfConstant"]),
     "mV/rpm": _linear(1e-3 / (2 * math.pi / 60), ["backEmfConstant"]),
 }
+
+# Other spellings of the liquid-column units (alias keys are case-folded): mAq, mmAq, m water,
+# mm WC, mm Hg, inches of water. Each also takes a reference suffix: mmH2O(g), mmHg(a).
+_LIQUID_COLUMN_SPELLINGS = {
+    "mH₂O": ("mh2o", "maq", "m h2o", "m h₂o", "m aq", "m water", "mwc", "m wc", "mwg", "m wg",
+             "m water column", "m of water", "mh2o column", "mh20"),
+    "cmH₂O": ("cmh2o", "cmaq", "cm h2o", "cm h₂o", "cm aq", "cm water", "cmwc", "cm wc",
+              "cm of water", "cmh20"),
+    "mmH₂O": ("mmh2o", "mmaq", "mm h2o", "mm h₂o", "mm aq", "mm water", "mmwc", "mm wc", "mmwg",
+              "mm wg", "mm of water", "mm water column", "mmh20"),
+    "inH₂O": ("inh2o", "in h2o", "in h₂o", "in water", "inwc", "in wc", "in. wc", "in.wc",
+              "\"wc", "inwg", "in wg", "in of water", "inches of water", "inh20"),
+    "mmHg": ("mm hg", "mm of mercury", "mm mercury"),
+    "inHg": ("in hg", "in. hg", "in of mercury", "inches of mercury"),
+    "Torr": ("torr",),
+}
+_LIQUID_COLUMN_ALIASES: dict[str, str] = {}
+for _unit_name, _spellings in _LIQUID_COLUMN_SPELLINGS.items():
+    for _spelling in _spellings:
+        _LIQUID_COLUMN_ALIASES[_spelling] = _unit_name
+        for _suffix in ("(g)", "(a)", "(d)"):
+            _LIQUID_COLUMN_ALIASES[_spelling + _suffix] = _unit_name + _suffix
+del _unit_name, _spellings, _spelling, _suffix
 
 _BASE_ALIASES = {
     "": "",
@@ -637,9 +679,7 @@ _BASE_ALIASES = {
     "kn/m^2": "kPa",
     "kn/m²": "kPa",
     "torr": "Torr",
-    "mmh2o": "mmH₂O",
-    "mmaq": "mmH₂O",
-    "inh2o": "inH₂O",
+    **_LIQUID_COLUMN_ALIASES,
     "ft2": "ft²",
     "ft^2": "ft²",
     "in2": "in²",
@@ -853,7 +893,7 @@ def get_unit_profile(profile_id: Any = DEFAULT_DISPLAY_UNIT_PROFILE_ID) -> dict[
         profile_id = DEFAULT_DISPLAY_UNIT_PROFILE_ID
     profile = _PROFILE_BY_ID.get(_key(profile_id))
     if not profile:
-        raise num.InputRangeError(f"지원하지 않는 단위 프로필입니다: {num.to_text(profile_id)}")
+        raise num.InputRangeError(f"Unsupported unit profile: {num.to_text(profile_id)}")
     return profile
 
 
@@ -875,7 +915,7 @@ def display_unit_for_kind(kind: Any, profile_id: Any = DEFAULT_DISPLAY_UNIT_PROF
     if unit is None:
         unit = canonical_unit_by_kind.get(_key(kind))
     if not num.truthy(unit):
-        raise num.InputRangeError(f"알 수 없는 물리량 종류입니다: {num.to_text(kind)}")
+        raise num.InputRangeError(f"Unknown quantity kind: {num.to_text(kind)}")
     return unit
 
 
@@ -934,14 +974,17 @@ _PER_SECOND = ("/s", "s⁻¹", "s^-1", "s-1", "/sec", "per second", "per·second
 _RATE_PER_MINUTE = ("cpm", "cycles/min", "cycle/min", "times/min", "strokes/min", "회/분")
 
 
+_SPACED_REFERENCE = re.compile(r" (\([gad]\))\Z")
+
+
 def normalize_unit_token(kind: Any, token: Any) -> dict[str, Any]:
     if not _is_kind(kind):
-        raise num.InputRangeError(f"알 수 없는 물리량 종류입니다: {num.to_text(kind)}")
+        raise num.InputRangeError(f"Unknown quantity kind: {num.to_text(kind)}")
     if not isinstance(token, str):
-        raise num.InputTypeError(f"{kind} 물리량에는 단위 문자열이 필요합니다.")
+        raise num.InputTypeError(f"A {kind} quantity needs a unit string.")
     raw = _trim(token)
     if not raw:
-        raise num.InputTypeError(f"{kind} 물리량에는 단위 문자열이 필요합니다.")
+        raise num.InputTypeError(f"A {kind} quantity needs a unit string.")
     fluid_units = _FLUID_UNITS_BY_KIND.get(kind)
     if fluid_units:
         normalized = fluid_units.get(raw)
@@ -949,6 +992,9 @@ def normalize_unit_token(kind: Any, token: Any) -> dict[str, Any]:
         normalized = raw
     else:
         normalized = _CANONICAL_BY_ALIAS_KEY.get(_alias_key(raw))
+    if not normalized and kind == "pressure":
+        # A reference suffix written after a space: 'kPa (g)', 'mmHg (a)'.
+        normalized = _CANONICAL_BY_ALIAS_KEY.get(_SPACED_REFERENCE.sub(r"\1", _alias_key(raw)))
     key = _alias_key(raw)
     if kind == "acceleration" and key == "g":
         normalized = "g0"
@@ -970,7 +1016,7 @@ def normalize_unit_token(kind: Any, token: Any) -> dict[str, Any]:
     if kind == "flow" and key in ("nl/min", "nlpm"):
         normalized = "L/min"
     if not normalized:
-        raise num.InputRangeError(f"지원하지 않는 단위 표기입니다: {raw}")
+        raise num.InputRangeError(f"Unsupported unit: {raw}")
     if _prefix_case_conflict(raw, normalized):
         raise AmbiguousUnitError(
             f"Ambiguous unit prefix in {raw!r}: m is milli and M is mega. "
@@ -978,7 +1024,7 @@ def normalize_unit_token(kind: Any, token: Any) -> dict[str, Any]:
         )
     definition = _UNIT_DEFINITIONS.get(normalized)
     if not definition or kind not in definition["kinds"]:
-        raise num.InputTypeError(f"{raw} 단위는 {kind} 물리량에 사용할 수 없습니다.")
+        raise num.InputTypeError(f"{raw} is not a unit of {kind}.")
     semantic_denominator = "rev" if _SEMANTIC_DENOMINATOR.search(raw) else None
     return {
         "token": raw,
@@ -997,7 +1043,7 @@ def _definition_for(kind: Any, unit_token: Any) -> tuple[dict[str, Any], dict[st
 def to_canonical(kind: Any, value: Any, unit_token: Any) -> float:
     number = num.as_number(value)
     if not math.isfinite(number):
-        raise num.InputTypeError(f"값은 유한한 수여야 합니다: {num.to_text(value)}")
+        raise num.InputTypeError(f"Value must be a finite number: {num.to_text(value)}")
     _, definition = _definition_for(kind, unit_token)
     if kind == "temperature":
         return number * definition["factor"] + definition.get("offset", 0.0)
@@ -1007,7 +1053,7 @@ def to_canonical(kind: Any, value: Any, unit_token: Any) -> float:
 def from_canonical(kind: Any, value: Any, unit_token: Any) -> float:
     number = num.as_number(value)
     if number != number:
-        raise num.InputTypeError(f"값은 수여야 합니다: {num.to_text(value)}")
+        raise num.InputTypeError(f"Value must be a number: {num.to_text(value)}")
     _, definition = _definition_for(kind, unit_token)
     if kind == "temperature":
         return num.div(number - definition.get("offset", 0.0), definition["factor"])
@@ -1052,7 +1098,7 @@ def quantity(
     kind: Any, value: Any, unit: Any = None, metadata: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     if not _is_kind(kind):
-        raise num.InputRangeError(f"알 수 없는 물리량 종류입니다: {num.to_text(kind)}")
+        raise num.InputRangeError(f"Unknown quantity kind: {num.to_text(kind)}")
     if unit is None:
         unit = canonical_unit_by_kind[kind]
     metadata = {} if metadata is None else metadata
@@ -1085,9 +1131,9 @@ def canonical_quantity(
     kind: Any, canonical_value: Any, metadata: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     if not _is_kind(kind):
-        raise num.InputRangeError(f"알 수 없는 물리량 종류입니다: {num.to_text(kind)}")
+        raise num.InputRangeError(f"Unknown quantity kind: {num.to_text(kind)}")
     if not num.is_number(canonical_value) or canonical_value != canonical_value:
-        raise num.InputTypeError(f"계산 결과는 수여야 합니다: {num.to_text(canonical_value)}")
+        raise num.InputTypeError(f"The result must be a number: {num.to_text(canonical_value)}")
     metadata = {} if metadata is None else metadata
     display_unit = metadata.get("displayUnit")
     display_profile_id = metadata.get("displayProfileId")
@@ -1129,17 +1175,17 @@ def is_quantity(value: Any) -> bool:
 
 def quantity_value(value: Any, expected_kind: Any = None) -> Any:
     if not is_quantity(value):
-        raise num.InputTypeError("물리량 값이 필요합니다.")
+        raise num.InputTypeError("A quantity value is required.")
     if num.truthy(expected_kind) and value["kind"] != expected_kind:
         raise num.InputTypeError(
-            f"{num.to_text(expected_kind)} 값이 필요하지만 {value['kind']} 값이 전달되었습니다."
+            f"Expected a {num.to_text(expected_kind)} value but got {value['kind']}."
         )
     return _number_out(value.get("value"))
 
 
 def convert_quantity(value: Any, target_unit: Any) -> float:
     if not is_quantity(value):
-        raise num.InputTypeError("물리량 값이 필요합니다.")
+        raise num.InputTypeError("A quantity value is required.")
     return from_canonical(value["kind"], value.get("value"), target_unit)
 
 
@@ -1184,10 +1230,10 @@ def format_quantity(value: Any, target_unit: Any = None) -> str:
 
 def assert_compatible_quantity(value: Any, kind: Any, name: Any) -> Any:
     if not is_quantity(value):
-        raise num.InputTypeError(f"{num.to_text(name)} 입력은 물리량이어야 합니다.")
+        raise num.InputTypeError(f"{num.to_text(name)} must be a physical quantity.")
     if value["kind"] != kind:
         raise num.InputTypeError(
-            f"{num.to_text(name)} 입력은 {num.to_text(kind)}이어야 하지만 {value['kind']}입니다."
+            f"{num.to_text(name)} must be of kind {num.to_text(kind)}, but got {value['kind']}."
         )
     return _number_out(value.get("value"))
 
@@ -1332,6 +1378,10 @@ def weight_hint(kind: Any, unit: Any, value: Any = None) -> str | None:
     return None
 
 
+# 'kgf·m²', 'kgfm2', 'kgf*m^2': the unit motor catalogs give GD² in.
+_GD2_UNIT = re.compile(r"kgf[·*.]?m(?:²|\^?2)", re.IGNORECASE)
+
+
 def unit_mismatch_message(
     name: str, kind: Any, unit: Any, pressure_reference: Any = None, value: Any = None
 ) -> str:
@@ -1339,7 +1389,9 @@ def unit_mismatch_message(
     what the unit is instead, and units that would work. ``value``, when given, makes a hint
     concrete ('write 15 kgf')."""
     given = num.to_text(unit)
-    message = f"{name}: unit {given!r} does not fit; {name} needs a {kind_label(kind)} unit"
+    label = kind_label(kind)
+    article = "an" if label[:1].lower() in "aeiou" else "a"
+    message = f"{name}: unit {given!r} does not fit; {name} needs {article} {label} unit"
     suffix = _REFERENCE_SUFFIXES.get(pressure_reference) if kind == "pressure" else None
     if suffix:
         message += f" with the {pressure_reference} suffix {suffix}"
@@ -1357,6 +1409,11 @@ def unit_mismatch_message(
     hint = weight_hint(kind, unit, value)
     if hint:
         message += f" {hint}"
+    if kind == "inertia" and _GD2_UNIT.fullmatch(given.replace(" ", "")):
+        message += (
+            f" {given!r} is how catalogs write GD² (flywheel effect), not J: give the same "
+            "number in 'kg·m²' as gd2 of mechanics.gd2-inertia.v1, which gives J = GD²/4."
+        )
     examples = example_units(kind, pressure_reference)
     if examples:
         message += f" Use e.g. {' or '.join(repr(u) for u in examples)}."

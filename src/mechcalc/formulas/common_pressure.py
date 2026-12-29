@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from .. import numeric as num
-from ..registry import register_formula
-from .helpers import absolute_pressure_from_gauge, pressure_qv, q
+from .helpers import absolute_pressure_from_gauge, pressure_qv, q, register_formula
 
 
 def _pressure_descriptor(pressure_reference):
@@ -19,10 +18,12 @@ def _absolute_from_gauge(inputs, _context=None):
     gauge = pressure_qv(inputs, "gaugePressure", "gauge")
     ambient = pressure_qv(inputs, "ambientAbsolutePressure", "absolute")
     if ambient <= 0:
-        raise num.InputRangeError("주변 절대압은 0보다 커야 합니다.")
+        raise num.InputRangeError("The ambient absolute pressure must be greater than 0.")
     absolute = absolute_pressure_from_gauge(gauge, ambient)
     if not num.is_finite(absolute) or absolute < 0:
-        raise num.InputRangeError("계산된 절대압은 0 이상의 유한한 수여야 합니다.")
+        raise num.InputRangeError(
+            "The calculated absolute pressure must be a finite number of at least 0."
+        )
     return {
         "outputs": {
             "absolutePressure": q("pressure", absolute, "Pa(a)", {"pressureReference": "absolute"})

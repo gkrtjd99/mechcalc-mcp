@@ -426,13 +426,11 @@ def test_sweep_errors_keep_their_detail_and_default_track_is_evaluated_last():
     failed = m.sweep(steps(CRITICAL_SPEED), "cs.rootDiameter", "-5 mm", "-1 mm", points=3)
     assert failed["status"] == "error" and failed["detail"] and failed["nodeId"] == "cs"
     missing = {**CRITICAL_SPEED, "inputs": {**CRITICAL_SPEED["inputs"]}}
-    del missing["inputs"]["supportCoefficient"]
+    del missing["inputs"]["supportType"]
     result = m.sweep(steps(missing), "cs.supportSpanA", "400 mm", "1200 mm", points=3)
-    assert (
-        result["code"] == "missing_input" and result["missing"][0]["name"] == "supportCoefficient"
-    )
+    assert result["code"] == "missing_input" and result["missing"][0]["name"] == "supportType"
     sheet = m.calculation_report(steps(missing))
-    assert sheet.startswith("Error (missing_input)") and "supportCoefficient" in sheet
+    assert sheet.startswith("Error (missing_input)") and "supportType" in sheet
     reordered = m.sweep(
         steps(CHAIN[2], CHAIN[1], SCREW), "screw.resistingForce", "100 N", "300 N", points=3
     )

@@ -75,9 +75,9 @@ L=\left(\frac{f_Hf_Tf_C}{f_W}\frac{C}{P}\right)^pL_{\mathrm{ref}}
 | `stroke` | length | m | optional |  |
 | `cyclesPerMinute` | frequency | Hz | optional |  |
 | `requiredLife` | time | s | optional |  |
-| `hardnessFactor` | ratio | – | required |  |
-| `temperatureFactor` | ratio | – | required |  |
-| `contactFactor` | ratio | – | required |  |
+| `hardnessFactor` | ratio | – | optional; default 1 |  |
+| `temperatureFactor` | ratio | – | optional; default 1 |  |
+| `contactFactor` | ratio | – | optional; default 1 |  |
 | `loadFactor` | ratio | – | required |  |
 
 | Output | Quantity | Unit |
@@ -95,6 +95,8 @@ L=\left(\frac{f_Hf_Tf_C}{f_W}\frac{C}{P}\right)^pL_{\mathrm{ref}}
 - One round trip is twice the stroke distance. If the stroke is no more than twice the block length, this life equation may not apply, so check with the manufacturer.
 - The THK load factor f_W is at least 1. A value of 1 adds no correction for operating loads.
 - The THK hardness, temperature and contact factors must each be greater than 0 and no greater than 1. Confirm the values to apply against the actual product and installation conditions.
+- hardnessFactor fH, temperatureFactor fT and contactFactor fC default to 1: raceways at full hardness (HRC 58 to 64), the guide at or below 100 °C, and a single block not used in close contact with another (2 blocks in close contact 0.81, 3 0.72, 4 0.66, 5 0.61, 6 or more 0.6). Enter the catalogue value when any of these does not hold.
+- loadFactor fW has no default: choose it from the vibration, impact and speed of the application (THK: 1 to 1.2 with faint vibration at V ≤ 0.25 m/s, up to 2 to 3.5 with strong vibration or impact at V > 2 m/s).
 
 **Applies when**
 
@@ -110,7 +112,7 @@ L=\left(\frac{f_Hf_Tf_C}{f_W}\frac{C}{P}\right)^pL_{\mathrm{ref}}
 
 - Implements the THK modified life equation with hardness, temperature, contact, and load factors. Uses 50 km for ball guides and 100 km for roller guides.
 - `SRC-LMG-02`: LM Guide nominal life equations and fH, fT, fC, fW factors
-- Golden tests: `linear-guide-modified-life`, `linear-guide-required-rating-round-trip`, `test_guide_travel_life_without_stroke`, `test_guide_life_hours_with_stroke`
+- Golden tests: `linear-guide-modified-life`, `linear-guide-required-rating-round-trip`, `test_guide_travel_life_without_stroke`, `test_guide_life_hours_with_stroke`, `test_guide_life_correction_factors_default_to_one`, `test_guide_life_given_contact_factor_overrides_default`, `test_guide_load_factor_has_no_default`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -124,9 +126,9 @@ L=\left(\frac{f_Hf_Tf_C}{f_W}\frac{C}{P}\right)^pL_{\mathrm{ref}}
     "stroke": "? mm  (optional)",
     "cyclesPerMinute": "? Hz  (optional)",
     "requiredLife": "? s  (optional)",
-    "hardnessFactor": "?",
-    "temperatureFactor": "?",
-    "contactFactor": "?",
+    "hardnessFactor": "1  (optional; default 1)",
+    "temperatureFactor": "1  (optional; default 1)",
+    "contactFactor": "1  (optional; default 1)",
     "loadFactor": "?"
   }
 }
@@ -220,15 +222,20 @@ C_{\mathrm{req}}=\frac{f_WP}{f_Hf_Tf_C}\left(\frac{L_{\mathrm{req}}}{L_{\mathrm{
 | `stroke` | length | m | required |  |
 | `cyclesPerMinute` | frequency | Hz | required |  |
 | `requiredLife` | time | s | required |  |
-| `hardnessFactor` | ratio | – | required |  |
-| `temperatureFactor` | ratio | – | required |  |
-| `contactFactor` | ratio | – | required |  |
+| `hardnessFactor` | ratio | – | optional; default 1 |  |
+| `temperatureFactor` | ratio | – | optional; default 1 |  |
+| `contactFactor` | ratio | – | optional; default 1 |  |
 | `loadFactor` | ratio | – | required |  |
+| `candidateDynamicLoadRating` | force | N | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
 | `requiredDynamicLoadRating` | force | N |
 | `requiredTravelDistance` | length | m |
+| `candidateLifeDistance` | length | m |
+| `candidateLifeHours` | time | s |
+| `candidateRatingRatio` | ratio | – |
+| `candidateVerdict` | text | – |
 
 **Assumptions**
 
@@ -236,6 +243,9 @@ C_{\mathrm{req}}=\frac{f_WP}{f_Hf_Tf_C}\left(\frac{L_{\mathrm{req}}}{L_{\mathrm{
 - One round trip is twice the stroke distance. If the stroke is no more than twice the block length, this life equation may not apply, so check with the manufacturer.
 - The THK load factor f_W is at least 1. A value of 1 adds no correction for operating loads.
 - The THK hardness, temperature and contact factors must each be greater than 0 and no greater than 1. Confirm the values to apply against the actual product and installation conditions.
+- hardnessFactor fH, temperatureFactor fT and contactFactor fC default to 1: raceways at full hardness (HRC 58 to 64), the guide at or below 100 °C, and a single block not used in close contact with another (2 blocks in close contact 0.81, 3 0.72, 4 0.66, 5 0.61, 6 or more 0.6). Enter the catalogue value when any of these does not hold.
+- loadFactor fW has no default: choose it from the vibration, impact and speed of the application (THK: 1 to 1.2 with faint vibration at V ≤ 0.25 m/s, up to 2 to 3.5 with strong vibration or impact at V > 2 m/s).
+- To check a block already in mind, give candidateDynamicLoadRating: its rated travel life under the same load and factors, L = (fH·fT·fC·C/(fW·P))^p·L_ref in km and in hours at the given stroke and cycle rate, the ratio C_candidate/C_required and candidateVerdict 'sufficient' when that ratio is at least 1, otherwise 'insufficient', are reported beside the required C.
 
 **Applies when**
 
@@ -250,7 +260,7 @@ C_{\mathrm{req}}=\frac{f_WP}{f_Hf_Tf_C}\left(\frac{L_{\mathrm{req}}}{L_{\mathrm{
 
 - Algebraic inverse of the THK modified LM Guide life equation.
 - `SRC-LMG-02`: LM Guide nominal life equations and modification factors
-- Golden tests: `linear-guide-required-rating-round-trip`
+- Golden tests: `linear-guide-required-rating-round-trip`, `test_guide_required_rating_correction_factors_default_to_one`, `test_guide_load_factor_has_no_default`, `test_guide_candidate_travel_life_and_verdict`, `test_guide_candidate_uses_the_correction_factors`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -263,10 +273,11 @@ C_{\mathrm{req}}=\frac{f_WP}{f_Hf_Tf_C}\left(\frac{L_{\mathrm{req}}}{L_{\mathrm{
     "stroke": "? mm",
     "cyclesPerMinute": "? Hz",
     "requiredLife": "? s",
-    "hardnessFactor": "?",
-    "temperatureFactor": "?",
-    "contactFactor": "?",
-    "loadFactor": "?"
+    "hardnessFactor": "1  (optional; default 1)",
+    "temperatureFactor": "1  (optional; default 1)",
+    "contactFactor": "1  (optional; default 1)",
+    "loadFactor": "?",
+    "candidateDynamicLoadRating": "? N  (optional)"
   }
 }
 ```

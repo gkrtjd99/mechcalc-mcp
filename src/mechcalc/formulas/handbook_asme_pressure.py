@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from .. import numeric as num
-from ..registry import register_formula
 from .confirmed_scalar import confirmation_gate, confirmed_text
-from .helpers import q, qv
+from .helpers import q, qv, register_formula
 
 
 def _quantity_descriptor(kind, unit, pressure_reference=None):
@@ -56,7 +55,7 @@ def _read_common(args):
     thickness = qv(args, "effectiveThickness", "length")
     if stress <= 0 or efficiency <= 0 or efficiency > 1 or radius <= 0 or thickness < 0:
         raise num.InputRangeError(
-            "허용응력과 내측반경은 양수, 유효두께는 0 이상, 효율은 0<E≤1이어야 합니다."
+            "Allowable stress and inside radius must be positive, effective thickness must be at least 0, and efficiency must satisfy 0<E≤1."
         )
     ratio = num.div(thickness, radius)
     strength = stress * efficiency
@@ -67,7 +66,7 @@ def _read_common(args):
         or strength <= 0
     ):
         raise num.InputRangeError(
-            "두께 비율 또는 허용응력과 효율의 곱을 유한하게 표현할 수 없습니다."
+            "The thickness ratio or the product of allowable stress and efficiency is not finite."
         )
     return ratio, strength, thickness
 
@@ -77,21 +76,25 @@ def _calculate(args, config):
     if config.get("shape"):
         shape = confirmed_text(args.get("componentShape"))
         if shape not in ["spherical_shell", "hemispherical_head"]:
-            raise num.InputRangeError("구형 쉘 또는 반구형 헤드 중 적용 형상을 선택해야 합니다.")
+            raise num.InputRangeError(
+                "componentShape must be spherical_shell or hemispherical_head."
+            )
     denominator = 1 + config["coefficient"] * ratio
     if not num.is_finite(denominator) or denominator <= 0:
-        raise num.InputRangeError("압력항의 분모는 0보다 큰 유한한 수여야 합니다.")
+        raise num.InputRangeError(
+            "The denominator of the pressure term must be finite and greater than 0."
+        )
     factor = num.div(config["multiplier"] * ratio, denominator)
     if not num.is_finite(factor) or (thickness > 0 and factor == 0):
-        raise num.InputRangeError("압력 비율을 유한하게 표현할 수 없습니다.")
+        raise num.InputRangeError("The pressure ratio is not finite.")
     # ASME states each thickness condition OR the corresponding pressure limit.
     # factor is the pressure term divided by S*E, so both sides of the
     # pressure condition are compared without overflow in S*E*limit.
     if not (ratio <= config["thicknessLimit"] or factor <= config["pressureLimit"]):
-        raise num.InputRangeError("해당 조항의 두께 또는 압력 적용 범위를 벗어났습니다.")
+        raise num.InputRangeError("Outside the thickness or pressure limits of this clause.")
     pressure = strength * factor
     if not num.is_finite(pressure) or (factor > 0 and pressure == 0):
-        raise num.InputRangeError("압력항을 유한하게 표현할 수 없습니다.")
+        raise num.InputRangeError("The pressure term is not finite.")
     return {
         "outputs": {
             "pressureTerm": q("pressure", pressure, "Pa(d)", {"pressureReference": "differential"})

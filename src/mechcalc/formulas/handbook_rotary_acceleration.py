@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from .. import numeric as num
-from ..registry import register_formula
 from .confirmed_scalar import confirmation_gate
-from .helpers import q, qv
+from .helpers import q, qv, register_formula
 
 
 def _quantity_descriptor(kind, unit):
@@ -43,15 +42,17 @@ def _read_base(inputs):
     speed = qv(inputs, "targetAngularSpeed", "angularSpeed")
     time = qv(inputs, "accelerationTime", "time")
     if inertia < 0 or speed < 0 or time <= 0:
-        raise num.InputRangeError("부하 관성과 목표 각속도는 0 이상, 가속 시간은 양수여야 합니다.")
+        raise num.InputRangeError(
+            "Load inertia and target angular speed must be at least 0, and acceleration time must be positive."
+        )
     acceleration = num.div(speed, time)
     if not num.is_finite(acceleration) or (speed > 0 and acceleration == 0):
-        raise num.InputRangeError("각가속도를 유한하게 표현할 수 없습니다.")
+        raise num.InputRangeError("The angular acceleration is not finite.")
     load_inertial_torque = inertia * acceleration
     if not num.is_finite(load_inertial_torque) or (
         inertia > 0 and acceleration > 0 and load_inertial_torque == 0
     ):
-        raise num.InputRangeError("부하 관성 토크를 유한하게 표현할 수 없습니다.")
+        raise num.InputRangeError("The load inertia torque is not finite.")
     return {
         "inertia": inertia,
         "speed": speed,
@@ -89,7 +90,7 @@ def _inertia_torque(inputs, _context=None):
         }
     motor_inertia = qv(inputs, "motorRotorInertia", "inertia")
     if motor_inertia < 0:
-        raise num.InputRangeError("모터 로터 관성은 0 이상이어야 합니다.")
+        raise num.InputRangeError("The motor rotor inertia must be at least 0.")
     motor_torque = motor_inertia * base["acceleration"]
     total_torque = base["loadInertialTorque"] + motor_torque
     if (
@@ -97,7 +98,7 @@ def _inertia_torque(inputs, _context=None):
         or not num.is_finite(total_torque)
         or (motor_inertia > 0 and base["acceleration"] > 0 and motor_torque == 0)
     ):
-        raise num.InputRangeError("모터 또는 합산 관성 토크를 유한하게 표현할 수 없습니다.")
+        raise num.InputRangeError("The motor or total inertia torque is not finite.")
     return {
         "outputs": {
             "angularAcceleration": q("angularAcceleration", base["acceleration"], "rad/s²"),
@@ -170,7 +171,9 @@ def _acceleration_end_power(inputs, _context=None):
     base = _read_base(inputs)
     load_torque = qv(inputs, "loadTorqueMagnitude", "torque")
     if load_torque < 0:
-        raise num.InputRangeError("부하 토크는 회전에 저항하는 0 이상의 크기여야 합니다.")
+        raise num.InputRangeError(
+            "The load torque must be a magnitude of at least 0 that resists rotation."
+        )
     load_power = load_torque * base["speed"]
     end_power = base["loadInertialTorque"] * base["speed"]
     if (
@@ -179,7 +182,9 @@ def _acceleration_end_power(inputs, _context=None):
         or (load_torque > 0 and base["speed"] > 0 and load_power == 0)
         or (base["loadInertialTorque"] > 0 and base["speed"] > 0 and end_power == 0)
     ):
-        raise num.InputRangeError("부하 또는 가속 종료 관성 출력을 유한하게 표현할 수 없습니다.")
+        raise num.InputRangeError(
+            "The load output or the inertia output at the end of acceleration is not finite."
+        )
     return {
         "outputs": {
             "loadPower": q("power", load_power, "W"),

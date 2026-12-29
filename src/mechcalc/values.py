@@ -28,7 +28,7 @@ def text_value(value: Any, metadata: dict[str, Any] | None = None) -> dict[str, 
 
 def number_value(value: Any, metadata: dict[str, Any] | None = None) -> dict[str, Any]:
     if not num.is_finite(value):
-        raise num.InputTypeError(f"유한한 수가 필요합니다: {num.to_text(value)}")
+        raise num.InputTypeError(f"A finite number is required: {num.to_text(value)}")
     return {"type": "number", "value": float(value), **_meta(metadata)}
 
 
@@ -54,7 +54,7 @@ def candidate_set_value(
 def validation_result(params: dict[str, Any]) -> dict[str, Any]:
     status = params.get("status")
     if not (isinstance(status, str) and status in STATUS_ORDER):
-        raise num.InputRangeError(f"알 수 없는 검증 상태입니다: {num.to_text(status)}")
+        raise num.InputRangeError(f"Unknown check status: {num.to_text(status)}")
     result: dict[str, Any] = {"type": "validation"}
     # An absent ``id``/``title`` is left out of the record.
     if "id" in params:

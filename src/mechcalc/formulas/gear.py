@@ -6,7 +6,6 @@ import math
 from typing import Any
 
 from .. import numeric as num
-from ..registry import register_formula
 from ..values import text_value
 from .design_common import (
     choice,
@@ -23,6 +22,7 @@ from .design_common import (
     step,
     text_output,
 )
+from .helpers import register_formula
 
 MPA = 1e6
 
@@ -247,54 +247,60 @@ def _helical(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     mn = read(inputs, "normalModule", "length")
     beta = read(inputs, "helixAngle", "angle")
     z1 = _teeth(inputs, "pinionTeeth", 6)
-    z2 = _teeth(inputs, "gearTeeth", 6)
+    z2 = None if inputs.get("gearTeeth") is None else _teeth(inputs, "gearTeeth", 6)
     alpha_n = _pressure_angle(inputs, "normalPressureAngle")
     if beta > math.radians(45):
         raise num.InputRangeError("helixAngle must be above 0° and at most 45°.")
     mt = mn / math.cos(beta)
     alpha_t = math.atan(math.tan(alpha_n) / math.cos(beta))
-    d1, d2 = z1 * mt, z2 * mt
+    d1 = z1 * mt
     ha, hf = mn, 1.25 * mn
-    db1, db2 = d1 * math.cos(alpha_t), d2 * math.cos(alpha_t)
-    centre = (d1 + d2) / 2
+    db1 = d1 * math.cos(alpha_t)
     pt, pn = math.pi * mt, math.pi * mn
     px = pt / math.tan(beta)
-    zv1, zv2 = z1 / math.cos(beta) ** 3, z2 / math.cos(beta) ** 3
+    zv1 = z1 / math.cos(beta) ** 3
     outputs = {
         "transverseModule": out("length", mt, "mm"),
         "transversePressureAngle": out("angle", alpha_t, "deg"),
         "pinionPitchDiameter": out("length", d1, "mm"),
-        "gearPitchDiameter": out("length", d2, "mm"),
         "pinionBaseDiameter": out("length", db1, "mm"),
-        "gearBaseDiameter": out("length", db2, "mm"),
         "addendum": out("length", ha, "mm"),
         "dedendum": out("length", hf, "mm"),
         "pinionTipDiameter": out("length", d1 + 2 * ha, "mm"),
-        "gearTipDiameter": out("length", d2 + 2 * ha, "mm"),
         "pinionRootDiameter": out("length", d1 - 2 * hf, "mm"),
-        "gearRootDiameter": out("length", d2 - 2 * hf, "mm"),
-        "centreDistance": out("length", centre, "mm"),
         "normalPitch": out("length", pn, "mm"),
         "transversePitch": out("length", pt, "mm"),
         "axialPitch": out("length", px, "mm"),
         "pinionVirtualTeeth": out("count", zv1, "1"),
-        "gearVirtualTeeth": out("count", zv2, "1"),
-        "gearRatio": out("ratio", z2 / z1, "1"),
     }
     steps = [
         step("transverseModule", "mt = mn/cos β", "length", mt, "mm"),
         step("transversePressureAngle", "αt = atan(tan αn/cos β)", "angle", alpha_t, "deg"),
         step("pinionPitchDiameter", "d = z·mn/cos β", "length", d1, "mm"),
         step("pinionBaseDiameter", "db = d·cos αt", "length", db1, "mm"),
-        step("centreDistance", "a = (z₁ + z₂)·mn/(2 cos β)", "length", centre, "mm"),
-        step("axialPitch", "px = π·mt/tan β", "length", px, "mm"),
-        step("pinionVirtualTeeth", "zv = z/cos³β", "count", zv1, "1"),
     ]
     trace = (
         f"mt = {shown('length', mn, 'mm')}/cos {shown('angle', beta, 'deg')} = "
-        f"{shown('length', mt, 'mm')}; d₁ = {shown('length', d1, 'mm')}, "
-        f"a = {shown('length', centre, 'mm')}"
+        f"{shown('length', mt, 'mm')}; d₁ = {shown('length', d1, 'mm')}"
     )
+    if z2 is not None:
+        d2 = z2 * mt
+        centre = (d1 + d2) / 2
+        outputs |= {
+            "gearPitchDiameter": out("length", d2, "mm"),
+            "gearBaseDiameter": out("length", d2 * math.cos(alpha_t), "mm"),
+            "gearTipDiameter": out("length", d2 + 2 * ha, "mm"),
+            "gearRootDiameter": out("length", d2 - 2 * hf, "mm"),
+            "centreDistance": out("length", centre, "mm"),
+            "gearVirtualTeeth": out("count", z2 / math.cos(beta) ** 3, "1"),
+            "gearRatio": out("ratio", z2 / z1, "1"),
+        }
+        steps.append(step("centreDistance", "a = (z₁ + z₂)·mn/(2 cos β)", "length", centre, "mm"))
+        trace += f", a = {shown('length', centre, 'mm')}"
+    steps += [
+        step("axialPitch", "px = π·mt/tan β", "length", px, "mm"),
+        step("pinionVirtualTeeth", "zv = z/cos³β", "count", zv1, "1"),
+    ]
     return result(outputs, steps, trace)
 
 
@@ -333,35 +339,36 @@ register_formula(
             "The virtual tooth count z/cos³β is the tooth count of the equivalent spur gear used to read the Lewis form factor or AGMA geometry factor for a helical gear.",
             "Axial pitch is used to choose the face width: a face width of at least one axial pitch gives an overlap ratio of 1 or more (NPTEL's worked example uses 1.2 axial pitches).",
             "Tooth forces, including the axial thrust, come from gear.tooth-forces.v1 with the helix angle.",
+            "gearTeeth is optional: without it the pinion is sized on its own, and the mate's diameters, the centre distance, the mate's virtual tooth count and the ratio are left out.",
         ],
         "contract": contract(),
         "inputs": {
             "normalModule": quantity("length", "m"),
             "helixAngle": quantity("angle", "rad"),
             "pinionTeeth": quantity("count", "1"),
-            "gearTeeth": quantity("count", "1"),
+            "gearTeeth": quantity("count", "1", required=False),
             "normalPressureAngle": optional_quantity("angle", "rad", _deg(20)),
         },
         "outputs": {
             "transverseModule": quantity("length", "m"),
             "transversePressureAngle": quantity("angle", "rad"),
             "pinionPitchDiameter": quantity("length", "m"),
-            "gearPitchDiameter": quantity("length", "m"),
+            "gearPitchDiameter": quantity("length", "m", required=False),
             "pinionBaseDiameter": quantity("length", "m"),
-            "gearBaseDiameter": quantity("length", "m"),
+            "gearBaseDiameter": quantity("length", "m", required=False),
             "addendum": quantity("length", "m"),
             "dedendum": quantity("length", "m"),
             "pinionTipDiameter": quantity("length", "m"),
-            "gearTipDiameter": quantity("length", "m"),
+            "gearTipDiameter": quantity("length", "m", required=False),
             "pinionRootDiameter": quantity("length", "m"),
-            "gearRootDiameter": quantity("length", "m"),
-            "centreDistance": quantity("length", "m"),
+            "gearRootDiameter": quantity("length", "m", required=False),
+            "centreDistance": quantity("length", "m", required=False),
             "normalPitch": quantity("length", "m"),
             "transversePitch": quantity("length", "m"),
             "axialPitch": quantity("length", "m"),
             "pinionVirtualTeeth": quantity("count", "1"),
-            "gearVirtualTeeth": quantity("count", "1"),
-            "gearRatio": quantity("ratio", "1"),
+            "gearVirtualTeeth": quantity("count", "1", required=False),
+            "gearRatio": quantity("ratio", "1", required=False),
         },
         "calculate": _helical,
     }
@@ -480,10 +487,13 @@ def _forces(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     fa = ft * math.tan(beta)
     fn = ft / (math.cos(alpha_n) * math.cos(beta))
     velocity = speed * d / 2
-    outputs = {
-        "torque": out("torque", torque, "N·m"),
-        "power": out("power", power, "kW"),
-        "pitchLineVelocity": out("speed", velocity, "m/s"),
+    outputs = {"torque": out("torque", torque, "N·m")}
+    # Power and pitch-line velocity need a speed; without one they are left out, not 0.
+    if speed > 0 or power > 0:
+        outputs["power"] = out("power", power, "kW")
+    if speed > 0:
+        outputs["pitchLineVelocity"] = out("speed", velocity, "m/s")
+    outputs |= {
         "transversePressureAngle": out("angle", alpha_t, "deg"),
         "tangentialForce": out("force", ft, "N"),
         "radialForce": out("force", fr, "N"),
@@ -535,23 +545,23 @@ register_formula(
         "assumptions": [
             "The whole load acts at the pitch point, in the mid-plane of the face; friction and power loss in the mesh are ignored, so both gears carry the same forces with opposite signs.",
             "Spur gear: leave helixAngle at 0, then the axial force is 0 and normalPressureAngle is simply the pressure angle. Helical gear: give the helix angle and the normal pressure angle (default 20°); pitchDiameter is the transverse pitch diameter z·mn/cos β (from gear.helical-geometry.v1).",
-            "Give torque, or power together with angularSpeed; with torque and angularSpeed both given the power is also reported. Without a speed the pitch-line velocity and power are reported as 0.",
+            "Give torque, or power together with angularSpeed; with torque and angularSpeed both given the power is also reported. Without a speed the pitch-line velocity and power are left out.",
             "Direction of the axial force depends on the hand of the helix and the sense of rotation; check it on a sketch before choosing which bearing takes the thrust.",
             "For bevel gears use gear.straight-bevel-geometry.v1; for worm gears use gear.worm-geometry-efficiency.v1.",
         ],
         "contract": contract(),
         "inputs": {
             "pitchDiameter": quantity("length", "m"),
-            "torque": optional_quantity("torque", "N·m", 0),
-            "power": optional_quantity("power", "W", 0),
-            "angularSpeed": optional_quantity("angularSpeed", "rad/s", 0),
+            "torque": quantity("torque", "N·m", required=False),
+            "power": quantity("power", "W", required=False),
+            "angularSpeed": quantity("angularSpeed", "rad/s", required=False),
             "normalPressureAngle": optional_quantity("angle", "rad", _deg(20)),
             "helixAngle": optional_quantity("angle", "rad", 0),
         },
         "outputs": {
             "torque": quantity("torque", "N·m"),
-            "power": quantity("power", "W"),
-            "pitchLineVelocity": quantity("speed", "m/s"),
+            "power": quantity("power", "W", required=False),
+            "pitchLineVelocity": quantity("speed", "m/s", required=False),
             "transversePressureAngle": quantity("angle", "rad"),
             "tangentialForce": quantity("force", "N"),
             "radialForce": quantity("force", "N"),
@@ -857,19 +867,24 @@ def _train(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
         "overallRatio": out("ratio", ratio, "1"),
         "stageCount": out("count", len(stages), "1"),
         "overallEfficiency": out("ratio", overall_eff, "1"),
-        "outputSpeed": out("angularSpeed", speed / ratio, "r/min"),
-        "outputTorque": out("torque", torque * ratio * overall_eff, "N·m"),
-        "outputRotation": text_value(sense),
     }
     steps = [
         step(f"stage{i}Ratio", f"i{i} = {driven}/{driver}", "ratio", driven / driver, "1")
         for i, (driver, driven) in enumerate(stages, 1)
     ]
-    steps += [
-        step("overallRatio", "i = Π z_driven/z_driver", "ratio", ratio, "1"),
-        step("outputSpeed", "n_out = n_in/i", "angularSpeed", speed / ratio, "r/min"),
-        step("outputTorque", "T_out = T_in·i·η^k", "torque", torque * ratio * overall_eff, "N·m"),
-    ]
+    steps.append(step("overallRatio", "i = Π z_driven/z_driver", "ratio", ratio, "1"))
+    # The output speed and torque only for an input speed or torque that was given.
+    if inputs.get("inputSpeed") is not None:
+        outputs["outputSpeed"] = out("angularSpeed", speed / ratio, "r/min")
+        steps.append(step("outputSpeed", "n_out = n_in/i", "angularSpeed", speed / ratio, "r/min"))
+    if inputs.get("inputTorque") is not None:
+        outputs["outputTorque"] = out("torque", torque * ratio * overall_eff, "N·m")
+        steps.append(
+            step(
+                "outputTorque", "T_out = T_in·i·η^k", "torque", torque * ratio * overall_eff, "N·m"
+            )
+        )
+    outputs["outputRotation"] = text_value(sense)
     trace = " × ".join(f"{driven}/{driver}" for driver, driven in stages) + f" = {ratio:.6g}"
     return result(outputs, steps, trace)
 
@@ -904,7 +919,7 @@ register_formula(
             "Each stage is one external mesh between a driver and a driven gear; in a compound train the driven gear of one stage and the driver of the next share a shaft. Fill stages in order; leave unused stages at 0.",
             "An idler gear does not change the ratio (its teeth cancel), so leave it out of the teeth, but each idler reverses the output rotation again. Internal (ring) gears keep the sense of rotation. Planetary trains are not covered.",
             "stageEfficiency (default 1) is applied once per stage; take it from the gear supplier or a handbook.",
-            "inputSpeed and inputTorque are optional (default 0). For reflected inertia and motor-side torque with a known ratio, chain to gearbox.kinematics.v1.",
+            "inputSpeed and inputTorque are optional; outputSpeed and outputTorque are given only for the one that was given. For reflected inertia and motor-side torque with a known ratio, chain to gearbox.kinematics.v1.",
         ],
         "contract": contract(),
         "inputs": {
@@ -914,16 +929,16 @@ register_formula(
             "stage2DrivenTeeth": optional_quantity("count", "1", 0),
             "stage3DriverTeeth": optional_quantity("count", "1", 0),
             "stage3DrivenTeeth": optional_quantity("count", "1", 0),
-            "inputSpeed": optional_quantity("angularSpeed", "rad/s", 0),
-            "inputTorque": optional_quantity("torque", "N·m", 0),
+            "inputSpeed": quantity("angularSpeed", "rad/s", required=False),
+            "inputTorque": quantity("torque", "N·m", required=False),
             "stageEfficiency": optional_quantity("ratio", "1", 1),
         },
         "outputs": {
             "overallRatio": quantity("ratio", "1"),
             "stageCount": quantity("count", "1"),
             "overallEfficiency": quantity("ratio", "1"),
-            "outputSpeed": quantity("angularSpeed", "rad/s"),
-            "outputTorque": quantity("torque", "N·m"),
+            "outputSpeed": quantity("angularSpeed", "rad/s", required=False),
+            "outputTorque": quantity("torque", "N·m", required=False),
             "outputRotation": text_output(),
         },
         "calculate": _train,
@@ -1007,11 +1022,12 @@ def _worm(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
         step("efficiency", "η = (cos αn − μ tan γ)/(cos αn + μ cot γ)", "ratio", eff, "1"),
         step("selfLockingFrictionLimit", "μ ≥ cos αn·tan γ", "ratio", limit, "1"),
     ]
-    if d1 is not None:
+    has_speed = inputs.get("wormSpeed") is not None
+    if d1 is not None and has_speed:
         sliding = speed * d1 / 2 / math.cos(gamma)
         outputs["slidingVelocity"] = out("speed", sliding, "m/s")
         steps.append(step("slidingVelocity", "Vs = ω₁·d₁/(2 cos γ)", "speed", sliding, "m/s"))
-    if z1 is not None and z2 is not None:
+    if z1 is not None and z2 is not None and has_speed:
         outputs["wheelSpeed"] = out("angularSpeed", speed * z1 / z2, "r/min")
     if has_diameter:
         trace = (
@@ -1057,7 +1073,7 @@ register_formula(
             "pressureAngle (default 20°) is the normal pressure angle; set pressureAnglePlane to axial if the given angle is in the axial plane, and it is converted with tan αn = tan αx·cos γ.",
             "Efficiency is that of the mesh only with the worm driving; bearing, seal and churning losses lower the overall value. The friction coefficient depends on the sliding velocity and materials (about 0.024 at 7.8 m/s for a case-hardened steel worm on a phosphor-bronze wheel in NPTEL's worked example); read it from a friction chart at slidingVelocity.",
             "Self-locking means the wheel cannot drive the worm under static friction. Vibration or a lower running friction can still let a nominally self-locking drive creep, so do not rely on it alone as a brake for hoisting or safety loads.",
-            "wormSpeed is optional (default 0); with it the sliding velocity and the wheel speed are reported. Wheel strength and thermal rating are not checked.",
+            "wormSpeed is optional; with it the sliding velocity and the wheel speed are reported, without it they are left out. Wheel strength and thermal rating are not checked.",
             "Give exactly one of wormPitchDiameter or leadAngle. With wormPitchDiameter, axialModule and wormStarts are needed to find the lead angle. With leadAngle, efficiency and self-locking need only it and frictionCoefficient; axialModule and wormStarts add the lead and the worm pitch diameter d₁ = L/(π·tan γ), and wheelTeeth adds the wheel diameter, ratio, centre distance and wheel speed.",
         ],
         "contract": contract(),
@@ -1072,7 +1088,7 @@ register_formula(
             "pressureAnglePlane": choice(
                 ["normal", "axial"], required=False, default={"kind": "literal", "value": "normal"}
             ),
-            "wormSpeed": optional_quantity("angularSpeed", "rad/s", 0),
+            "wormSpeed": quantity("angularSpeed", "rad/s", required=False),
         },
         "outputs": {
             "wheelPitchDiameter": quantity("length", "m", required=False),
