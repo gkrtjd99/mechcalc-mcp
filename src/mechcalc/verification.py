@@ -1488,6 +1488,8 @@ _RECORDS: dict[str, dict[str, Any]] = {
             "Does not model velocity-dependent friction or flexible-body dynamics",
         ],
         "goldenTests": [
+            "test_linear_axis_constant_speed_horizontal",
+            "test_linear_axis_with_acceleration_and_incline",
             "linear-axis-force-separation",
             "test_linear_axis_forces_from_speed_and_time_on_a_vertical_axis",
         ],
@@ -2164,6 +2166,8 @@ _RECORDS: dict[str, dict[str, Any]] = {
             "Drive losses and bus sharing require manufacturer-specific release checks",
         ],
         "goldenTests": [
+            "test_regeneration_released_energy_to_standstill",
+            "test_regeneration_with_efficiency",
             "regen-horizontal",
             "regen-descending",
             "test_defaults_for_gear_ratio_gravity_settling_and_vertical_move",
@@ -2262,6 +2266,8 @@ _RECORDS: dict[str, dict[str, Any]] = {
             "Belt sag, rolling-element losses, startup breakaway, and distributed dynamics require catalog or measured corrections",
         ],
         "goldenTests": [
+            "test_conveyor_constant_speed_horizontal",
+            "test_conveyor_with_acceleration_and_incline",
             "test_conveyor_acceleration_from_speed_and_time",
         ],
     },
@@ -2450,6 +2456,8 @@ _RECORDS: dict[str, dict[str, Any]] = {
             "Do not use it for a release or procurement decision",
         ],
         "goldenTests": [
+            "test_torque_envelope_one_torque",
+            "test_torque_envelope_both_torques",
             "servo-estimated-torque-envelope",
         ],
     },
@@ -2646,6 +2654,8 @@ _RECORDS: dict[str, dict[str, Any]] = {
             "Does not predict starting current, unbalance, harmonics, protective-device ratings, or cable sizing",
         ],
         "goldenTests": [
+            "test_motor_input_power_without_power_factor",
+            "test_motor_current_with_power_factor",
             "electrical-three-phase-motor-load",
             "test_side_outputs_left_out_elsewhere",
         ],
@@ -2840,6 +2850,8 @@ _RECORDS: dict[str, dict[str, Any]] = {
             "Flexible dynamics, breakaway friction, and thermal duty derating are not included",
         ],
         "goldenTests": [
+            "test_inverse_payload_constant_speed_horizontal",
+            "test_inverse_payload_accelerating",
             "ballscrew-inverse-payload",
             "inverse-no-double-count",
             "test_inverse_payload_vertical_direct_drive_from_speed_and_time",

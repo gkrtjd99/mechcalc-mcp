@@ -620,7 +620,9 @@ def _lewis_y(teeth: float) -> float:
 
 
 def _lewis(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
-    ft = read(inputs, "tangentialForce", "force")
+    # Without the tangential load the tooth's capacity at the allowable stress is the answer.
+    has_force = inputs.get("tangentialForce") is not None
+    ft = read(inputs, "tangentialForce", "force") if has_force else None
     b = read(inputs, "faceWidth", "length")
     m = read(inputs, "module", "length")
     y_given = read_optional(inputs, "lewisFormFactor", "ratio", 0.0)
@@ -642,6 +644,28 @@ def _lewis(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
         raise num.InputRangeError("Give lewisFormFactor, or teeth to read it from Table 14-2.")
     constant, root = BARTH[profile]
     kv = (constant + (math.sqrt(velocity) if root else velocity)) / constant
+    if ft is None:
+        if allowable <= 0:
+            raise num.InputRangeError(
+                "Give tangentialForce for the bending stress, or allowableStress for the "
+                "allowable tangential force."
+            )
+        capacity = allowable * b * m * form / kv
+        outputs = {
+            "lewisFormFactor": out("ratio", form, "1"),
+            "velocityFactor": out("ratio", kv, "1"),
+            "allowableTangentialForce": out("force", capacity, "N"),
+        }
+        steps = [
+            step("lewisFormFactor", "Y (given or Table 14-2)", "ratio", form, "1"),
+            step("velocityFactor", f"Kv, Barth/AGMA {profile} profile", "ratio", kv, "1"),
+            step("allowableTangentialForce", "Wt = σ_allow·b·m·Y/Kv", "force", capacity, "N"),
+        ]
+        trace = (
+            f"Wt = {shown('stress', allowable, 'MPa')}·{shown('length', b, 'mm')}·"
+            f"{shown('length', m, 'mm')}·{form:.4g}/{kv:.4g} = {shown('force', capacity, 'N')}"
+        )
+        return result(outputs, steps, trace)
     stress = kv * ft / (b * m * form)
     outputs = {
         "lewisFormFactor": out("ratio", form, "1"),
@@ -696,10 +720,11 @@ register_formula(
             "toothProfile picks the velocity factor: cast (cast iron, cast profile), cut (cut or milled, default), hobbed (hobbed or shaped) or shaved (shaved or ground). pitchLineVelocity defaults to 0, giving Kv = 1 (static).",
             "allowableStress is optional, for example yield strength divided by a design factor or a corrected endurance limit (fatigue.endurance-limit.v1). Overload, load-distribution, size, rim and life factors of AGMA 2001 are not included.",
             "Get tangentialForce and pitchLineVelocity from gear.tooth-forces.v1.",
+            "tangentialForce is optional when allowableStress is given: without it only the allowable tangential force (with Y and Kv) is given, and bendingStress and safetyFactor, which need the load, are left out.",
         ],
         "contract": contract(),
         "inputs": {
-            "tangentialForce": quantity("force", "N"),
+            "tangentialForce": quantity("force", "N", required=False),
             "faceWidth": quantity("length", "m"),
             "module": quantity("length", "m"),
             "lewisFormFactor": optional_quantity("ratio", "1", 0),
@@ -713,7 +738,7 @@ register_formula(
         "outputs": {
             "lewisFormFactor": quantity("ratio", "1"),
             "velocityFactor": quantity("ratio", "1"),
-            "bendingStress": quantity("stress", "Pa"),
+            "bendingStress": quantity("stress", "Pa", required=False),
             "safetyFactor": quantity("ratio", "1", required=False),
             "allowableTangentialForce": quantity("force", "N", required=False),
         },
@@ -958,7 +983,10 @@ def _worm(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     z2 = _teeth(inputs, "wheelTeeth", 10) if inputs.get("wheelTeeth") is not None else None
     angle = _pressure_angle(inputs, "pressureAngle")
     plane = read_choice(inputs, "pressureAnglePlane", ["normal", "axial"])
-    mu = read(inputs, "frictionCoefficient", "ratio", minimum="non-negative")
+    # The friction coefficient feeds only the efficiency and the self-locking verdict; the
+    # geometry and the sliding velocity (to read μ from a chart) need none.
+    has_mu = inputs.get("frictionCoefficient") is not None
+    mu = read(inputs, "frictionCoefficient", "ratio", minimum="non-negative") if has_mu else 0.0
     speed = read_optional(inputs, "wormSpeed", "angularSpeed", 0.0)
     if mu >= 0.5:
         raise num.InputRangeError("frictionCoefficient must be at least 0 and below 0.5.")
@@ -1014,14 +1042,19 @@ def _worm(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     outputs["normalPressureAngle"] = out("angle", alpha_n, "deg")
     if z1 is not None and z2 is not None:
         outputs["gearRatio"] = out("ratio", z2 / z1, "1")
-    outputs["efficiency"] = out("ratio", eff, "1")
+    if has_mu:
+        outputs["efficiency"] = out("ratio", eff, "1")
     outputs["selfLockingFrictionLimit"] = out("ratio", limit, "1")
-    outputs["selfLocking"] = text_value(locking)
-    steps += [
-        step("normalPressureAngle", "αn = atan(tan αx·cos γ) if axial", "angle", alpha_n, "deg"),
-        step("efficiency", "η = (cos αn − μ tan γ)/(cos αn + μ cot γ)", "ratio", eff, "1"),
-        step("selfLockingFrictionLimit", "μ ≥ cos αn·tan γ", "ratio", limit, "1"),
-    ]
+    if has_mu:
+        outputs["selfLocking"] = text_value(locking)
+    steps.append(
+        step("normalPressureAngle", "αn = atan(tan αx·cos γ) if axial", "angle", alpha_n, "deg")
+    )
+    if has_mu:
+        steps.append(
+            step("efficiency", "η = (cos αn − μ tan γ)/(cos αn + μ cot γ)", "ratio", eff, "1")
+        )
+    steps.append(step("selfLockingFrictionLimit", "μ ≥ cos αn·tan γ", "ratio", limit, "1"))
     has_speed = inputs.get("wormSpeed") is not None
     if d1 is not None and has_speed:
         sliding = speed * d1 / 2 / math.cos(gamma)
@@ -1029,13 +1062,18 @@ def _worm(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
         steps.append(step("slidingVelocity", "Vs = ω₁·d₁/(2 cos γ)", "speed", sliding, "m/s"))
     if z1 is not None and z2 is not None and has_speed:
         outputs["wheelSpeed"] = out("angularSpeed", speed * z1 / z2, "r/min")
+    tail = (
+        f"; η = {eff:.4g}; self-locking: {locking}"
+        if has_mu
+        else f"; self-locking if μ ≥ {limit:.4g}"
+    )
     if has_diameter:
         trace = (
             f"γ = atan({shown('length', lead, 'mm')}/(π·{shown('length', d1, 'mm')})) = "
-            f"{shown('angle', gamma, 'deg')}; η = {eff:.4g}; self-locking: {locking}"
+            f"{shown('angle', gamma, 'deg')}{tail}"
         )
     else:
-        trace = f"γ = {shown('angle', gamma, 'deg')}; η = {eff:.4g}; self-locking: {locking}"
+        trace = f"γ = {shown('angle', gamma, 'deg')}{tail}"
     return result(outputs, steps, trace)
 
 
@@ -1075,6 +1113,7 @@ register_formula(
             "Self-locking means the wheel cannot drive the worm under static friction. Vibration or a lower running friction can still let a nominally self-locking drive creep, so do not rely on it alone as a brake for hoisting or safety loads.",
             "wormSpeed is optional; with it the sliding velocity and the wheel speed are reported, without it they are left out. Wheel strength and thermal rating are not checked.",
             "Give exactly one of wormPitchDiameter or leadAngle. With wormPitchDiameter, axialModule and wormStarts are needed to find the lead angle. With leadAngle, efficiency and self-locking need only it and frictionCoefficient; axialModule and wormStarts add the lead and the worm pitch diameter d₁ = L/(π·tan γ), and wheelTeeth adds the wheel diameter, ratio, centre distance and wheel speed.",
+            "frictionCoefficient is optional: without it the geometry, selfLockingFrictionLimit and slidingVelocity are given (to read μ from a chart), and efficiency and selfLocking, which need μ, are left out.",
         ],
         "contract": contract(),
         "inputs": {
@@ -1083,7 +1122,7 @@ register_formula(
             "wheelTeeth": quantity("count", "1", required=False),
             "wormPitchDiameter": quantity("length", "m", required=False),
             "leadAngle": quantity("angle", "rad", required=False),
-            "frictionCoefficient": quantity("ratio", "1"),
+            "frictionCoefficient": quantity("ratio", "1", required=False),
             "pressureAngle": optional_quantity("angle", "rad", _deg(20)),
             "pressureAnglePlane": choice(
                 ["normal", "axial"], required=False, default={"kind": "literal", "value": "normal"}
@@ -1099,9 +1138,9 @@ register_formula(
             "leadAngle": quantity("angle", "rad"),
             "normalPressureAngle": quantity("angle", "rad"),
             "gearRatio": quantity("ratio", "1", required=False),
-            "efficiency": quantity("ratio", "1"),
+            "efficiency": quantity("ratio", "1", required=False),
             "selfLockingFrictionLimit": quantity("ratio", "1"),
-            "selfLocking": text_output(),
+            "selfLocking": {**text_output(), "required": False},
             "slidingVelocity": quantity("speed", "m/s", required=False),
             "wheelSpeed": quantity("angularSpeed", "rad/s", required=False),
         },

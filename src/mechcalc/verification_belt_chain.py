@@ -185,6 +185,10 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Centrifugal tension, impact at engagement and wear life are not included",
             "The rated load and service factor come from the chain maker or handbook",
         ],
-        "goldenTests": ["test_khurmi_chain_load_and_safety"],
+        "goldenTests": [
+            "test_chain_pull_without_rating",
+            "test_chain_safety_with_rating",
+            "test_khurmi_chain_load_and_safety",
+        ],
     },
 }

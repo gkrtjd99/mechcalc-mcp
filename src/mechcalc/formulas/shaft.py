@@ -113,23 +113,29 @@ register_formula(
 
 
 def _angle_of_twist(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
-    torque = abs(read(inputs, "torque", "torque", minimum="any"))
+    # Without the torque the torsional stiffness is the answer.
+    has_torque = inputs.get("torque") is not None
+    torque = abs(read(inputs, "torque", "torque", minimum="any")) if has_torque else None
     length = read(inputs, "length", "length")
     shear_modulus = read(inputs, "shearModulus", "stress")
     outer = read(inputs, "diameter", "length")
     inner = _bore(inputs, outer)
     polar = math.pi * (outer**4 - inner**4) / 32
     stiffness = shear_modulus * polar / length
+    steps = [
+        step("polarMoment", "π(D⁴−d⁴)/32", "secondMoment", polar, "mm⁴"),
+        step("torsionalStiffness", "G·J/L", "torsionalStiffness", stiffness, "N·m/rad"),
+    ]
+    if torque is None:
+        outputs = {"torsionalStiffness": out("torsionalStiffness", stiffness, "N·m/rad")}
+        trace = f"k = G·J/L = {shown('torsionalStiffness', stiffness, 'N·m/rad')}"
+        return result(outputs, steps, trace)
     angle = torque / stiffness
     outputs = {
         "twistAngle": out("angle", angle, "deg"),
         "torsionalStiffness": out("torsionalStiffness", stiffness, "N·m/rad"),
     }
-    steps = [
-        step("polarMoment", "π(D⁴−d⁴)/32", "secondMoment", polar, "mm⁴"),
-        step("torsionalStiffness", "G·J/L", "torsionalStiffness", stiffness, "N·m/rad"),
-        step("twistAngle", "T·L/(G·J)", "angle", angle, "deg"),
-    ]
+    steps.append(step("twistAngle", "T·L/(G·J)", "angle", angle, "deg"))
     trace = f"θ = T·L/(G·J) = {shown('angle', angle, 'deg')}"
     return result(outputs, steps, trace)
 
@@ -147,17 +153,18 @@ register_formula(
         "assumptions": [
             "Uniform round section over the length L and constant torque along it; for stepped shafts add the twist of each step.",
             "shearModulus G is about 79 GPa for steel and 26 GPa for aluminium alloys; innerDiameter is 0 for a solid shaft.",
+            "torque is optional: without it only torsionalStiffness, which does not depend on the torque, is given, and twistAngle is left out.",
         ],
         "contract": contract(),
         "inputs": {
-            "torque": quantity("torque", "N·m"),
+            "torque": quantity("torque", "N·m", required=False),
             "length": quantity("length", "m"),
             "shearModulus": quantity("stress", "Pa"),
             "diameter": quantity("length", "m"),
             "innerDiameter": optional_quantity("length", "m", 0),
         },
         "outputs": {
-            "twistAngle": quantity("angle", "rad"),
+            "twistAngle": quantity("angle", "rad", required=False),
             "torsionalStiffness": quantity("torsionalStiffness", "N·m/rad"),
         },
         "calculate": _angle_of_twist,

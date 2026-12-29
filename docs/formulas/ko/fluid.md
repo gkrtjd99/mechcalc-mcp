@@ -13,23 +13,30 @@
 - [원형관 난류 가열 Dittus–Boelter 누셀트 수](#fluiddittus-boelter-heating-nusseltv1)
 - [완전 충만 직사각 유로의 수력반경](#fluidfull-rectangular-duct-hydraulic-radiusv1)
 - [완전 발달 원형관 층류의 일정 벽온 누셀트 수](#fluidfully-developed-laminar-constant-wall-nusseltv1)
+- [대수평균온도차와 열교환기 전열면적 (A = Q/(U·F·LMTD))](#fluidheat-exchanger-lmtdv1)
 - [수력직경과 동점도를 이용한 Reynolds 수](#fluidhydraulic-diameter-reynolds-kinematicv1)
 - [이상기체의 밀도](#fluidideal-gas-density-from-molar-massv1)
 - [완전기체 이상 노즐의 초크 질량유량](#fluidideal-isentropic-choked-mass-flowv1)
 - [원형관 층류 Darcy 마찰계수](#fluidlaminar-circular-pipe-darcy-factorv1)
 - [원형관 층류 열적 입구 길이 근사](#fluidlaminar-circular-pipe-thermal-entry-lengthv1)
 - [실제 체적유량에서 질량유량](#fluidmass-flow-from-actual-volume-flowv1)
+- [유효흡입양정 NPSHa (흡입측 조건으로부터)](#fluidnpsh-availablev1)
 - [기준 시험점의 오리피스 미국식 Cv 수치](#fluidorifice-us-cv-referencev1)
+- [총괄 열전달 (Q = U·A·ΔT)](#fluidoverall-heat-transferv1)
 - [Prandtl 수](#fluidprandtl-numberv1)
+- [펌프 상사법칙: 회전수·임펠러 지름 변화의 유량·양정·동력](#fluidpump-affinityv1)
 - [펌프 수동력·축동력·모터 입력 (P = ρgQH/η)](#fluidpump-powerv1)
+- [펌프 비속도와 흡입 비속도 (Ns = N·√Q/H^0.75)](#fluidpump-specific-speedv1)
 - [순수 물질의 평형 포화 증기 부피분율](#fluidpure-substance-saturated-vapor-fractionv1)
 - [냉각 유체 유량 (공기·액체): 열부하를 빼낼 체적·질량유량](#fluidsensible-cooling-airflowv1)
 - [유체가 얻는 현열 전달률 (공기·액체)](#fluidsensible-heat-to-fluidv1)
 - [단일 원형 오리피스의 비압축성 유량](#fluidsingle-orifice-incompressible-flowv1)
 - [원형관 난류 Colebrook Darcy 마찰계수](#fluidturbulent-circular-pipe-colebrook-darcy-factorv1)
 - [미국식 Cv 기준 비초크 액체 유량](#fluidus-liquid-cv-unchoked-flowv1)
+- [평판·복합벽·원통벽 열전도 (Q = ΔT/ΣR)](#fluidwall-conductionv1)
 - [물·공기 물성치: 온도별 밀도·점도·비열 (1 atm)](#fluidwater-air-propertiesv1)
 - [0.1 MPa 안정 액체 물의 동적 점도](#fluidwater-dynamic-viscosity-0p1mpav1)
+- [수격 작용: 압력파 속도와 급폐쇄 서지압 (Δp = ρ·a·V)](#fluidwater-hammer-surgev1)
 
 <a id="fluidactual-volume-flow-from-mass-flowv1"></a>
 ### 질량유량에서 실제 체적유량 (Actual volumetric flow rate from mass flow rate)
@@ -659,6 +666,85 @@ Nu_D=3.66
 
 </details>
 
+<a id="fluidheat-exchanger-lmtdv1"></a>
+### 대수평균온도차와 열교환기 전열면적 (A = Q/(U·F·LMTD)) (Log-mean temperature difference and heat exchanger area)
+
+`fluid.heat-exchanger-lmtd.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+대향류 또는 병류 열교환기의 큰 쪽과 작은 쪽 끝단 온도차로 대수평균온도차 LMTD = (G - L)/ln(G/L)을 구하고, 다중 패스 보정계수 F를 읽는 데 쓰는 P, R 값도 냅니다. 총괄 계수 U를 주면 열부하에 필요한 면적 A = Q/(U·F·LMTD), 또는 주어진 면적이 전달하는 열부하를 구합니다.
+
+```math
+\mathrm{LMTD}=\frac{G-L}{\ln(G/L)},\quad A=\frac{Q}{U\,F\,\mathrm{LMTD}},\quad P=\frac{t_2-t_1}{T_1-t_1},\quad R=\frac{T_1-T_2}{t_2-t_1}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `flowArrangement` | 텍스트 | – | 필수 | `counterflow`, `parallel-flow` |
+| `hotInletTemperature` | 온도 | K | 필수 |  |
+| `hotOutletTemperature` | 온도 | K | 필수 |  |
+| `coldInletTemperature` | 온도 | K | 필수 |  |
+| `coldOutletTemperature` | 온도 | K | 필수 |  |
+| `correctionFactor` | 비율 | – | 선택 |  |
+| `overallHeatTransferCoefficient` | 열전달계수 | W/(m²·K) | 선택 |  |
+| `heatDuty` | 동력 | W | 선택 |  |
+| `heatTransferArea` | 면적 | m² | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `greaterTerminalDifference` | 온도차 | K |
+| `lesserTerminalDifference` | 온도차 | K |
+| `logMeanTemperatureDifference` | 온도차 | K |
+| `effectivenessParameterP` | 비율 | – |
+| `capacityRatioR` | 비율 | – |
+| `correctedMeanTemperatureDifference` | 온도차 | K |
+| `requiredHeatTransferArea` | 면적 | m² |
+| `heatDutyFromArea` | 동력 | W |
+
+**가정**
+
+- 정상 유동, U와 비열은 일정하고 주위로 잃는 열은 없다고 봅니다. 일정 온도로 응축·비등하는 유체는 입구와 출구 온도를 같게 주세요.
+- flowArrangement 'counterflow'는 끝단 온도차를 서로 반대쪽 끝에서(T_hot,in - t_cold,out와 T_hot,out - t_cold,in), 'parallel-flow'는 같은 쪽 끝에서(T_hot,in - t_cold,in와 T_hot,out - t_cold,out) 잡습니다. 둘 다 0보다 커야 합니다.
+- correctionFactor F(0~1)는 다중 패스 셸앤튜브나 직교류 열교환기용으로, P와 R로 선도에서 읽습니다. 주지 않으면 F = 1이며, 이는 단일 패스 대향류나 병류에서만 정확합니다.
+- overallHeatTransferCoefficient와 함께 heatDuty를 주면 필요한 면적을, heatTransferArea를 주면 그 면적이 전달하는 열부하를 구합니다. 열부하 자체는 어느 한쪽 유체의 w·c·Δt입니다(fluid.sensible-heat-to-fluid.v1).
+
+**적용 조건**
+
+- U와 비열이 일정한 두 유체 열교환기
+- 단일 패스 병류나 대향류, 그 밖의 배열은 보정계수 F와 함께
+
+**한계**
+
+- 다중 패스·직교류 열교환기의 F는 선도에서 읽어 주어야 합니다
+- 한쪽에서 부분 응축이나 부분 증발이 일어나면 LMTD가 부정확해집니다
+
+**근거**
+
+- 같은 쪽 끝(병류) 또는 반대쪽 끝(대향류)에서 잡은 큰 끝단 온도차와 작은 끝단 온도차의 대수평균 (G - L)/ln(G/L)에 다중 패스 보정계수 F를 곱하고, 면적은 A = Q/(U·F·LMTD)입니다. Hicks의 병류 오일 가열기(382 °F 증기, 오일 60→120 °F, U = 25, 1,350,000 Btu/h: LMTD 291 °F(책은 290으로 반올림), 면적 185.6 ft²(책은 반올림한 LMTD로 186.4 ft²))와 대향류 예제(끝단 온도차 150 °F와 70 °F: 105 °F, P = 0.65, R = 0.385, F = 0.90일 때 94.5 °F)를 재현합니다.
+- `SRC-HICKS-MEC-2006-01`: T. G. Hicks, Handbook of Mechanical Engineering Calculations, 2판, McGraw-Hill, 2006, 'Shell-and-tube heat exchanger size' 절, 11.4-11.6쪽 (Q = w·c·Δt, LMTD, A = Q/(U·LMTD))
+- `SRC-HICKS-MEC-2006-01`: T. G. Hicks, Handbook of Mechanical Engineering Calculations, 2판, McGraw-Hill, 2006, 'Heat-exchanger actual temperature difference' 절, 11.6-11.7쪽 (P, R과 보정계수 F)
+- 기준 테스트: `test_lmtd_parallel_flow_heater_book_example`, `test_lmtd_counterflow_with_correction_book_example`, `test_lmtd_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fluid.heat-exchanger-lmtd.v1",
+  "inputs": {
+    "flowArrangement": "counterflow | parallel-flow",
+    "hotInletTemperature": "? K",
+    "hotOutletTemperature": "? K",
+    "coldInletTemperature": "? K",
+    "coldOutletTemperature": "? K",
+    "correctionFactor": "?  (optional)",
+    "overallHeatTransferCoefficient": "? W/(m²·K)  (optional)",
+    "heatDuty": "? W  (optional)",
+    "heatTransferArea": "? m²  (optional)"
+  }
+}
+```
+
+</details>
+
 <a id="fluidhydraulic-diameter-reynolds-kinematicv1"></a>
 ### 수력직경과 동점도를 이용한 Reynolds 수 (Reynolds number from hydraulic diameter and kinematic viscosity)
 
@@ -993,6 +1079,78 @@ L_t\approx0.05Re_D Pr D
 
 </details>
 
+<a id="fluidnpsh-availablev1"></a>
+### 유효흡입양정 NPSHa (흡입측 조건으로부터) (Net positive suction head available from the suction conditions)
+
+`fluid.npsh-available.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+펌프 입구의 유효흡입양정 NPSHa = (p_surface - p_vapor)/(ρ·g) + z - h_loss를 구합니다. 액면에 걸리는 절대압력에 펌프 중심선 위 액면 높이의 정수두(흡상이면 음수)를 더하고, 흡입관 손실과 증기압을 빼며, 모두 펌프로 보내는 액체의 수두로 나타냅니다. NPSHr을 주면 여유와 NPSHa/NPSHr 비도 냅니다.
+
+```math
+\mathrm{NPSH_a}=\frac{p_s-p_v}{\rho g}+z-h_f
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `surfacePressure` | 압력 | Pa (absolute) | 필수 |  |
+| `vaporPressure` | 압력 | Pa (absolute) | 필수 |  |
+| `liquidDensity` | 밀도 | kg/m³ | 필수 |  |
+| `liquidLevelAbovePump` | 길이 | m | 필수 |  |
+| `suctionHeadLoss` | 길이 | m | 선택 |  |
+| `suctionPressureLoss` | 압력 | Pa (differential) | 선택 |  |
+| `npshRequired` | 길이 | m | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `surfacePressureHead` | 길이 | m |
+| `vaporPressureHead` | 길이 | m |
+| `suctionLossHead` | 길이 | m |
+| `npshAvailable` | 길이 | m |
+| `npshMargin` | 길이 | m |
+| `npshRatio` | 비율 | – |
+| `npshVerdict` | 텍스트 | – |
+
+**가정**
+
+- surfacePressure는 액면에 걸리는 절대압력(개방 탱크는 대기압, 밀폐 용기는 용기 압력)이고, vaporPressure는 물성표에서 읽은 펌핑 온도에서의 액체 절대 증기압입니다. 둘 다 절대압력입니다.
+- liquidLevelAbovePump는 펌프 중심선 위 액면의 높이로, 압입 흡입은 양수, 흡상은 음수입니다. 용기가 내려가는 가장 낮은 액면을 쓰세요.
+- 흡입관과 입구 손실은 suctionHeadLoss로 펌프로 보내는 액체의 수두로 주거나, suctionPressureLoss로 '12 kPa(d)' 같은 차압으로 주면 액체 밀도로 환산합니다. 찬물 기준 수주 단위(inH₂O, mH₂O)로 구한 손실은 핸드북처럼 압력으로 환산됩니다.
+- 입구의 속도수두와 녹아 있거나 섞인 기체는 포함하지 않습니다. NPSHa는 펌프의 NPSHr보다 여유 있게 커야 하며, 필요한 여유는 펌프와 용도에 따라 달라 여기서는 판정하지 않습니다.
+
+**적용 조건**
+
+- 개방 또는 밀폐 용기에서 액체를 빨아들이는 정상 흡입
+
+**한계**
+
+- 흡입 손실수두와 펌핑 온도에서의 증기압은 주어야 합니다
+- 펌프 입구의 속도수두와 녹아 있는 기체는 포함하지 않습니다
+
+**근거**
+
+- NPSHa = (p_surface - p_vapor)/(ρ·g) + z - h_loss로, 액면 압력에 정수두(흡상이면 음수)를 더하고 흡입 마찰수두와 증기압을 빼며, 모두 펌프로 보내는 액체의 수두입니다. 책의 핫웰 복수 펌프(절대 2.0 inHg, 펌프 위 10 ft, 찬물 기준 마찰 5 ft, 62.0 lb/ft³의 100 °F 물, 증기압 0.949 psia)를 재현합니다: 마찰 5.03 ft와 증기압 2.204 ft는 책과 같고, 액면 수두는 2.0 × 1.133 × 62.4/62.0 = 2.28 ft로 책에 인쇄된 2.24가 아니므로 NPSHa는 5.04 ft입니다(책 5.01).
+- `SRC-HICKS-MEC-2006-01`: T. G. Hicks, Handbook of Mechanical Engineering Calculations, 2판, McGraw-Hill, 2006, 'Net positive suction head for hot-liquid pumps' 절, 7.41쪽
+- 기준 테스트: `test_npsh_available_hot_well_book_example`, `test_npsh_available_lift_and_margin`, `test_npsh_available_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fluid.npsh-available.v1",
+  "inputs": {
+    "surfacePressure": "? kPa(a)",
+    "vaporPressure": "? kPa(a)",
+    "liquidDensity": "? kg/m³",
+    "liquidLevelAbovePump": "? mm",
+    "suctionHeadLoss": "? mm  (optional)",
+    "suctionPressureLoss": "? kPa(d)  (optional)",
+    "npshRequired": "? mm  (optional)"
+  }
+}
+```
+
+</details>
+
 <a id="fluidorifice-us-cv-referencev1"></a>
 ### 기준 시험점의 오리피스 미국식 Cv 수치 (Orifice US Cv value at the reference test point)
 
@@ -1053,6 +1211,66 @@ C_{v,\mathrm{US}}=\frac{C_{d,\mathrm{ref}}\pi d^2}{4(3.785411784\cdot10^{-3}/60)
 
 </details>
 
+<a id="fluidoverall-heat-transferv1"></a>
+### 총괄 열전달 (Q = U·A·ΔT) (Overall heat transmission Q = U·A·ΔT)
+
+`fluid.overall-heat-transfer.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+총괄 열전달계수로 면을 지나는 열류량 Q = U·A·ΔT를 구합니다. ΔT는 직접 주거나 고온·저온 온도로 줍니다.
+
+```math
+Q=U\,A\,\Delta T
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `overallHeatTransferCoefficient` | 열전달계수 | W/(m²·K) | 필수 |  |
+| `area` | 면적 | m² | 필수 |  |
+| `temperatureDifference` | 온도차 | K | 선택 |  |
+| `hotTemperature` | 온도 | K | 선택 |  |
+| `coldTemperature` | 온도 | K | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `temperatureDifferenceUsed` | 온도차 | K |
+| `heatFlow` | 동력 | W |
+
+**가정**
+
+- 정상 열류이며, U는 막, 층, 오염을 모두 포함한 면 전체의 총괄 계수입니다(fluid.wall-conduction.v1이 층으로부터 U를 구합니다).
+- temperatureDifference를 주거나, 양쪽의 hotTemperature와 coldTemperature를 주세요. 면을 따라 유체 온도가 바뀌는 열교환기에는 fluid.heat-exchanger-lmtd.v1의 대수평균온도차를 쓰세요.
+
+**적용 조건**
+
+- 총괄 계수 U를 아는 정상 열류
+
+**한계**
+
+- U에는 이미 그 면의 막, 층, 오염이 포함되어 있어야 합니다
+
+**근거**
+
+- 총괄 계수로 면을 지나는 열류량 Q = U·A·ΔT를 구합니다. Hicks의 이중 유리창 예제(U = 0.45 Btu/(h·ft²·°F), 928 ft², 70 °F)의 29,200 Btu/h를 재현합니다.
+- `SRC-HICKS-MEC-2006-01`: T. G. Hicks, Handbook of Mechanical Engineering Calculations, 2판, McGraw-Hill, 2006, 'Building or structure heat-loss determination' 절, 16.53-16.54쪽 (HL = U·A·Δt)
+- 기준 테스트: `test_overall_heat_transfer_window_book_example`, `test_overall_heat_transfer_from_temperatures_and_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fluid.overall-heat-transfer.v1",
+  "inputs": {
+    "overallHeatTransferCoefficient": "? W/(m²·K)",
+    "area": "? m²",
+    "temperatureDifference": "? K  (optional)",
+    "hotTemperature": "? K  (optional)",
+    "coldTemperature": "? K  (optional)"
+  }
+}
+```
+
+</details>
+
 <a id="fluidprandtl-numberv1"></a>
 ### Prandtl 수 (Prandtl number)
 
@@ -1101,6 +1319,83 @@ Pr=\frac{c_p\mu}{k}
     "specificHeat": "? J/(kg·K)",
     "dynamicViscosity": "? Pa·s",
     "thermalConductivity": "? W/(m·K)"
+  }
+}
+```
+
+</details>
+
+<a id="fluidpump-affinityv1"></a>
+### 펌프 상사법칙: 회전수·임펠러 지름 변화의 유량·양정·동력 (Pump affinity laws: flow, head and power at a new speed or impeller diameter)
+
+`fluid.pump-affinity.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+알고 있는 운전점 하나로부터 원심 펌프(또는 팬)의 새 회전수, 가공한 임펠러, 기하학적으로 상사한 크기에서의 유량, 양정, 동력, NPSHr을 구합니다: Q2 = Q1·Kd^a·Kn, H2 = H1·Kd²·Kn², P2 = P1·Kd^b·Kn³이며, Kn = N2/N1, Kd = D2/D1, 임펠러 가공은 a = 1, b = 3, 상사 펌프는 a = 3, b = 5입니다.
+
+```math
+Q_2=Q_1K_d^{a}K_n,\quad H_2=H_1K_d^2K_n^2,\quad P_2=P_1K_d^{b}K_n^3,\quad K_n=\frac{N_2}{N_1},\ K_d=\frac{D_2}{D_1}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `referenceSpeed` | 각속도 | rad/s | 선택 |  |
+| `newSpeed` | 각속도 | rad/s | 선택 |  |
+| `referenceImpellerDiameter` | 길이 | m | 선택 |  |
+| `newImpellerDiameter` | 길이 | m | 선택 |  |
+| `diameterLaw` | 텍스트 | – | 선택 | `impeller-trim`, `geometric-similarity` |
+| `referenceFlow` | 체적 유량 | m³/s | 선택 |  |
+| `referenceHead` | 길이 | m | 선택 |  |
+| `referencePower` | 동력 | W | 선택 |  |
+| `referenceNpshRequired` | 길이 | m | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `speedRatio` | 비율 | – |
+| `diameterRatio` | 비율 | – |
+| `newFlow` | 체적 유량 | m³/s |
+| `newHead` | 길이 | m |
+| `newPower` | 동력 | W |
+| `newNpshRequired` | 길이 | m |
+
+**가정**
+
+- 같은 액체이고 점성 영향은 무시할 만하며 두 점의 효율이 거의 같다고 봅니다. 환산한 점은 새 펌프 곡선 위의 대응점이며, 정압 양정이 있는 시스템 곡선 위의 운전점이 아닙니다.
+- 회전수 변경은 referenceSpeed와 newSpeed를, 지름 변경은 referenceImpellerDiameter와 newImpellerDiameter를 diameterLaw와 함께 주고, 둘 다 줄 수도 있습니다. referenceFlow, referenceHead, referencePower, referenceNpshRequired 중 준 값을 각각 환산합니다.
+- diameterLaw 'impeller-trim'은 같은 펌프의 임펠러를 깎은 경우입니다(Q ∝ D, H ∝ D², P ∝ D³). 근사식이며 비속도가 낮은 펌프의 작은 가공에 가장 잘 맞고, NPSHr은 예측하지 않습니다. 'geometric-similarity'는 모든 치수를 비례로 키우거나 줄인 펌프입니다(Q ∝ D³, H와 NPSHr ∝ D², P ∝ D⁵).
+- 동력은 Kn³을 씁니다. 핸드북의 일반식에는 Kn⁵로 인쇄되어 있지만, 책의 풀이 예제와 물리 법칙은 Kn³입니다.
+
+**적용 조건**
+
+- 같은 유체에서 효율이 거의 일정한 원심 펌프와 팬
+- 같은 펌프의 작은 임펠러 가공, 기하학적으로 상사한 펌프
+
+**한계**
+
+- 점성이 큰 액체, 큰 가공, 최고효율점에서 먼 운전점은 정확도가 떨어집니다
+- 시스템 곡선은 포함하지 않습니다. 새 운전점은 환산한 펌프 곡선만이 아니라 시스템 곡선 위에 놓입니다
+
+**근거**
+
+- 상사법칙: 회전수 변경은 Q ∝ N, H ∝ N², P ∝ N³, 같은 펌프의 임펠러 가공은 Q ∝ D, H ∝ D², P ∝ D³, 기하학적으로 상사한 펌프 사이는 Q ∝ Kd³·Kn, H와 NPSHr ∝ Kd²·Kn², P ∝ Kd⁵·Kn³입니다. 책은 일반식의 동력 법칙에 Kn⁵를 인쇄했지만, 책의 풀이 예제(6.9 hp, 51.8 hp)는 물리적 지수이기도 한 Kn³을 쓰므로 Kn³을 씁니다. 네 가지 풀이를 재현합니다: 1800→1200 rpm(2000 gpm, 88.9 ft, 51.8 hp), 12→10 in 가공(2500 gpm, 138.8 ft, 101.2 hp), 1750 rpm의 모형(250 gpm, 87.5 ft, NPSHr 2.5 ft, 6.9 hp), 1170 rpm의 20 in 원형(1155 gpm, 141.9 ft, 4.05 ft, 51.5 hp; 책은 Kd와 Kn을 1.905와 0.335로 반올림해 1158, 142.5, 4.06, 51.8).
+- `SRC-HICKS-MEC-2006-01`: T. G. Hicks, Handbook of Mechanical Engineering Calculations, 2판, McGraw-Hill, 2006, 'Similarity or affinity laws for centrifugal pumps' 절, 7.16-7.17쪽
+- `SRC-HICKS-MEC-2006-01`: T. G. Hicks, Handbook of Mechanical Engineering Calculations, 2판, McGraw-Hill, 2006, 'Similarity or affinity laws in centrifugal pump selection' 절, 7.17-7.18쪽
+- 기준 테스트: `test_pump_affinity_speed_and_trim_book_example`, `test_pump_affinity_geometric_similarity_book_example`, `test_pump_affinity_units_and_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fluid.pump-affinity.v1",
+  "inputs": {
+    "referenceSpeed": "? rpm  (optional)",
+    "newSpeed": "? rpm  (optional)",
+    "referenceImpellerDiameter": "? mm  (optional)",
+    "newImpellerDiameter": "? mm  (optional)",
+    "diameterLaw": "impeller-trim | geometric-similarity  (optional)",
+    "referenceFlow": "? L/min  (optional)",
+    "referenceHead": "? mm  (optional)",
+    "referencePower": "? W  (optional)",
+    "referenceNpshRequired": "? mm  (optional)"
   }
 }
 ```
@@ -1174,6 +1469,67 @@ P_h=\rho gQH=Q\,\Delta p,\quad P_s=\frac{P_h}{\eta_p},\quad P_m=\frac{P_s}{\eta_
     "fluidTemperature": "? K  (optional)",
     "pumpEfficiency": "?  (optional)",
     "motorEfficiency": "?  (optional)"
+  }
+}
+```
+
+</details>
+
+<a id="fluidpump-specific-speedv1"></a>
+### 펌프 비속도와 흡입 비속도 (Ns = N·√Q/H^0.75) (Pump specific speed and suction specific speed)
+
+`fluid.pump-specific-speed.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+최고효율점에서의 비속도 Ns = N·√Q/H^0.75로 임펠러 형식(반경류, 사류, 축류)을 가늠합니다. 미국 단위(rpm, gpm, ft), 미터 단위(rpm, m³/s, m), 무차원 ω·√Q/(g·H)^0.75로 내고, NPSHr을 주면 흡입 비속도 S = N·√Q/NPSHr^0.75도 냅니다.
+
+```math
+N_s=\frac{N\sqrt{Q}}{H^{0.75}},\quad S=\frac{N\sqrt{Q}}{\mathrm{NPSH_r}^{0.75}}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `speed` | 각속도 | rad/s | 필수 |  |
+| `flow` | 체적 유량 | m³/s | 필수 |  |
+| `head` | 길이 | m | 필수 |  |
+| `npshRequired` | 길이 | m | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `specificSpeedUS` | 비율 | – |
+| `specificSpeedMetric` | 비율 | – |
+| `specificSpeedDimensionless` | 비율 | – |
+| `suctionSpecificSpeedUS` | 비율 | – |
+| `suctionSpecificSpeedMetric` | 비율 | – |
+
+**가정**
+
+- speed, flow, head는 최고효율점 값입니다. 분류 선도가 쓰는 대로 유량은 임펠러 흡입구 하나당(양흡입 임펠러는 펌프 유량의 절반), 양정은 단당 값을 주세요.
+- 미국 단위 Ns는 미터 단위 nq(rpm, m³/s, m)의 약 51.6배입니다. 무차원 값은 ω를 rad/s로, g = 9.80665 m/s²를 씁니다.
+
+**적용 조건**
+
+- 최고효율점의 원심·사류·축류 펌프
+
+**한계**
+
+- 유량은 임펠러 흡입구 하나당, 양정은 단당 값으로 사용자가 줍니다
+
+**근거**
+
+- 최고효율점에서의 비속도 Ns = N·√Q/H^0.75와 흡입 비속도 S = N·√Q/NPSHr^0.75를 책의 미국 단위(rpm, gpm, ft)로 구하고, rpm, m³/s, m의 미터 형식과 무차원 형식 ω·√Q/(g·H)^0.75도 냅니다. 책의 시험 모형 펌프(3500 rpm, 500 gpm, 350 ft, NPSHr 10 ft)를 재현합니다: Ns 967과 S 13,900(책 965와 13,900).
+- `SRC-HICKS-MEC-2006-01`: T. G. Hicks, Handbook of Mechanical Engineering Calculations, 2판, McGraw-Hill, 2006, 'Similarity or affinity laws in centrifugal pump selection' 절, 3단계, 7.18쪽
+- 기준 테스트: `test_pump_specific_speed_book_example`, `test_pump_specific_speed_metric_and_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fluid.pump-specific-speed.v1",
+  "inputs": {
+    "speed": "? rpm",
+    "flow": "? L/min",
+    "head": "? mm",
+    "npshRequired": "? mm  (optional)"
   }
 }
 ```
@@ -1555,6 +1911,101 @@ Q[\mathrm{US\ gal/min}]=C_v\sqrt{\Delta P[\mathrm{psi}]/G}
 
 </details>
 
+<a id="fluidwall-conductionv1"></a>
+### 평판·복합벽·원통벽 열전도 (Q = ΔT/ΣR) (Steady conduction through a plane, composite or cylindrical wall)
+
+`fluid.wall-conduction.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+최대 네 겹까지 직렬로 겹친 벽을 지나는 정상 열류량을 구하며, 양쪽에 막 열전달계수를 줄 수 있습니다. Q = ΔT/ΣR이고, 평판층은 t/(k·A), 원통층은 ln(r_o/r_i)/(2π·k·L), 막은 1/(h·A)입니다. 열류량, 총괄 열전달계수 U = 1/(ΣR·A)(원통은 바깥 표면 기준), 각 표면과 층 경계의 온도를 냅니다. 막 없는 평판 한 겹이면 Q = k·A·ΔT/t입니다.
+
+```math
+Q=\frac{T_\mathrm{in}-T_\mathrm{out}}{\frac{1}{h_iA_i}+\sum R_j+\frac{1}{h_oA_o}},\quad R_\mathrm{plane}=\frac{t}{kA},\quad R_\mathrm{cyl}=\frac{\ln(r_o/r_i)}{2\pi kL}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `geometry` | 텍스트 | – | 필수 | `plane`, `cylinder` |
+| `layer1Thickness` | 길이 | m | 필수 |  |
+| `layer1Conductivity` | 열전도율 | W/(m·K) | 필수 |  |
+| `layer2Thickness` | 길이 | m | 선택 |  |
+| `layer2Conductivity` | 열전도율 | W/(m·K) | 선택 |  |
+| `layer3Thickness` | 길이 | m | 선택 |  |
+| `layer3Conductivity` | 열전도율 | W/(m·K) | 선택 |  |
+| `layer4Thickness` | 길이 | m | 선택 |  |
+| `layer4Conductivity` | 열전도율 | W/(m·K) | 선택 |  |
+| `insideTemperature` | 온도 | K | 필수 |  |
+| `outsideTemperature` | 온도 | K | 필수 |  |
+| `insideFilmCoefficient` | 열전달계수 | W/(m²·K) | 선택 |  |
+| `outsideFilmCoefficient` | 열전달계수 | W/(m²·K) | 선택 |  |
+| `area` | 면적 | m² | 선택 |  |
+| `innerDiameter` | 길이 | m | 선택 |  |
+| `length` | 길이 | m | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `heatFlow` | 동력 | W |
+| `heatFlowDirection` | 텍스트 | – |
+| `overallHeatTransferCoefficient` | 열전달계수 | W/(m²·K) |
+| `outerDiameter` | 길이 | m |
+| `insideSurfaceTemperature` | 온도 | K |
+| `interface1Temperature` | 온도 | K |
+| `interface2Temperature` | 온도 | K |
+| `interface3Temperature` | 온도 | K |
+| `outsideSurfaceTemperature` | 온도 | K |
+
+**가정**
+
+- 정상 상태 1차원 전도이며, 각 층의 열전도율은 일정하고 벽 안에서 열이 생기지 않는다고 봅니다.
+- 층은 안쪽부터 번호를 매깁니다. layer1이 안쪽(원통이면 innerDiameter 구멍 쪽)에, 마지막 층이 바깥쪽에 닿습니다. 각 층의 두께와 열전도율은 함께 주고, layer1부터 layer4까지 빠짐없이 차례로 주세요.
+- insideTemperature와 outsideTemperature는 그쪽 막 열전달계수를 주면 유체 온도, 주지 않으면 그쪽 벽 표면 온도입니다. 열류량은 크기와 방향으로 나타냅니다.
+- geometry 'plane'은 열이 지나는 면적 area가 필요합니다. geometry 'cylinder'는 innerDiameter와 length가 필요하며, 바깥지름은 층 두께의 두 배씩 커지고 U는 바깥 표면 π·D_o·L 기준입니다.
+- 층 사이 접촉 저항, 오염(파울링), 복사는 포함하지 않습니다. 필요하면 막 열전달계수나 얇은 층 하나로 넣어 주세요. 전체 열저항 ΣR(K/W)은 계산 단계에 표시됩니다.
+
+**적용 조건**
+
+- 최대 네 겹의 직렬 층을 지나는 정상 1차원 전도
+- 면적을 아는 평판 벽과 긴 원통(배관, 보온 튜브)
+
+**한계**
+
+- 층 사이 접촉 저항, 오염, 복사는 막 열전달계수에 넣지 않는 한 포함하지 않습니다
+- 가장자리·끝단 손실, 벽 안의 발열, 온도에 따라 변하는 열전도율은 모델링하지 않습니다
+
+**근거**
+
+- 직렬 열저항으로 계산합니다: 양쪽 막 1/(h·A), 평판층마다 t/(k·A), 원통층마다 ln(r_out/r_in)/(2π·k·L)이며, Q = ΔT/ΣR이고 각 경계 온도는 Q·R을 차례로 더해 구합니다. Hicks의 증기 트레이싱 예제의 보온 배관(구멍 4 in, k = 0.033 Btu/(h·ft·°F)인 보온재 1.5 in, 바깥 막 4.0 Btu/(h·ft²·°F), 안쪽 342 °F, 공기 20 °F)을 재현합니다: 피트당 113.6 Btu/h(책 113), 바깥 표면 35.5 °F(책 35 °F)이며, 책은 중간값을 반올림해 계산했습니다. 평판과 복합벽은 책에 풀이 예제가 없어 손계산으로 확인했습니다.
+- `SRC-HICKS-MEC-2006-01`: T. G. Hicks, Handbook of Mechanical Engineering Calculations, 2판, McGraw-Hill, 2006, 'Designing heat-transfer surfaces for external steam tracing of pipelines' 절, 11.62-11.65쪽 (원통 전도 2πk(tp - ts)/ln(do/di)를 바깥 막 손실과 같게 놓음)
+- `SRC-HICKS-MEC-2006-01`: T. G. Hicks, Handbook of Mechanical Engineering Calculations, 2판, McGraw-Hill, 2006, 'Building or structure heat-loss determination' 절, 16.53-16.54쪽 (HL = U·A·Δt)
+- 기준 테스트: `test_wall_conduction_insulated_pipe_book_example`, `test_wall_conduction_plane_and_composite_by_hand`, `test_wall_conduction_units_and_direction`, `test_wall_conduction_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fluid.wall-conduction.v1",
+  "inputs": {
+    "geometry": "plane | cylinder",
+    "layer1Thickness": "? mm",
+    "layer1Conductivity": "? W/(m·K)",
+    "layer2Thickness": "? mm  (optional)",
+    "layer2Conductivity": "? W/(m·K)  (optional)",
+    "layer3Thickness": "? mm  (optional)",
+    "layer3Conductivity": "? W/(m·K)  (optional)",
+    "layer4Thickness": "? mm  (optional)",
+    "layer4Conductivity": "? W/(m·K)  (optional)",
+    "insideTemperature": "? K",
+    "outsideTemperature": "? K",
+    "insideFilmCoefficient": "? W/(m²·K)  (optional)",
+    "outsideFilmCoefficient": "? W/(m²·K)  (optional)",
+    "area": "? m²  (optional)",
+    "innerDiameter": "? mm  (optional)",
+    "length": "? mm  (optional)"
+  }
+}
+```
+
+</details>
+
 <a id="fluidwater-air-propertiesv1"></a>
 ### 물·공기 물성치: 온도별 밀도·점도·비열 (1 atm) (Water and air properties: density, viscosity and specific heat against temperature (1 atm))
 
@@ -1666,6 +2117,87 @@ Q[\mathrm{US\ gal/min}]=C_v\sqrt{\Delta P[\mathrm{psi}]/G}
   "formula_id": "fluid.water-dynamic-viscosity-0p1mpa.v1",
   "inputs": {
     "absoluteTemperature": "? K"
+  }
+}
+```
+
+</details>
+
+<a id="fluidwater-hammer-surgev1"></a>
+### 수격 작용: 압력파 속도와 급폐쇄 서지압 (Δp = ρ·a·V) (Water hammer: pressure wave speed and Joukowsky surge pressure)
+
+`fluid.water-hammer-surge.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+액체 배관 끝의 밸브가 빨리 닫힐 때의 압력 서지를 구합니다: 탄성 배관 속 압력파 속도 a = √((K/ρ)/(1 + K·D/(E·t))), 왕복 시간 2L/a와 주기 4L/a, 2L/a 안에 닫힐 때의 주코프스키 서지압 Δp = ρ·a·V, 주어진 폐쇄 시간이 급폐쇄인지 완폐쇄인지, 폐쇄 전 배관 압력에서의 최대 압력을 냅니다.
+
+```math
+a=\sqrt{\frac{K/\rho}{1+\frac{K D}{E t}}},\quad \Delta p=\rho\,a\,V,\quad T_c=\frac{2L}{a}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `liquidDensity` | 밀도 | kg/m³ | 필수 |  |
+| `bulkModulus` | 응력 | Pa | 필수 |  |
+| `innerDiameter` | 길이 | m | 필수 |  |
+| `pipeElasticModulus` | 응력 | Pa | 선택 |  |
+| `wallThickness` | 길이 | m | 선택 |  |
+| `flowVelocity` | 속도 | m/s | 선택 |  |
+| `volumetricFlow` | 체적 유량 | m³/s | 선택 |  |
+| `pipeLength` | 길이 | m | 선택 |  |
+| `closureTime` | 시간 | s | 선택 |  |
+| `initialPressure` | 압력 | Pa | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `waveSpeed` | 속도 | m/s |
+| `flowVelocity` | 속도 | m/s |
+| `surgePressure` | 압력 | Pa (differential) |
+| `reflectionTime` | 시간 | s |
+| `wavePeriod` | 시간 | s |
+| `closureType` | 텍스트 | – |
+| `maximumPressure` | 압력 | Pa |
+
+**가정**
+
+- 액체로 찬 균일한 배관 하나에서 밸브가 유속 V를 0으로 멈춘다고 봅니다. 마찰, 수주 분리, 갇힌 공기는 포함하지 않습니다.
+- bulkModulus K는 액체의 체적탄성계수입니다(물 약 2.2 GPa, 광유 1.4~1.8 GPa). pipeElasticModulus E와 wallThickness t를 주면 얇은 관벽의 늘어남을 반영합니다. 주지 않으면 강체 배관으로 보아 파속과 서지압이 가장 크게 나옵니다.
+- flowVelocity를 주거나, volumetricFlow를 안지름과 함께 주세요. pipeLength L은 밸브에서 압력파가 반사되는 저수조나 첫 개방단까지의 거리입니다.
+- closureTime을 주면, 2L/a 안에 닫히면 급폐쇄로 서지압 전체가 생깁니다. 더 천천히 닫히면 덜 생기며, 이때 주코프스키 값은 상한일 뿐입니다.
+- initialPressure는 폐쇄 전 밸브 바로 앞의 압력으로 기준(게이지·절대 등)은 상관없습니다. maximumPressure는 같은 기준으로 여기에 서지압을 더한 값입니다.
+
+**적용 조건**
+
+- 끝에서 밸브가 닫히는, 액체로 찬 균일한 배관 하나
+- 얇은 탄성 관벽, 또는 파속의 상한으로서의 강체 배관
+
+**한계**
+
+- 2L/a보다 천천히 닫히면 주코프스키 값은 상한이며 실제 상승은 더 작습니다
+- 마찰, 수주 분리, 공기 포켓, 지름이 다른 관을 이은 복합 배관은 모델링하지 않습니다
+
+**근거**
+
+- 액체로 찬 탄성 배관의 압력파 속도 a = √((K/ρ)/(1 + K·D/(E·t)))(책의 a = 68.094/√(γ·(1/K + D/(E·t)))를 SI로 쓴 식), 왕복 시간 2L/a와 주기 4L/a, 2L/a보다 빨리 닫힐 때의 서지압 Δp = ρ·a·V(책의 γ·a·V/(144·g))입니다. 책의 오일 배관(52 lb/ft³, K = 250,000 psi, 스테인리스관 E = 29e6 psi, 안지름 1.402 in, 두께 0.049 in, 40 ft, 40 gpm, 폐쇄 0.015 s)을 재현합니다: a = 4227 ft/s(책 4228), 2L/a = 0.0189 s, Δp = 394 psi(책은 유속을 8.3 ft/s로 반올림해 393.5 psi). 알루미늄관(E = 10.7e6 psi, 3654 ft/s, 책 3655)과 물(K = 300,000 psi, 62.42 lb/ft³, 4145 ft/s, 책 4147) 변형 예의 파속도도 재현합니다.
+- `SRC-HICKS-MEC-2006-01`: T. G. Hicks, Handbook of Mechanical Engineering Calculations, 2판, McGraw-Hill, 2006, 'Pressure surge in a piping system from rapid valve closure' 절, 8.2-8.4쪽
+- `SRC-HICKS-MEC-2006-01`: T. G. Hicks, Handbook of Mechanical Engineering Calculations, 2판, McGraw-Hill, 2006, 'Piping pressure surge with different material and fluid' 절, 8.5-8.6쪽
+- 기준 테스트: `test_water_hammer_oil_line_book_example`, `test_water_hammer_material_and_fluid_variants`, `test_water_hammer_slow_closure_and_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fluid.water-hammer-surge.v1",
+  "inputs": {
+    "liquidDensity": "? kg/m³",
+    "bulkModulus": "? MPa",
+    "innerDiameter": "? mm",
+    "pipeElasticModulus": "? MPa  (optional)",
+    "wallThickness": "? mm  (optional)",
+    "flowVelocity": "? m/s  (optional)",
+    "volumetricFlow": "? L/min  (optional)",
+    "pipeLength": "? mm  (optional)",
+    "closureTime": "? s  (optional)",
+    "initialPressure": "? Pa  (optional)"
   }
 }
 ```

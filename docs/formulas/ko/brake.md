@@ -97,7 +97,7 @@
 | `wrapAngle` | 각도 | rad | 필수 |  |
 | `frictionCoefficient` | 비율 | – | 필수 |  |
 | `arrangement` | 텍스트 | – | 필수 | `simple-slack-end-on-lever`, `simple-tight-end-on-lever`, `differential` |
-| `leverLength` | 길이 | m | 필수 |  |
+| `leverLength` | 길이 | m | 선택 |  |
 | `slackEndArm` | 길이 | m | `arrangement`가 `simple-slack-end-on-lever`, `differential` 중 하나일 때만 |  |
 | `tightEndArm` | 길이 | m | `arrangement`가 `simple-tight-end-on-lever`, `differential` 중 하나일 때만 |  |
 
@@ -116,6 +116,7 @@
 - simple-slack-end-on-lever: 긴장측 끝을 지점에 고정하고 이완측 끝을 팔 길이 a 위치에 연결하므로 P = T2·a/l입니다(힘이 덜 드는 배치). simple-tight-end-on-lever: 이완측 끝이 지점에, 긴장측 끝이 팔 길이 b에 있어 P = T1·b/l이며, 단동식에서 드럼이 반대로 돌면 이렇게 됩니다.
 - differential: 팔 길이 a의 이완측 끝과 팔 길이 b의 긴장측 끝이 지점 양쪽에 있어 긴장측 장력이 제동을 돕고 P = (T2·a − T1·b)/l입니다. P가 0 이하이면 자립(selfLocking = yes)으로, 역전 방지용으로는 쓸모 있지만 급격히 물리고 레버만으로는 풀 수 없습니다.
 - 레버와 핀의 마찰은 무시합니다. 밴드 폭, 두께, 라이닝 압력은 brake.band-brake.v1에서 구합니다.
+- leverLength는 선택 입력입니다. 없으면 레버 길이와 무관한 밴드 장력, armRatio, selfLocking을 계산하고, 레버 길이가 필요한 leverForce는 빠집니다.
 
 **적용 조건**
 
@@ -129,7 +130,7 @@
 
 - 단동식·차동식 밴드 브레이크에서 지점에 대한 레버 모멘트 평형과 자립 조건 e^(fθ) ≥ a/b입니다. 출처의 밴드 예제를 바탕으로 한 손계산 사례로 확인했습니다.
 - `SRC-NPTEL-IITKGP-BAND-DISC-BRAKE-01`: https://archive.nptel.ac.in/content/storage2/courses/112105125/pdf/mod12les2.pdf, 3-5쪽, 단동식·차동식 밴드 브레이크 레버 조작력과 자립
-- 기준 테스트: `test_band_lever_force_arrangements`
+- 기준 테스트: `test_band_brake_self_locking_without_lever`, `test_band_brake_lever_force_with_lever`, `test_band_lever_force_arrangements`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -142,7 +143,7 @@
     "wrapAngle": "? rad",
     "frictionCoefficient": "?",
     "arrangement": "simple-slack-end-on-lever | simple-tight-end-on-lever | differential",
-    "leverLength": "? mm",
+    "leverLength": "? mm  (optional)",
     "slackEndArm": "? mm  (only when arrangement is one of simple-slack-end-on-lever, differential)",
     "tightEndArm": "? mm  (only when arrangement is one of simple-tight-end-on-lever, differential)"
   }

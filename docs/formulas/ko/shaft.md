@@ -6,6 +6,7 @@
 - [축 비틀림각과 비틀림 강성](#shaftangle-of-twistv1)
 - [축 조합응력 (굽힘·비틀림·축력, von Mises)](#shaftcombined-stressv1)
 - [피로하중 축 최소 지름 (DE-Goodman)](#shaftfatigue-minimum-diameterv1)
+- [집중질량을 단 축의 1차 위험속도 (레일리·던커리)](#shaftlumped-mass-critical-speedv1)
 - [정하중 축 최소 지름](#shaftstatic-minimum-diameterv1)
 - [축 비틀림 전단응력](#shafttorsional-stressv1)
 
@@ -22,7 +23,7 @@
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `torque` | 토크 | N·m | 필수 |  |
+| `torque` | 토크 | N·m | 선택 |  |
 | `length` | 길이 | m | 필수 |  |
 | `shearModulus` | 응력 | Pa | 필수 |  |
 | `diameter` | 길이 | m | 필수 |  |
@@ -37,6 +38,7 @@
 
 - 길이 L 전체에서 단면과 토크가 일정하다고 봅니다. 단차축은 구간별 비틀림각을 더하십시오.
 - shearModulus G는 강재 약 79 GPa, 알루미늄 합금 약 26 GPa입니다. 중실축은 innerDiameter가 0입니다.
+- torque는 선택 입력입니다. 없으면 토크와 무관한 torsionalStiffness만 계산하고, twistAngle은 빠집니다.
 
 **적용 조건**
 
@@ -50,7 +52,7 @@
 
 - 단면이 일정한 원형축의 탄성 비틀림각, φ = T·L/(J·G)입니다.
 - `SRC-UW-TORSION-01`: https://faculty.washington.edu/gmiller/WebMoM/MoMpdf/TorsionII.pdf, 3쪽
-- 기준 테스트: `test_shaft_torsion_and_twist`
+- 기준 테스트: `test_shaft_torsional_stiffness_without_torque`, `test_shaft_twist_with_torque`, `test_shaft_torsion_and_twist`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -58,7 +60,7 @@
 {
   "formula_id": "shaft.angle-of-twist.v1",
   "inputs": {
-    "torque": "? N·m",
+    "torque": "? N·m  (optional)",
     "length": "? mm",
     "shearModulus": "? MPa",
     "diameter": "? mm",
@@ -208,6 +210,134 @@ d=\left\{\frac{16n}{\pi}\left[\frac{\sqrt{4(K_fM_a)^2+3(K_{fs}T_a)^2}}{S_e}+\fra
     "ultimateStrength": "? MPa",
     "safetyFactor": "?",
     "candidateDiameter": "? mm  (optional)"
+  }
+}
+```
+
+</details>
+
+<a id="shaftlumped-mass-critical-speedv1"></a>
+### 집중질량을 단 축의 1차 위험속도 (레일리·던커리) (First critical speed of a shaft with lumped masses (Rayleigh, Dunkerley))
+
+`shaft.lumped-mass-critical-speed.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+두 베어링 사이에 기어, 풀리, 로터를 최대 6개 단 축의 1차 위험속도: 균일 단순지지 축의 영향계수 또는 사용자가 준 처짐으로 레일리 추정값(높은 쪽)과 던커리 추정값(낮은 쪽)을 구하고, 축 자체의 위험속도를 던커리에 더하며, 운전 속도의 2배와 비교합니다.
+
+```math
+\omega_1=\sqrt{\frac{g\sum w_i y_i}{\sum w_i y_i^2}},\quad \frac{1}{\omega_1^2}\approx\frac{1}{\omega_s^2}+\sum\frac{1}{\omega_{ii}^2},\ \omega_{ii}^2=\frac{g}{w_i\delta_{ii}},\quad \omega_s=\left(\frac{\pi}{l}\right)^2\sqrt{\frac{EI}{\rho A}}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `span` | 길이 | m | 선택 |  |
+| `youngsModulus` | 응력 | Pa | 선택 |  |
+| `shaftDiameter` | 길이 | m | 선택 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 선택 |  |
+| `crossSectionArea` | 면적 | m² | 선택 |  |
+| `shaftDensity` | 밀도 | kg/m³ | 선택 |  |
+| `mass1` | 질량 | kg | 필수 |  |
+| `position1` | 길이 | m | 선택 |  |
+| `staticDeflection1` | 길이 | m | 선택 |  |
+| `selfDeflection1` | 길이 | m | 선택 |  |
+| `mass2` | 질량 | kg | 선택 |  |
+| `position2` | 길이 | m | 선택 |  |
+| `staticDeflection2` | 길이 | m | 선택 |  |
+| `selfDeflection2` | 길이 | m | 선택 |  |
+| `mass3` | 질량 | kg | 선택 |  |
+| `position3` | 길이 | m | 선택 |  |
+| `staticDeflection3` | 길이 | m | 선택 |  |
+| `selfDeflection3` | 길이 | m | 선택 |  |
+| `mass4` | 질량 | kg | 선택 |  |
+| `position4` | 길이 | m | 선택 |  |
+| `staticDeflection4` | 길이 | m | 선택 |  |
+| `selfDeflection4` | 길이 | m | 선택 |  |
+| `mass5` | 질량 | kg | 선택 |  |
+| `position5` | 길이 | m | 선택 |  |
+| `staticDeflection5` | 길이 | m | 선택 |  |
+| `selfDeflection5` | 길이 | m | 선택 |  |
+| `mass6` | 질량 | kg | 선택 |  |
+| `position6` | 길이 | m | 선택 |  |
+| `staticDeflection6` | 길이 | m | 선택 |  |
+| `selfDeflection6` | 길이 | m | 선택 |  |
+| `operatingSpeed` | 각속도 | rad/s | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `rayleighCriticalSpeed` | 각속도 | rad/s |
+| `dunkerleyCriticalSpeed` | 각속도 | rad/s |
+| `shaftCriticalSpeed` | 각속도 | rad/s |
+| `dunkerleyWithShaftCriticalSpeed` | 각속도 | rad/s |
+| `deflectionAtMass1` | 길이 | m |
+| `deflectionAtMass2` | 길이 | m |
+| `deflectionAtMass3` | 길이 | m |
+| `deflectionAtMass4` | 길이 | m |
+| `deflectionAtMass5` | 길이 | m |
+| `deflectionAtMass6` | 길이 | m |
+| `criticalToOperatingRatio` | 비율 | – |
+| `speedVerdict` | 텍스트 | – |
+
+**가정**
+
+- 축은 span만큼 떨어진 두 강체 베어링에 단순지지되며, mass1 … mass6은 축에 단 질량입니다(무게가 lbf로 주어지면 질량을 lb로 주십시오).
+- 균일 축: span, youngsModulus, shaftDiameter(중실) 또는 secondMoment, position1 …(왼쪽 베어링에서 각 질량까지 거리, 스팬 안)을 줍니다. 무게에 의한 처짐은 식 (7–24)의 영향계수 δij로 구합니다.
+- 계단 축 등 균일하지 않은 축: 대신 staticDeflection1 …(모든 무게가 작용할 때 각 질량 위치의 처짐, 보 계산이나 FEA 결과)을 주면 레일리 추정값을, selfDeflection1 …(각 질량 자신의 무게만 작용할 때 그 위치의 처짐)을 주면 던커리 추정값을 구합니다.
+- 레일리 추정값은 실제 1차 위험속도보다 높고 던커리 추정값은 낮으며, 실제 값은 그 사이에 있습니다. shaftDensity(균일 축일 때)를 주면 축 자체의 질량을 위험속도 (π/l)²·√(EI/(ρA))로 던커리에 더합니다. 레일리에서는 축을 집중질량으로 나누어 넣지 않는 한 축 질량을 빼고 계산합니다.
+- operatingSpeed(선택)를 주면 낮은 쪽 추정값과 운전 속도의 비를 주고, 그 비가 2 이상이면(출처가 말하는 설계 여유) speedVerdict 'sufficient'를 줍니다.
+- 돌출(오버행) 질량, 베어링과 하우징의 유연성, 자이로 효과, 비틀림 위험속도는 다루지 않습니다. 볼스크류는 ballscrew.critical-speed-full.v1을 쓰십시오.
+
+**적용 조건**
+
+- 기어, 풀리, 로터, 척을 달고 두 베어링 사이에 있는 축과 롤러
+
+**한계**
+
+- 단순지지, 강체 베어링이며, 돌출 질량과 베어링 강성은 다루지 않습니다
+- 영향계수는 균일 축에 대한 것이며, 계단 축은 처짐을 직접 주십시오
+- 자이로 효과와 고차 모드는 고려하지 않습니다
+
+**근거**
+
+- 집중질량을 단 단순지지 축의 1차 위험속도: 레일리 ω² = g·Σwy/Σwy²(상한)와 던커리 1/ω² ≈ Σ 1/ωii²(하한)를 구하며, 처짐은 균일 축의 영향계수(식 7–24) 또는 사용자가 준 값을 쓰고, 축 자체의 위험속도 (π/l)²·√(EI/(ρA))를 식 (7–34)처럼 던커리에 더합니다. 예제 7–5를 재현합니다: δ11 = 2.061·10⁻⁴, δ22 = 3.534·10⁻⁴, δ12 = 2.224·10⁻⁴ in/lbf, 레일리 124.8 rad/s(1192 rev/min), 던커리 120.3 rad/s(1149 rev/min), 축 단독 520.4 rad/s, 축을 포함한 던커리 117.3 rad/s.
+- `SRC-SHIGLEY-MED-2024-01`: R. G. Budynas, J. K. Nisbett, Shigley's Mechanical Engineering Design, 2024 release (McGraw Hill), 7–6절, 식 (7–22)~(7–25), (7–32), (7–34), 예제 7–5, 407–412쪽
+- 기준 테스트: `test_critical_speed_shigley_example_7_5`, `test_critical_speed_from_static_deflections`, `test_critical_speed_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "shaft.lumped-mass-critical-speed.v1",
+  "inputs": {
+    "span": "? mm  (optional)",
+    "youngsModulus": "? MPa  (optional)",
+    "shaftDiameter": "? mm  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "crossSectionArea": "? m²  (optional)",
+    "shaftDensity": "? kg/m³  (optional)",
+    "mass1": "? kg",
+    "position1": "? mm  (optional)",
+    "staticDeflection1": "? mm  (optional)",
+    "selfDeflection1": "? mm  (optional)",
+    "mass2": "? kg  (optional)",
+    "position2": "? mm  (optional)",
+    "staticDeflection2": "? mm  (optional)",
+    "selfDeflection2": "? mm  (optional)",
+    "mass3": "? kg  (optional)",
+    "position3": "? mm  (optional)",
+    "staticDeflection3": "? mm  (optional)",
+    "selfDeflection3": "? mm  (optional)",
+    "mass4": "? kg  (optional)",
+    "position4": "? mm  (optional)",
+    "staticDeflection4": "? mm  (optional)",
+    "selfDeflection4": "? mm  (optional)",
+    "mass5": "? kg  (optional)",
+    "position5": "? mm  (optional)",
+    "staticDeflection5": "? mm  (optional)",
+    "selfDeflection5": "? mm  (optional)",
+    "mass6": "? kg  (optional)",
+    "position6": "? mm  (optional)",
+    "staticDeflection6": "? mm  (optional)",
+    "selfDeflection6": "? mm  (optional)",
+    "operatingSpeed": "? rpm  (optional)"
   }
 }
 ```

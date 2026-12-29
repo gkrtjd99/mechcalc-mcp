@@ -11,6 +11,7 @@
 - [ISO 6358 소닉 컨덕턴스 표준 유량](#pneumaticiso6358-flowv2)
 - [실린더 이동부 운동 에너지](#pneumatickinetic-energyv1)
 - [공압 실린더 순추력](#pneumaticnet-forcev2)
+- [압축공기 리시버 탱크 용량, 충전 시간, 공급 시간](#pneumaticreceiver-sizingv1)
 - [목표 이동시간 기반 평균 표준 유량](#pneumaticrequired-average-flowv2)
 - [공압 실린더 이론 추력](#pneumatictheoretical-forcev1)
 
@@ -533,6 +534,84 @@ F_{\mathrm{net}}=p_{\mathrm{drive}}A_{\mathrm{drive}}-p_{\mathrm{back}}A_{\mathr
     "direction": "extend | retract  (optional)",
     "frictionForce": "? N",
     "externalResistingForce": "0 N  (optional; default 0 N)"
+  }
+}
+```
+
+</details>
+
+<a id="pneumaticreceiver-sizingv1"></a>
+### 압축공기 리시버 탱크 용량, 충전 시간, 공급 시간 (Compressed-air receiver volume, pump-up time and supply time)
+
+`pneumatic.receiver-sizing.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+대기압의 자유 공기 기준으로 압축공기 리시버 탱크를 정합니다: 압축기에 맞는 최소 탱크 용량 V = D·(1 min)·p_i/p_d(1분간 토출량을 토출 압력으로 압축한 부피), 압력 범위를 채우는 충전 시간 t = V·Δp/(p_a·D), 탱크만으로 공기 소비량 c를 그 범위 동안 대는 공급 시간 t_s = V·Δp/(p_a·c), 정한 시간 동안 소비량을 대는 데 필요한 용량 V = t_s·c·p_a/Δp를 구합니다.
+
+```math
+V_\mathrm{min}=\frac{D\,(1\,\mathrm{min})\,p_i}{p_d},\quad t=\frac{V\,(p_\mathrm{upper}-p_\mathrm{lower})}{p_a\,D\,e},\quad t_s=\frac{V\,(p_\mathrm{upper}-p_\mathrm{lower})}{p_a\,c}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `atmosphericPressure` | 압력 | Pa (absolute) | 선택; 기본값 101325 Pa |  |
+| `compressorFreeAirDelivery` | 체적 유량 | m³/s | 선택 |  |
+| `compressorDisplacement` | 체적 유량 | m³/s | 선택 |  |
+| `volumetricEfficiency` | 비율 | – | 선택 |  |
+| `compressorDischargePressure` | 압력 | Pa (absolute) | 선택 |  |
+| `receiverVolume` | 체적 | m³ | 선택 |  |
+| `upperPressure` | 압력 | Pa (gauge) | 선택 |  |
+| `lowerPressure` | 압력 | Pa (gauge) | 선택 |  |
+| `airDemand` | 체적 유량 | m³/s | 선택 |  |
+| `supplyDuration` | 시간 | s | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `minimumReceiverVolume` | 체적 | m³ |
+| `pumpUpTime` | 시간 | s |
+| `supplyTime` | 시간 | s |
+| `requiredReceiverVolume` | 체적 | m³ |
+
+**가정**
+
+- 등온 충전·방출이며 누설은 없다고 봅니다. 자유 공기(압축기 토출량과 소비량)는 atmosphericPressure의 공기이며, 이는 압축기 흡입 압력이기도 합니다. atmosphericPressure를 주지 않으면 표준 대기압 101.325 kPa(a)를 씁니다.
+- 압축기는 compressorFreeAirDelivery로 주거나, compressorDisplacement를 volumetricEfficiency와 함께 주세요(다단 압축기는 1단 행정 체적). 최소 용량 규칙은 핸드북대로 주어진 용량, 즉 자유 공기 토출량이나 행정 체적 자체를 씁니다.
+- upperPressure와 lowerPressure는 탱크의 압력 범위로 게이지('8 bar(g)')나 절대('9 bar(a)')로 줍니다. 예를 들어 압력 스위치의 차단·투입 압력이나 공구가 필요로 하는 최저 압력입니다. 충전 시간은 공기를 쓰지 않는 상태로 하한에서 상한까지, 공급 시간은 압축기가 멈춘 상태로 상한에서 하한까지입니다.
+- compressorDischargePressure(게이지 또는 절대)는 최소 용량에만 필요합니다. airDemand는 공구나 기계의 자유 공기 소비량이며, supplyDuration을 주면 그 소비량을 압력 범위 동안 대는 탱크 용량을 구합니다.
+- 최소 용량 규칙은 핸드북의 경험식입니다. 여유와 압축기 기동 횟수를 줄이기 위해 보통 더 큰 탱크를 씁니다.
+
+**적용 조건**
+
+- 압축기로 채우고 공구나 기계가 쓰는 공기 탱크
+- 등온 충전·방출(탱크가 식는 속도보다 느린 경우)
+
+**한계**
+
+- 누설, 충전 중 사용하는 공기, 압축기 제어의 불감대는 포함하지 않습니다
+- 최소 용량 규칙은 경험식이며, 제어 방식과 운전 패턴에 따라 더 큰 탱크가 필요할 수 있습니다
+
+**근거**
+
+- 대기압 자유 공기 기준의 등온 탱크 수지입니다: 최소 용량 V = D·(1 min)·p_i/p_d(압축기 1분간 흡입량을 토출 압력으로 압축한 부피), 충전 시간 t = V·(p_upper - p_lower)/(p_a·D·e), 공급 시간 t = V·(p_upper - p_lower)/(p_a·c), 정한 시간 동안 소비량을 대는 용량. 책의 800 cfm 압축기, 14.7→120 psia(98 ft³, 책 98과 97)와 300 ft³ 탱크를 체적효율 68 %로 80→120 psia까지 채우는 경우(1.50 min, 책 1.5)를 재현합니다. 인쇄된 결과 두 개는 책의 식과 맞지 않아 쓰지 않습니다: 10 cfm으로 120→85 psia의 공급 시간은 c·p_a를 1.47로 적어 7.15 min으로 인쇄되었지만 10 × 14.7 = 147이면 71.4 min이며, 이는 80 psia까지 내려갈 때의 책 자신의 81.5 min과도 맞습니다. 두 번째 충전 예제(9.26쪽)는 14.7을 빠뜨려 13.22 min이 되었으며 0.90 min이 맞습니다.
+- `SRC-HICKS-MEC-2006-01`: T. G. Hicks, Handbook of Mechanical Engineering Calculations, 2판, McGraw-Hill, 2006, 'Sizing compressed-air-system components' 절, 9.24-9.25쪽
+- `SRC-HICKS-MEC-2006-01`: T. G. Hicks, Handbook of Mechanical Engineering Calculations, 2판, McGraw-Hill, 2006, 'Compressed-air receiver size and pump-up time' 절, 9.26쪽
+- 기준 테스트: `test_receiver_minimum_volume_and_pump_up_book_example`, `test_receiver_supply_time_book_example_corrected`, `test_receiver_units_and_required_volume`, `test_receiver_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "pneumatic.receiver-sizing.v1",
+  "inputs": {
+    "atmosphericPressure": "101325 Pa(a)  (optional; default 101325 Pa(a))",
+    "compressorFreeAirDelivery": "? L/min  (optional)",
+    "compressorDisplacement": "? L/min  (optional)",
+    "volumetricEfficiency": "?  (optional)",
+    "compressorDischargePressure": "? kPa(a)  (optional)",
+    "receiverVolume": "? m³  (optional)",
+    "upperPressure": "? bar(g)  (optional)",
+    "lowerPressure": "? bar(g)  (optional)",
+    "airDemand": "? L/min  (optional)",
+    "supplyDuration": "? s  (optional)"
   }
 }
 ```

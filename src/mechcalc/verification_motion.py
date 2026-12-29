@@ -125,6 +125,8 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Support bearing and seal friction must be included in preloadTorque by the user",
         ],
         "goldenTests": [
+            "test_ballscrew_axis_torque_constant_speed",
+            "test_ballscrew_axis_torque_accelerating",
             "test_ballscrew_acceleration_torque_thk_example",
             "test_ballscrew_acceleration_torque_from_screw_size",
             "test_ballscrew_acceleration_torque_input_errors",

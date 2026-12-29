@@ -351,8 +351,8 @@ T(n)=\begin{cases}T_0,&n\le n_r\\T_0\frac{n_r}{n},&n_r<n\le n_{\mathrm{max}}\\0,
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
 | `operatingSpeed` | angularSpeed | rad/s | required |  |
-| `ratedTorque` | torque | N·m | required |  |
-| `peakTorque` | torque | N·m | required |  |
+| `ratedTorque` | torque | N·m | optional |  |
+| `peakTorque` | torque | N·m | optional |  |
 | `ratedSpeed` | angularSpeed | rad/s | required |  |
 | `maximumSpeed` | angularSpeed | rad/s | required |  |
 | `curveMode` | text | – | optional; default constant-power-above-rated | `constant-power-above-rated`, `constant-torque-to-max` |
@@ -369,6 +369,7 @@ T(n)=\begin{cases}T_0,&n\le n_r\\T_0\frac{n_r}{n},&n_r<n\le n_{\mathrm{max}}\\0,
 - Preliminary estimation model for use when no supplied torque-speed curve is provided.
 - The input torque is maintained up to the rated speed, and the region above the rated speed is approximated as constant power.
 - The final selection must be re-verified against the continuous and peak operating regions of the supplied torque-speed curve.
+- ratedTorque and peakTorque are each optional, but at least one is needed: continuousAvailableTorque needs ratedTorque and peakAvailableTorque needs peakTorque; the one without its torque is left out.
 
 **Applies when**
 
@@ -385,7 +386,7 @@ T(n)=\begin{cases}T_0,&n\le n_r\\T_0\frac{n_r}{n},&n_r<n\le n_{\mathrm{max}}\\0,
 - Uses rated torque below rated speed and a constant-power assumption above rated speed only when a manufacturer curve is unavailable.
 - `SRC-MOTOR-02`: Motor selection checks required torque against the actual speed-torque curve
 - `SRC-MOTOR-01`: Required speed, load torque, acceleration torque, peak torque, and RMS torque workflow
-- Golden tests: `servo-estimated-torque-envelope`
+- Golden tests: `test_torque_envelope_one_torque`, `test_torque_envelope_both_torques`, `servo-estimated-torque-envelope`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -394,8 +395,8 @@ T(n)=\begin{cases}T_0,&n\le n_r\\T_0\frac{n_r}{n},&n_r<n\le n_{\mathrm{max}}\\0,
   "formula_id": "servo.estimated-torque-envelope.v2",
   "inputs": {
     "operatingSpeed": "? rpm",
-    "ratedTorque": "? N·m",
-    "peakTorque": "? N·m",
+    "ratedTorque": "? N·m  (optional)",
+    "peakTorque": "? N·m  (optional)",
     "ratedSpeed": "? rpm",
     "maximumSpeed": "? rpm",
     "curveMode": "constant-power-above-rated  (optional; default constant-power-above-rated)"
@@ -419,7 +420,7 @@ J_{\mathrm{ref}}=\frac{J_L}{i^2},\quad \frac{J_{\mathrm{ref}}}{J_M}
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
 | `loadInertia` | inertia | kg·m² | required |  |
-| `motorRotorInertia` | inertia | kg·m² | required |  |
+| `motorRotorInertia` | inertia | kg·m² | optional |  |
 | `ratio` | ratio | – | optional; default 1 |  |
 
 | Output | Quantity | Unit |
@@ -432,6 +433,7 @@ J_{\mathrm{ref}}=\frac{J_L}{i^2},\quad \frac{J_{\mathrm{ref}}}{J_M}
 - loadInertia is the inertia on the load side of the reduction; ratio i is motor speed over load speed and defaults to 1 for a direct drive (give loadInertia already at the motor shaft and leave ratio out).
 - Inertia on the motor shaft (coupling, pulley, gearbox input) is not divided by i²; add it to the reflected load with mechanics.sum-inertias.v1 before dividing, or give it as loadInertia with ratio 1.
 - The allowable ratio depends on the motor, the drive and the tuning: about 10 or less is a common target for servo motors, and manufacturers state their own limits. A lower ratio is not always better; a very low one means an oversized motor.
+- motorRotorInertia is optional: without it only reflectedLoadInertia is given, and inertiaRatio, which needs the rotor inertia, is left out.
 
 **Applies when**
 
@@ -447,7 +449,7 @@ J_{\mathrm{ref}}=\frac{J_L}{i^2},\quad \frac{J_{\mathrm{ref}}}{J_M}
 
 - The inertia ratio is the load inertia divided by the motor inertia, with the load inertia reduced by the square of the gear ratio when a gearbox is added.
 - `SRC-MCT-INERTIA-RATIO-01`: https://www.motioncontroltips.com/how-do-i-determine-what-gear-ratio-i-need-for-servo-system/, sections 'Why inertia ratio is important' and 'How the gear ratio affects the inertia ratio'
-- Golden tests: `test_inertia_ratio_through_a_reduction`, `test_inertia_ratio_direct_drive`
+- Golden tests: `test_reflected_inertia_without_rotor`, `test_inertia_ratio_with_rotor`, `test_inertia_ratio_through_a_reduction`, `test_inertia_ratio_direct_drive`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -456,7 +458,7 @@ J_{\mathrm{ref}}=\frac{J_L}{i^2},\quad \frac{J_{\mathrm{ref}}}{J_M}
   "formula_id": "servo.inertia-ratio.v1",
   "inputs": {
     "loadInertia": "? kg·m²",
-    "motorRotorInertia": "? kg·m²",
+    "motorRotorInertia": "? kg·m²  (optional)",
     "ratio": "1  (optional; default 1)"
   }
 }
@@ -479,10 +481,10 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
 |---|---|---|---|---|
 | `totalInertia` | inertia | kg·m² | required |  |
 | `initialAngularSpeed` | angularSpeed | rad/s | required |  |
-| `finalAngularSpeed` | angularSpeed | rad/s | required |  |
+| `finalAngularSpeed` | angularSpeed | rad/s | optional; default 0 rad/s |  |
 | `movingMass` | mass | kg | optional |  |
 | `verticalDisplacement` | length | m | optional; default 0 m |  |
-| `recoveryEfficiency` | ratio | – | required |  |
+| `recoveryEfficiency` | ratio | – | optional |  |
 
 | Output | Quantity | Unit |
 |---|---|---|
@@ -497,6 +499,8 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
 - Descent is negative and ascent is positive.
 - verticalDisplacement defaults to 0 (a horizontal or rotary axis); movingMass is needed only when it is not 0.
 - The actual allowable energy of the DC bus, resistor and shared bus is verified separately using the supplied data.
+- finalAngularSpeed defaults to 0, a deceleration to standstill.
+- recoveryEfficiency is optional: without it the rotational, gravitational and mechanical energy released are given, and regenerativeEnergy, which needs the efficiency, is left out.
 
 **Applies when**
 
@@ -511,7 +515,7 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
 
 - Decrease in kinetic plus gravitational potential energy, multiplied by recoverable efficiency and clipped at zero.
 - `SRC-DRIVE-01`: Regenerative energy sizing from decelerating inertia and vertical loads
-- Golden tests: `regen-horizontal`, `regen-descending`, `test_defaults_for_gear_ratio_gravity_settling_and_vertical_move`
+- Golden tests: `test_regeneration_released_energy_to_standstill`, `test_regeneration_with_efficiency`, `regen-horizontal`, `regen-descending`, `test_defaults_for_gear_ratio_gravity_settling_and_vertical_move`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -521,10 +525,10 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
   "inputs": {
     "totalInertia": "? kg·m²",
     "initialAngularSpeed": "? rpm",
-    "finalAngularSpeed": "? rpm",
+    "finalAngularSpeed": "0 rad/s  (optional; default 0 rad/s)",
     "movingMass": "? kg  (optional)",
     "verticalDisplacement": "0 m  (optional; default 0 m)",
-    "recoveryEfficiency": "?"
+    "recoveryEfficiency": "?  (optional)"
   }
 }
 ```

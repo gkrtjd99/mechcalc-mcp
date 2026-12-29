@@ -223,7 +223,12 @@ def test_key_stress_without_strengths():
     out = exact("key.parallel-key-stress.v1", **base)
     assert close(out["keyShearStress"], 8000 / (0.008 * 0.03))
     assert close(out["keyBearingStress"], 2 * 8000 / (0.007 * 0.03))
-    assert set(out) == {"shaftSurfaceForce", "keyShearStress", "keyBearingStress"}
+    assert set(out) == {
+        "shaftSurfaceForce",
+        "keyShearStress",
+        "bearingHeight",
+        "keyBearingStress",
+    }
     full = exact("key.parallel-key-stress.v1", keyYieldStrength="400 MPa", **base)
     assert "governingSafetyFactor" in full and "minimumKeyLength" in full
 

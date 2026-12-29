@@ -22,7 +22,7 @@ F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\
 | `acceleration` | acceleration | m/s² | optional |  |
 | `accelerationTime` | time | s | optional |  |
 | `frictionCoefficient` | ratio | – | optional |  |
-| `incline` | angle | rad | required |  |
+| `incline` | angle | rad | optional; default 0 rad |  |
 | `externalResistance` | force | N | optional; default 0 N |  |
 | `driveRadius` | length | m | optional |  |
 | `speed` | speed | m/s | optional |  |
@@ -45,6 +45,7 @@ F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\
 - driveRadius, speed and efficiency are optional when only the forces are wanted: loadTorque needs driveRadius and efficiency, loadPower needs speed and efficiency, and each is left out without them.
 - Instead of acceleration, give accelerationTime with speed: a = v/t, constant from rest to the conveyor speed, reported as acceleration. Speed used this way does not need efficiency; loadPower is then given only with efficiency.
 - frictionCoefficient is needed unless the conveyor lifts vertically (incline 90°), where the belt carries no normal load. externalResistance defaults to 0 (no scraper, process or other external force).
+- Without acceleration or accelerationTime the conveyor runs at constant speed: the acceleration is taken as 0, so inertialForce is 0 and maximumForce equals resistingForce. incline defaults to 0 (a horizontal conveyor).
 
 **Applies when**
 
@@ -62,7 +63,7 @@ F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\
 - Force balance for friction, grade resistance, external resistance, and acceleration. Load torque contains only the resisting-force component.
 - `SRC-MOTOR-01`: https://qa.orientalmotor.com/motor-sizing/beltConveyor-sizing.html, horizontal and incline force, load torque and acceleration
 - `SRC-CONVEYOR-02`: Effective pull and conveyor service-factor workflow
-- Golden tests: `test_conveyor_acceleration_from_speed_and_time`
+- Golden tests: `test_conveyor_constant_speed_horizontal`, `test_conveyor_with_acceleration_and_incline`, `test_conveyor_acceleration_from_speed_and_time`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -74,7 +75,7 @@ F_r=\mu mg\cos\theta+mg\sin\theta+F_{\mathrm{ext}},\quad F_i=ma,\quad T_L=F_rr/\
     "acceleration": "? m/s²  (optional)",
     "accelerationTime": "? s  (optional)",
     "frictionCoefficient": "?  (optional)",
-    "incline": "? rad",
+    "incline": "0 rad  (optional; default 0 rad)",
     "externalResistance": "0 N  (optional; default 0 N)",
     "driveRadius": "? mm  (optional)",
     "speed": "? m/s  (optional)",

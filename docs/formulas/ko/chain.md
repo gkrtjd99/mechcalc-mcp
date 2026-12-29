@@ -164,7 +164,7 @@ W=\frac{P}{v},\quad W_d=K_s\frac{P}{v},\quad n=\frac{W_B}{W_d}
 |---|---|---|---|---|
 | `transmittedPower` | 동력 | W | 필수 |  |
 | `chainSpeed` | 속도 | m/s | 필수 |  |
-| `ratedLoad` | 힘 | N | 필수 |  |
+| `ratedLoad` | 힘 | N | 선택 |  |
 | `serviceFactor` | 비율 | – | 선택; 기본값 1 |  |
 
 | 출력 | 물리량 | 단위 |
@@ -179,6 +179,7 @@ W=\frac{P}{v},\quad W_d=K_s\frac{P}{v},\quad n=\frac{W_B}{W_d}
 - ratedLoad는 체인 전체에 대한 카탈로그 정격(최소 파단 하중 또는 허용 사용 하중)이다. 다열 체인은 제조사의 다열 값을 쓰며, 이는 단열 값에 열 수를 곱한 것보다 작다.
 - serviceFactor Ks(기본값 1)는 하중 충격, 윤활, 하루 운전 시간을 반영한다. Khurmi는 이를 하중·윤활·운전 시간 계수(각 0.8–1.5)의 곱으로 주므로 전체로는 약 0.8–3.4이다.
 - Khurmi의 부시 롤러 체인 파단 하중 기준 최소 안전율은 스프로킷 회전수와 피치에 따라 커져서 50 rpm에서 약 7, 1000–2000 rpm에서 11–20이다. 이 표는 출처 예제처럼 serviceFactor 1로 구한 안전율과 비교하는 값이다. 체인 원심 장력, 마모 수명, 열당 카탈로그 전달 동력은 포함하지 않는다.
+- ratedLoad는 선택 입력입니다. 없으면 chainPull과 designChainPull을 계산하고, 정격 하중이 필요한 safetyFactor는 빠집니다.
 
 **적용 조건**
 
@@ -195,7 +196,7 @@ W=\frac{P}{v},\quad W_d=K_s\frac{P}{v},\quad n=\frac{W_B}{W_d}
 - `SRC-KHURMI-CHAIN-01`: R. S. Khurmi and J. K. Gupta, A Textbook of Machine Design, S. Chand, ch. 21 Chain Drives, 767쪽, 표 21.2; 768쪽, 21.14절
 - `SRC-KHURMI-CHAIN-01`: R. S. Khurmi and J. K. Gupta, A Textbook of Machine Design, S. Chand, ch. 21 Chain Drives, 772쪽, 21.18절, 단계 8과 9
 - `SRC-KHURMI-CHAIN-01`: R. S. Khurmi and J. K. Gupta, A Textbook of Machine Design, S. Chand, ch. 21 Chain Drives, 772-774쪽, 예제 21.1
-- 기준 테스트: `test_khurmi_chain_load_and_safety`
+- 기준 테스트: `test_chain_pull_without_rating`, `test_chain_safety_with_rating`, `test_khurmi_chain_load_and_safety`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -205,7 +206,7 @@ W=\frac{P}{v},\quad W_d=K_s\frac{P}{v},\quad n=\frac{W_B}{W_d}
   "inputs": {
     "transmittedPower": "? W",
     "chainSpeed": "? m/s",
-    "ratedLoad": "? N",
+    "ratedLoad": "? N  (optional)",
     "serviceFactor": "1  (optional; default 1)"
   }
 }

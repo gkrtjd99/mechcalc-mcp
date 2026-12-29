@@ -133,6 +133,8 @@ RECORDS: dict[str, dict[str, Any]] = {
             "AGMA 2001 overload, size, load-distribution, rim and life factors not included",
         ],
         "goldenTests": [
+            "test_lewis_allowable_force_without_load",
+            "test_lewis_stress_with_load",
             "test_lewis_bending_by_hand",
             "test_lewis_table_interpolation",
             "test_lewis_form_factor_at_tabulated_teeth",
@@ -207,6 +209,8 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Friction coefficient must be read from data at the sliding velocity",
         ],
         "goldenTests": [
+            "test_worm_geometry_without_friction",
+            "test_worm_efficiency_with_friction",
             "test_worm_nptel_lecture_16_problem_1",
             "test_worm_khk_table_4_23_and_self_locking",
             "test_worm_efficiency_from_lead_angle_only",

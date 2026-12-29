@@ -129,7 +129,8 @@ def test_ballscrew_axis_torque_acceleration_input_errors():
         accelerationTime="0.1 s",
         linearSpeed="0.5 m/s",
     )
-    assert "linearAcceleration" in error("ballscrew.axis-acceleration-torque.v1", **base)
+    # Neither an acceleration nor an acceleration time now means constant speed (see
+    # test_inputs_v7.py::test_ballscrew_axis_torque_constant_speed), not an error.
 
 
 def test_belt_and_rack_axis_speed_from_rotation_and_time():

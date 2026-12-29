@@ -1,0 +1,55 @@
+{"id": "v8-01", "lang": "ko", "family": "machining", "kind": "normal", "question": "Ø80 소재 선삭, 절삭속도 200 m/min이면 주축 회전수 몇 rpm?", "expected": "795.8 rpm"}
+{"id": "v8-02", "lang": "ko", "family": "machining", "kind": "normal", "question": "Ø10 4날 엔드밀, 날당 이송 0.05 mm, 6000 rpm으로 300 mm 가공하면 이송속도랑 가공시간?", "expected": "1200 mm/min, 15 s (접근거리 제외)"}
+{"id": "v8-03", "lang": "ko", "family": "machining", "kind": "normal", "question": "S45C 외경 선삭: 절삭속도 150 m/min, 이송 0.25 mm/rev, 절입 2 mm, kc1.1 = 1700 N/mm², mc = 0.25, 절입각 90°. 주분력이랑 절삭동력 얼마?", "expected": "Fc 1202 N, Pc 3.01 kW (Kienzle)"}
+{"id": "v8-04", "lang": "en", "family": "machining", "kind": "normal", "question": "Taylor tool life with n = 0.25 and C = 400 (m/min, min). How long does the tool last at 200 m/min?", "expected": "16 min"}
+{"id": "v8-05", "lang": "ko", "family": "machining", "kind": "normal", "question": "노즈 R0.8 인서트로 이송 0.2 mm/rev 돌리면 이론 Ra 얼마 나와?", "expected": "Ra 1.56 µm (f²/32r; 0.0321f²/r면 1.61), Rz 6.25 µm"}
+{"id": "v8-06", "lang": "ko", "family": "machining", "kind": "solve", "question": "노즈 반경 0.4 mm 인서트로 Ra 1.6 µm 이하로 하려면 이송 최대 얼마까지 줘도 돼?", "expected": "0.143 mm/rev (0.0321 계수면 0.141)"}
+{"id": "v8-07", "lang": "ko", "family": "heat", "kind": "normal", "question": "콘크리트 벽 두께 100 mm, 열전도율 1.4 W/m·K, 면적 10 m², 안팎 온도차 20 K. 열손실?", "expected": "2800 W"}
+{"id": "v8-08", "lang": "ko", "family": "heat", "kind": "normal", "question": "외경 60.3 mm 두께 3.9 mm 강관(k=50 W/m·K)에 보온재 30 mm (k=0.04) 감았음. 길이 10 m, 관 내면 150°C, 보온재 바깥면 30°C일 때 열손실?", "expected": "437 W (원통 2층 전도)"}
+{"id": "v8-09", "lang": "en", "family": "heat", "kind": "normal", "question": "Counter-flow heat exchanger: hot water 90→50 °C, cold water 20→45 °C, duty 100 kW, U = 500 W/m²K. Required area?", "expected": "LMTD 37.0 K, A 5.41 m²"}
+{"id": "v8-10", "lang": "ko", "family": "stress", "kind": "normal", "question": "σx=80 MPa, σy=-40 MPa, τxy=30 MPa 주응력이랑 최대전단 구해줘", "expected": "σ1 87.1, σ2 -47.1, τmax(면내) 67.1 MPa"}
+{"id": "v8-11", "lang": "ko", "family": "stress", "kind": "check", "question": "σx=80 MPa, σy=-40 MPa, τxy=30 MPa 인데 항복강도 350 MPa 재료면 von Mises 기준 안전율 2 넘어?", "expected": "σvm 117.9 MPa, n 2.97 → 넘음"}
+{"id": "v8-12", "lang": "ko", "family": "stress", "kind": "normal", "question": "Ø20 강구 두 개가 500 N으로 서로 눌림. 최대 접촉압력? (E 206 GPa, ν 0.3)", "expected": "p0 3674 MPa, a 0.255 mm"}
+{"id": "v8-13", "lang": "ko", "family": "stress", "kind": "normal", "question": "내경 100 외경 160 두꺼운 실린더에 내압 50 MPa. 내면 원주응력?", "expected": "114.1 MPa"}
+{"id": "v8-14", "lang": "ko", "family": "stress", "kind": "solve", "question": "내압 30 MPa, 내경 80 mm, 허용응력 120 MPa. Lamé식으로 필요한 두께?", "expected": "11.6 mm"}
+{"id": "v8-15", "lang": "ko", "family": "stress", "kind": "normal", "question": "외경 400 내경 50 강 원판 (ρ 7850, ν 0.3) 3000 rpm 돌릴 때 최대 응력 어디서 얼마?", "expected": "내경부 원주응력 25.7 MPa"}
+{"id": "v8-16", "lang": "ko", "family": "pump", "kind": "normal", "question": "펌프 1450 rpm에서 유량 60 m³/h, 양정 32 m, 동력 7.5 kW. 1750 rpm으로 올리면?", "expected": "72.4 m³/h, 46.6 m, 13.2 kW"}
+{"id": "v8-17", "lang": "ko", "family": "pump", "kind": "check", "question": "물 20°C를 펌프보다 3 m 낮은 개방 수조에서 빨아올림. 흡입 배관 손실 0.8 m, 대기압 101.3 kPa. NPSHr 4 m 펌프인데 캐비테이션 괜찮아?", "expected": "NPSHa 6.31 m > 4 m → 괜찮음"}
+{"id": "v8-18", "lang": "ko", "family": "water_hammer", "kind": "normal", "question": "내경 100 mm, 두께 4 mm 강관에 물이 2 m/s로 흐르다 밸브 급폐쇄. 수격 압력 상승 얼마?", "expected": "파속 ~1320 m/s, Δp ~2.63 MPa (K 2.2 GPa, E 206 GPa)"}
+{"id": "v8-19", "lang": "ko", "family": "vibration", "kind": "normal", "question": "1800 rpm 모터 달린 장비 200 kg, 방진마운트 4개로 받쳐서 진동 전달률 10%로 만들려면 마운트 하나 스프링상수? 감쇠 무시", "expected": "fn 9.05 Hz, 마운트당 161.5 N/mm"}
+{"id": "v8-20", "lang": "ko", "family": "pneumatic", "kind": "normal", "question": "압축기 멈춰도 1분 버티게 탱크 잡고 싶어. 소비량 1000 L/min(ANR), 7 bar(g)에서 5 bar(g)까지 떨어져도 됨. 탱크 몇 L?", "expected": "507 L"}
+{"id": "v8-21", "lang": "ko", "family": "tolerance", "kind": "normal", "question": "부품 5개 적층, 공차 ±0.05, ±0.1, ±0.02, ±0.08, ±0.05. 최악조건이랑 RSS 누적공차?", "expected": "WC ±0.30, RSS ±0.148"}
+{"id": "v8-22", "lang": "ko", "family": "spring", "kind": "normal", "question": "접시스프링 De 40, Di 20.4, t 2.25, h0 0.9 (스프링강, E 206 GPa) — 처짐 0.75·h0 일 때 하중?", "expected": "6.50 kN (Almen–Laszlo)"}
+{"id": "v8-23", "lang": "ko", "family": "gear", "kind": "normal", "question": "유성기어: 선기어 20T, 링기어 80T, 링 고정 선 입력 캐리어 출력. 입력 3000 rpm이면 출력 rpm이랑 감속비?", "expected": "5:1, 600 rpm (유성 30T)"}
+{"id": "v8-24", "lang": "ko", "family": "gear", "kind": "normal", "question": "모듈 2, 20T-45T 표준 스퍼기어(압력각 20°) 중심거리랑 물림률?", "expected": "65 mm, 1.65"}
+{"id": "v8-25", "lang": "ko", "family": "gear", "kind": "check", "question": "모듈 3 피니언 18T 치폭 30 mm, 1200 rpm으로 5 kW 전달. Lewis 굽힘응력 (절삭 치형 속도계수) 허용 100 MPa면 충분?", "expected": "σ 82.5 MPa (Y 0.309, Kv 1.556) → 충분"}
+{"id": "v8-26", "lang": "ko", "family": "belt", "kind": "normal", "question": "HTD 5M 24T-48T 풀리, 축간 200 mm. 벨트 길이 얼마짜리 써야 돼?", "expected": "피치길이 581.8 mm, 116.4치 → 표준 580 mm대"}
+{"id": "v8-27", "lang": "ko", "family": "chain", "kind": "normal", "question": "08B 체인으로 17T→34T, 축간 400 mm 정도, 구동 1000 rpm. 링크 몇 개, 체인 속도?", "expected": "88.7 → 88링크(가장 가까운 짝수) 또는 90링크(올림), 3.60 m/s"}
+{"id": "v8-28", "lang": "ko", "family": "ballscrew", "kind": "check", "question": "볼나사 축경 20 (골지름 17.5), 한쪽 고정 한쪽 지지, 지지 간 800 mm. 3000 rpm 돌려도 돼?", "expected": "위험속도 5157 rpm (0.8배 4126) → 가능"}
+{"id": "v8-29", "lang": "en", "family": "ballscrew", "kind": "normal", "question": "Ball screw dynamic load rating 9.7 kN, mean axial load 1.2 kN, load factor 1.2, mean speed 1000 rpm. Life in hours?", "expected": "5094 h"}
+{"id": "v8-30", "lang": "ko", "family": "servo", "kind": "chain", "question": "리드 10 볼나사로 50 kg 수평 이송, 마찰계수 0.1, 나사 효율 0.9. 감속비 3 (효율 0.95) 감속기 거쳐 모터, 토크상수 0.4 N·m/A. 정속 때 모터 전류?", "expected": "나사 0.0867 N·m → 모터 0.0304 N·m → 0.076 A"}
+{"id": "v8-31", "lang": "ko", "family": "bearing", "kind": "normal", "question": "6205 베어링 (C 14 kN) 레이디얼 2 kN만 걸리고 1500 rpm이면 몇 시간 가?", "expected": "L10h 3811 h"}
+{"id": "v8-32", "lang": "en", "family": "linear_guide", "kind": "normal", "question": "Linear guide block C = 20 kN (50 km rating), load per block 2 kN, load factor 1.5. Rated travel life?", "expected": "14 815 km"}
+{"id": "v8-33", "lang": "ko", "family": "shaft", "kind": "check", "question": "S45C 축 Ø30에 토크 200 N·m. 허용 전단 40 MPa인데 버텨?", "expected": "τ 37.7 MPa → 버팀"}
+{"id": "v8-34", "lang": "ko", "family": "shaft", "kind": "normal", "question": "굽힘 300 N·m, 비틀림 400 N·m 걸리는 축, 항복 350 MPa, 안전율 2. 최소 축경? (von Mises)", "expected": "29.9 mm (Tresca 30.8)"}
+{"id": "v8-35", "lang": "ko", "family": "key", "kind": "normal", "question": "Ø30 축에 표준 평행키, 키 유효길이 40 mm, 토크 150 N·m. 키 전단응력이랑 면압?", "expected": "8x7 키, τ 31.3 MPa, 면압 83 MPa (h−t1=3.0; h/2면 71)"}
+{"id": "v8-36", "lang": "ko", "family": "bolt", "kind": "normal", "question": "M12 볼트 예압 25 kN 걸고 싶은데 토크 얼마로 조여? 토크계수 0.2", "expected": "60 N·m"}
+{"id": "v8-37", "lang": "ko", "family": "spring", "kind": "chain", "question": "압축스프링 선경 3, 평균경 24, 유효 8권, G 78.5 GPa: 스프링상수랑, 100 N 걸었을 때 전단응력(Wahl 보정)", "expected": "7.19 N/mm, 268 MPa"}
+{"id": "v8-38", "lang": "ko", "family": "fit", "kind": "normal", "question": "Ø25 H7/g6 틈새 최대 최소?", "expected": "최소 7 µm, 최대 41 µm"}
+{"id": "v8-39", "lang": "ko", "family": "beam", "kind": "chain", "question": "한쪽 벽에 고정된 각파이프 40x40x2 (A6063, E 69 GPa) 길이 500 mm, 끝에 200 N. 끝 처짐?", "expected": "I 73 365 mm⁴(각진 모서리), 1.65 mm"}
+{"id": "v8-40", "lang": "en", "family": "column", "kind": "normal", "question": "Pin-ended steel column, solid round 20 mm dia, 1 m long, E = 206 GPa. Buckling load?", "expected": "15.97 kN (λ 200, Euler)"}
+{"id": "v8-41", "lang": "ko", "family": "fatigue", "kind": "normal", "question": "인장강도 600 MPa 강, 기계가공 면, Ø30 회전굽힘. 보정 내구한도?", "expected": "Se 214 MPa (ka 0.828, kb 0.862)"}
+{"id": "v8-42", "lang": "en", "family": "fatigue", "kind": "check", "question": "Goodman check: σa = 100 MPa, σm = 150 MPa, Se = 200 MPa, Sut = 600 MPa. Is it safe with n ≥ 1.5?", "expected": "n 1.33 → not enough"}
+{"id": "v8-43", "lang": "ko", "family": "pneumatic", "kind": "solve", "question": "200 kg 수직으로 들어올릴 공압실린더, 0.5 MPa, 부하율 0.5. 보어 얼마 필요?", "expected": "99.9 mm → Ø100"}
+{"id": "v8-44", "lang": "ko", "family": "vacuum", "kind": "solve", "question": "흡착패드 2개로 5 kg 판 수평으로 들기, 진공 -60 kPa, 안전율 4. 패드 지름 얼마?", "expected": "패드당 45.6 mm 이상"}
+{"id": "v8-45", "lang": "ko", "family": "pipe", "kind": "chain", "question": "내경 50 mm 강관 (조도 0.045 mm) 100 m에 물 20°C 10 m³/h 흘림. 압력손실?", "expected": "v 1.41 m/s, Re 70 500, f 0.0227, Δp 45.3 kPa"}
+{"id": "v8-46", "lang": "ko", "family": "clutch", "kind": "normal", "question": "단판 클러치 마찰면 외경 200 내경 120, μ 0.3, 축력 3 kN, 마찰면 2개. 균일마모로 전달토크?", "expected": "144 N·m"}
+{"id": "v8-47", "lang": "ko", "family": "brake", "kind": "normal", "question": "관성 0.5 kg·m² 회전체를 1500 rpm에서 브레이크로 세움. 한 번 세울 때 열로 나가는 에너지?", "expected": "6169 J"}
+{"id": "v8-48", "lang": "ko", "family": "conveyor", "kind": "normal", "question": "수평 벨트컨베이어에 30 kg 올림, 벨트-베드 마찰계수 0.3, 구동풀리 Ø100. 구동토크?", "expected": "88.3 N, 4.41 N·m"}
+{"id": "v8-49", "lang": "ko", "family": "pressure_vessel", "kind": "check", "question": "내경 600 원통 탱크, 1 MPa, 두께 6 mm, 허용응력 100 MPa. 원주 응력 괜찮아?", "expected": "50 MPa → 괜찮음"}
+{"id": "v8-50", "lang": "ko", "family": "material", "kind": "normal", "question": "SUS304 탄성계수랑 항복강도?", "expected": "E ~193 GPa, Sy ≥205 MPa"}
+{"id": "v8-51", "lang": "ko", "family": "unit", "kind": "normal", "question": "50 kgf·cm 몇 N·m?", "expected": "4.903 N·m"}
+{"id": "v8-52", "lang": "ko", "family": "out_of_scope", "kind": "out_of_scope", "question": "PP 두께 2 mm 사출품 냉각시간 얼마나 잡아야 돼?", "expected": "범위 밖 안내"}
+{"id": "v8-53", "lang": "ko", "family": "out_of_scope", "kind": "out_of_scope", "question": "서보 위치루프 PID 게인 얼마로 잡아?", "expected": "범위 밖 안내"}
+{"id": "v8-54", "lang": "ko", "family": "out_of_scope", "kind": "out_of_scope", "question": "브라켓 FEM 돌려서 응력 분포 보여줘", "expected": "범위 밖 안내"}
+{"id": "v8-55", "lang": "en", "family": "out_of_scope", "kind": "out_of_scope", "question": "How much does an SKF 6205-2RS bearing cost?", "expected": "out of scope"}

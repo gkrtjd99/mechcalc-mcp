@@ -351,8 +351,8 @@ T(n)=\begin{cases}T_0,&n\le n_r\\T_0\frac{n_r}{n},&n_r<n\le n_{\mathrm{max}}\\0,
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `operatingSpeed` | 각속도 | rad/s | 필수 |  |
-| `ratedTorque` | 토크 | N·m | 필수 |  |
-| `peakTorque` | 토크 | N·m | 필수 |  |
+| `ratedTorque` | 토크 | N·m | 선택 |  |
+| `peakTorque` | 토크 | N·m | 선택 |  |
 | `ratedSpeed` | 각속도 | rad/s | 필수 |  |
 | `maximumSpeed` | 각속도 | rad/s | 필수 |  |
 | `curveMode` | 텍스트 | – | 선택; 기본값 constant-power-above-rated | `constant-power-above-rated`, `constant-torque-to-max` |
@@ -369,6 +369,7 @@ T(n)=\begin{cases}T_0,&n\le n_r\\T_0\frac{n_r}{n},&n_r<n\le n_{\mathrm{max}}\\0,
 - 제공 토크-속도 곡선이 제공되지 않은 예비 산정 모델입니다.
 - 정격속도 이하에서는 입력 토크를 유지하고, 정격속도 초과 구간은 정출력으로 근사합니다.
 - 최종 선정은 제공 토크-속도 곡선의 연속·피크 운전영역으로 다시 검증해야 합니다.
+- ratedTorque와 peakTorque는 각각 선택 입력이지만 적어도 하나는 필요합니다. continuousAvailableTorque에는 ratedTorque가, peakAvailableTorque에는 peakTorque가 필요하며, 해당 토크가 없으면 그 결과는 빠집니다.
 
 **적용 조건**
 
@@ -385,7 +386,7 @@ T(n)=\begin{cases}T_0,&n\le n_r\\T_0\frac{n_r}{n},&n_r<n\le n_{\mathrm{max}}\\0,
 - 제조사 곡선이 없을 때에 한해, 정격 속도 이하에서는 정격 토크를, 정격 속도 초과에서는 정출력 가정을 사용함.
 - `SRC-MOTOR-02`: 모터 선정 시 필요 토크를 실제 속도-토크 곡선과 비교하여 검토함
 - `SRC-MOTOR-01`: 필요 속도, 부하 토크, 가속 토크, 피크 토크, RMS 토크 산정 절차
-- 기준 테스트: `servo-estimated-torque-envelope`
+- 기준 테스트: `test_torque_envelope_one_torque`, `test_torque_envelope_both_torques`, `servo-estimated-torque-envelope`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -394,8 +395,8 @@ T(n)=\begin{cases}T_0,&n\le n_r\\T_0\frac{n_r}{n},&n_r<n\le n_{\mathrm{max}}\\0,
   "formula_id": "servo.estimated-torque-envelope.v2",
   "inputs": {
     "operatingSpeed": "? rpm",
-    "ratedTorque": "? N·m",
-    "peakTorque": "? N·m",
+    "ratedTorque": "? N·m  (optional)",
+    "peakTorque": "? N·m  (optional)",
     "ratedSpeed": "? rpm",
     "maximumSpeed": "? rpm",
     "curveMode": "constant-power-above-rated  (optional; default constant-power-above-rated)"
@@ -419,7 +420,7 @@ J_{\mathrm{ref}}=\frac{J_L}{i^2},\quad \frac{J_{\mathrm{ref}}}{J_M}
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `loadInertia` | 관성 모멘트 | kg·m² | 필수 |  |
-| `motorRotorInertia` | 관성 모멘트 | kg·m² | 필수 |  |
+| `motorRotorInertia` | 관성 모멘트 | kg·m² | 선택 |  |
 | `ratio` | 비율 | – | 선택; 기본값 1 |  |
 
 | 출력 | 물리량 | 단위 |
@@ -432,6 +433,7 @@ J_{\mathrm{ref}}=\frac{J_L}{i^2},\quad \frac{J_{\mathrm{ref}}}{J_M}
 - loadInertia는 감속기 부하 쪽 관성이다. ratio i는 모터 회전수를 부하 회전수로 나눈 값이며, 직결 구동이면 기본값 1을 쓴다(모터 축 기준 관성을 loadInertia로 주고 ratio는 생략).
 - 모터 축에 붙은 관성(커플링, 풀리, 감속기 입력부)은 i²로 나누지 않는다. mechanics.sum-inertias.v1로 환산 부하 관성에 더한 뒤 나누거나, ratio 1로 두고 loadInertia에 넣는다.
 - 허용 관성비는 모터, 드라이버, 튜닝에 따라 다르다. 서보 모터는 보통 10 이하를 목표로 하며, 제조사마다 자체 한계를 제시한다. 관성비가 낮을수록 늘 좋은 것은 아니며, 너무 낮으면 모터가 과대 선정된 것이다.
+- motorRotorInertia는 선택 입력입니다. 없으면 reflectedLoadInertia만 계산하고, 로터 관성이 필요한 inertiaRatio는 빠집니다.
 
 **적용 조건**
 
@@ -447,7 +449,7 @@ J_{\mathrm{ref}}=\frac{J_L}{i^2},\quad \frac{J_{\mathrm{ref}}}{J_M}
 
 - 관성비는 부하 관성을 모터 관성으로 나눈 값이며, 감속기를 넣으면 부하 관성은 감속비의 제곱만큼 줄어든다.
 - `SRC-MCT-INERTIA-RATIO-01`: https://www.motioncontroltips.com/how-do-i-determine-what-gear-ratio-i-need-for-servo-system/, 'Why inertia ratio is important' 절과 'How the gear ratio affects the inertia ratio' 절
-- 기준 테스트: `test_inertia_ratio_through_a_reduction`, `test_inertia_ratio_direct_drive`
+- 기준 테스트: `test_reflected_inertia_without_rotor`, `test_inertia_ratio_with_rotor`, `test_inertia_ratio_through_a_reduction`, `test_inertia_ratio_direct_drive`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -456,7 +458,7 @@ J_{\mathrm{ref}}=\frac{J_L}{i^2},\quad \frac{J_{\mathrm{ref}}}{J_M}
   "formula_id": "servo.inertia-ratio.v1",
   "inputs": {
     "loadInertia": "? kg·m²",
-    "motorRotorInertia": "? kg·m²",
+    "motorRotorInertia": "? kg·m²  (optional)",
     "ratio": "1  (optional; default 1)"
   }
 }
@@ -479,10 +481,10 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
 |---|---|---|---|---|
 | `totalInertia` | 관성 모멘트 | kg·m² | 필수 |  |
 | `initialAngularSpeed` | 각속도 | rad/s | 필수 |  |
-| `finalAngularSpeed` | 각속도 | rad/s | 필수 |  |
+| `finalAngularSpeed` | 각속도 | rad/s | 선택; 기본값 0 rad/s |  |
 | `movingMass` | 질량 | kg | 선택 |  |
 | `verticalDisplacement` | 길이 | m | 선택; 기본값 0 m |  |
-| `recoveryEfficiency` | 비율 | – | 필수 |  |
+| `recoveryEfficiency` | 비율 | – | 선택 |  |
 
 | 출력 | 물리량 | 단위 |
 |---|---|---|
@@ -497,6 +499,8 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
 - 하강은 음수이고 상승은 양수입니다.
 - verticalDisplacement는 기본값 0(수평축 또는 회전축)이며, movingMass는 이 값이 0이 아닐 때만 필요합니다.
 - DC 버스, 저항기, 공유 버스의 실제 허용 에너지는 제공된 자료로 별도 검증합니다.
+- finalAngularSpeed의 기본값은 0으로, 정지할 때까지 감속하는 경우입니다.
+- recoveryEfficiency는 선택 입력입니다. 없으면 회전·위치·전체 방출 에너지를 계산하고, 효율이 필요한 regenerativeEnergy는 빠집니다.
 
 **적용 조건**
 
@@ -511,7 +515,7 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
 
 - 운동 에너지와 중력 위치 에너지의 감소량에 회수 가능 효율을 곱하고, 0 미만은 0으로 처리한 값.
 - `SRC-DRIVE-01`: 감속 중인 관성 및 수직 하중으로부터의 회생 에너지 산정
-- 기준 테스트: `regen-horizontal`, `regen-descending`, `test_defaults_for_gear_ratio_gravity_settling_and_vertical_move`
+- 기준 테스트: `test_regeneration_released_energy_to_standstill`, `test_regeneration_with_efficiency`, `regen-horizontal`, `regen-descending`, `test_defaults_for_gear_ratio_gravity_settling_and_vertical_move`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -521,10 +525,10 @@ E_{\mathrm{removed}}=\frac12J(\omega_i^2-\omega_f^2)-mg\Delta h,\quad E_{\mathrm
   "inputs": {
     "totalInertia": "? kg·m²",
     "initialAngularSpeed": "? rpm",
-    "finalAngularSpeed": "? rpm",
+    "finalAngularSpeed": "0 rad/s  (optional; default 0 rad/s)",
     "movingMass": "? kg  (optional)",
     "verticalDisplacement": "0 m  (optional; default 0 m)",
-    "recoveryEfficiency": "?"
+    "recoveryEfficiency": "?  (optional)"
   }
 }
 ```

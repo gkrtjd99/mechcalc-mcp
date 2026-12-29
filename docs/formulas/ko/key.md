@@ -14,7 +14,7 @@
 축 토크로 평행키(정사각형 또는 직사각형 단면)의 전단응력과 측면 면압(압축 응력)을 구하고, 항복에 대한 안전율과 정한 설계 계수에 필요한 키 길이를 낸다.
 
 ```math
-F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_s=\frac{0.577 S_y}{\tau},\quad n_c=\frac{S_{y,c}}{\sigma_c},\quad l_{\min}=\max\!\left(\frac{F n}{0.577 S_y w},\ \frac{2F n}{S_{y,c} h}\right)
+F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h_c},\ h_c=\min(t_1,\,h-t_1)\ \text{or}\ h/2,\quad n_s=\frac{0.577 S_y}{\tau},\quad n_c=\frac{S_{y,c}}{\sigma_c},\quad l_{\min}=\max\!\left(\frac{F n}{0.577 S_y w},\ \frac{F n}{S_{y,c} h_c}\right)
 ```
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
@@ -24,6 +24,8 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
 | `keyWidth` | 길이 | m | 필수 |  |
 | `keyHeight` | 길이 | m | 필수 |  |
 | `keyLength` | 길이 | m | 필수 |  |
+| `shaftKeywayDepth` | 길이 | m | 선택 |  |
+| `hubKeywayDepth` | 길이 | m | 선택 |  |
 | `keyYieldStrength` | 응력 | Pa | 선택 |  |
 | `bearingYieldStrength` | 응력 | Pa | 선택; 기본값은 `keyYieldStrength`과 같음 |  |
 | `designSafetyFactor` | 비율 | – | 선택; 기본값 1 |  |
@@ -32,6 +34,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
 |---|---|---|
 | `shaftSurfaceForce` | 힘 | N |
 | `keyShearStress` | 응력 | Pa |
+| `bearingHeight` | 길이 | m |
 | `keyBearingStress` | 응력 | Pa |
 | `shearSafetyFactor` | 비율 | – |
 | `bearingSafetyFactor` | 비율 | – |
@@ -43,7 +46,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
 **가정**
 
 - 토크 전체가 키 하나를 지나며, 축 표면에서 F = 2T/D의 힘이 키 길이를 따라 고르게 분포한다고 본다. 키 두 개는 토크를 고르게 나누는 일이 드물므로 단순히 절반으로 나누지 않는다.
-- 면압은 키 높이의 절반 h/2(허브 또는 축에 묻힌 쪽)에 작용한다. bearingYieldStrength의 기본값은 keyYieldStrength이며, 허브나 축이 더 무른 재료면 그 항복강도를 넣는다.
+- 면압은 축 키홈에 묻힌 면(깊이 t1)과 그 위 허브 쪽 면(h − t1, 허브 키홈 깊이 t2 이하) 중 작은 쪽에 걸린다고 본다. 키 규격의 shaftKeywayDepth(와 hubKeywayDepth)를 lookup_standard에서 받아 넣는다. 넣지 않으면 키 높이의 절반 h/2를 쓰며, 허브 쪽이 더 얕은 경우(DIN 6885 키) 면압이 낮게 나온다. 키 모따기는 빼지 않는다. bearingYieldStrength는 기본으로 keyYieldStrength와 같으며, 허브나 축이 더 무른 재료이면 그 항복강도를 넣는다.
 - 전단강도는 0.577·Sy(전단 변형 에너지설)로 잡는다. designSafetyFactor(기본값 1)로 최소 길이를 정하며, 하중에 맞게 고른다(충격을 모르면 예: 2~3).
 - 키 길이는 허브 길이를 넘지 않게 하고, 대체로 1.5·D를 크게 넘지 않게 한다. 축 키홈의 응력 집중은 축에서 검토한다(fatigue.stress-concentration.v1).
 - 정하중 또는 일정 토크에 적용한다. 반달키, 경사키, 머리붙이 경사키와 스플라인은 다루지 않는다.
@@ -60,9 +63,9 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
 
 **근거**
 
-- 토크로 축 표면의 키 작용력을 구하고, 키 폭 단면의 전단과 키 높이 절반의 면압을 Ssy = 0.577·Sy로 검토한다. Shigley 예제 7-6(설계 계수 2.80에서 키 길이 1.34 in)을 재현한다.
+- 토크에서 축 표면의 키 힘을 구하고, 키 폭에 걸친 전단과 축 키홈 깊이 t1과 그 위 부분 h − t1 중 작은 쪽의 면압을 계산한다(깊이를 주지 않으면 높이의 절반). Ssy = 0.577·Sy. Shigley 예제 7-6(설계 계수 2.80에서 키 길이 1.34 in)을 재현하며, 키홈 깊이를 준 경우는 손계산으로 확인했다.
 - `SRC-SHIGLEY8-CH7-01`: https://highered.mheducation.com/sites/dl/free/0070668612/365766/chapter07.pdf, 379쪽, 정사각형·직사각형 키; 382-383쪽, 예제 7-6과 그림 7-19
-- 기준 테스트: `test_key_example_7_6`
+- 기준 테스트: `test_key_example_7_6`, `test_key_bearing_without_depths_uses_half_height`, `test_key_bearing_uses_the_hub_side_above_the_shaft_keyway`, `test_key_bearing_from_the_hub_keyway_depth_alone`, `test_key_minimum_bearing_length_uses_the_contact_height`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -75,6 +78,8 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
     "keyWidth": "? mm",
     "keyHeight": "? mm",
     "keyLength": "? mm",
+    "shaftKeywayDepth": "? mm  (optional)",
+    "hubKeywayDepth": "? mm  (optional)",
     "keyYieldStrength": "? MPa  (optional)",
     "bearingYieldStrength": "? MPa  (optional; defaults to keyYieldStrength)",
     "designSafetyFactor": "1  (optional; default 1)"
@@ -101,7 +106,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
 | `pinDiameter` | 길이 | m | 필수 |  |
 | `shearPlanes` | 텍스트 | – | 필수 | `single`, `double` |
 | `bearingThickness` | 길이 | m | 선택 |  |
-| `pinYieldStrength` | 응력 | Pa | 필수 |  |
+| `pinYieldStrength` | 응력 | Pa | 선택 |  |
 | `bearingYieldStrength` | 응력 | Pa | 선택; 기본값은 `pinYieldStrength`과 같음 |  |
 
 | 출력 | 물리량 | 단위 |
@@ -121,6 +126,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
 - 전단을 받는 볼트는 원통부가 전단면에 있으면 원통부 지름을, 아니면 나사 골지름 단면적(joint.metric-thread-stress-area.v1)을 쓴다. 가장자리 찢김은 구멍을 가장자리에서 1.5·d 이상 떼어 피하며, 여기서는 검토하지 않는다.
 - 여러 핀이 하중을 나누면 joint.single-shear-minimum-fasteners.v1을, 예압에 의한 마찰 체결은 joint.friction-slip-minimum-fasteners.v1을 본다.
 - bearingThickness는 선택 입력이다. 없으면 핀 전단응력과 shearSafetyFactor만 돌려주고 bearingStress, bearingSafetyFactor, governingSafetyFactor는 뺀다. 같은 볼트 여러 개가 전단 하중을 나누어 받으면 joint.bolt-group-direct-shear.v1을 쓴다.
+- 응력만 필요하면 pinYieldStrength는 선택 입력입니다. 없으면 shearSafetyFactor와 governingSafetyFactor가 빠지고, bearingSafetyFactor는 bearingYieldStrength를 준 경우에만 계산합니다.
 
 **적용 조건**
 
@@ -139,7 +145,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
 - `SRC-SHIGLEY-CH8-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_8_slides_m.pdf, PDF 85-86쪽, 면압과 가장자리 거리
 - `SRC-UFL-FASTENER-GUIDE-01`: https://web.mae.ufl.edu/designlab/Lab%20Assignments/Fastener%20Design%20Guide.pdf, 2쪽(PDF 4쪽), 단일 전단과 이중 전단
 - `SRC-SHIGLEY8-CH7-01`: https://highered.mheducation.com/sites/dl/free/0070668612/365766/chapter07.pdf, 382쪽, 예제 7-6, Ssy = 0.577·Sy
-- 기준 테스트: `test_pin_double_shear_by_hand`, `test_pin_without_bearing_thickness`
+- 기준 테스트: `test_pin_stresses_without_strength`, `test_pin_safety_with_strength`, `test_pin_double_shear_by_hand`, `test_pin_without_bearing_thickness`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -151,7 +157,7 @@ F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_
     "pinDiameter": "? mm",
     "shearPlanes": "single | double",
     "bearingThickness": "? mm  (optional)",
-    "pinYieldStrength": "? MPa",
+    "pinYieldStrength": "? MPa  (optional)",
     "bearingYieldStrength": "? MPa  (optional; defaults to pinYieldStrength)"
   }
 }

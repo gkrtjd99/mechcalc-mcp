@@ -19,7 +19,7 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
 
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
-| `load` | force | N | required |  |
+| `load` | force | N | optional |  |
 | `legSize` | length | m | optional |  |
 | `throatThickness` | length | m | optional |  |
 | `weldLength` | length | m | required |  |
@@ -41,6 +41,7 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
 - Start and stop craters, fatigue (stress-concentration factors at the weld toe) and the base-metal check next to the weld are not included.
 - allowableShearStress is optional; without it only the throat stress is returned, and safetyFactor and minimumWeldLength are left out.
 - Give exactly one of legSize h or throatThickness t. With legSize the throat is t = 0.707·h for an equal-leg 45° fillet; give throatThickness directly for unequal legs, other angles or a design throat taken from a drawing or code.
+- load is optional: without it only throatThickness and throatArea are given, and throatShearStress, safetyFactor and minimumWeldLength, which need the load, are left out.
 
 **Applies when**
 
@@ -56,7 +57,7 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
 - Load carried entirely as shear on the minimum throat area 0.707·h·L (Shigley Eq. 9-3), conservative for transverse fillets; reproduces the primary shear stress of Shigley Example 9-1 (19.5 MPa on 1280 mm²).
 - `SRC-SHIGLEY-CH9-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_9_slides_m.pdf, PDF pp. 16-17, Eq. 9-3
 - `SRC-SHIGLEY-CH9-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_9_slides_m.pdf, PDF p. 25, Example 9-1 (b)
-- Golden tests: `test_fillet_direct_shear_example_9_1_primary`, `test_fillet_weld_from_throat_thickness`, `test_fillet_weld_needs_exactly_one_size`
+- Golden tests: `test_fillet_throat_without_load`, `test_fillet_stress_with_load`, `test_fillet_direct_shear_example_9_1_primary`, `test_fillet_weld_from_throat_thickness`, `test_fillet_weld_needs_exactly_one_size`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -64,7 +65,7 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
 {
   "formula_id": "weld.fillet-direct-shear.v1",
   "inputs": {
-    "load": "? N",
+    "load": "? N  (optional)",
     "legSize": "? mm  (optional)",
     "throatThickness": "? mm  (optional)",
     "weldLength": "? mm",
@@ -89,11 +90,11 @@ A=0.707\,h\,L,\quad J=0.707\,h\,J_u,\quad \tau'=\frac{V}{A},\quad \tau''=\frac{M
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
 | `weldPattern` | text | – | required | `two-parallel`, `channel`, `box`, `circle` |
-| `shearLoad` | force | N | required |  |
+| `shearLoad` | force | N | optional |  |
 | `legSize` | length | m | required |  |
 | `width` | length | m | required |  |
 | `depth` | length | m | only when `weldPattern` is one of `two-parallel`, `channel`, `box` |  |
-| `eccentricity` | length | m | required |  |
+| `eccentricity` | length | m | optional |  |
 | `loadSide` | text | – | optional; default web-side | `web-side`, `open-side` |
 
 | Output | Quantity | Unit |
@@ -112,6 +113,7 @@ A=0.707\,h\,L,\quad J=0.707\,h\,J_u,\quad \tau'=\frac{V}{A},\quad \tau''=\frac{M
 - The load V acts in the plane of the welds, parallel to the depth lines, at a perpendicular distance eccentricity from the group centroid G. For the channel, loadSide says whether the load line lies beyond the web (web-side, default) or beyond the open flange tips; centroidOffset gives the distance x̄ of G from the web.
 - Primary shear is uniform; secondary shear grows with the distance from G. The resultant is largest at a weld end or corner, which is where it is evaluated.
 - Compare maximumShearStress with the allowable weld shear stress (see weld.fillet-direct-shear.v1). Out-of-plane bending of the welds is not covered.
+- shearLoad and eccentricity are optional together: without them only the group's throatArea, centroidOffset and polarMoment are given, and torsionalMoment and the shear stresses, which need the load, are left out.
 
 **Applies when**
 
@@ -129,7 +131,7 @@ A=0.707\,h\,L,\quad J=0.707\,h\,J_u,\quad \tau'=\frac{V}{A},\quad \tau''=\frac{M
 - `SRC-SHIGLEY-CH9-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_9_slides_m.pdf, PDF p. 20, J = 0.707·h·Ju
 - `SRC-SHIGLEY-CH9-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_9_slides_m.pdf, PDF pp. 21-22, Table 9-1
 - `SRC-SHIGLEY-CH9-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_9_slides_m.pdf, PDF pp. 23-29, Example 9-1
-- Golden tests: `test_weld_group_torsion_example_9_1`, `test_weld_group_symmetric_patterns_by_hand`
+- Golden tests: `test_weld_group_geometry_without_load`, `test_weld_group_stresses_with_load`, `test_weld_group_torsion_example_9_1`, `test_weld_group_symmetric_patterns_by_hand`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -138,11 +140,11 @@ A=0.707\,h\,L,\quad J=0.707\,h\,J_u,\quad \tau'=\frac{V}{A},\quad \tau''=\frac{M
   "formula_id": "weld.fillet-group-torsion.v1",
   "inputs": {
     "weldPattern": "two-parallel | channel | box | circle",
-    "shearLoad": "? N",
+    "shearLoad": "? N  (optional)",
     "legSize": "? mm",
     "width": "? mm",
     "depth": "? mm  (only when weldPattern is one of two-parallel, channel, box)",
-    "eccentricity": "? mm",
+    "eccentricity": "? mm  (optional)",
     "loadSide": "web-side  (optional; default web-side)"
   }
 }

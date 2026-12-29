@@ -4,8 +4,10 @@
 [전체 공식](README.md) · [English](../mechanics.md)
 
 - [회전 부하 출력과 가속 종료 시 부하 관성 출력](#mechanicsacceleration-end-load-powerv1)
+- [회전 질량의 원심력 (F = M·R·ω²)](#mechanicscentrifugal-forcev1)
 - [세 구간 추력의 실효값](#mechanicscycle-rms-forcev1)
 - [GD²와 관성 모멘트 J 환산 (J = GD²/4)](#mechanicsgd2-inertiav1)
+- [헤르츠 접촉응력 (구·원통)](#mechanicshertz-contact-stressv1)
 - [균일 중공 원통 중심축 질량관성](#mechanicshollow-cylinder-axial-inertiav1)
 - [선형 스프링 힘](#mechanicshooke-lawv1)
 - [수평 리니어모터 안내면 마찰력](#mechanicshorizontal-linear-motor-guide-frictionv1)
@@ -27,6 +29,7 @@
 - [균일 중실 직원뿔대의 질량](#mechanicssolid-conical-frustum-massv1)
 - [중실 원통의 질량과 회전 관성](#mechanicssolid-cylinder-inertiav1)
 - [균일 중실 구의 중심축 질량관성](#mechanicssolid-sphere-inertiav1)
+- [단일 평면 불평형과 평형추 (정적 밸런싱)](#mechanicsstatic-unbalancev1)
 - [회전 관성 합산](#mechanicssum-inertiasv1)
 
 <a id="mechanicsacceleration-end-load-powerv1"></a>
@@ -93,6 +96,65 @@ P_L=T_L\omega,\qquad P_{a,\mathrm{end}}=J_L\omega^2/t_a
     "accelerationTime": "? s",
     "loadTorqueMagnitude": "? N·m",
     "conditionsConfirmed": "false  (optional; default false)"
+  }
+}
+```
+
+</details>
+
+<a id="mechanicscentrifugal-forcev1"></a>
+### 회전 질량의 원심력 (F = M·R·ω²) (Centrifugal force of a rotating mass (F = M·R·ω²))
+
+`mechanics.centrifugal-force.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+고정 축을 중심으로 반지름 위에서 도는 질량의 원심력 F = M·R·ω² = M·v²/R을 회전 속도나 접선(림) 속도로 구합니다. n이 rpm이면 F = 0.010966·M·R·n²(N, kg, m)입니다.
+
+```math
+F=M R\omega^2=\frac{M v^2}{R}=\frac{\pi^2}{900}M R n^2
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `mass` | 질량 | kg | 필수 |  |
+| `radius` | 길이 | m | 필수 |  |
+| `rotationSpeed` | 각속도 | rad/s | 선택 |  |
+| `tangentialSpeed` | 속도 | m/s | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `centrifugalForce` | 힘 | N |
+| `rotationSpeed` | 각속도 | rad/s |
+| `tangentialSpeed` | 속도 | m/s |
+
+**가정**
+
+- radius는 축에서 질량 중심까지 거리입니다(얇은 림이면 평균 림 반지름). 그 반지름에서의 rotationSpeed 또는 tangentialSpeed를 줍니다.
+- 파운드 무게를 lb 질량으로 넣으면 힘은 파운드힘(lbf)으로 나옵니다.
+
+**적용 조건**
+
+- 고정 축을 중심으로 질량 중심 반지름에서 도는 강체 질량 또는 얇은 림의 질량
+
+**한계**
+
+- 회전하는 링이나 원판의 원주 응력과 베어링 하중은 주지 않습니다
+
+**근거**
+
+- 반지름 위 질량의 원심력 F = M·v²/R = M·R·ω² = (π²/900)·M·R·n²(n은 rpm)입니다(핸드북은 π²/900 = 0.010966을 0.01097로 반올림). 핸드북의 5 kg, 120 mm, 1100 rpm에서 7961.5 N(표 6 상수 13269.1)과, 인치 단위로 20 lb 림, 9 in, 800 rpm에서 3273.5 lb를 0.05 % 이내로 재현합니다(핸드북 상수 0.000028416은 g = 386.09 in/s²일 때의 π²/(900·g)보다 조금 큽니다).
+- `SRC-MACHINERYS-HANDBOOK-32-01`: Machinery's Handbook, 32nd edition (Oberg et al., Industrial Press, 2024), 'Centrifugal Force', 'Calculating Centrifugal Force'와 두 예제, 인쇄 쪽 189 (PDF 203쪽)
+- 기준 테스트: `test_centrifugal_force_handbook_examples`, `test_centrifugal_force_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "mechanics.centrifugal-force.v1",
+  "inputs": {
+    "mass": "? kg",
+    "radius": "? mm",
+    "rotationSpeed": "? rpm  (optional)",
+    "tangentialSpeed": "? m/s  (optional)"
   }
 }
 ```
@@ -218,6 +280,87 @@ J=\frac{GD^2}{4},\quad GD^2=4J
   "inputs": {
     "gd2": "? kg·m²  (optional)",
     "momentOfInertia": "? kg·m²  (optional)"
+  }
+}
+```
+
+</details>
+
+<a id="mechanicshertz-contact-stressv1"></a>
+### 헤르츠 접촉응력 (구·원통) (Hertz contact stress of spheres and parallel cylinders)
+
+`mechanics.hertz-contact-stress.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+두 구 또는 평행한 두 원통(한쪽은 평면이나 오목한 시트일 수 있음)의 헤르츠 접촉: 접촉 반지름 또는 반폭, 최대 접촉 압력, 그리고 각 물체의 표면 아래 최대 전단응력과 그 깊이를 구합니다.
+
+```math
+a=\sqrt[3]{\frac{3F}{8}\frac{\Delta}{1/d_1+1/d_2}},\ p_{\max}=\frac{3F}{2\pi a^2};\quad b=\sqrt{\frac{2F}{\pi l}\frac{\Delta}{1/d_1+1/d_2}},\ p_{\max}=\frac{2F}{\pi b l};\quad \Delta=\frac{1-\nu_1^2}{E_1}+\frac{1-\nu_2^2}{E_2}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `geometry` | 텍스트 | – | 필수 | `spheres`, `cylinders` |
+| `contactForce` | 힘 | N | 필수 |  |
+| `diameter1` | 길이 | m | 필수 |  |
+| `diameter2` | 길이 | m | 선택 |  |
+| `secondSurface` | 텍스트 | – | 선택 | `convex`, `flat`, `concave` |
+| `contactLength` | 길이 | m | 선택 |  |
+| `youngsModulus1` | 응력 | Pa | 필수 |  |
+| `poissonRatio1` | 비율 | – | 필수 |  |
+| `youngsModulus2` | 응력 | Pa | 필수 |  |
+| `poissonRatio2` | 비율 | – | 필수 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `contactRadius` | 길이 | m |
+| `contactHalfWidth` | 길이 | m |
+| `maximumContactPressure` | 응력 | Pa |
+| `maximumShearStress1` | 응력 | Pa |
+| `depthOfMaximumShear1` | 길이 | m |
+| `maximumShearStress2` | 응력 | Pa |
+| `depthOfMaximumShear2` | 길이 | m |
+
+**가정**
+
+- geometry 'spheres'는 반지름 a의 원형 접촉(볼과 볼, 평면 위의 볼, 구면 시트 안의 볼), 'cylinders'는 contactLength l에 걸친 반폭 b의 직사각형 접촉(롤러와 롤러, 휠과 레일, 평면 위나 구멍 안의 롤러)이며, 힘은 l을 따라 고르게 분포한다고 봅니다.
+- secondSurface는 convex(diameter2가 있으면 기본값), flat(diameter2 없음), concave(diameter1보다 큰 diameter2의 시트나 구멍)입니다.
+- 각 물체의 영률과 푸아송비를 줍니다. 흔한 재료는 lookup_material에서 얻을 수 있습니다.
+- 매끄럽고 균질한 물체의 탄성, 무마찰 접촉이며, 응력은 가장 큰 값이 생기는 하중 축 위의 값입니다. 물체 1과 2는 푸아송비로만 차이가 납니다.
+- maximumShearStress1과 maximumShearStress2는 각 물체의 표면 아래 최대 주전단응력 (σ1 − σ3)/2로, 깊이를 탐색해 찾습니다. ν = 0.3인 구에서는 약 0.48a에 약 0.3·pmax, 원통에서는 0.786b에 0.30·pmax입니다. 표면 피로(피팅) 균열이 여기서 시작된다고 보므로, 표면 경화 깊이는 이보다 충분히 깊어야 합니다.
+- 타원 접촉을 이루는 교차 또는 크라우닝된 물체, 짧은 롤러의 가장자리 하중, 재료의 허용 접촉응력은 다루지 않습니다.
+
+**적용 조건**
+
+- 매끄러운 표면의 구와 구·평면·구면 시트, 원통과 원통·평면·원통 구멍
+
+**한계**
+
+- 균질한 물체의 무마찰 탄성 접촉이며, 접선력, 윤활, 잔류응력은 없습니다
+- 타원 접촉면을 이루는 교차 또는 크라우닝된 물체는 다루지 않습니다
+- 원통 결과는 접촉 끝부분에서 떨어진 곳에서 성립합니다
+
+**근거**
+
+- 두 구의 헤르츠 접촉(접촉 반지름 a, pmax = 3F/(2πa²))과 평행한 두 원통의 접촉(반폭 b, pmax = 2F/(πbl))을 다루며, 표면 아래 하중 축 위의 주응력과 깊이를 탐색해 찾은 최대 전단응력을 줍니다. 출처의 식과 대조해 확인했으며, 출처에 수치 예제가 없어 시험값은 그 식으로 손계산했습니다. 표면하 최댓값은 그림 3–43, 3–45에 적힌 값(ν = 0.3인 구에서 z = 0.48a에 약 0.3·pmax, 원통에서 z = 0.786b에 0.30·pmax)과 일치합니다.
+- `SRC-SHIGLEY-MED-2024-01`: R. G. Budynas, J. K. Nisbett, Shigley's Mechanical Engineering Design, 2024 release (McGraw Hill), 3–19절, 식 (3–72)~(3–81), 그림 3–43, 3–45, 150–153쪽
+- 기준 테스트: `test_hertz_spheres_by_hand`, `test_hertz_cylinders_by_hand`, `test_hertz_subsurface_shear_ratios`, `test_hertz_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "mechanics.hertz-contact-stress.v1",
+  "inputs": {
+    "geometry": "spheres | cylinders",
+    "contactForce": "? N",
+    "diameter1": "? mm",
+    "diameter2": "? mm  (optional)",
+    "secondSurface": "convex | flat | concave  (optional)",
+    "contactLength": "? mm  (optional)",
+    "youngsModulus1": "? MPa",
+    "poissonRatio1": "?",
+    "youngsModulus2": "? MPa",
+    "poissonRatio2": "?"
   }
 }
 ```
@@ -404,7 +547,7 @@ F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F
 | `acceleration` | 가속도 | m/s² | 선택 |  |
 | `accelerationTime` | 시간 | s | 선택 |  |
 | `linearSpeed` | 속도 | m/s | 선택 |  |
-| `incline` | 각도 | rad | 필수 |  |
+| `incline` | 각도 | rad | 선택; 기본값 0 rad |  |
 | `frictionCoefficient` | 비율 | – | 선택 |  |
 | `externalForce` | 힘 | N | 선택; 기본값 0 N |  |
 | `gravitySign` | 수 | – | 선택; 기본값 1 |  |
@@ -431,6 +574,7 @@ F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F
 - 가속 성분은 전달기구 토크에 직접 포함하지 않고 환산 관성으로 한 번만 계산합니다.
 - acceleration 대신 accelerationTime을 최고 속도 linearSpeed와 함께 줄 수 있습니다. 정지에서 최고 속도까지 일정하게 가속한다고 보고 a = v/t로 구해 acceleration으로 보여 줍니다.
 - frictionCoefficient는 가이드가 무게 일부를 받을 때(경사 90° 미만)만 필요합니다. 수직축에서는 수직력이 0이라 값이 없어도 마찰은 0입니다. externalForce는 기본값 0(공정력 등 외력 없음)입니다.
+- acceleration과 accelerationTime이 모두 없으면 등속 운전으로 보고 가속도를 0으로 둡니다. 따라서 inertialForce는 0이고 requiredForce는 resistingForce와 같습니다. incline의 기본값은 0(수평 축)입니다.
 
 **적용 조건**
 
@@ -446,7 +590,7 @@ F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F
 - 부호를 고려한 중력, 쿨롱 가이드 저항, 외부 축방향 하중을 넣은 뉴턴 제2법칙.
 - `SRC-MOTOR-01`: 모터 선정 계산(Motor Sizing Calculations): 수직·수평·경사 힘 계산
 - `SRC-BALLSCREW-01`: 볼스크류 선정 조건: 질량, 설치 방향, 가이드 마찰, 축방향 외부 하중
-- 기준 테스트: `linear-axis-force-separation`, `test_linear_axis_forces_from_speed_and_time_on_a_vertical_axis`
+- 기준 테스트: `test_linear_axis_constant_speed_horizontal`, `test_linear_axis_with_acceleration_and_incline`, `linear-axis-force-separation`, `test_linear_axis_forces_from_speed_and_time_on_a_vertical_axis`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -459,7 +603,7 @@ F_r=s_eF_{\mathrm{ext}}+s_gmg\sin\theta+s_f\mu mg\cos\theta,\quad F_i=ma,\quad F
     "acceleration": "? m/s²  (optional)",
     "accelerationTime": "? s  (optional)",
     "linearSpeed": "? m/s  (optional)",
-    "incline": "? rad",
+    "incline": "0 rad  (optional; default 0 rad)",
     "frictionCoefficient": "?  (optional)",
     "externalForce": "0 N  (optional; default 0 N)",
     "gravitySign": "1  (optional; default 1)",
@@ -1350,6 +1494,106 @@ J=\frac{2}{5}mr^2
   "inputs": {
     "mass": "? kg",
     "radius": "? mm"
+  }
+}
+```
+
+</details>
+
+<a id="mechanicsstatic-unbalancev1"></a>
+### 단일 평면 불평형과 평형추 (정적 밸런싱) (Single-plane unbalance and counterweight (static balancing))
+
+`mechanics.static-unbalance.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+한 평면에서 도는 질량 6개까지를 맞추는 평형추입니다. 합성 불평형 √[(ΣM·r·cos θ)² + (ΣM·r·sin θ)²], 정한 반지름에서의 평형추 질량(또는 정한 질량에서의 반지름)과 그 각도 θB = atan2(−ΣM·r·sin θ, −ΣM·r·cos θ)를 구하고, 회전 속도가 있으면 불평형력 U·ω²를, 회전체 질량이 있으면 질량 중심의 편심량을 구합니다.
+
+```math
+M_B r_B=\sqrt{\left(\sum M r\cos\theta\right)^2+\left(\sum M r\sin\theta\right)^2},\quad \tan\theta_B=\frac{-\sum M r\sin\theta}{-\sum M r\cos\theta}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `mass1` | 질량 | kg | 필수 |  |
+| `radius1` | 길이 | m | 필수 |  |
+| `angle1` | 각도 | rad | 필수 |  |
+| `mass2` | 질량 | kg | 선택 |  |
+| `radius2` | 길이 | m | 선택 |  |
+| `angle2` | 각도 | rad | 선택 |  |
+| `mass3` | 질량 | kg | 선택 |  |
+| `radius3` | 길이 | m | 선택 |  |
+| `angle3` | 각도 | rad | 선택 |  |
+| `mass4` | 질량 | kg | 선택 |  |
+| `radius4` | 길이 | m | 선택 |  |
+| `angle4` | 각도 | rad | 선택 |  |
+| `mass5` | 질량 | kg | 선택 |  |
+| `radius5` | 길이 | m | 선택 |  |
+| `angle5` | 각도 | rad | 선택 |  |
+| `mass6` | 질량 | kg | 선택 |  |
+| `radius6` | 길이 | m | 선택 |  |
+| `angle6` | 각도 | rad | 선택 |  |
+| `correctionRadius` | 길이 | m | 선택 |  |
+| `correctionMass` | 질량 | kg | 선택 |  |
+| `rotationSpeed` | 각속도 | rad/s | 선택 |  |
+| `rotorMass` | 질량 | kg | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `correctionAngle` | 각도 | rad |
+| `unbalanceAngle` | 각도 | rad |
+| `correctionMass` | 질량 | kg |
+| `correctionRadius` | 길이 | m |
+| `unbalanceForce` | 힘 | N |
+| `centreOfMassOffset` | 길이 | m |
+
+**가정**
+
+- 각 mass<i>를 radius<i>(축에서 질량 중심까지)와 공통 기준에서 잰 angle<i>로 주며, 모두 한 회전 평면에 있습니다. 질량은 1번부터 차례로 채웁니다.
+- 평형추 질량을 구하려면 correctionRadius를, 반지름을 구하려면 correctionMass를 줍니다. correctionAngle은 같은 기준에서 잰 각도(0~360°)입니다. unbalanceAngle은 평형추 반대쪽인 무거운 쪽의 방향입니다.
+- 축을 따라 여러 평면에 있는 질량은 2면(동적) 밸런싱이 필요합니다. 이 식은 정적(단일 평면) 부분만 맞춥니다.
+
+**적용 조건**
+
+- 한 횡단 평면에 있는 점질량 6개까지(정적, 단일 평면 밸런싱)
+
+**한계**
+
+- 여러 평면에 있는 질량은 2면(동적) 밸런싱이 필요하며 다루지 않습니다
+- 허용 잔류 불평형(밸런싱 등급)은 주지 않습니다
+
+**근거**
+
+- 한 회전 평면에 있는 여러 질량의 평형: MB·rB = √[(ΣM·r·cos θ)² + (ΣM·r·sin θ)²], tan θB = (−ΣM·r·sin θ)/(−ΣM·r·cos θ)이며, 사분면은 핸드북처럼 부호로 정합니다(atan2). 핸드북 예제(10 lb, 10 in, 30°; 5 lb, 20 in, 120°; 15 lb, 15 in, 200°; 평형추 반지름 10 in)를 재현합니다: ΣM·r·cos θ = −174.8, ΣM·r·sin θ = 59.6, MB = 18.5 lb, θB = 341°10′. 불평형력 U·ω²와 질량 중심 편심량 U/M은 F = M·R·ω²에서 나옵니다.
+- `SRC-MACHINERYS-HANDBOOK-32-01`: Machinery's Handbook, 32nd edition (Oberg et al., Industrial Press, 2024), 'Balancing Rotating Parts', 'Counterbalancing Several Masses Located in a Single Plane', 식 (1)과 (2), 그림 4, 표 1과 예제, 인쇄 쪽 192-194 (PDF 206-208쪽)
+- 기준 테스트: `test_static_unbalance_handbook_example`, `test_static_unbalance_force_and_offset`, `test_static_unbalance_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "mechanics.static-unbalance.v1",
+  "inputs": {
+    "mass1": "? kg",
+    "radius1": "? mm",
+    "angle1": "? rad",
+    "mass2": "? kg  (optional)",
+    "radius2": "? mm  (optional)",
+    "angle2": "? rad  (optional)",
+    "mass3": "? kg  (optional)",
+    "radius3": "? mm  (optional)",
+    "angle3": "? rad  (optional)",
+    "mass4": "? kg  (optional)",
+    "radius4": "? mm  (optional)",
+    "angle4": "? rad  (optional)",
+    "mass5": "? kg  (optional)",
+    "radius5": "? mm  (optional)",
+    "angle5": "? rad  (optional)",
+    "mass6": "? kg  (optional)",
+    "radius6": "? mm  (optional)",
+    "angle6": "? rad  (optional)",
+    "correctionRadius": "? mm  (optional)",
+    "correctionMass": "? kg  (optional)",
+    "rotationSpeed": "? rpm  (optional)",
+    "rotorMass": "? kg  (optional)"
   }
 }
 ```

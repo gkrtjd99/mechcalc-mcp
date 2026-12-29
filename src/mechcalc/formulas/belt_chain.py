@@ -1017,27 +1017,30 @@ register_formula(
 def _chain_load(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     power = read(inputs, "transmittedPower", "power")
     speed = read(inputs, "chainSpeed", "speed")
-    rated = read(inputs, "ratedLoad", "force")
+    # Without the rated load the chain pull is the answer; only the safety factor needs it.
+    rated = read(inputs, "ratedLoad", "force") if inputs.get("ratedLoad") is not None else None
     service = read_optional(inputs, "serviceFactor", "ratio", 1.0)
     if service <= 0:
         raise num.InputRangeError("serviceFactor must be greater than 0.")
     pull = power / speed
     design = service * pull
-    factor = rated / design
     outputs = {
         "chainPull": out("force", pull, "N"),
         "designChainPull": out("force", design, "N"),
-        "safetyFactor": out("ratio", factor, "1"),
     }
     steps = [
         step("chainPull", "P/v", "force", pull, "N"),
         step("designChainPull", "Ks·P/v", "force", design, "N"),
-        step("safetyFactor", "W_rated/(Ks·P/v)", "ratio", factor, "1"),
     ]
     trace = (
         f"W = {shown('power', power, 'kW')}/{shown('speed', speed, 'm/s')} = "
-        f"{shown('force', pull, 'N')}; n = {factor:.6g}"
+        f"{shown('force', pull, 'N')}"
     )
+    if rated is not None:
+        factor = rated / design
+        outputs["safetyFactor"] = out("ratio", factor, "1")
+        steps.append(step("safetyFactor", "W_rated/(Ks·P/v)", "ratio", factor, "1"))
+        trace += f"; n = {factor:.6g}"
     return result(outputs, steps, trace)
 
 
@@ -1070,18 +1073,19 @@ register_formula(
             "ratedLoad is the chain's catalogue rating for the whole chain (minimum breaking load, or an allowable working load): for multi-strand chain use the maker's multi-strand value, which is less than the single-strand value times the strand count.",
             "serviceFactor Ks (default 1) covers load shock, lubrication and daily running time; Khurmi gives it as the product of a load, a lubrication and a rating factor (each 0.8–1.5), so about 0.8–3.4 overall.",
             "Khurmi's minimum safety factor against breaking load for bush roller chain rises with sprocket speed and pitch, from about 7 at 50 rpm to 11–20 at 1000–2000 rpm; that table is meant for the factor with serviceFactor 1, as in the source's example. Centrifugal chain tension, wear life and the catalogue power rating per strand are not included.",
+            "ratedLoad is optional: without it chainPull and designChainPull are given, and safetyFactor, which needs the rated load, is left out.",
         ],
         "contract": contract(),
         "inputs": {
             "transmittedPower": quantity("power", "W"),
             "chainSpeed": quantity("speed", "m/s"),
-            "ratedLoad": quantity("force", "N"),
+            "ratedLoad": quantity("force", "N", required=False),
             "serviceFactor": optional_quantity("ratio", "1", 1),
         },
         "outputs": {
             "chainPull": quantity("force", "N"),
             "designChainPull": quantity("force", "N"),
-            "safetyFactor": quantity("ratio", "1"),
+            "safetyFactor": quantity("ratio", "1", required=False),
         },
         "calculate": _chain_load,
     }

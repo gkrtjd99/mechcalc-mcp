@@ -160,6 +160,7 @@ F_{\mathrm{life}}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_
 - THK·NSK 카탈로그처럼 부하 토크만 스크류 효율 η(볼스크류 0.9~0.95)로 나누고 이동 질량의 관성 토크는 나누지 않는다. 따라서 결과는 accelerationForce를 넣은 ballscrew.load-torque.v2가 아니라 두 카탈로그 식과 같다.
 - 등속(linearAcceleration 0)에서는 스크류 관성이 필요 없다. screwInertia나 screwDiameter·screwLength 없이 입력하면 부하 토크를 구하고, 관성 토크는 0으로, screwInertia와 totalInertia는 결과에서 뺀다. 가속할 때는 screwInertia Js와, screwDiameter·screwLength 쌍 중 정확히 하나만 입력한다. 후자는 축을 호칭 지름의 속이 찬 원기둥으로 보고 π·ρ·D⁴·L/32로 계산하며, screwDensity는 강의 7850 kg/m³가 기본값이다. couplingInertia와 motorInertia는 기본값 0이며, 모터 자체 몫까지 넣으려면 모터 로터 관성을 더한다.
 - preloadTorque(기본값 0)는 너트 예압 토크에 서포트 베어링·실 마찰을 더한 값으로, 부하 토크에 더한다. 구동계가 제동해야 하면 decelerationTorque는 음수가 된다.
+- linearAcceleration과 accelerationTime이 모두 없으면 등속 운전으로 보고 가속도를 0으로 둡니다. 따라서 관성 토크는 0이고 accelerationTorque는 loadTorque와 같습니다.
 - linearAcceleration 대신 accelerationTime을 최고 속도와 함께 줄 수 있습니다. 최고 속도는 linearSpeed 또는 motorAngularSpeed(스크루 회전수, v = n·Ph)로 줍니다. 정지에서 최고 속도까지 일정하게 가속한다고 보고 a = v/t로 구해 linearAcceleration으로 보여 줍니다. 속도만 주면 다른 쪽 속도로 바꿔(n = v/Ph) 보여 주며, 토크는 달라지지 않습니다.
 
 **적용 조건**
@@ -178,7 +179,7 @@ F_{\mathrm{life}}=\frac{C_a}{f_w\left(\frac{60nL_h}{10^6}\right)^{1/3}},\quad F_
 - `SRC-THK-BALLSCREW-CAT-01`: https://www.acorn-ind.co.uk/_assets/THK-Ball-Screw.pdf, A15-61쪽과 A15-63쪽, 식 (45)~(49), 회전 토크와 가속 토크
 - `SRC-THK-BALLSCREW-CAT-01`: https://www.acorn-ind.co.uk/_assets/THK-Ball-Screw.pdf, B15-80쪽, 계산 예: T1 = 120 N·mm, J = 3.39×10⁻³ kg·m², Tk = 4730 N·mm
 - `SRC-NSK-PRECISION-CAT-01`: https://www.nsk.com/content/dam/nsk/common/catalogs/ctrgPdf/precision/e3162.pdf, B63~B64쪽, 식 26, 28~31, 구동 토크와 원기둥의 관성 모멘트
-- 기준 테스트: `test_ballscrew_acceleration_torque_thk_example`, `test_ballscrew_acceleration_torque_from_screw_size`, `test_ballscrew_acceleration_torque_input_errors`, `test_ballscrew_torque_constant_speed_needs_no_screw_inertia`, `test_ballscrew_torque_constant_speed_keeps_given_screw_inertia`, `test_ballscrew_torque_still_needs_screw_when_accelerating`, `test_ballscrew_axis_torque_from_motor_speed_and_acceleration_time`, `test_ballscrew_axis_torque_acceleration_input_errors`
+- 기준 테스트: `test_ballscrew_axis_torque_constant_speed`, `test_ballscrew_axis_torque_accelerating`, `test_ballscrew_acceleration_torque_thk_example`, `test_ballscrew_acceleration_torque_from_screw_size`, `test_ballscrew_acceleration_torque_input_errors`, `test_ballscrew_torque_constant_speed_needs_no_screw_inertia`, `test_ballscrew_torque_constant_speed_keeps_given_screw_inertia`, `test_ballscrew_torque_still_needs_screw_when_accelerating`, `test_ballscrew_axis_torque_from_motor_speed_and_acceleration_time`, `test_ballscrew_axis_torque_acceleration_input_errors`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -613,8 +614,8 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `availableMotorTorque` | 토크 | N·m | 필수 |  |
-| `motorInertia` | 관성 모멘트 | kg·m² | 필수 |  |
-| `screwInertia` | 관성 모멘트 | kg·m² | 필수 |  |
+| `motorInertia` | 관성 모멘트 | kg·m² | 선택 |  |
+| `screwInertia` | 관성 모멘트 | kg·m² | 선택 |  |
 | `additionalMotorSideInertia` | 관성 모멘트 | kg·m² | 선택; 기본값 0 kg·m² |  |
 | `lead` | 길이 | m | 필수 |  |
 | `screwEfficiency` | 비율 | – | 필수 |  |
@@ -622,7 +623,7 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 | `gearEfficiency` | 비율 | – | 선택; 기본값 1 |  |
 | `preloadTorque` | 토크 | N·m | 선택; 기본값 0 N·m |  |
 | `externalResistanceForce` | 힘 | N | 선택; 기본값 0 N |  |
-| `incline` | 각도 | rad | 필수 |  |
+| `incline` | 각도 | rad | 선택; 기본값 0 rad |  |
 | `frictionCoefficient` | 비율 | – | 선택 |  |
 | `acceleration` | 가속도 | m/s² | 선택 |  |
 | `accelerationTime` | 시간 | s | 선택 |  |
@@ -652,6 +653,7 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 - gearRatio와 gearEfficiency는 기본값 1로, 스크루를 직결하거나 커플링으로 구동한다고 봅니다.
 - frictionCoefficient는 축이 수직(경사 90°)이 아니면 필요합니다. 수직축에서는 가이드가 수직 하중을 받지 않습니다.
 - acceleration 대신 accelerationTime을 최고 속도와 함께 줄 수 있습니다. 최고 속도는 linearSpeed 또는 motorAngularSpeed(v = n/i·Ph)로 줍니다. 정지에서 최고 속도까지 일정하게 가속한다고 보고 a = v/t로 구해 acceleration으로 보여 줍니다.
+- acceleration과 accelerationTime이 모두 없으면 등속 운전으로 보고 가속도를 0으로 둡니다. 이때 각가속도에만 곱해지는 motorInertia와 screwInertia는 필요 없습니다. incline의 기본값은 0(수평 축)입니다.
 
 **적용 조건**
 
@@ -670,7 +672,7 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 - `SRC-BALLSCREW-03`: 등속 운동, 가속, 외부 하중, 예압, 가속 토크 식
 - `SRC-MOTOR-01`: 볼스크류의 부하력, 부하 토크, 부하 관성 모멘트, 회전속도, 가속 토크
 - `SRC-MOTOR-02`: 피크 토크와 속도-토크 곡선 검증 절차
-- 기준 테스트: `ballscrew-inverse-payload`, `inverse-no-double-count`, `test_inverse_payload_vertical_direct_drive_from_speed_and_time`
+- 기준 테스트: `test_inverse_payload_constant_speed_horizontal`, `test_inverse_payload_accelerating`, `ballscrew-inverse-payload`, `inverse-no-double-count`, `test_inverse_payload_vertical_direct_drive_from_speed_and_time`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -679,8 +681,8 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
   "formula_id": "ballscrew.inverse-payload.v1",
   "inputs": {
     "availableMotorTorque": "? N·m",
-    "motorInertia": "? kg·m²",
-    "screwInertia": "? kg·m²",
+    "motorInertia": "? kg·m²  (optional)",
+    "screwInertia": "? kg·m²  (optional)",
     "additionalMotorSideInertia": "0 kg·m²  (optional; default 0 kg·m²)",
     "lead": "? mm",
     "screwEfficiency": "?",
@@ -688,7 +690,7 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
     "gearEfficiency": "1  (optional; default 1)",
     "preloadTorque": "0 N·m  (optional; default 0 N·m)",
     "externalResistanceForce": "0 N  (optional; default 0 N)",
-    "incline": "? rad",
+    "incline": "0 rad  (optional; default 0 rad)",
     "frictionCoefficient": "?  (optional)",
     "acceleration": "? m/s²  (optional)",
     "accelerationTime": "? s  (optional)",

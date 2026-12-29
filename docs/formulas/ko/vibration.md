@@ -3,9 +3,172 @@
 `python -m mechcalc.docs`로 공식 카탈로그에서 생성한 문서입니다. 직접 고치지 마세요.
 [전체 공식](README.md) · [English](../vibration.md)
 
+- [보의 굽힘 고유진동수 (지지 조건별, 1~3차 모드)](#vibrationbeam-natural-frequencyv1)
+- [방진: 스프링 위 고유진동수, 진동 전달률과 필요 스프링 강성](#vibrationisolation-transmissibilityv1)
 - [가감속 후 잔류 진동 진폭](#vibrationresidual-after-pulsev1)
 - [진동 감쇠 안정 시간](#vibrationsettling-timev1)
 - [급가속 시 프레임 최대 변위 (계단 하중 응답)](#vibrationstep-force-responsev1)
+
+<a id="vibrationbeam-natural-frequencyv1"></a>
+### 보의 굽힘 고유진동수 (지지 조건별, 1~3차 모드) (Transverse natural frequencies of a uniform beam by support condition)
+
+`vibration.beam-natural-frequency.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+균일한 보, 튜브, 축의 1~3차 굽힘 고유진동수 f = C/(2π·L²)·√(E·I/m)를 구합니다. C = (βL)²는 지지 조건의 모드 상수(fixed-fixed 22.37, 61.67, 120.9; fixed-pinned 15.42, 49.97, 104.2; pinned-pinned 9.87, 39.48, 88.83; fixed-free 3.516, 22.03, 61.70)이고 m은 단위 길이당 질량입니다. 가진 진동수를 주면 그것이 어떤 모드의 20 % 안에 드는지도 봅니다.
+
+```math
+f_n=\frac{C_n}{2\pi L^2}\sqrt{\frac{EI}{m}},\quad C_n=(\beta_nL)^2
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `supportCondition` | 텍스트 | – | 필수 | `fixed-fixed`, `fixed-pinned`, `pinned-pinned`, `fixed-free` |
+| `span` | 길이 | m | 필수 |  |
+| `elasticModulus` | 응력 | Pa | 필수 |  |
+| `secondMomentOfArea` | 단면 2차 모멘트 | m⁴ | 필수 |  |
+| `beamMass` | 질량 | kg | 선택 |  |
+| `density` | 밀도 | kg/m³ | 선택 |  |
+| `crossSectionArea` | 면적 | m² | 선택 |  |
+| `excitationFrequency` | 진동수 | Hz | 선택 |  |
+| `excitationSpeed` | 각속도 | rad/s | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `naturalFrequencyMode1` | 진동수 | Hz |
+| `naturalFrequencyMode2` | 진동수 | Hz |
+| `naturalFrequencyMode3` | 진동수 | Hz |
+| `excitationToFirstModeRatio` | 비율 | – |
+| `resonanceCheck` | 텍스트 | – |
+
+**가정**
+
+- 균일하고 가는 보의 굽힘(오일러-베르누이)으로 봅니다. 부가 질량과 축하중은 없고 전단 변형과 회전 관성은 무시하므로, 짧고 깊은 보에서는 고차 모드가 높게 나옵니다.
+- supportCondition: 'fixed-fixed'는 양단 고정, 'fixed-pinned'는 한쪽 고정·다른 쪽 힌지, 'pinned-pinned'는 양단 힌지(단순 지지), 'fixed-free'는 외팔보입니다. 실제 지지는 이상적인 경우들 사이에 있습니다.
+- 단위 길이당 질량 m은 beamMass/span 또는 density × crossSectionArea입니다. 액체가 든 튜브는 액체 질량을 beamMass에 더해 주세요. secondMomentOfArea I는 굽힘 축에 대한 값입니다(section.* 공식으로 구할 수 있습니다).
+- excitationFrequency, 또는 1회전에 한 번 가해지는 힘이면 excitationSpeed를 주면, 가진 진동수와의 차이가 가진 진동수의 20 % 이내인 모드를 공진 위험으로 알려 줍니다. 핸드북이 쓰는 여유입니다.
+
+**적용 조건**
+
+- 굽힘을 받는 균일하고 가는(오일러-베르누이) 보, 튜브, 축
+- 이상적인 고정, 힌지, 자유 끝단
+
+**한계**
+
+- 부가 질량, 축하중, 전단 변형, 회전 관성은 포함하지 않습니다
+- 실제 지지는 고정이나 힌지보다 덜 이상적이어서 진동수는 경우들 사이에 놓입니다
+
+**근거**
+
+- 오일러-베르누이 굽힘 진동수 f = C/(2π·L²)·√(E·I/m)에 책 표의 모드 상수 C = (βL)²(양단 고정 22.37, 61.67, 120.9; 고정-힌지 15.42, 49.97, 104.2; 양단 힌지 9.87, 39.48, 88.8)를 특성방정식의 근으로 더 정밀하게 구해 씁니다. 고정-자유(외팔보) 상수 3.516, 22.03, 61.70은 책 표에 없으며 cos βL·cosh βL = -1의 근으로 구해 손계산으로 확인했습니다. 책의 공기 예열기 튜브(2 in × 1.84 in 강관, 양단 고정 13.5 ft, 1.67 lb/ft)를 재현합니다: 18.16 Hz와 50.07 Hz(책 18.2, 50.2 Hz)이며, E = 29e6 psi는 책의 식 fn = 90·C·√(do⁴ - di⁴)/(L²·√M)의 상수 90에 해당하는 강의 탄성계수입니다(30e6 psi면 91.3). 가진 진동수에 대한 20 % 근접 기준은 책의 것입니다.
+- `SRC-HICKS-MEC-2006-01`: T. G. Hicks, Handbook of Mechanical Engineering Calculations, 2판, McGraw-Hill, 2006, 'Tube bundle vibration and noise determination in HRSGs' 절, 1.22-1.24쪽 (모드 상수, fn, 20 % 기준)
+- 기준 테스트: `test_beam_natural_frequency_tube_book_example`, `test_beam_natural_frequency_supports_and_units`, `test_beam_natural_frequency_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "vibration.beam-natural-frequency.v1",
+  "inputs": {
+    "supportCondition": "fixed-fixed | fixed-pinned | pinned-pinned | fixed-free",
+    "span": "? mm",
+    "elasticModulus": "? MPa",
+    "secondMomentOfArea": "? m⁴",
+    "beamMass": "? kg  (optional)",
+    "density": "? kg/m³  (optional)",
+    "crossSectionArea": "? m²  (optional)",
+    "excitationFrequency": "? Hz  (optional)",
+    "excitationSpeed": "? rpm  (optional)"
+  }
+}
+```
+
+</details>
+
+<a id="vibrationisolation-transmissibilityv1"></a>
+### 방진: 스프링 위 고유진동수, 진동 전달률과 필요 스프링 강성 (Vibration isolation: natural frequency, transmissibility and mount stiffness)
+
+`vibration.isolation-transmissibility.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+스프링이나 탄성 마운트 위에 놓인 기계를 다룹니다. 강성과 질량으로 고유진동수 fn = √(k/m)/(2π), 또는 정적 처짐으로 fn = √(g/δ)/(2π)를 구하고, r = f/fn에서의 힘 전달률 T = √((1 + (2ζr)²)/((1 - r²)² + (2ζr)²))(감쇠가 없으면 1/(r² - 1)), 절연 효율 1 - T와 전달되는 힘을 냅니다. 허용 전달력을 주면 그것을 만족하는 고유진동수, 정적 처짐, 스프링 강성(전체와 마운트당)을 구합니다.
+
+```math
+f_n=\frac{1}{2\pi}\sqrt{\frac{k}{m}}=\frac{1}{2\pi}\sqrt{\frac{g}{\delta_{st}}},\quad T=\sqrt{\frac{1+(2\zeta r)^2}{(1-r^2)^2+(2\zeta r)^2}},\quad r=\frac{f}{f_n}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `excitationFrequency` | 진동수 | Hz | 선택 |  |
+| `excitationSpeed` | 각속도 | rad/s | 선택 |  |
+| `supportedMass` | 질량 | kg | 선택 |  |
+| `totalStiffness` | 직선 강성 | N/m | 선택 |  |
+| `stiffnessPerMount` | 직선 강성 | N/m | 선택 |  |
+| `mountCount` | 개수 | – | 선택 |  |
+| `staticDeflection` | 길이 | m | 선택 |  |
+| `dampingRatio` | 비율 | – | 선택 |  |
+| `disturbingForce` | 힘 | N | 선택 |  |
+| `targetTransmissibility` | 비율 | – | 선택 |  |
+| `allowedTransmittedForce` | 힘 | N | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `naturalFrequency` | 진동수 | Hz |
+| `staticDeflection` | 길이 | m |
+| `frequencyRatio` | 비율 | – |
+| `transmissibility` | 비율 | – |
+| `isolationEfficiency` | 비율 | – |
+| `isolationRegion` | 텍스트 | – |
+| `transmittedForce` | 힘 | N |
+| `requiredNaturalFrequency` | 진동수 | Hz |
+| `requiredStaticDeflection` | 길이 | m |
+| `requiredSpringRate` | 직선 강성 | N/m |
+| `requiredSpringRatePerMount` | 직선 강성 | N/m |
+
+**가정**
+
+- 1자유도로 봅니다: 기계는 하중을 고르게 나누는 마운트 위에서 수직(또는 고려하는 한 방향)으로만 움직이고, 기초는 강체이며, 한 진동수의 사인파 힘을 받습니다.
+- excitationFrequency를 주거나, 1회전에 한 번 가해지는 힘(불평형)이면 excitationSpeed를 주세요. 왕복 기계나 기어 맞물림은 가진하는 차수의 진동수를 주세요.
+- 마운트를 검토하려면 totalStiffness, 또는 stiffnessPerMount와 mountCount를 supportedMass와 함께 주거나, 기계 무게에 의한 staticDeflection을 주세요. 마운트를 고르려면 targetTransmissibility, 또는 allowedTransmittedForce와 disturbingForce를 주세요. 강성에는 supportedMass가, 마운트당 강성에는 mountCount가 필요합니다.
+- 마운트의 감쇠비 dampingRatio ζ를 주면 반영합니다(강 스프링 약 0.005, 고무 0.02~0.1). 주지 않으면 감쇠 없는 마운트로 보며, 공진보다 훨씬 높은 영역에서는 전달률을 조금 낮게 잡습니다.
+- 절연에는 r > √2가 필요합니다. 기동과 정지 중에 공진을 지나는 것은 여기서 검토하지 않습니다.
+
+**적용 조건**
+
+- 한 방향으로 움직이는(1자유도) 스프링·탄성 마운트 위의 기계
+- 강체 기초와 한 진동수의 사인파 가진력
+
+**한계**
+
+- 로킹 모드, 기초의 유연성, 기동 때 공진 통과는 모델링하지 않습니다
+- 마운트의 감쇠비는 주어야 하며, 주지 않으면 감쇠 없는 결과를 씁니다
+
+**근거**
+
+- 마운트 위 고유진동수 fn = √(k/m)/(2π) = √(g/δst)/(2π), r = f/fn에서 1자유도 마운트의 힘 전달률 T = √((1 + (2ζr)²)/((1 - r²)² + (2ζr)²))이며, ζ = 0이면 공진 위에서 책의 감쇠 없는 식 1/(r² - 1)과 같습니다. 목표 전달률에 맞는 마운트 강성은 같은 식을 r에 대해 풀어 구합니다. 책의 기계(스프링 6개 위 4000 lb, 2000 cpm에서 가진력 1200 lb, 전달력 20 lb)를 책의 식으로 풀면 fn = 4.27 Hz, 스프링당 1240 lb/in입니다. 책에 인쇄된 4.339 Hz와 128.1 lb/in은 그 식을 만족하지 않으므로(스프링당 128.1 lb/in이면 fn = 1.37 Hz) 시험은 서로 맞는 값을 씁니다.
+- `SRC-HICKS-MEC-2006-01`: T. G. Hicks, Handbook of Mechanical Engineering Calculations, 2판, McGraw-Hill, 2006, 'Spring support of machinery to control vibration forces' 절, 23.13-23.14쪽
+- 기준 테스트: `test_isolation_spring_support_book_example`, `test_isolation_analysis_with_damping_and_units`, `test_isolation_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "vibration.isolation-transmissibility.v1",
+  "inputs": {
+    "excitationFrequency": "? Hz  (optional)",
+    "excitationSpeed": "? rpm  (optional)",
+    "supportedMass": "? kg  (optional)",
+    "totalStiffness": "? N/m  (optional)",
+    "stiffnessPerMount": "? N/m  (optional)",
+    "mountCount": "?  (optional)",
+    "staticDeflection": "? mm  (optional)",
+    "dampingRatio": "?  (optional)",
+    "disturbingForce": "? N  (optional)",
+    "targetTransmissibility": "?  (optional)",
+    "allowedTransmittedForce": "? N  (optional)"
+  }
+}
+```
+
+</details>
 
 <a id="vibrationresidual-after-pulsev1"></a>
 ### 가감속 후 잔류 진동 진폭 (Residual vibration amplitude after an acceleration phase)
@@ -20,8 +183,8 @@ X=2\frac{F}{k}\left|\sin\left(\pi f_nT\right)\right|,\quad X=0\ \text{when}\ f_n
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `force` | 힘 | N | 필수 |  |
-| `stiffness` | 직선 강성 | N/m | 필수 |  |
+| `force` | 힘 | N | 선택 |  |
+| `stiffness` | 직선 강성 | N/m | 선택 |  |
 | `naturalFrequency` | 진동수 | Hz | 필수 |  |
 | `pulseDuration` | 시간 | s | 필수 |  |
 
@@ -38,6 +201,7 @@ X=2\frac{F}{k}\left|\sin\left(\pi f_nT\right)\right|,\quad X=0\ \text{when}\ f_n
 - 사다리꼴 이동의 등가속 구간처럼 pulseDuration T 동안 일정한 힘 m·a가 작용한 뒤 0이 되는 사각 펄스입니다. S자(저크 제한) 프로파일은 가진이 더 작습니다.
 - 펄스 동안의 감쇠는 무시하므로 진폭을 약간 크게 봅니다. 잔류 진폭은 이후 vibration.settling-time.v1에 따라 감쇠합니다.
 - nextQuietDuration은 T 이상이면서 진동 주기의 정수배인 가장 짧은 구간 시간입니다. 실제 고유진동수는 불확실하므로 정확한 설정값이 아니라 조정 방향으로 보십시오.
+- force와 stiffness는 함께 생략할 수 있습니다. 없으면 periodsInPulse와 nextQuietDuration을 계산하고, 둘 다 필요한 residualAmplitude와 staticDeflection은 빠집니다.
 
 **적용 조건**
 
@@ -52,7 +216,7 @@ X=2\frac{F}{k}\left|\sin\left(\pi f_nT\right)\right|,\quad X=0\ \text{when}\ f_n
 
 - 사각 힘 펄스 뒤의 비감쇠 응답입니다: x = 2(F/k)·sin(ωT/2)·sin ω(t − T/2).
 - `SRC-NASA-TM67-4-01`: https://ntrs.nasa.gov/api/citations/19690016022/downloads/19690016022.pdf, 인쇄 34-35쪽 (PDF 38-39쪽)
-- 기준 테스트: `test_residual_vibration_vanishes_at_whole_periods`, `test_gantry_frame_chain`
+- 기준 테스트: `test_pulse_timing_without_force`, `test_pulse_amplitude_with_force`, `test_residual_vibration_vanishes_at_whole_periods`, `test_gantry_frame_chain`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -60,8 +224,8 @@ X=2\frac{F}{k}\left|\sin\left(\pi f_nT\right)\right|,\quad X=0\ \text{when}\ f_n
 {
   "formula_id": "vibration.residual-after-pulse.v1",
   "inputs": {
-    "force": "? N",
-    "stiffness": "? N/m",
+    "force": "? N  (optional)",
+    "stiffness": "? N/m  (optional)",
     "naturalFrequency": "? Hz",
     "pulseDuration": "? s"
   }

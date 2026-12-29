@@ -12,6 +12,7 @@
 - [단순지지보 중앙 집중하중](#beamsimply-supported-center-loadv1)
 - [단순지지보 임의 위치 집중하중](#beamsimply-supported-offset-loadv1)
 - [단순지지보 등분포하중](#beamsimply-supported-uniform-loadv1)
+- [보의 횡전단응력 (τ = VQ/Ib)](#beamtransverse-shear-stressv1)
 
 <a id="beambending-stressv1"></a>
 ### 굽힘응력: 굽힘 모멘트와 단면계수 (σ = M/Z) (Bending stress from bending moment and section modulus)
@@ -86,7 +87,7 @@ R=P,\quad M_{\max}=PL,\quad \delta_{\max}=\frac{PL^3}{3EI},\quad \theta_{\mathrm
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `load` | 힘 | N | 필수 |  |
+| `load` | 힘 | N | 선택 |  |
 | `length` | 길이 | m | 필수 |  |
 | `elasticModulus` | 응력 | Pa | 선택 |  |
 | `secondMoment` | 단면 2차 모멘트 | m⁴ | 선택 |  |
@@ -111,6 +112,7 @@ R=P,\quad M_{\max}=PL,\quad \delta_{\max}=\frac{PL^3}{3EI},\quad \theta_{\mathrm
 - 고정단은 회전과 이동이 전혀 없다고 봅니다. 실제 베이스 플레이트나 볼트 체결 발은 더 유연하므로 실제 처짐은 더 큽니다.
 - sectionModulus Z와 yieldStrength Sy는 선택 입력입니다. Z를 주면 바깥 섬유의 maximumBendingStress = maximumBendingMoment / Z를, Sy도 주면 yieldSafetyFactor = Sy / σ를 구합니다. Z는 굽힘 축에 대한 값을 쓰십시오(단면 공식의 sectionModulus 또는 sectionModulusWeak).
 - elasticModulus와 secondMoment는 함께 주는 선택 입력으로, 처짐·처짐각·강성에만 필요합니다. 없으면 반력, 전단력, 굽힘 모멘트(sectionModulus가 있으면 굽힘 응력도)는 그대로 계산하고 EI가 필요한 출력은 빠집니다.
+- elasticModulus와 secondMoment를 주면 load는 선택 입력입니다. 없으면 하중과 무관한 stiffnessAtLoad만 계산하고, 하중이 필요한 전단력, 모멘트, 처짐, 처짐각, 굽힘 응력은 빠집니다.
 
 **적용 조건**
 
@@ -127,7 +129,7 @@ R=P,\quad M_{\max}=PL,\quad \delta_{\max}=\frac{PL^3}{3EI},\quad \theta_{\mathrm
 - 탄성 외팔보의 닫힌 해이며, 끝단 강성은 P를 끝단 처짐으로 나눈 값입니다.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 10쪽, 그림 13
 - `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, 사례 19 (자유단 처짐각)
-- 기준 테스트: `test_beam_moment_without_stiffness`, `test_beam_cases`, `test_cantilever_tip_stiffness_and_slope`, `test_gantry_frame_chain`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
+- 기준 테스트: `test_beam_stiffness_without_load`, `test_beam_with_load_unchanged`, `test_beam_moment_without_stiffness`, `test_beam_cases`, `test_cantilever_tip_stiffness_and_slope`, `test_gantry_frame_chain`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -135,7 +137,7 @@ R=P,\quad M_{\max}=PL,\quad \delta_{\max}=\frac{PL^3}{3EI},\quad \theta_{\mathrm
 {
   "formula_id": "beam.cantilever-end-load.v1",
   "inputs": {
-    "load": "? N",
+    "load": "? N  (optional)",
     "length": "? mm",
     "elasticModulus": "? MPa  (optional)",
     "secondMoment": "? m⁴  (optional)",
@@ -237,7 +239,7 @@ R=\frac{P}{2},\quad M_{\mathrm{end}}=M_{\mathrm{center}}=\frac{PL}{8},\quad \del
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `load` | 힘 | N | 필수 |  |
+| `load` | 힘 | N | 선택 |  |
 | `length` | 길이 | m | 필수 |  |
 | `elasticModulus` | 응력 | Pa | 선택 |  |
 | `secondMoment` | 단면 2차 모멘트 | m⁴ | 선택 |  |
@@ -262,6 +264,7 @@ R=\frac{P}{2},\quad M_{\mathrm{end}}=M_{\mathrm{center}}=\frac{PL}{8},\quad \del
 - 양 끝은 회전이 완전히 구속된다고 봅니다. 볼트·용접 끝단은 그만큼 강하지 않은 경우가 많으므로 결과를 처짐의 하한으로 보십시오.
 - sectionModulus Z와 yieldStrength Sy는 선택 입력입니다. Z를 주면 바깥 섬유의 maximumBendingStress = maximumBendingMoment / Z를, Sy도 주면 yieldSafetyFactor = Sy / σ를 구합니다. Z는 굽힘 축에 대한 값을 쓰십시오(단면 공식의 sectionModulus 또는 sectionModulusWeak).
 - elasticModulus와 secondMoment는 함께 주는 선택 입력으로, 처짐·처짐각·강성에만 필요합니다. 없으면 반력, 전단력, 굽힘 모멘트(sectionModulus가 있으면 굽힘 응력도)는 그대로 계산하고 EI가 필요한 출력은 빠집니다.
+- elasticModulus와 secondMoment를 주면 load는 선택 입력입니다. 없으면 하중과 무관한 stiffnessAtLoad만 계산하고, 하중이 필요한 전단력, 모멘트, 처짐, 처짐각, 굽힘 응력은 빠집니다.
 
 **적용 조건**
 
@@ -277,7 +280,7 @@ R=\frac{P}{2},\quad M_{\mathrm{end}}=M_{\mathrm{center}}=\frac{PL}{8},\quad \del
 
 - 양단고정보의 탄성 닫힌 해이며, 강성은 P를 중앙 처짐으로 나눈 값입니다.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 15쪽, 그림 24
-- 기준 테스트: `test_beam_cases`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
+- 기준 테스트: `test_beam_stiffness_without_load`, `test_beam_with_load_unchanged`, `test_beam_cases`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -285,7 +288,7 @@ R=\frac{P}{2},\quad M_{\mathrm{end}}=M_{\mathrm{center}}=\frac{PL}{8},\quad \del
 {
   "formula_id": "beam.fixed-fixed-center-load.v1",
   "inputs": {
-    "load": "? N",
+    "load": "? N  (optional)",
     "length": "? mm",
     "elasticModulus": "? MPa  (optional)",
     "secondMoment": "? m⁴  (optional)",
@@ -386,7 +389,7 @@ R=P,\quad M_{\mathrm{fixed}}=M_{\mathrm{guided}}=\frac{PL}{2},\quad \delta_{\max
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `load` | 힘 | N | 필수 |  |
+| `load` | 힘 | N | 선택 |  |
 | `length` | 길이 | m | 필수 |  |
 | `elasticModulus` | 응력 | Pa | 선택 |  |
 | `secondMoment` | 단면 2차 모멘트 | m⁴ | 선택 |  |
@@ -411,6 +414,7 @@ R=P,\quad M_{\mathrm{fixed}}=M_{\mathrm{guided}}=\frac{PL}{2},\quad \delta_{\max
 - 같은 기둥 여러 개가 하나의 강한 상부 보를 공유하면 횡강성은 더해집니다: n·12EI/L³.
 - sectionModulus Z와 yieldStrength Sy는 선택 입력입니다. Z를 주면 바깥 섬유의 maximumBendingStress = maximumBendingMoment / Z를, Sy도 주면 yieldSafetyFactor = Sy / σ를 구합니다. Z는 굽힘 축에 대한 값을 쓰십시오(단면 공식의 sectionModulus 또는 sectionModulusWeak).
 - elasticModulus와 secondMoment는 함께 주는 선택 입력으로, 처짐·처짐각·강성에만 필요합니다. 없으면 반력, 전단력, 굽힘 모멘트(sectionModulus가 있으면 굽힘 응력도)는 그대로 계산하고 EI가 필요한 출력은 빠집니다.
+- elasticModulus와 secondMoment를 주면 load는 선택 입력입니다. 없으면 하중과 무관한 stiffnessAtLoad만 계산하고, 하중이 필요한 전단력, 모멘트, 처짐, 처짐각, 굽힘 응력은 빠집니다.
 
 **적용 조건**
 
@@ -427,7 +431,7 @@ R=P,\quad M_{\mathrm{fixed}}=M_{\mathrm{guided}}=\frac{PL}{2},\quad \delta_{\max
 
 - 양단고정보 중앙 집중하중 사례에서 대칭으로 유도했습니다. 2P를 받는 경간 2L 보의 절반은 한 끝이 고정되고 중앙에서 안내되는 길이 L, 하중 P의 부재입니다. 따라서 δ = 2P(2L)³/(192EI) = PL³/(12EI), M = 2P·2L/8 = PL/2입니다.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 15쪽, 그림 24, 대칭으로 유도
-- 기준 테스트: `test_beam_cases`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
+- 기준 테스트: `test_beam_stiffness_without_load`, `test_beam_with_load_unchanged`, `test_beam_cases`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -435,7 +439,7 @@ R=P,\quad M_{\mathrm{fixed}}=M_{\mathrm{guided}}=\frac{PL}{2},\quad \delta_{\max
 {
   "formula_id": "beam.fixed-guided-end-load.v1",
   "inputs": {
-    "load": "? N",
+    "load": "? N  (optional)",
     "length": "? mm",
     "elasticModulus": "? MPa  (optional)",
     "secondMoment": "? m⁴  (optional)",
@@ -460,7 +464,7 @@ R=\frac{P}{2},\quad M_{\max}=\frac{PL}{4},\quad \delta_{\max}=\frac{PL^3}{48EI},
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `load` | 힘 | N | 필수 |  |
+| `load` | 힘 | N | 선택 |  |
 | `length` | 길이 | m | 필수 |  |
 | `elasticModulus` | 응력 | Pa | 선택 |  |
 | `secondMoment` | 단면 2차 모멘트 | m⁴ | 선택 |  |
@@ -485,6 +489,7 @@ R=\frac{P}{2},\quad M_{\max}=\frac{PL}{4},\quad \delta_{\max}=\frac{PL^3}{48EI},
 - 두 지점은 핀 지지(회전 자유)이고 하중은 정확히 L/2에 작용합니다.
 - sectionModulus Z와 yieldStrength Sy는 선택 입력입니다. Z를 주면 바깥 섬유의 maximumBendingStress = maximumBendingMoment / Z를, Sy도 주면 yieldSafetyFactor = Sy / σ를 구합니다. Z는 굽힘 축에 대한 값을 쓰십시오(단면 공식의 sectionModulus 또는 sectionModulusWeak).
 - elasticModulus와 secondMoment는 함께 주는 선택 입력으로, 처짐·처짐각·강성에만 필요합니다. 없으면 반력, 전단력, 굽힘 모멘트(sectionModulus가 있으면 굽힘 응력도)는 그대로 계산하고 EI가 필요한 출력은 빠집니다.
+- elasticModulus와 secondMoment를 주면 load는 선택 입력입니다. 없으면 하중과 무관한 stiffnessAtLoad만 계산하고, 하중이 필요한 전단력, 모멘트, 처짐, 처짐각, 굽힘 응력은 빠집니다.
 
 **적용 조건**
 
@@ -501,7 +506,7 @@ R=\frac{P}{2},\quad M_{\max}=\frac{PL}{4},\quad \delta_{\max}=\frac{PL^3}{48EI},
 - 탄성 보의 닫힌 해이며, 하중점 강성은 P를 중앙 처짐으로 나눈 값입니다.
 - `SRC-AWC-DA6-01`: https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf, 7쪽, 그림 7
 - `SRC-MST-BEAM-01`: https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf, 1쪽, 사례 1 (끝단 처짐각)
-- 기준 테스트: `test_beam_moment_without_stiffness`, `test_beam_cases`, `test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
+- 기준 테스트: `test_beam_stiffness_without_load`, `test_beam_with_load_unchanged`, `test_beam_moment_without_stiffness`, `test_beam_cases`, `test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment`, `test_beam_bending_stress_and_safety`, `test_beam_without_section_modulus_is_unchanged`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -509,7 +514,7 @@ R=\frac{P}{2},\quad M_{\max}=\frac{PL}{4},\quad \delta_{\max}=\frac{PL^3}{48EI},
 {
   "formula_id": "beam.simply-supported-center-load.v1",
   "inputs": {
-    "load": "? N",
+    "load": "? N  (optional)",
     "length": "? mm",
     "elasticModulus": "? MPa  (optional)",
     "secondMoment": "? m⁴  (optional)",
@@ -668,6 +673,96 @@ R=\frac{W}{2},\quad M_{\max}=\frac{WL}{8},\quad \delta_{\max}=\frac{5WL^3}{384EI
     "elasticModulus": "? MPa  (optional)",
     "secondMoment": "? m⁴  (optional)",
     "sectionModulus": "? m³(section)  (optional)",
+    "yieldStrength": "? MPa  (optional)"
+  }
+}
+```
+
+</details>
+
+<a id="beamtransverse-shear-stressv1"></a>
+### 보의 횡전단응력 (τ = VQ/Ib) (Transverse shear stress in beams (VQ/Ib))
+
+`beam.transverse-shear-stress.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+보에 작용하는 횡전단력에 의한 전단응력: 직사각형(3V/2A), 중실 원형(4V/3A), 얇은 원형관(2V/A), 얇은 웨브 I형보(V/A_web)의 중립축 최댓값, 또는 Q, I, b로 임의 높이의 τ = VQ/(Ib)를 구하고, 평균 V/A와 전단 항복에 대한 안전율(선택)도 줍니다.
+
+```math
+\tau=\frac{VQ}{Ib},\quad \tau_{\max}=\frac{3V}{2A}\ (\text{rect}),\ \frac{4V}{3A}\ (\text{round}),\ \frac{2V}{A}\ (\text{tube}),\ \frac{V}{A_{web}}\ (\text{I})
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `shearForce` | 힘 | N | 필수 |  |
+| `section` | 텍스트 | – | 필수 | `rectangle`, `solid-round`, `thin-wall-tube`, `i-beam-web`, `general` |
+| `width` | 길이 | m | 선택 |  |
+| `height` | 길이 | m | 선택 |  |
+| `diameter` | 길이 | m | 선택 |  |
+| `outerDiameter` | 길이 | m | 선택 |  |
+| `wallThickness` | 길이 | m | 선택 |  |
+| `webArea` | 면적 | m² | 선택 |  |
+| `webThickness` | 길이 | m | 선택 |  |
+| `webHeight` | 길이 | m | 선택 |  |
+| `firstMomentOfArea` | sectionModulus | m³(section) | 선택 |  |
+| `secondMoment` | 단면 2차 모멘트 | m⁴ | 선택 |  |
+| `widthAtLevel` | 길이 | m | 선택 |  |
+| `distanceFromNeutralAxis` | 길이 | m | 선택 |  |
+| `yieldStrength` | 응력 | Pa | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `maximumShearStress` | 응력 | Pa |
+| `shearStress` | 응력 | Pa |
+| `crossSectionArea` | 면적 | m² |
+| `averageShearStress` | 응력 | Pa |
+| `webArea` | 면적 | m² |
+| `shearStressAtLevel` | 응력 | Pa |
+| `shearYieldStrength` | 응력 | Pa |
+| `safetyFactor` | 비율 | – |
+
+**가정**
+
+- section으로 단면을 고릅니다: rectangle(width, height), solid-round(diameter), thin-wall-tube(outerDiameter, wallThickness), i-beam-web(webArea, 또는 webThickness와 webHeight), general(그 높이 바깥 면적의 단면 1차 모멘트 firstMomentOfArea Q, 전체 단면의 secondMoment I, 그 높이의 폭 widthAtLevel b).
+- 최댓값은 굽힘응력이 0인 중립축에서 생기며, 최외곽 섬유에서는 횡전단응력이 0입니다. distanceFromNeutralAxis를 주면 직사각형이나 중실 원형의 그 높이에서의 τ를 줍니다.
+- 전단응력은 폭 방향으로 균일하다고 봅니다. 원형관 값은 얇은 벽에 대한 것이고, I형보 값 V/A_web는 흔히 쓰는 얇은 웨브 근사입니다.
+- 횡전단응력은 주로 짧고 깊은 보(스팬/높이 약 10 미만)와 얇은 웨브에서 중요합니다. 같은 점의 굽힘응력과 합성하려면 structure.principal-stresses.v1을 쓰십시오.
+- yieldStrength(선택)를 주면 전단 항복강도 Ssy = 0.577·Sy(변형에너지설)와 안전율 Ssy/τ를 줍니다.
+
+**적용 조건**
+
+- 전단력을 받으며 선형 탄성 굽힘을 하는 곧은 균일 단면 보
+
+**한계**
+
+- 전단응력은 폭 b에 걸쳐 균일하다고 보며, I형보 값은 얇은 웨브 근사입니다
+- 같은 점의 굽힘응력과 비틀림 전단은 더하지 않습니다
+
+**근거**
+
+- 횡전단응력 τ = V·Q/(I·b)와 표 3–1의 중립축 최댓값(직사각형 3V/(2A), 중실 원형 4V/(3A), 얇은 원형관 2V/A, 얇은 웨브 I형보 V/A_web)을 구하며, 직사각형과 원형의 분포 τ(y)도 같은 Q에서 얻습니다. 예제 3–9(40 kN을 받는 50 mm 핀에서 27.2 MPa)와 예제 3–10(I형보 중립축 828 psi, 플랜지 52.2 psi)을 재현합니다.
+- `SRC-SHIGLEY-MED-2024-01`: R. G. Budynas, J. K. Nisbett, Shigley's Mechanical Engineering Design, 2024 release (McGraw Hill), 3–11절, 식 (3–33), (3–34), 표 3–1, 예제 3–9, 3–10, 118–125쪽
+- 기준 테스트: `test_transverse_shear_shigley_examples_3_9_and_3_10`, `test_transverse_shear_rectangle_tube_and_web`, `test_transverse_shear_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "beam.transverse-shear-stress.v1",
+  "inputs": {
+    "shearForce": "? N",
+    "section": "rectangle | solid-round | thin-wall-tube | i-beam-web | general",
+    "width": "? mm  (optional)",
+    "height": "? mm  (optional)",
+    "diameter": "? mm  (optional)",
+    "outerDiameter": "? mm  (optional)",
+    "wallThickness": "? mm  (optional)",
+    "webArea": "? m²  (optional)",
+    "webThickness": "? mm  (optional)",
+    "webHeight": "? mm  (optional)",
+    "firstMomentOfArea": "? m³(section)  (optional)",
+    "secondMoment": "? m⁴  (optional)",
+    "widthAtLevel": "? mm  (optional)",
+    "distanceFromNeutralAxis": "? mm  (optional)",
     "yieldStrength": "? MPa  (optional)"
   }
 }

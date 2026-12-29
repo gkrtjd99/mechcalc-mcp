@@ -43,7 +43,10 @@ def _optional_choice(values: list[str], default: str) -> dict[str, Any]:
 
 
 def _power_screw_torque(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
-    load = read(inputs, "axialLoad", "force")
+    # Without the load the geometry, efficiency and self-locking (all independent of the
+    # load) are the answer; they are worked out per newton of load.
+    has_load = inputs.get("axialLoad") is not None
+    load = read(inputs, "axialLoad", "force") if has_load else 1.0
     major = read(inputs, "majorDiameter", "length")
     pitch = read(inputs, "pitch", "length")
     starts = read_optional(inputs, "threadStarts", "count", 1.0)
@@ -88,42 +91,58 @@ def _power_screw_torque(inputs: dict[str, Any], _context: Any = None) -> dict[st
         "rootDiameter": out("length", root, "mm"),
         "lead": out("length", lead, "mm"),
         "leadAngle": out("angle", lead_angle, "deg"),
-        "threadRaisingTorque": out("torque", thread_raise, "N·m"),
-        "collarTorque": out("torque", collar, "N·m"),
-        "raisingTorque": out("torque", raising, "N·m"),
-        "threadLoweringTorque": out("torque", thread_lower, "N·m"),
-        "loweringTorque": out("torque", lowering, "N·m"),
+    }
+    if has_load:
+        outputs |= {
+            "threadRaisingTorque": out("torque", thread_raise, "N·m"),
+            "collarTorque": out("torque", collar, "N·m"),
+            "raisingTorque": out("torque", raising, "N·m"),
+            "threadLoweringTorque": out("torque", thread_lower, "N·m"),
+            "loweringTorque": out("torque", lowering, "N·m"),
+        }
+    outputs |= {
         "efficiency": out("ratio", efficiency, "1"),
         "threadEfficiency": out("ratio", thread_efficiency, "1"),
         "selfLocking": text_value(locking),
     }
+    torque_steps = (
+        [
+            step(
+                "threadRaisingTorque",
+                "F·dm/2·(l + π·f·dm·sec α)/(π·dm − f·l·sec α)",
+                "torque",
+                thread_raise,
+                "N·m",
+            ),
+            step(
+                "threadLoweringTorque",
+                "F·dm/2·(π·f·dm·sec α − l)/(π·dm + f·l·sec α)",
+                "torque",
+                thread_lower,
+                "N·m",
+            ),
+            step("collarTorque", "F·fc·dc/2", "torque", collar, "N·m"),
+            step("raisingTorque", "T_thread + T_c", "torque", raising, "N·m"),
+            step("loweringTorque", "T_thread,L + T_c", "torque", lowering, "N·m"),
+        ]
+        if has_load
+        else []
+    )
     steps = [
         step("meanDiameter", "dm = d − p/2", "length", mean, "mm"),
         step("lead", "l = n·p", "length", lead, "mm"),
-        step(
-            "threadRaisingTorque",
-            "F·dm/2·(l + π·f·dm·sec α)/(π·dm − f·l·sec α)",
-            "torque",
-            thread_raise,
-            "N·m",
-        ),
-        step(
-            "threadLoweringTorque",
-            "F·dm/2·(π·f·dm·sec α − l)/(π·dm + f·l·sec α)",
-            "torque",
-            thread_lower,
-            "N·m",
-        ),
-        step("collarTorque", "F·fc·dc/2", "torque", collar, "N·m"),
-        step("raisingTorque", "T_thread + T_c", "torque", raising, "N·m"),
-        step("loweringTorque", "T_thread,L + T_c", "torque", lowering, "N·m"),
+        *torque_steps,
         step("efficiency", "F·l/(2π·T_R)", "ratio", efficiency, "1"),
     ]
-    trace = (
-        f"dm = {shown('length', mean, 'mm')}, l = {shown('length', lead, 'mm')}; "
+    torques = (
         f"T_R = {shown('torque', thread_raise, 'N·m')} + {shown('torque', collar, 'N·m')} = "
         f"{shown('torque', raising, 'N·m')}; T_L = {shown('torque', lowering, 'N·m')}; "
-        f"e = {efficiency:.4g}; self-locking: {locking}"
+        if has_load
+        else ""
+    )
+    trace = (
+        f"dm = {shown('length', mean, 'mm')}, l = {shown('length', lead, 'mm')}; "
+        f"{torques}e = {efficiency:.4g}; self-locking: {locking}"
     )
     return result(outputs, steps, trace)
 
@@ -171,10 +190,11 @@ register_formula(
             "The collar torque F·fc·dc/2 treats the thrust collar as a sliding washer loaded at its mean diameter; leave collarFriction at 0 when the collar runs on a rolling thrust bearing.",
             "selfLocking is judged on the thread alone (lowering thread torque greater than 0, i.e. f·sec α > tan λ); collar friction helps further, but vibration can still let a marginal screw back-drive.",
             "Friction coefficients are steady sliding values; starting friction is higher. Use screw.power-screw-thread-stresses.v1 for the body and thread stresses with the torque found here.",
+            "axialLoad is optional: without it the geometry, efficiency, threadEfficiency and selfLocking are given (none of them depends on the load), and the raising, lowering and collar torques, which need the load, are left out.",
         ],
         "contract": contract(),
         "inputs": {
-            "axialLoad": quantity("force", "N"),
+            "axialLoad": quantity("force", "N", required=False),
             "majorDiameter": quantity("length", "m"),
             "pitch": quantity("length", "m"),
             "threadStarts": optional_quantity("count", "1", 1),
@@ -188,11 +208,11 @@ register_formula(
             "rootDiameter": quantity("length", "m"),
             "lead": quantity("length", "m"),
             "leadAngle": quantity("angle", "rad"),
-            "threadRaisingTorque": quantity("torque", "N·m"),
-            "collarTorque": quantity("torque", "N·m"),
-            "raisingTorque": quantity("torque", "N·m"),
-            "threadLoweringTorque": quantity("torque", "N·m"),
-            "loweringTorque": quantity("torque", "N·m"),
+            "threadRaisingTorque": quantity("torque", "N·m", required=False),
+            "collarTorque": quantity("torque", "N·m", required=False),
+            "raisingTorque": quantity("torque", "N·m", required=False),
+            "threadLoweringTorque": quantity("torque", "N·m", required=False),
+            "loweringTorque": quantity("torque", "N·m", required=False),
             "efficiency": quantity("ratio", "1"),
             "threadEfficiency": quantity("ratio", "1"),
             "selfLocking": text_output(),
@@ -519,7 +539,7 @@ register_formula(
 # --- joint.preloaded-tension-joint.v1 ----------------------------------------------------
 
 
-def _resolved_preload(inputs: dict[str, Any], proof_load: float) -> tuple[float | None, str]:
+def _resolved_preload(inputs: dict[str, Any], proof_load: float | None) -> tuple[float | None, str]:
     has_force = inputs.get("preload") is not None
     has_fraction = inputs.get("preloadFraction") is not None
     if has_force and has_fraction:
@@ -527,6 +547,11 @@ def _resolved_preload(inputs: dict[str, Any], proof_load: float) -> tuple[float 
     if has_force:
         return read(inputs, "preload", "force"), "Fi (given)"
     if has_fraction:
+        if proof_load is None:
+            raise num.InputRangeError(
+                "preloadFraction needs tensileStressArea and proofStrength (Fi = fraction·Sp·At); "
+                "give both, or give preload in newtons instead."
+            )
         fraction = read(inputs, "preloadFraction", "ratio")
         if fraction > 1:
             raise num.InputRangeError(
@@ -538,10 +563,21 @@ def _resolved_preload(inputs: dict[str, Any], proof_load: float) -> tuple[float 
 
 
 def _preloaded_tension_joint(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
-    area = read(inputs, "tensileStressArea", "area")
-    proof = read(inputs, "proofStrength", "stress")
-    proof_load = proof * area
+    # The stress area and the proof strength feed only the stress, the proof-load checks and
+    # the recommended preloads; with a preload in newtons the bolt load, clamp force and
+    # separation need neither.
+    has_area = inputs.get("tensileStressArea") is not None
+    has_proof = inputs.get("proofStrength") is not None
+    area = read(inputs, "tensileStressArea", "area") if has_area else None
+    proof = read(inputs, "proofStrength", "stress") if has_proof else None
+    proof_load = None if area is None or proof is None else proof * area
     preload, preload_rule = _resolved_preload(inputs, proof_load)
+    if preload is None and proof_load is None:
+        raise num.InputRangeError(
+            "Give tensileStressArea and proofStrength for the proof load and the recommended "
+            "preload, or preload (with externalLoad and jointConstant) for the bolt load, the "
+            "clamp force and the separation factor."
+        )
     has_load = inputs.get("externalLoad") is not None
     load = read(inputs, "externalLoad", "force", minimum="non-negative") if has_load else 0.0
     if has_load and inputs.get("jointConstant") is None:
@@ -557,12 +593,13 @@ def _preloaded_tension_joint(inputs: dict[str, Any], _context: Any = None) -> di
             "preload or preloadFraction is needed with externalLoad; leave externalLoad out "
             "for the proof load and the recommended preload alone."
         )
-    outputs = {
-        "proofLoad": out("force", proof_load, "kN"),
-        "recommendedPreloadReused": out("force", 0.75 * proof_load, "kN"),
-        "recommendedPreloadPermanent": out("force", 0.90 * proof_load, "kN"),
-    }
     if preload is None:
+        assert proof is not None and area is not None and proof_load is not None
+        outputs = {
+            "proofLoad": out("force", proof_load, "kN"),
+            "recommendedPreloadReused": out("force", 0.75 * proof_load, "kN"),
+            "recommendedPreloadPermanent": out("force", 0.90 * proof_load, "kN"),
+        }
         steps = [
             step("proofLoad", "Fp = Sp·At", "force", proof_load, "kN"),
             step("recommendedPreloadReused", "0.75·Fp", "force", 0.75 * proof_load, "kN"),
@@ -579,37 +616,54 @@ def _preloaded_tension_joint(inputs: dict[str, Any], _context: Any = None) -> di
     separated = clamp <= 0
     bolt_load = load if separated else constant * load + preload
     clamp = max(clamp, 0.0)
-    stress = bolt_load / area
-    yield_safety = proof_load / bolt_load
-    load_factor = math.inf if load == 0 else (proof_load - preload) / (constant * load)
     separation = math.inf if load == 0 else preload / (load * (1 - constant))
     outputs = {
         "boltLoad": out("force", bolt_load, "kN"),
         "memberClampForce": out("force", clamp, "kN"),
-        "boltStress": out("stress", stress, "MPa"),
-        "proofLoad": outputs["proofLoad"],
-        "yieldSafetyFactor": out("ratio", yield_safety, "1"),
-        "loadFactor": out("ratio", load_factor, "1"),
-        "separationFactor": out("ratio", separation, "1"),
-        "recommendedPreloadReused": outputs["recommendedPreloadReused"],
-        "recommendedPreloadPermanent": outputs["recommendedPreloadPermanent"],
-        "jointState": text_value("separated" if separated else "clamped"),
-        "preloadForce": out("force", preload, "kN"),
     }
     steps = [
         step("boltLoad", "Fb = C·P + Fi (P once separated)", "force", bolt_load, "kN"),
         step("memberClampForce", "Fi − (1 − C)·P", "force", clamp, "kN"),
-        step("boltStress", "Fb/At", "stress", stress, "MPa"),
-        step("yieldSafetyFactor", "Sp·At/Fb", "ratio", yield_safety, "1"),
-        step("loadFactor", "(Sp·At − Fi)/(C·P)", "ratio", load_factor, "1"),
-        step("separationFactor", "Fi/(P·(1 − C))", "ratio", separation, "1"),
     ]
-    if inputs.get("preloadFraction") is not None:
-        steps.insert(0, step("preloadForce", preload_rule, "force", preload, "kN"))
     trace = (
         f"Fb = {constant:.4g}·{shown('force', load, 'kN')} + {shown('force', preload, 'kN')} = "
-        f"{shown('force', bolt_load, 'kN')}; σb = {shown('stress', stress, 'MPa')}; "
+        f"{shown('force', bolt_load, 'kN')}; "
+    )
+    if area is not None:
+        stress = bolt_load / area
+        outputs["boltStress"] = out("stress", stress, "MPa")
+        steps.append(step("boltStress", "Fb/At", "stress", stress, "MPa"))
+        trace += f"σb = {shown('stress', stress, 'MPa')}; "
+    load_factor = None
+    if proof_load is not None:
+        yield_safety = proof_load / bolt_load
+        load_factor = math.inf if load == 0 else (proof_load - preload) / (constant * load)
+        outputs |= {
+            "proofLoad": out("force", proof_load, "kN"),
+            "yieldSafetyFactor": out("ratio", yield_safety, "1"),
+            "loadFactor": out("ratio", load_factor, "1"),
+        }
+        steps += [
+            step("yieldSafetyFactor", "Sp·At/Fb", "ratio", yield_safety, "1"),
+            step("loadFactor", "(Sp·At − Fi)/(C·P)", "ratio", load_factor, "1"),
+        ]
+    outputs["separationFactor"] = out("ratio", separation, "1")
+    steps.append(step("separationFactor", "Fi/(P·(1 − C))", "ratio", separation, "1"))
+    if proof_load is not None:
+        outputs |= {
+            "recommendedPreloadReused": out("force", 0.75 * proof_load, "kN"),
+            "recommendedPreloadPermanent": out("force", 0.90 * proof_load, "kN"),
+        }
+    outputs |= {
+        "jointState": text_value("separated" if separated else "clamped"),
+        "preloadForce": out("force", preload, "kN"),
+    }
+    if inputs.get("preloadFraction") is not None:
+        steps.insert(0, step("preloadForce", preload_rule, "force", preload, "kN"))
+    trace += (
         f"nL = {load_factor:.4g}, n0 = {separation:.4g}"
+        if load_factor is not None
+        else f"n0 = {separation:.4g}"
     )
     return result(outputs, steps, trace)
 
@@ -648,6 +702,7 @@ register_formula(
             "The recommended preload is 0.75·Fp for reusable connections and 0.90·Fp for permanent ones, Fp = Sp·At. Use joint.fastener-nominal-effective-torque.v1 for the tightening torque that gives the chosen preload.",
             "Fatigue under a fluctuating load, preload scatter from torque tightening, embedding and thermal loss are not included; take the joint's load factor as the smaller of loadFactor and separationFactor.",
             "Only tensileStressArea and proofStrength are required: with them alone the result is the proof load and the recommended preloads. Give preload Fi, or preloadFraction (Fi as a share of Sp·At, for example 0.75 reused or 0.90 permanent), for the bolt load, stress and safety factors; externalLoad (left out means 0) needs jointConstant as well. With no external load loadFactor and separationFactor are infinite.",
+            "With preload given in newtons, tensileStressArea and proofStrength are optional: boltLoad, memberClampForce, separationFactor and jointState need neither. boltStress needs tensileStressArea; proofLoad, yieldSafetyFactor, loadFactor and the recommended preloads need both, and each is left out without them.",
         ],
         "contract": contract(),
         "inputs": {
@@ -655,21 +710,21 @@ register_formula(
             "preloadFraction": quantity("ratio", "1", required=False),
             "externalLoad": quantity("force", "N", required=False),
             "jointConstant": quantity("ratio", "1", required=False),
-            "tensileStressArea": quantity("area", "m²"),
-            "proofStrength": quantity("stress", "Pa"),
+            "tensileStressArea": quantity("area", "m²", required=False),
+            "proofStrength": quantity("stress", "Pa", required=False),
         },
         "outputs": {
             "boltLoad": quantity("force", "N", required=False),
             "memberClampForce": quantity("force", "N", required=False),
             "boltStress": quantity("stress", "Pa", required=False),
-            "proofLoad": quantity("force", "N"),
+            "proofLoad": quantity("force", "N", required=False),
             "yieldSafetyFactor": quantity("ratio", "1", required=False),
             "loadFactor": quantity("ratio", "1", required=False, numericDomain="finiteOrInfinity"),
             "separationFactor": quantity(
                 "ratio", "1", required=False, numericDomain="finiteOrInfinity"
             ),
-            "recommendedPreloadReused": quantity("force", "N"),
-            "recommendedPreloadPermanent": quantity("force", "N"),
+            "recommendedPreloadReused": quantity("force", "N", required=False),
+            "recommendedPreloadPermanent": quantity("force", "N", required=False),
             "jointState": {**text_output(), "required": False},
             "preloadForce": quantity("force", "N", required=False),
         },
@@ -694,18 +749,21 @@ def _parallel_key(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any
         raise num.InputRangeError("keyWidth and keyHeight must be smaller than shaftDiameter.")
     if target <= 0:
         raise num.InputRangeError("designSafetyFactor must be greater than 0.")
+    contact, contact_rule = _key_contact_height(inputs, height)
     force = 2 * torque / shaft
     shear = force / (width * length)
-    bearing = 2 * force / (height * length)
+    bearing = force / (contact * length)
     outputs = {
         "shaftSurfaceForce": out("force", force, "N"),
         "keyShearStress": out("stress", shear, "MPa"),
+        "bearingHeight": out("length", contact, "mm"),
         "keyBearingStress": out("stress", bearing, "MPa"),
     }
     steps = [
         step("shaftSurfaceForce", "F = 2T/D", "force", force, "N"),
         step("keyShearStress", "τ = F/(w·l)", "stress", shear, "MPa"),
-        step("keyBearingStress", "σc = F/(l·h/2)", "stress", bearing, "MPa"),
+        step("bearingHeight", contact_rule, "length", contact, "mm"),
+        step("keyBearingStress", "σc = F/(l·hc)", "stress", bearing, "MPa"),
     ]
     trace = f"F = {shown('force', force, 'N')}: τ = {shown('stress', shear, 'MPa')}"
     if key_yield is not None:
@@ -720,18 +778,36 @@ def _parallel_key(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any
     trace += f", σc = {shown('stress', bearing, 'MPa')}"
     if bearing_yield is not None:
         bearing_safety = bearing_yield / bearing
-        bearing_length = 2 * force * target / (bearing_yield * height)
+        bearing_length = force * target / (bearing_yield * contact)
         outputs["bearingSafetyFactor"] = out("ratio", bearing_safety, "1")
         outputs["minimumLengthBearing"] = out("length", bearing_length, "mm")
         steps.append(step("bearingSafetyFactor", "Sy,bearing/σc", "ratio", bearing_safety, "1"))
         steps.append(
-            step("minimumLengthBearing", "2F·n/(Sy,bearing·h)", "length", bearing_length, "mm")
+            step("minimumLengthBearing", "F·n/(Sy,bearing·hc)", "length", bearing_length, "mm")
         )
         trace += f" (n = {bearing_safety:.4g})"
     if key_yield is not None and bearing_yield is not None:
         outputs["governingSafetyFactor"] = out("ratio", min(shear_safety, bearing_safety), "1")
         outputs["minimumKeyLength"] = out("length", max(shear_length, bearing_length), "mm")
     return result(outputs, steps, trace)
+
+
+def _key_contact_height(inputs: dict[str, Any], height: float) -> tuple[float, str]:
+    """Height of the key face that bears on the weaker side: the shaft keyway depth t1 on the
+    shaft side and the part above it, h − t1, in the hub (no more than the hub keyway depth t2);
+    h/2 when neither depth is given."""
+    t1 = read_optional(inputs, "shaftKeywayDepth", "length", None)
+    t2 = read_optional(inputs, "hubKeywayDepth", "length", None)
+    for name, depth in (("shaftKeywayDepth", t1), ("hubKeywayDepth", t2)):
+        if depth is not None and not 0 < depth < height:
+            raise num.InputRangeError(f"{name} must be greater than 0 and smaller than keyHeight.")
+    if t1 is None and t2 is None:
+        return height / 2, "hc = h/2"
+    if t1 is None:
+        return min(t2, height - t2), "hc = min(t2, h − t2)"
+    hub = height - t1 if t2 is None else min(height - t1, t2)
+    rule = "hc = min(t1, h − t1)" if t2 is None else "hc = min(t1, h − t1, t2)"
+    return min(t1, hub), rule
 
 
 def _optional_strength(inputs: dict[str, Any], name: str) -> float | None:
@@ -762,11 +838,11 @@ register_formula(
         "titleEn": "Parallel key shear and bearing stress, safety factors and minimum length",
         "domain": "체결",
         "summary": "Shear stress across a parallel (square or rectangular) key and bearing (crushing) stress on its side from the shaft torque, the safety factors against yield, and the key length needed for a chosen design factor.",
-        "latex": r"F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h/2},\quad n_s=\frac{0.577 S_y}{\tau},\quad n_c=\frac{S_{y,c}}{\sigma_c},\quad l_{\min}=\max\!\left(\frac{F n}{0.577 S_y w},\ \frac{2F n}{S_{y,c} h}\right)",
+        "latex": r"F=\frac{2T}{D},\quad \tau=\frac{F}{w l},\quad \sigma_c=\frac{F}{l\,h_c},\ h_c=\min(t_1,\,h-t_1)\ \text{or}\ h/2,\quad n_s=\frac{0.577 S_y}{\tau},\quad n_c=\frac{S_{y,c}}{\sigma_c},\quad l_{\min}=\max\!\left(\frac{F n}{0.577 S_y w},\ \frac{F n}{S_{y,c} h_c}\right)",
         "sourceIds": source_ids("key.parallel-key-stress.v1"),
         "assumptions": [
             "The whole torque passes through one key, as a force F = 2T/D at the shaft surface spread evenly along the key length; two keys rarely share the torque equally, so do not simply halve it.",
-            "Bearing acts on half the key height h/2 (the half seated in the hub or the shaft). bearingYieldStrength defaults to keyYieldStrength; enter the yield strength of a softer hub or shaft when it is the weaker part.",
+            "Bearing acts on the key face in the shaft keyway (depth t1) or the part above it in the hub (h − t1, no more than the hub keyway depth t2), whichever is smaller; give shaftKeywayDepth (and hubKeywayDepth) from the key standard, as lookup_standard lists them. Without them half the key height h/2 is used, which reads low when the hub side is shallower (DIN 6885 keys). Chamfers on the key are not deducted. bearingYieldStrength defaults to keyYieldStrength; enter the yield strength of a softer hub or shaft when it is the weaker part.",
             "Shear strength is taken as 0.577·Sy (distortion-energy theory). designSafetyFactor (default 1) sets the minimum lengths; choose it for the load, for example 2 to 3 when shock is not known.",
             "Key length should not exceed the hub length, and as a rule not much more than 1.5·D; stress concentration in the shaft keyseat is a shaft check (fatigue.stress-concentration.v1).",
             "Static or steady torque. Woodruff keys, tapered and gib-head keys, and splines are not covered.",
@@ -779,6 +855,8 @@ register_formula(
             "keyWidth": quantity("length", "m"),
             "keyHeight": quantity("length", "m"),
             "keyLength": quantity("length", "m"),
+            "shaftKeywayDepth": quantity("length", "m", required=False),
+            "hubKeywayDepth": quantity("length", "m", required=False),
             "keyYieldStrength": quantity("stress", "Pa", required=False),
             "bearingYieldStrength": _copy_of("stress", "Pa", "keyYieldStrength"),
             "designSafetyFactor": optional_quantity("ratio", "1", 1),
@@ -786,6 +864,7 @@ register_formula(
         "outputs": {
             "shaftSurfaceForce": quantity("force", "N"),
             "keyShearStress": quantity("stress", "Pa"),
+            "bearingHeight": quantity("length", "m"),
             "keyBearingStress": quantity("stress", "Pa"),
             "shearSafetyFactor": quantity("ratio", "1", required=False),
             "bearingSafetyFactor": quantity("ratio", "1", required=False),
@@ -810,11 +889,17 @@ def _pin_shear_bearing(inputs: dict[str, Any], _context: Any = None) -> dict[str
     planes = SHEAR_PLANES[read_choice(inputs, "shearPlanes", list(SHEAR_PLANES))]
     has_thickness = inputs.get("bearingThickness") is not None
     thickness = read(inputs, "bearingThickness", "length") if has_thickness else None
-    pin_yield = read(inputs, "pinYieldStrength", "stress")
-    bearing_yield = read(inputs, "bearingYieldStrength", "stress") if has_thickness else None
+    # The yield strengths feed only the safety factors; the stresses need neither.
+    has_pin_yield = inputs.get("pinYieldStrength") is not None
+    pin_yield = read(inputs, "pinYieldStrength", "stress") if has_pin_yield else None
+    bearing_yield = (
+        read(inputs, "bearingYieldStrength", "stress")
+        if has_thickness and inputs.get("bearingYieldStrength") is not None
+        else None
+    )
     area = planes * math.pi * diameter**2 / 4
     shear = load / area
-    shear_safety = SHEAR_YIELD * pin_yield / shear
+    shear_safety = None if pin_yield is None else SHEAR_YIELD * pin_yield / shear
     outputs = {
         "shearArea": out("area", area, "mm²"),
         "pinShearStress": out("stress", shear, "MPa"),
@@ -827,25 +912,28 @@ def _pin_shear_bearing(inputs: dict[str, Any], _context: Any = None) -> dict[str
         f"τ = {shown('force', load, 'N')}/{shown('area', area, 'mm²')} = "
         f"{shown('stress', shear, 'MPa')}"
     )
+    shear_steps = (
+        []
+        if shear_safety is None
+        else [step("shearSafetyFactor", "0.577·Sy,pin/τ", "ratio", shear_safety, "1")]
+    )
     if thickness is None:
-        outputs["shearSafetyFactor"] = out("ratio", shear_safety, "1")
-        steps.append(step("shearSafetyFactor", "0.577·Sy,pin/τ", "ratio", shear_safety, "1"))
+        if shear_safety is not None:
+            outputs["shearSafetyFactor"] = out("ratio", shear_safety, "1")
+        steps += shear_steps
         return result(outputs, steps, trace)
     bearing = load / (diameter * thickness)
-    bearing_safety = bearing_yield / bearing
-    outputs.update(
-        {
-            "bearingStress": out("stress", bearing, "MPa"),
-            "shearSafetyFactor": out("ratio", shear_safety, "1"),
-            "bearingSafetyFactor": out("ratio", bearing_safety, "1"),
-            "governingSafetyFactor": out("ratio", min(shear_safety, bearing_safety), "1"),
-        }
-    )
-    steps += [
-        step("bearingStress", "σb = F/(d·t)", "stress", bearing, "MPa"),
-        step("shearSafetyFactor", "0.577·Sy,pin/τ", "ratio", shear_safety, "1"),
-        step("bearingSafetyFactor", "Sy,bearing/σb", "ratio", bearing_safety, "1"),
-    ]
+    outputs["bearingStress"] = out("stress", bearing, "MPa")
+    steps.append(step("bearingStress", "σb = F/(d·t)", "stress", bearing, "MPa"))
+    steps += shear_steps
+    if shear_safety is not None:
+        outputs["shearSafetyFactor"] = out("ratio", shear_safety, "1")
+    if bearing_yield is not None:
+        bearing_safety = bearing_yield / bearing
+        outputs["bearingSafetyFactor"] = out("ratio", bearing_safety, "1")
+        steps.append(step("bearingSafetyFactor", "Sy,bearing/σb", "ratio", bearing_safety, "1"))
+        if shear_safety is not None:
+            outputs["governingSafetyFactor"] = out("ratio", min(shear_safety, bearing_safety), "1")
     trace += f"; σb = {shown('stress', bearing, 'MPa')}"
     return result(outputs, steps, trace)
 
@@ -884,6 +972,7 @@ register_formula(
             "For a bolt in shear use the shank diameter if the shank is in the shear plane, else the thread root area (joint.metric-thread-stress-area.v1). Edge tear-out is avoided by keeping holes at least 1.5·d from the edge; it is not checked here.",
             "For several pins sharing a load, see joint.single-shear-minimum-fasteners.v1; preloaded friction joints use joint.friction-slip-minimum-fasteners.v1.",
             "bearingThickness is optional: without it only the pin shear stress and shearSafetyFactor are returned, and bearingStress, bearingSafetyFactor and governingSafetyFactor are left out. For several equal bolts sharing a shear load use joint.bolt-group-direct-shear.v1.",
+            "pinYieldStrength is optional when only the stresses are wanted: without it shearSafetyFactor and governingSafetyFactor are left out, and bearingSafetyFactor is given only if bearingYieldStrength is.",
         ],
         "contract": contract(),
         "inputs": {
@@ -891,14 +980,14 @@ register_formula(
             "pinDiameter": quantity("length", "m"),
             "shearPlanes": choice(list(SHEAR_PLANES)),
             "bearingThickness": quantity("length", "m", required=False),
-            "pinYieldStrength": quantity("stress", "Pa"),
+            "pinYieldStrength": quantity("stress", "Pa", required=False),
             "bearingYieldStrength": _copy_of("stress", "Pa", "pinYieldStrength"),
         },
         "outputs": {
             "shearArea": quantity("area", "m²"),
             "pinShearStress": quantity("stress", "Pa"),
             "bearingStress": quantity("stress", "Pa", required=False),
-            "shearSafetyFactor": quantity("ratio", "1"),
+            "shearSafetyFactor": quantity("ratio", "1", required=False),
             "bearingSafetyFactor": quantity("ratio", "1", required=False),
             "governingSafetyFactor": quantity("ratio", "1", required=False),
         },
@@ -911,7 +1000,8 @@ register_formula(
 
 
 def _fillet_direct(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
-    load = read(inputs, "load", "force")
+    # Without the load the throat geometry is the answer.
+    load = read(inputs, "load", "force") if inputs.get("load") is not None else None
     has_leg = inputs.get("legSize") is not None
     if has_leg == (inputs.get("throatThickness") is not None):
         raise num.InputRangeError("Give exactly one of legSize or throatThickness.")
@@ -937,17 +1027,20 @@ def _fillet_direct(inputs: dict[str, Any], _context: Any = None) -> dict[str, An
         )
         shown_throat = shown("length", throat, "mm")
     area = throat * length
-    stress = load / area
     outputs = {
         "throatThickness": out("length", throat, "mm"),
         "throatArea": out("area", area, "mm²"),
-        "throatShearStress": out("stress", stress, "MPa"),
     }
     steps = [
         step("throatThickness", throat_rule, "length", throat, "mm"),
         step("throatArea", area_rule, "area", area, "mm²"),
-        step("throatShearStress", stress_rule, "stress", stress, "MPa"),
     ]
+    if load is None:
+        trace = f"A = {shown_throat}·{shown('length', length, 'mm')} = {shown('area', area, 'mm²')}"
+        return result(outputs, steps, trace)
+    stress = load / area
+    outputs["throatShearStress"] = out("stress", stress, "MPa")
+    steps.append(step("throatShearStress", stress_rule, "stress", stress, "MPa"))
     trace = (
         f"τ = {shown('force', load, 'N')}/({shown_throat}·"
         f"{shown('length', length, 'mm')}) = {shown('stress', stress, 'MPa')}"
@@ -996,10 +1089,11 @@ register_formula(
             "Start and stop craters, fatigue (stress-concentration factors at the weld toe) and the base-metal check next to the weld are not included.",
             "allowableShearStress is optional; without it only the throat stress is returned, and safetyFactor and minimumWeldLength are left out.",
             "Give exactly one of legSize h or throatThickness t. With legSize the throat is t = 0.707·h for an equal-leg 45° fillet; give throatThickness directly for unequal legs, other angles or a design throat taken from a drawing or code.",
+            "load is optional: without it only throatThickness and throatArea are given, and throatShearStress, safetyFactor and minimumWeldLength, which need the load, are left out.",
         ],
         "contract": contract(),
         "inputs": {
-            "load": quantity("force", "N"),
+            "load": quantity("force", "N", required=False),
             "legSize": quantity("length", "m", required=False),
             "throatThickness": quantity("length", "m", required=False),
             "weldLength": quantity("length", "m"),
@@ -1008,7 +1102,7 @@ register_formula(
         "outputs": {
             "throatThickness": quantity("length", "m"),
             "throatArea": quantity("area", "m²"),
-            "throatShearStress": quantity("stress", "Pa"),
+            "throatShearStress": quantity("stress", "Pa", required=False),
             "safetyFactor": quantity("ratio", "1", required=False),
             "minimumWeldLength": quantity("length", "m", required=False),
         },
@@ -1037,10 +1131,21 @@ def _pattern(name: str, b: float, d: float) -> tuple[float, float, float]:
 
 def _fillet_group_torsion(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     pattern = read_choice(inputs, "weldPattern", PATTERNS)
-    load = read(inputs, "shearLoad", "force")
+    # The load case (shearLoad with eccentricity) feeds only the moment and the stresses;
+    # without both the group's geometry is the answer.
+    has_load = inputs.get("shearLoad") is not None
+    if has_load != (inputs.get("eccentricity") is not None):
+        missing = "eccentricity" if has_load else "shearLoad"
+        raise num.InputRangeError(
+            f"The stresses need shearLoad and eccentricity together: give {missing} too, or "
+            "leave out both for the weld group's area, centroid and polar moment."
+        )
+    load = read(inputs, "shearLoad", "force") if has_load else 0.0
     leg = read(inputs, "legSize", "length")
     width = read(inputs, "width", "length")
-    eccentricity = read(inputs, "eccentricity", "length", minimum="non-negative")
+    eccentricity = (
+        read(inputs, "eccentricity", "length", minimum="non-negative") if has_load else 0.0
+    )
     side = read_choice(inputs, "loadSide", ["web-side", "open-side"])
     depth = 0.0
     if pattern != "circle":
@@ -1070,6 +1175,15 @@ def _fillet_group_torsion(inputs: dict[str, Any], _context: Any = None) -> dict[
         "throatArea": out("area", area, "mm²"),
         "centroidOffset": out("length", x_bar, "mm"),
         "polarMoment": out("secondMoment", polar, "mm⁴"),
+    }
+    if not has_load:
+        steps = [
+            step("throatArea", "A = 0.707·h·L", "area", area, "mm²"),
+            step("polarMoment", "J = 0.707·h·Ju", "secondMoment", polar, "mm⁴"),
+        ]
+        trace = f"A = {shown('area', area, 'mm²')}, J = {shown('secondMoment', polar, 'mm⁴')}"
+        return result(outputs, steps, trace)
+    outputs |= {
         "torsionalMoment": out("torque", moment, "N·m"),
         "primaryShearStress": out("stress", primary, "MPa"),
         "maximumSecondaryShearStress": out("stress", secondary, "MPa"),
@@ -1121,11 +1235,12 @@ register_formula(
             "The load V acts in the plane of the welds, parallel to the depth lines, at a perpendicular distance eccentricity from the group centroid G. For the channel, loadSide says whether the load line lies beyond the web (web-side, default) or beyond the open flange tips; centroidOffset gives the distance x̄ of G from the web.",
             "Primary shear is uniform; secondary shear grows with the distance from G. The resultant is largest at a weld end or corner, which is where it is evaluated.",
             "Compare maximumShearStress with the allowable weld shear stress (see weld.fillet-direct-shear.v1). Out-of-plane bending of the welds is not covered.",
+            "shearLoad and eccentricity are optional together: without them only the group's throatArea, centroidOffset and polarMoment are given, and torsionalMoment and the shear stresses, which need the load, are left out.",
         ],
         "contract": contract(),
         "inputs": {
             "weldPattern": choice(PATTERNS),
-            "shearLoad": quantity("force", "N"),
+            "shearLoad": quantity("force", "N", required=False),
             "legSize": quantity("length", "m"),
             "width": quantity("length", "m"),
             "depth": quantity(
@@ -1134,17 +1249,17 @@ register_formula(
                 required=False,
                 when={"in": ["weldPattern", ["two-parallel", "channel", "box"]]},
             ),
-            "eccentricity": quantity("length", "m"),
+            "eccentricity": quantity("length", "m", required=False),
             "loadSide": _optional_choice(["web-side", "open-side"], "web-side"),
         },
         "outputs": {
             "throatArea": quantity("area", "m²"),
             "centroidOffset": quantity("length", "m"),
             "polarMoment": quantity("secondMoment", "m⁴"),
-            "torsionalMoment": quantity("torque", "N·m"),
-            "primaryShearStress": quantity("stress", "Pa"),
-            "maximumSecondaryShearStress": quantity("stress", "Pa"),
-            "maximumShearStress": quantity("stress", "Pa"),
+            "torsionalMoment": quantity("torque", "N·m", required=False),
+            "primaryShearStress": quantity("stress", "Pa", required=False),
+            "maximumSecondaryShearStress": quantity("stress", "Pa", required=False),
+            "maximumShearStress": quantity("stress", "Pa", required=False),
         },
         "calculate": _fillet_group_torsion,
     }

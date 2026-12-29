@@ -93,7 +93,7 @@ T_R=\frac{F d_m}{2}\,\frac{l+\pi f d_m\sec\alpha}{\pi d_m-f l\sec\alpha}+\frac{F
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `axialLoad` | 힘 | N | 필수 |  |
+| `axialLoad` | 힘 | N | 선택 |  |
 | `majorDiameter` | 길이 | m | 필수 |  |
 | `pitch` | 길이 | m | 필수 |  |
 | `threadStarts` | 개수 | – | 선택; 기본값 1 |  |
@@ -125,6 +125,7 @@ T_R=\frac{F d_m}{2}\,\frac{l+\pi f d_m\sec\alpha}{\pi d_m-f l\sec\alpha}+\frac{F
 - 칼라 토크 F·fc·dc/2는 스러스트 칼라를 평균 지름에 하중이 걸리는 미끄럼 와셔로 본 것이다. 칼라가 구름 스러스트 베어링으로 받쳐지면 collarFriction을 0으로 둔다.
 - selfLocking은 나사부만으로 판정한다(나사부 내림 토크 > 0, 즉 f·sec α > tan λ). 칼라 마찰은 자립을 더 돕지만, 여유가 작은 나사는 진동으로 역회전할 수 있다.
 - 마찰계수는 정상 미끄럼 값이며 시동 마찰은 이보다 크다. 여기서 구한 토크로 몸체와 나사산 응력을 볼 때는 screw.power-screw-thread-stresses.v1을 쓴다.
+- axialLoad는 선택 입력입니다. 없으면 하중과 무관한 치수, efficiency, threadEfficiency, selfLocking을 계산하고, 하중이 필요한 올림·내림·칼라 토크는 빠집니다.
 
 **적용 조건**
 
@@ -143,7 +144,7 @@ T_R=\frac{F d_m}{2}\,\frac{l+\pi f d_m\sec\alpha}{\pi d_m-f l\sec\alpha}+\frac{F
 - `SRC-SHIGLEY-CH8-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_8_slides_m.pdf, PDF 22-25쪽, 예제 8-1 (a)-(c)
 - `SRC-HU-SHIGLEY-CH8-NOTES-01`: https://eis.hu.edu.jo/acuploads/10526/CH%208.pdf, 3-4쪽, 올림·내림 토크, 애크미 나사의 sec α, 칼라 토크
 - `SRC-WIKIPEDIA-LEADSCREW-01`: https://en.wikipedia.org/wiki/Leadscrew, Mechanics 절의 Non-zero thread angle 항(sec α를 포함한 내림 토크)
-- 기준 테스트: `test_power_screw_example_8_1_torque_and_efficiency`, `test_acme_thread_needs_more_torque_and_self_locking_flag`
+- 기준 테스트: `test_power_screw_efficiency_without_load`, `test_power_screw_torque_with_load`, `test_power_screw_example_8_1_torque_and_efficiency`, `test_acme_thread_needs_more_torque_and_self_locking_flag`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -151,7 +152,7 @@ T_R=\frac{F d_m}{2}\,\frac{l+\pi f d_m\sec\alpha}{\pi d_m-f l\sec\alpha}+\frac{F
 {
   "formula_id": "screw.power-screw-torque.v1",
   "inputs": {
-    "axialLoad": "? N",
+    "axialLoad": "? N  (optional)",
     "majorDiameter": "? mm",
     "pitch": "? mm",
     "threadStarts": "1  (optional; default 1)",

@@ -238,26 +238,24 @@ register_formula(
 
 def _inertia_ratio(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     load = read(inputs, "loadInertia", "inertia", minimum="non-negative")
-    rotor = read(inputs, "motorRotorInertia", "inertia")
     ratio = read_optional(inputs, "ratio", "ratio", 1.0)
     if ratio <= 0:
         raise num.InputRangeError("ratio must be above 0.")
     reflected = load / ratio**2
-    inertia_ratio = reflected / rotor
-    if not num.is_finite(inertia_ratio):
-        raise num.InputRangeError("inertiaRatio came out non-finite; check the inputs.")
-    outputs = {
-        "reflectedLoadInertia": out("inertia", reflected, "kg·cm²"),
-        "inertiaRatio": out("ratio", inertia_ratio, "1"),
-    }
-    steps = [
-        step("reflectedLoadInertia", "J_ref = J_L/i²", "inertia", reflected, "kg·cm²"),
-        step("inertiaRatio", "J_ref/J_M", "ratio", inertia_ratio, "1"),
-    ]
+    outputs = {"reflectedLoadInertia": out("inertia", reflected, "kg·cm²")}
+    steps = [step("reflectedLoadInertia", "J_ref = J_L/i²", "inertia", reflected, "kg·cm²")]
     trace = (
         f"{shown('inertia', load, 'kg·cm²')}/{ratio:g}² = {shown('inertia', reflected, 'kg·cm²')}"
-        f"; ÷ {shown('inertia', rotor, 'kg·cm²')} = {inertia_ratio:.4g}"
     )
+    # Without the rotor inertia the reflected load inertia is the whole answer.
+    if inputs.get("motorRotorInertia") is not None:
+        rotor = read(inputs, "motorRotorInertia", "inertia")
+        inertia_ratio = reflected / rotor
+        if not num.is_finite(inertia_ratio):
+            raise num.InputRangeError("inertiaRatio came out non-finite; check the inputs.")
+        outputs["inertiaRatio"] = out("ratio", inertia_ratio, "1")
+        steps.append(step("inertiaRatio", "J_ref/J_M", "ratio", inertia_ratio, "1"))
+        trace += f"; ÷ {shown('inertia', rotor, 'kg·cm²')} = {inertia_ratio:.4g}"
     return result(outputs, steps, trace)
 
 
@@ -287,16 +285,17 @@ register_formula(
             "loadInertia is the inertia on the load side of the reduction; ratio i is motor speed over load speed and defaults to 1 for a direct drive (give loadInertia already at the motor shaft and leave ratio out).",
             "Inertia on the motor shaft (coupling, pulley, gearbox input) is not divided by i²; add it to the reflected load with mechanics.sum-inertias.v1 before dividing, or give it as loadInertia with ratio 1.",
             "The allowable ratio depends on the motor, the drive and the tuning: about 10 or less is a common target for servo motors, and manufacturers state their own limits. A lower ratio is not always better; a very low one means an oversized motor.",
+            "motorRotorInertia is optional: without it only reflectedLoadInertia is given, and inertiaRatio, which needs the rotor inertia, is left out.",
         ],
         "contract": contract(),
         "inputs": {
             "loadInertia": quantity("inertia", "kg·m²"),
-            "motorRotorInertia": quantity("inertia", "kg·m²"),
+            "motorRotorInertia": quantity("inertia", "kg·m²", required=False),
             "ratio": optional_quantity("ratio", "1", 1),
         },
         "outputs": {
             "reflectedLoadInertia": quantity("inertia", "kg·m²"),
-            "inertiaRatio": quantity("ratio", "1"),
+            "inertiaRatio": quantity("ratio", "1", required=False),
         },
         "calculate": _inertia_ratio,
     }

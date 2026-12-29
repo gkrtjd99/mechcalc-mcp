@@ -19,7 +19,7 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `load` | 힘 | N | 필수 |  |
+| `load` | 힘 | N | 선택 |  |
 | `legSize` | 길이 | m | 선택 |  |
 | `throatThickness` | 길이 | m | 선택 |  |
 | `weldLength` | 길이 | m | 필수 |  |
@@ -41,6 +41,7 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
 - 시작·끝 크레이터, 피로(용접 토의 응력 집중 계수), 용접부 옆 모재 검토는 포함하지 않는다.
 - allowableShearStress는 선택입니다. 없으면 목두께 전단응력만 내고 safetyFactor와 minimumWeldLength는 뺍니다.
 - 각장 legSize h와 목두께 throatThickness t 중 정확히 하나만 입력한다. legSize를 주면 등각장 45° 필릿으로 보고 t = 0.707·h로 계산한다. 부등각장, 다른 각도, 도면이나 규격의 설계 목두께는 throatThickness로 직접 입력한다.
+- load는 선택 입력입니다. 없으면 throatThickness와 throatArea만 계산하고, 하중이 필요한 throatShearStress, safetyFactor, minimumWeldLength는 빠집니다.
 
 **적용 조건**
 
@@ -56,7 +57,7 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
 - 하중 전체를 최소 목 단면 0.707·h·L의 전단으로 본다(Shigley 식 9-3). 전면 필릿에는 안전측이다. Shigley 예제 9-1의 1차 전단응력(1280 mm²에서 19.5 MPa)을 재현한다.
 - `SRC-SHIGLEY-CH9-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_9_slides_m.pdf, PDF 16-17쪽, 식 9-3
 - `SRC-SHIGLEY-CH9-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_9_slides_m.pdf, PDF 25쪽, 예제 9-1 (b)
-- 기준 테스트: `test_fillet_direct_shear_example_9_1_primary`, `test_fillet_weld_from_throat_thickness`, `test_fillet_weld_needs_exactly_one_size`
+- 기준 테스트: `test_fillet_throat_without_load`, `test_fillet_stress_with_load`, `test_fillet_direct_shear_example_9_1_primary`, `test_fillet_weld_from_throat_thickness`, `test_fillet_weld_needs_exactly_one_size`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -64,7 +65,7 @@ t=0.707\,h,\quad \tau=\frac{F}{0.707\,h\,L}=\frac{1.414\,F}{h\,L},\quad n=\frac{
 {
   "formula_id": "weld.fillet-direct-shear.v1",
   "inputs": {
-    "load": "? N",
+    "load": "? N  (optional)",
     "legSize": "? mm  (optional)",
     "throatThickness": "? mm  (optional)",
     "weldLength": "? mm",
@@ -89,11 +90,11 @@ A=0.707\,h\,L,\quad J=0.707\,h\,J_u,\quad \tau'=\frac{V}{A},\quad \tau''=\frac{M
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
 | `weldPattern` | 텍스트 | – | 필수 | `two-parallel`, `channel`, `box`, `circle` |
-| `shearLoad` | 힘 | N | 필수 |  |
+| `shearLoad` | 힘 | N | 선택 |  |
 | `legSize` | 길이 | m | 필수 |  |
 | `width` | 길이 | m | 필수 |  |
 | `depth` | 길이 | m | `weldPattern`가 `two-parallel`, `channel`, `box` 중 하나일 때만 |  |
-| `eccentricity` | 길이 | m | 필수 |  |
+| `eccentricity` | 길이 | m | 선택 |  |
 | `loadSide` | 텍스트 | – | 선택; 기본값 web-side | `web-side`, `open-side` |
 
 | 출력 | 물리량 | 단위 |
@@ -112,6 +113,7 @@ A=0.707\,h\,L,\quad J=0.707\,h\,J_u,\quad \tau'=\frac{V}{A},\quad \tau''=\frac{M
 - 하중 V는 용접면 안에서 depth 방향 선과 나란히, 용접군 도심 G로부터 수직 거리 eccentricity에 작용한다. channel에서 loadSide는 하중선이 웨브 바깥(web-side, 기본값)인지 열린 플랜지 끝 바깥(open-side)인지를 나타내며, centroidOffset은 웨브에서 G까지 거리 x̄이다.
 - 1차 전단은 균일하고 2차 전단은 G로부터의 거리에 비례한다. 합성 응력은 용접 끝단이나 모서리에서 가장 크므로 그곳에서 계산한다.
 - maximumShearStress를 용접 허용 전단응력과 비교한다(weld.fillet-direct-shear.v1 참조). 용접군의 면외 굽힘은 다루지 않는다.
+- shearLoad와 eccentricity는 함께 생략할 수 있습니다. 없으면 용접군의 throatArea, centroidOffset, polarMoment만 계산하고, 하중이 필요한 torsionalMoment와 전단 응력은 빠집니다.
 
 **적용 조건**
 
@@ -129,7 +131,7 @@ A=0.707\,h\,L,\quad J=0.707\,h\,J_u,\quad \tau'=\frac{V}{A},\quad \tau''=\frac{M
 - `SRC-SHIGLEY-CH9-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_9_slides_m.pdf, PDF 20쪽, J = 0.707·h·Ju
 - `SRC-SHIGLEY-CH9-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_9_slides_m.pdf, PDF 21-22쪽, 표 9-1
 - `SRC-SHIGLEY-CH9-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_9_slides_m.pdf, PDF 23-29쪽, 예제 9-1
-- 기준 테스트: `test_weld_group_torsion_example_9_1`, `test_weld_group_symmetric_patterns_by_hand`
+- 기준 테스트: `test_weld_group_geometry_without_load`, `test_weld_group_stresses_with_load`, `test_weld_group_torsion_example_9_1`, `test_weld_group_symmetric_patterns_by_hand`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -138,11 +140,11 @@ A=0.707\,h\,L,\quad J=0.707\,h\,J_u,\quad \tau'=\frac{V}{A},\quad \tau''=\frac{M
   "formula_id": "weld.fillet-group-torsion.v1",
   "inputs": {
     "weldPattern": "two-parallel | channel | box | circle",
-    "shearLoad": "? N",
+    "shearLoad": "? N  (optional)",
     "legSize": "? mm",
     "width": "? mm",
     "depth": "? mm  (only when weldPattern is one of two-parallel, channel, box)",
-    "eccentricity": "? mm",
+    "eccentricity": "? mm  (optional)",
     "loadSide": "web-side  (optional; default web-side)"
   }
 }

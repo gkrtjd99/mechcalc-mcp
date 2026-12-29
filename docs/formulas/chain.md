@@ -164,7 +164,7 @@ W=\frac{P}{v},\quad W_d=K_s\frac{P}{v},\quad n=\frac{W_B}{W_d}
 |---|---|---|---|---|
 | `transmittedPower` | power | W | required |  |
 | `chainSpeed` | speed | m/s | required |  |
-| `ratedLoad` | force | N | required |  |
+| `ratedLoad` | force | N | optional |  |
 | `serviceFactor` | ratio | – | optional; default 1 |  |
 
 | Output | Quantity | Unit |
@@ -179,6 +179,7 @@ W=\frac{P}{v},\quad W_d=K_s\frac{P}{v},\quad n=\frac{W_B}{W_d}
 - ratedLoad is the chain's catalogue rating for the whole chain (minimum breaking load, or an allowable working load): for multi-strand chain use the maker's multi-strand value, which is less than the single-strand value times the strand count.
 - serviceFactor Ks (default 1) covers load shock, lubrication and daily running time; Khurmi gives it as the product of a load, a lubrication and a rating factor (each 0.8–1.5), so about 0.8–3.4 overall.
 - Khurmi's minimum safety factor against breaking load for bush roller chain rises with sprocket speed and pitch, from about 7 at 50 rpm to 11–20 at 1000–2000 rpm; that table is meant for the factor with serviceFactor 1, as in the source's example. Centrifugal chain tension, wear life and the catalogue power rating per strand are not included.
+- ratedLoad is optional: without it chainPull and designChainPull are given, and safetyFactor, which needs the rated load, is left out.
 
 **Applies when**
 
@@ -195,7 +196,7 @@ W=\frac{P}{v},\quad W_d=K_s\frac{P}{v},\quad n=\frac{W_B}{W_d}
 - `SRC-KHURMI-CHAIN-01`: R. S. Khurmi and J. K. Gupta, A Textbook of Machine Design, S. Chand, ch. 21 Chain Drives, p. 767, Table 21.2; p. 768, Art. 21.14
 - `SRC-KHURMI-CHAIN-01`: R. S. Khurmi and J. K. Gupta, A Textbook of Machine Design, S. Chand, ch. 21 Chain Drives, p. 772, Art. 21.18, steps 8 and 9
 - `SRC-KHURMI-CHAIN-01`: R. S. Khurmi and J. K. Gupta, A Textbook of Machine Design, S. Chand, ch. 21 Chain Drives, pp. 772-774, Example 21.1
-- Golden tests: `test_khurmi_chain_load_and_safety`
+- Golden tests: `test_chain_pull_without_rating`, `test_chain_safety_with_rating`, `test_khurmi_chain_load_and_safety`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -205,7 +206,7 @@ W=\frac{P}{v},\quad W_d=K_s\frac{P}{v},\quad n=\frac{W_B}{W_d}
   "inputs": {
     "transmittedPower": "? W",
     "chainSpeed": "? m/s",
-    "ratedLoad": "? N",
+    "ratedLoad": "? N  (optional)",
     "serviceFactor": "1  (optional; default 1)"
   }
 }

@@ -165,6 +165,7 @@
       "rotational inertia",
       "moi",
       "gd2",
+      "gd 2",
       "관성",
       "관성모멘트",
       "관성 모멘트",
@@ -186,10 +187,14 @@
     ],
     [
       "reflected inertia",
+      "reflected load inertia",
       "환산 관성",
       "환산관성",
       "등가 관성",
-      "등가관성"
+      "등가관성",
+      "반사 관성",
+      "반사관성",
+      "부하 환산 관성"
     ],
     [
       "rotation",
@@ -2397,6 +2402,7 @@
     ],
     [
       "gd2",
+      "gd 2",
       "gd²",
       "GD2",
       "GD²",
@@ -3054,6 +3060,57 @@
       "luminous flux",
       "광속",
       "루멘"
+    ],
+    [
+      "laminar",
+      "laminar flow",
+      "층류",
+      "층류 유동",
+      "층류 흐름"
+    ],
+    [
+      "turbulent",
+      "turbulent flow",
+      "turbulence",
+      "난류",
+      "난류 유동",
+      "난류 흐름"
+    ],
+    [
+      "transitional",
+      "transitional flow",
+      "천이",
+      "천이 영역",
+      "천이 유동",
+      "전이 영역"
+    ],
+    [
+      "flow regime",
+      "유동 상태",
+      "유동 영역",
+      "흐름 상태",
+      "유동 형태",
+      "유동 양상"
+    ],
+    [
+      "drive",
+      "driving",
+      "구동"
+    ],
+    [
+      "drive torque",
+      "driving torque",
+      "motor torque",
+      "구동 토크",
+      "구동토크",
+      "모터 토크",
+      "모터토크"
+    ],
+    [
+      "flow",
+      "fluid flow",
+      "유동",
+      "흐름"
     ]
   ],
   "generic": [

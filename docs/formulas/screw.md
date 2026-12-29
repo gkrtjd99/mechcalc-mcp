@@ -93,7 +93,7 @@ T_R=\frac{F d_m}{2}\,\frac{l+\pi f d_m\sec\alpha}{\pi d_m-f l\sec\alpha}+\frac{F
 
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
-| `axialLoad` | force | N | required |  |
+| `axialLoad` | force | N | optional |  |
 | `majorDiameter` | length | m | required |  |
 | `pitch` | length | m | required |  |
 | `threadStarts` | count | – | optional; default 1 |  |
@@ -125,6 +125,7 @@ T_R=\frac{F d_m}{2}\,\frac{l+\pi f d_m\sec\alpha}{\pi d_m-f l\sec\alpha}+\frac{F
 - The collar torque F·fc·dc/2 treats the thrust collar as a sliding washer loaded at its mean diameter; leave collarFriction at 0 when the collar runs on a rolling thrust bearing.
 - selfLocking is judged on the thread alone (lowering thread torque greater than 0, i.e. f·sec α > tan λ); collar friction helps further, but vibration can still let a marginal screw back-drive.
 - Friction coefficients are steady sliding values; starting friction is higher. Use screw.power-screw-thread-stresses.v1 for the body and thread stresses with the torque found here.
+- axialLoad is optional: without it the geometry, efficiency, threadEfficiency and selfLocking are given (none of them depends on the load), and the raising, lowering and collar torques, which need the load, are left out.
 
 **Applies when**
 
@@ -143,7 +144,7 @@ T_R=\frac{F d_m}{2}\,\frac{l+\pi f d_m\sec\alpha}{\pi d_m-f l\sec\alpha}+\frac{F
 - `SRC-SHIGLEY-CH8-SLIDES-01`: https://web.itu.edu.tr/~halit/Makel/Ch_8_slides_m.pdf, PDF pp. 22-25, Example 8-1 (a)-(c)
 - `SRC-HU-SHIGLEY-CH8-NOTES-01`: https://eis.hu.edu.jo/acuploads/10526/CH%208.pdf, pp. 3-4, raising and lowering torque, Acme sec α, collar torque
 - `SRC-WIKIPEDIA-LEADSCREW-01`: https://en.wikipedia.org/wiki/Leadscrew, section Mechanics, Non-zero thread angle (lowering torque with sec α)
-- Golden tests: `test_power_screw_example_8_1_torque_and_efficiency`, `test_acme_thread_needs_more_torque_and_self_locking_flag`
+- Golden tests: `test_power_screw_efficiency_without_load`, `test_power_screw_torque_with_load`, `test_power_screw_example_8_1_torque_and_efficiency`, `test_acme_thread_needs_more_torque_and_self_locking_flag`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -151,7 +152,7 @@ T_R=\frac{F d_m}{2}\,\frac{l+\pi f d_m\sec\alpha}{\pi d_m-f l\sec\alpha}+\frac{F
 {
   "formula_id": "screw.power-screw-torque.v1",
   "inputs": {
-    "axialLoad": "? N",
+    "axialLoad": "? N  (optional)",
     "majorDiameter": "? mm",
     "pitch": "? mm",
     "threadStarts": "1  (optional; default 1)",

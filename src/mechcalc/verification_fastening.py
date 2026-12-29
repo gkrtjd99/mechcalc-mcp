@@ -47,6 +47,8 @@ RECORDS: dict[str, dict[str, Any]] = {
             "The self-locking flag ignores vibration, which can back-drive a marginal screw",
         ],
         "goldenTests": [
+            "test_power_screw_efficiency_without_load",
+            "test_power_screw_torque_with_load",
             "test_power_screw_example_8_1_torque_and_efficiency",
             "test_acme_thread_needs_more_torque_and_self_locking_flag",
         ],
@@ -129,6 +131,8 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Preload scatter, embedding and thermal effects are not included",
         ],
         "goldenTests": [
+            "test_bolt_joint_loads_without_area_and_strength",
+            "test_bolt_joint_with_area_and_strength",
             "test_preloaded_tension_joint_by_hand",
             "test_tension_joint_separation",
             "test_tension_joint_proof_load_alone",
@@ -140,7 +144,7 @@ RECORDS: dict[str, dict[str, Any]] = {
     "key.parallel-key-stress.v1": {
         "status": "source_verified",
         "level": "sizing",
-        "method": "Key force at the shaft surface from the torque, shear across the key width and bearing on half its height, with Ssy = 0.577·Sy; reproduces Shigley Example 7-6 (key length 1.34 in for a design factor of 2.80).",
+        "method": "Key force at the shaft surface from the torque, shear across the key width and bearing on the smaller of the shaft keyway depth t1 and the part above it h − t1 (half the height when no depth is given), with Ssy = 0.577·Sy; reproduces Shigley Example 7-6 (key length 1.34 in for a design factor of 2.80), and the keyway-depth cases are checked by hand.",
         "sourceLocators": [
             _at(
                 "SRC-SHIGLEY8-CH7-01",
@@ -153,7 +157,13 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Uniform stress along the key is assumed",
             "Fatigue and keyseat stress concentration are shaft checks",
         ],
-        "goldenTests": ["test_key_example_7_6"],
+        "goldenTests": [
+            "test_key_example_7_6",
+            "test_key_bearing_without_depths_uses_half_height",
+            "test_key_bearing_uses_the_hub_side_above_the_shaft_keyway",
+            "test_key_bearing_from_the_hub_keyway_depth_alone",
+            "test_key_minimum_bearing_length_uses_the_contact_height",
+        ],
     },
     "key.pin-shear-bearing.v1": {
         "status": "golden_tested",
@@ -171,7 +181,12 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Pin bending and edge tear-out are not checked",
             "Equal load sharing between shear planes is assumed",
         ],
-        "goldenTests": ["test_pin_double_shear_by_hand", "test_pin_without_bearing_thickness"],
+        "goldenTests": [
+            "test_pin_stresses_without_strength",
+            "test_pin_safety_with_strength",
+            "test_pin_double_shear_by_hand",
+            "test_pin_without_bearing_thickness",
+        ],
     },
     "weld.fillet-direct-shear.v1": {
         "status": "source_verified",
@@ -187,6 +202,8 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Normal stress on the throat of transverse fillets is ignored",
         ],
         "goldenTests": [
+            "test_fillet_throat_without_load",
+            "test_fillet_stress_with_load",
             "test_fillet_direct_shear_example_9_1_primary",
             "test_fillet_weld_from_throat_thickness",
             "test_fillet_weld_needs_exactly_one_size",
@@ -208,6 +225,8 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Out-of-plane bending of the weld group is not covered",
         ],
         "goldenTests": [
+            "test_weld_group_geometry_without_load",
+            "test_weld_group_stresses_with_load",
             "test_weld_group_torsion_example_9_1",
             "test_weld_group_symmetric_patterns_by_hand",
         ],

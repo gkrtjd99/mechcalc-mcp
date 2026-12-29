@@ -1,0 +1,48 @@
+{"id": "v7-01", "lang": "ko", "family": "gear", "kind": "normal", "question": "모듈 2 잇수 40 평기어 피치원 지름이랑 이끝원 지름 얼마?", "expected": "d = 80 mm, da = 84 mm"}
+{"id": "v7-02", "lang": "en", "family": "gear", "kind": "check", "question": "Spur gear m=2, 20 teeth, face width 20 mm, tangential load 1500 N, Lewis factor Y=0.32. Bending stress OK if allowable is 150 MPa?", "expected": "sigma = 117.2 MPa -> OK"}
+{"id": "v7-03", "lang": "ko", "family": "belt", "kind": "normal", "question": "V벨트 풀리 100이랑 250, 축간거리 500이면 벨트 길이 몇 mm?", "expected": "L = 1561.0 mm"}
+{"id": "v7-04", "lang": "en", "family": "belt", "kind": "normal", "question": "Flat belt, mu 0.3, wrap angle 160 deg, tight side 800 N. Slack side tension and power at 10 m/s?", "expected": "T2 = 346.1 N, P = 4.54 kW"}
+{"id": "v7-05", "lang": "ko", "family": "chain", "kind": "normal", "question": "08B 체인 17T 스프로킷 피치원 지름?", "expected": "d = 69.12 mm"}
+{"id": "v7-06", "lang": "en", "family": "chain", "kind": "normal", "question": "08B chain on 19T and 38T sprockets, about 500 mm centres. How many links?", "expected": "107.47 pitches -> 108 links"}
+{"id": "v7-07", "lang": "ko", "family": "ballscrew", "kind": "normal", "question": "볼스크류 골지름 17.5, 지지간 800mm 고정-지지면 위험속도 몇 rpm?", "expected": "theoretical 5157 rpm (x0.8 allowable 4126 rpm)"}
+{"id": "v7-08", "lang": "ko", "family": "ballscrew", "kind": "chain", "question": "리드 10 볼스크류에 축방향 500N, 효율 0.9, 감속비 2 감속기(효율 0.95) 달면 모터 토크 얼마 필요해?", "expected": "screw 0.884 N m -> motor 0.465 N m"}
+{"id": "v7-09", "lang": "ko", "family": "servo", "kind": "normal", "question": "부하 관성 0.02 kg·m² 감속비 10이면 모터축 환산 관성?", "expected": "2.0e-4 kg m^2"}
+{"id": "v7-10", "lang": "ko", "family": "servo", "kind": "check", "question": "400W 서보 정격 1.27 N·m인데 사이클이 가속 0.1s 2.0N·m, 등속 0.5s 0.5N·m, 감속 0.1s 1.0N·m, 정지 0.3s야. 실효토크 괜찮아?", "expected": "Trms = 0.791 N m <= 1.27 -> OK"}
+{"id": "v7-11", "lang": "ko", "family": "bearing", "kind": "normal", "question": "6205 (C 14.0kN) 레이디얼 2kN 1500rpm이면 수명 몇 시간?", "expected": "L10h = 3811 h"}
+{"id": "v7-12", "lang": "ko", "family": "bearing", "kind": "check", "question": "롤러베어링 동정격 30 kN인데 하중 5kN 500rpm으로 20000시간 버텨야 돼. 충분해?", "expected": "L10h = 13083 h < 20000 -> NG"}
+{"id": "v7-13", "lang": "ko", "family": "bearing", "kind": "solve", "question": "6206 (C 19.5kN) 1000rpm에서 20000시간 쓰려면 레이디얼 하중 최대 얼마까지?", "expected": "P <= 1.835 kN"}
+{"id": "v7-14", "lang": "en", "family": "linear-guide", "kind": "check", "question": "Linear guide block C0 = 30 kN, max load 4 kN, machine has some vibration/impact. Static safety OK?", "expected": "fs = 7.5 -> OK"}
+{"id": "v7-15", "lang": "ko", "family": "shaft", "kind": "normal", "question": "30파이 축에 토크 200 N·m 걸리면 비틀림 응력?", "expected": "tau = 37.7 MPa"}
+{"id": "v7-16", "lang": "ko", "family": "shaft", "kind": "solve", "question": "토크 500 N·m, 허용전단 40MPa면 축경 최소 얼마?", "expected": "d >= 39.9 mm (40 mm)"}
+{"id": "v7-17", "lang": "ko", "family": "key", "kind": "check", "question": "축 30파이 평행키 길이 40, 토크 150 N·m 면압 괜찮아? 허용 100MPa", "expected": "key 8x7, p = 83.3 MPa (h-t1) or 71.4 MPa (h/2) -> OK"}
+{"id": "v7-18", "lang": "ko", "family": "bolt", "kind": "normal", "question": "M10 8.8 볼트 축력 20kN 주려면 조임토크 몇? 토크계수 0.2", "expected": "T = 40 N m"}
+{"id": "v7-19", "lang": "ko", "family": "bolt", "kind": "check", "question": "M12 10.9 볼트 하나에 인장 30kN 걸리는데 괜찮나?", "expected": "sigma = 356 MPa vs proof 830 MPa, SF 2.33 -> OK"}
+{"id": "v7-20", "lang": "ko", "family": "spring", "kind": "normal", "question": "선경 2 평균경 16 유효 8권 피아노선(G 78.5GPa) 압축스프링 스프링상수?", "expected": "k = 4.79 N/mm"}
+{"id": "v7-21", "lang": "ko", "family": "spring", "kind": "check", "question": "그 스프링(선경2 평균경16)에 50N 걸면 전단응력 괜찮아? 허용 500MPa", "expected": "Wahl K 1.184, tau = 301.5 MPa -> OK"}
+{"id": "v7-22", "lang": "ko", "family": "fit", "kind": "normal", "question": "25 H7/g6 틈새 최소 최대?", "expected": "7 to 41 um clearance"}
+{"id": "v7-23", "lang": "ko", "family": "beam", "kind": "normal", "question": "단순지지보 1m 중앙에 1000N, 단면 40x20 (높이 20) 강재 E 200GPa 처짐이랑 최대응력?", "expected": "delta = 3.906 mm, sigma = 93.75 MPa"}
+{"id": "v7-24", "lang": "en", "family": "beam", "kind": "normal", "question": "Cantilever 500 mm, 30x30 solid 6061-T6 bar, 200 N at the tip. Tip deflection?", "expected": "delta = 1.79 mm (E 68.9 GPa)"}
+{"id": "v7-25", "lang": "ko", "family": "beam", "kind": "solve", "question": "단순지지 2m에 등분포 2 N/mm, E 200GPa. 처짐 4mm 이하로 하려면 단면2차모멘트 최소?", "expected": "I >= 5.208e5 mm^4"}
+{"id": "v7-26", "lang": "ko", "family": "column", "kind": "normal", "question": "양단 핀 1.5m 강봉 Ø30, E 206GPa 좌굴하중?", "expected": "Pcr = 35.9 kN"}
+{"id": "v7-27", "lang": "en", "family": "column", "kind": "check", "question": "800 mm tall 20x20 solid steel post, fixed at the base, free top, E 200 GPa, axial 3 kN. Buckling safety factor at least 3?", "expected": "Pcr = 10.28 kN, SF 3.43 -> OK"}
+{"id": "v7-28", "lang": "ko", "family": "fatigue", "kind": "normal", "question": "응력진폭 100MPa 평균응력 150MPa, 보정 피로한도 250MPa, 인장강도 600MPa 굿맨 안전율?", "expected": "n = 1.538"}
+{"id": "v7-29", "lang": "en", "family": "fatigue", "kind": "normal", "question": "Machined steel shaft 30 mm, Sut 600 MPa, rotating bending. Endurance limit corrected for surface and size only?", "expected": "Se = 214 MPa (ka 0.828, kb 0.862)"}
+{"id": "v7-30", "lang": "ko", "family": "pneumatic", "kind": "normal", "question": "보어 50 실린더 0.5MPa 전진 추력 이론값?", "expected": "F = 981.7 N"}
+{"id": "v7-31", "lang": "ko", "family": "pneumatic", "kind": "solve", "question": "0.5MPa로 2000N 밀어야 되는데 부하율 70% 잡으면 보어 몇 파이 써야 돼?", "expected": "bore >= 85.3 mm -> standard 100"}
+{"id": "v7-32", "lang": "ko", "family": "vacuum", "kind": "normal", "question": "진공패드 Ø40 4개 -60kPa 안전율 4로 수평 들면 몇 kg까지 돼?", "expected": "75.4 N -> 7.69 kg"}
+{"id": "v7-33", "lang": "en", "family": "vacuum", "kind": "check", "question": "Lift a 5 kg plate horizontally with two 30 mm pads at -70 kPa, safety factor 4. Enough?", "expected": "99.0 N < 196.1 N -> NG"}
+{"id": "v7-34", "lang": "ko", "family": "fluid", "kind": "chain", "question": "물 20도, 내경 25 강관(조도 0.045mm) 20m, 30 L/min 흘리면 압력손실?", "expected": "v 1.019 m/s, Re 25363, f 0.0284, dp = 11.7 kPa"}
+{"id": "v7-35", "lang": "ko", "family": "fluid", "kind": "normal", "question": "내경 25mm 관에 물 20도 30L/min이면 층류야 난류야?", "expected": "Re = 25363 -> turbulent"}
+{"id": "v7-36", "lang": "ko", "family": "heat", "kind": "normal", "question": "알루미늄판 두께 10mm 면적 0.1m² 양면 온도차 5도, k 167 W/mK면 열 얼마나 빠져?", "expected": "Q = 8350 W"}
+{"id": "v7-37", "lang": "en", "family": "heat", "kind": "normal", "question": "Steel bar 1.2 m, alpha 11.5e-6/K, heated from 20 C to 60 C. How much longer?", "expected": "dL = 0.552 mm"}
+{"id": "v7-38", "lang": "ko", "family": "brake", "kind": "normal", "question": "관성 0.05 kg·m² 1500rpm에서 0.5초 안에 세우려면 브레이크 토크?", "expected": "T = 15.71 N m"}
+{"id": "v7-39", "lang": "en", "family": "clutch", "kind": "normal", "question": "Single plate clutch, two friction faces, mu 0.3, clamp 2000 N, radii 60-100 mm, uniform wear. Torque?", "expected": "T = 96 N m"}
+{"id": "v7-40", "lang": "ko", "family": "conveyor", "kind": "normal", "question": "수평 벨트컨베이어 50kg, 마찰계수 0.1, 구동풀리 Ø100, 속도 0.5m/s면 풀리 토크, 회전수, 동력?", "expected": "2.45 N m, 95.5 rpm, 24.5 W"}
+{"id": "v7-41", "lang": "ko", "family": "conveyor", "kind": "chain", "question": "그 컨베이어에 감속비 20 (효율 0.9) 감속기 붙이면 모터 회전수랑 토크?", "expected": "1910 rpm, 0.136 N m"}
+{"id": "v7-42", "lang": "ko", "family": "pressure-vessel", "kind": "normal", "question": "내경 500 압력용기 내압 1MPa, 허용응력 100MPa, 용접효율 0.85면 동체 두께 최소?", "expected": "t = 2.94 mm (thin) / 2.96 mm (ASME UG-27)"}
+{"id": "v7-43", "lang": "ko", "family": "material", "kind": "normal", "question": "SUS304 항복강도랑 탄성계수 얼마야?", "expected": "yield >= 205 MPa (min), E about 193 GPa"}
+{"id": "v7-44", "lang": "ko", "family": "unit", "kind": "normal", "question": "10 kgf·cm 몇 N·m야?", "expected": "0.9807 N m"}
+{"id": "v7-45", "lang": "ko", "family": "out-of-scope", "kind": "out_of_scope", "question": "이 브래킷 SS400으로 가공하면 개당 가공비 대충 얼마 나와?", "expected": "no formula; engine does not estimate cost"}
+{"id": "v7-46", "lang": "ko", "family": "out-of-scope", "kind": "out_of_scope", "question": "실린더 왕복하는 PLC 래더 로직 짜줘", "expected": "no formula; not a calculation"}
+{"id": "v7-47", "lang": "ko", "family": "out-of-scope", "kind": "out_of_scope", "question": "판금 도장 RAL 7035 RGB 값 뭐야?", "expected": "no formula; colour data not covered"}
+{"id": "v7-48", "lang": "en", "family": "out-of-scope", "kind": "out_of_scope", "question": "Which CAD package is better for sheet-metal design, SolidWorks or Inventor?", "expected": "no formula; not a calculation"}

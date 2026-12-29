@@ -431,7 +431,10 @@ ARRANGEMENTS = ["simple-slack-end-on-lever", "simple-tight-end-on-lever", "diffe
 
 def _band_lever(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     ratio, tight, slack = _band_tensions(inputs)
-    lever = read(inputs, "leverLength", "length")
+    # Without the lever length the tensions and the self-locking verdict (the sign of the
+    # moment about the fulcrum) are the answer; only the lever force needs it.
+    has_lever = inputs.get("leverLength") is not None
+    lever = read(inputs, "leverLength", "length") if has_lever else 1.0
     arrangement = read_choice(inputs, "arrangement", ARRANGEMENTS)
     steps = _band_steps(ratio, tight, slack)
     outputs: dict[str, Any] = {
@@ -455,6 +458,13 @@ def _band_lever(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
         outputs["armRatio"] = out("ratio", a / b, "1")
         steps.append(step("armRatio", "a/b (self-locking if e^(fθ) ≥ a/b)", "ratio", a / b, "1"))
     locking = force <= 0
+    if not has_lever:
+        moment = force  # P·l with l = 1: the net moment of the band ends about the fulcrum
+        outputs["selfLocking"] = text_value("yes" if locking else "no")
+        trace = f"P·l = {expression.removesuffix('/l')} = {shown('torque', moment, 'N·m')}" + (
+            " (self-locking: no lever force needed)" if locking else ""
+        )
+        return result(outputs, steps, trace)
     outputs["leverForce"] = out("force", force, "N")
     outputs["selfLocking"] = text_value("yes" if locking else "no")
     steps.append(step(f"leverForce ({arrangement})", expression, "force", force, "N"))
@@ -490,6 +500,7 @@ register_formula(
             "simple-slack-end-on-lever: the tight end is anchored at the fulcrum and the slack end is tied to the lever at arm a, so P = T2·a/l (the lighter arrangement). simple-tight-end-on-lever: the slack end is at the fulcrum and the tight end at arm b, so P = T1·b/l; this is what a simple brake becomes when the drum turns the other way.",
             "differential: the slack end at arm a and the tight end at arm b sit on opposite sides of the fulcrum, so the tight-end pull helps apply the brake and P = (T2·a − T1·b)/l. If P comes out zero or negative the brake is self-locking (selfLocking = yes): useful as a backstop, but it grabs and cannot be released by the lever alone.",
             "Lever and pin friction are ignored. Band width, thickness and lining pressure come from brake.band-brake.v1.",
+            "leverLength is optional: without it the band tensions, armRatio and selfLocking are given (none depends on the lever length), and leverForce, which needs it, is left out.",
         ],
         "contract": contract(),
         "inputs": {
@@ -498,7 +509,7 @@ register_formula(
             "wrapAngle": quantity("angle", "rad"),
             "frictionCoefficient": quantity("ratio", "1"),
             "arrangement": choice(ARRANGEMENTS),
-            "leverLength": quantity("length", "m"),
+            "leverLength": quantity("length", "m", required=False),
             "slackEndArm": quantity(
                 "length",
                 "m",
@@ -516,7 +527,7 @@ register_formula(
             "tightSideTension": quantity("force", "N"),
             "slackSideTension": quantity("force", "N"),
             "tensionRatio": quantity("ratio", "1"),
-            "leverForce": quantity("force", "N"),
+            "leverForce": quantity("force", "N", required=False),
             "selfLocking": text_output(),
             "armRatio": quantity("ratio", "1", required=False),
         },
@@ -855,7 +866,10 @@ def _flywheel_disc(inputs: dict[str, Any], _context: Any = None) -> dict[str, An
     inner = read_optional(inputs, "innerDiameter", "length", 0.0)
     rho = read_optional(inputs, "density", "density", 7850.0)
     nu = read_optional(inputs, "poissonsRatio", "ratio", 0.3)
-    speed = abs(read(inputs, "maximumSpeed", "angularSpeed", minimum="any"))
+    # Without the speed the disc's size is the answer (and, with an allowable stress, the
+    # speed at which it is reached); the stresses at speed need it.
+    has_speed = inputs.get("maximumSpeed") is not None
+    speed = abs(read(inputs, "maximumSpeed", "angularSpeed", minimum="any")) if has_speed else 1.0
     allowable = _optional_positive(inputs, "allowableStress", "stress")
     if not 0 <= inner < outer:
         raise num.InputRangeError(
@@ -877,6 +891,31 @@ def _flywheel_disc(inputs: dict[str, Any], _context: Any = None) -> dict[str, An
     else:
         stress = rho * speed**2 * (3 + nu) * ro**2 / 8
         stress_text = "ρω²·(3 + ν)·ro²/8 at the centre"
+    if not has_speed:
+        # stress is σt,max at ω = 1 rad/s, so σa is reached at ω = √(σa/stress).
+        outputs = {
+            "thickness": out("length", thickness, "mm"),
+            "mass": out("mass", mass, "kg"),
+            "outerRadiusToThickness": out("ratio", ro / thickness, "1"),
+        }
+        steps = [
+            step("thickness", "2I/(πρ·(ro⁴ − ri⁴))", "length", thickness, "mm"),
+            step("mass", "πρ·(ro² − ri²)·t", "mass", mass, "kg"),
+        ]
+        if allowable is not None:
+            limit_speed = math.sqrt(allowable / stress)
+            outputs["speedAtAllowableStress"] = out("angularSpeed", limit_speed, "r/min")
+            steps.append(
+                step(
+                    "speedAtAllowableStress",
+                    "ω at σt,max = σa",
+                    "angularSpeed",
+                    limit_speed,
+                    "r/min",
+                )
+            )
+        trace = f"t = {shown('length', thickness, 'mm')}, m = {shown('mass', mass, 'kg')}"
+        return result(outputs, steps, trace)
     outputs = {
         "thickness": out("length", thickness, "mm"),
         "mass": out("mass", mass, "kg"),
@@ -936,6 +975,7 @@ register_formula(
             "The stresses are the elastic plane-stress solution for a freely spinning uniform disc: the tangential stress peaks at the bore of an annular disc and at the centre of a solid one. Even a small bore roughly doubles the peak, and a thin rim (ri → ro) tends to ρ·v². The solution is strictly for thin discs (ro of at least about 10·t); check outerRadiusToThickness.",
             "Bolt holes, keyways, shrink-fit pressure on the bore and casting defects are not included and must be covered by the allowable stress; for cast iron use a low allowable stress.",
             "requiredInertia usually comes from flywheel.required-inertia.v1.",
+            "maximumSpeed is optional: without it thickness, mass and outerRadiusToThickness are given, with speedAtAllowableStress if allowableStress is given, and rimSpeed, maximumTangentialStress and stressSafetyFactor, which need the speed, are left out.",
         ],
         "contract": contract(),
         "inputs": {
@@ -944,14 +984,14 @@ register_formula(
             "innerDiameter": optional_quantity("length", "m", 0),
             "density": optional_quantity("density", "kg/m³", 7850),
             "poissonsRatio": optional_quantity("ratio", "1", 0.3),
-            "maximumSpeed": quantity("angularSpeed", "rad/s"),
+            "maximumSpeed": quantity("angularSpeed", "rad/s", required=False),
             "allowableStress": quantity("stress", "Pa", required=False),
         },
         "outputs": {
             "thickness": quantity("length", "m"),
             "mass": quantity("mass", "kg"),
-            "rimSpeed": quantity("speed", "m/s"),
-            "maximumTangentialStress": quantity("stress", "Pa"),
+            "rimSpeed": quantity("speed", "m/s", required=False),
+            "maximumTangentialStress": quantity("stress", "Pa", required=False),
             "outerRadiusToThickness": quantity("ratio", "1"),
             "stressSafetyFactor": quantity("ratio", "1", required=False),
             "speedAtAllowableStress": quantity("angularSpeed", "rad/s", required=False),

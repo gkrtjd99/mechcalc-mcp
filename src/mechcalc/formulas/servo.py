@@ -365,7 +365,11 @@ register_formula(
 def _calculate_regeneration_energy(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     inertia = positive(qv(inputs, "totalInertia", "inertia"), "totalInertia", True)
     initial = abs(qv(inputs, "initialAngularSpeed", "angularSpeed"))
-    final = abs(qv(inputs, "finalAngularSpeed", "angularSpeed"))
+    final = (
+        abs(qv(inputs, "finalAngularSpeed", "angularSpeed"))
+        if inputs.get("finalAngularSpeed") is not None
+        else 0.0
+    )
     vertical_displacement = (
         qv(inputs, "verticalDisplacement", "length")
         if inputs.get("verticalDisplacement") is not None
@@ -379,25 +383,47 @@ def _calculate_regeneration_energy(inputs: dict[str, Any], context: Any = None) 
         )
     else:
         mass = 0.0
-    efficiency = qv(inputs, "recoveryEfficiency", "ratio")
+    # Without the recovery efficiency the mechanical energy released is the answer.
+    has_efficiency = inputs.get("recoveryEfficiency") is not None
+    efficiency = qv(inputs, "recoveryEfficiency", "ratio") if has_efficiency else 1.0
     if efficiency < 0 or efficiency > 1:
         raise num.InputRangeError("recoveryEfficiency must be between 0 and 1.")
     rotational_energy_released = 0.5 * inertia * (num.pow(initial, 2) - num.pow(final, 2))
     gravitational_energy_released = -mass * G0 * vertical_displacement + 0.0
     mechanical_energy_released = rotational_energy_released + gravitational_energy_released
     regenerative_energy = num.nan_max(0, mechanical_energy_released) * efficiency
+    outputs = {
+        "rotationalEnergyReleased": q("energy", rotational_energy_released, "J"),
+        "gravitationalEnergyReleased": q("energy", gravitational_energy_released, "J"),
+        "mechanicalEnergyReleased": q("energy", mechanical_energy_released, "J"),
+    }
+    if has_efficiency:
+        outputs["regenerativeEnergy"] = q("energy", regenerative_energy, "J")
+        expression = (
+            f"E_regen = max(0, 0.5×{_n(inertia)}×({_n(initial)}²-{_n(final)}²) - {_n(mass)}×{_n(G0)}"
+            f"×{_n(vertical_displacement)})×{_n(efficiency)} = {_n(regenerative_energy)} J"
+        )
+    else:
+        expression = (
+            f"E_removed = 0.5×{_n(inertia)}×({_n(initial)}²-{_n(final)}²) - {_n(mass)}×{_n(G0)}"
+            f"×{_n(vertical_displacement)} = {_n(mechanical_energy_released)} J"
+        )
+    recoverable_step = (
+        [
+            {
+                "label": "recoverable energy",
+                "expression": "max(0,E_removed) eta_r",
+                "value": regenerative_energy,
+                "unit": "J",
+            }
+        ]
+        if has_efficiency
+        else []
+    )
     return {
-        "outputs": {
-            "rotationalEnergyReleased": q("energy", rotational_energy_released, "J"),
-            "gravitationalEnergyReleased": q("energy", gravitational_energy_released, "J"),
-            "mechanicalEnergyReleased": q("energy", mechanical_energy_released, "J"),
-            "regenerativeEnergy": q("energy", regenerative_energy, "J"),
-        },
+        "outputs": outputs,
         "calculation": {
-            "numericExpression": (
-                f"E_regen = max(0, 0.5×{_n(inertia)}×({_n(initial)}²-{_n(final)}²) - {_n(mass)}×{_n(G0)}"
-                f"×{_n(vertical_displacement)})×{_n(efficiency)} = {_n(regenerative_energy)} J"
-            ),
+            "numericExpression": expression,
             "steps": [
                 {
                     "label": "rotational energy released",
@@ -417,12 +443,7 @@ def _calculate_regeneration_energy(inputs: dict[str, Any], context: Any = None) 
                     "value": mechanical_energy_released,
                     "unit": "J",
                 },  # noqa: E501
-                {
-                    "label": "recoverable energy",
-                    "expression": "max(0,E_removed) eta_r",
-                    "value": regenerative_energy,
-                    "unit": "J",
-                },  # noqa: E501
+                *recoverable_step,
             ],
         },
     }
@@ -442,23 +463,27 @@ register_formula(
             "Descent is negative and ascent is positive.",
             "verticalDisplacement defaults to 0 (a horizontal or rotary axis); movingMass is needed only when it is not 0.",
             "The actual allowable energy of the DC bus, resistor and shared bus is verified separately using the supplied data.",
+            "finalAngularSpeed defaults to 0, a deceleration to standstill.",
+            "recoveryEfficiency is optional: without it the rotational, gravitational and mechanical energy released are given, and regenerativeEnergy, which needs the efficiency, is left out.",
         ],
         "contract": {**CONTRACT_COMPLETE},
         "inputs": {
             "totalInertia": quantity_descriptor("inertia", "kg·m²"),
             "initialAngularSpeed": quantity_descriptor("angularSpeed", "rad/s"),
-            "finalAngularSpeed": quantity_descriptor("angularSpeed", "rad/s"),
+            "finalAngularSpeed": quantity_descriptor(
+                "angularSpeed", "rad/s", {"required": False, "default": literal_default(0)}
+            ),
             "movingMass": quantity_descriptor("mass", "kg", {"required": False}),
             "verticalDisplacement": quantity_descriptor(
                 "length", "m", {"required": False, "default": literal_default(0)}
             ),
-            "recoveryEfficiency": quantity_descriptor("ratio", "1"),
+            "recoveryEfficiency": quantity_descriptor("ratio", "1", {"required": False}),
         },
         "outputs": {
             "rotationalEnergyReleased": quantity_descriptor("energy", "J"),
             "gravitationalEnergyReleased": quantity_descriptor("energy", "J"),
             "mechanicalEnergyReleased": quantity_descriptor("energy", "J"),
-            "regenerativeEnergy": quantity_descriptor("energy", "J"),
+            "regenerativeEnergy": quantity_descriptor("energy", "J", {"required": False}),
         },
         "calculate": _calculate_regeneration_energy,
     }

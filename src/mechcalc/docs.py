@@ -150,6 +150,7 @@ FAMILIES = {
     "key": ("Keys and pins", "키·핀"),
     "lighting": ("Lighting", "조명"),
     "linear-guide": ("Linear guides", "LM 가이드"),
+    "machining": ("Machining", "가공"),
     "mechanics": ("General mechanics", "일반 역학"),
     "motion": ("Motion profiles", "운동 프로파일"),
     "optics": ("Optics", "광학"),

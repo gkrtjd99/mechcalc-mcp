@@ -2,9 +2,12 @@
 
 Search is plain keyword scoring, so the same query always gives the same order: each query
 term scores by where it appears (id 7, title 6, domain and search keywords 5, inputs/outputs 4,
-summary 2, LaTeX 1). Terms of four or more characters also match word prefixes. A few synonyms map
-English and Korean words onto each other, and ``F = ma`` expands to mass and acceleration.
-A summary is searched in English and in its Korean edition from ``docs_ko.json``.
+summary 2, LaTeX 1, allowed values of a text input 1). Terms of four or more characters also
+match word prefixes. A few synonyms map English and Korean words onto each other, and ``F = ma``
+expands to mass and acceleration. A summary is searched in English and in its Korean edition
+from ``docs_ko.json``. A quantity the query puts as a condition ('... with gear ratio', 'from
+bending moment and section modulus', '효율 주고', '하중 기준') scores at most as an input does
+(``_conditioned``), so naming an input does not pull formulas about it ahead.
 
 A query with Korean in it is read through ``search_glossary.json`` instead: particles and verb
 endings come off ('추력은' is '추력', '처지는지' is '처지'), filler ('얼마', '대충', '구해줘')
@@ -26,13 +29,18 @@ is about. A glossary term of several words also counts with its words apart in o
 ('pneumatic' family, 'cylinder' title), and size notations count as what they mean ('Ø32' a
 diameter or a cylinder's bore, 'M10' a metric thread). Everyday objects and places ('water
 tank', '제어반') and colloquial verbs ('push', '돌려도', '버틸까') count only when found too, and
-dimensionless symbols ('Re', 'Nu') mean their numbers. When no hit is strong, ``answers_query``
+dimensionless symbols ('Re', 'Nu') mean their numbers. The allowed values of a formula's text
+inputs ('machined', 'fixed-free', 'de-energising') are conditions it knows and count as found,
+and the one-word states a text output gives ('laminar', 'turbulent') count as what it is about.
+When no hit is strong, ``answers_query``
 tells whether the top hit still answers (it gives the asked quantity of the part it names, and
 what it lacks is only the setting), and ``covering_chain`` looks for two or three results that
 feed one another, together cover the query and end with the step that answers.
 ``quantity_roles`` tells which hits give the quantity the query asks for and which only take it
-as an input, so the search tool can put the ones that answer first; ``feeds`` lists the
-formulas that compute an input a designer seldom knows (a Nusselt number, a stiffness).
+as an input (a quantity given as a condition, or one that only qualifies the next, as in '부하
+토크', is not asked), so the search tool can put the ones that answer first; ``feeds`` lists
+the formulas that compute an input a designer seldom knows (a Nusselt number, a stiffness, or a
+mean flow speed from a flow rate and a bore).
 """
 
 from __future__ import annotations
@@ -68,7 +76,7 @@ SYNONYMS = {
     "jaw": ["jaw", "finger", "fingers", "손가락", "조"],
     "mass": ["mass", "질량"],
     "mechanics": ["mechanics", "역학", "공통 역학", "기계역학"],
-    "pneumatic": ["pneumatic", "공압", "진공"],
+    "pneumatic": ["pneumatic", "공압"],
     "servo": ["servo", "서보", "모터"],
     "torque": ["torque", "토크"],
 }
@@ -78,16 +86,19 @@ DOMAIN_ALIASES = {
     "gripper": ["gripper", "grip", "gripper mechanics", "그리퍼", "그리퍼 역학", "파지"],
     "bearing": ["bearing", "베어링", "리니어 가이드"],
     "ballscrew": ["ballscrew", "볼스크류", "볼 스크류"],
-    "pneumatic": ["pneumatic", "공압", "진공"],
+    "pneumatic": ["pneumatic", "공압"],
     "servo": ["servo", "서보", "모터"],
 }
 
 _CAMEL_BOUNDARY = re.compile(r"([a-z0-9])([A-Z])")
 _F_EQUALS_MA = re.compile(r"(?<![A-Za-z0-9_])[fF]\s*=\s*[mM]\s*[aA](?![A-Za-z0-9_])")
 _F_EQUALS_MA_TERMS = ("mass", "질량", "acceleration", "가속도", "inertial", "force", "힘")
+# 'choices' holds the allowed values of a formula's text inputs ('pinned-pinned', 'machined'):
+# conditions it knows, so they weigh least. A text output's one-word states ('laminar',
+# 'turbulent') are what the formula gives and count with its outputs.
 _FIELD_WEIGHTS = (
     ("id", 7), ("title", 6), ("domain", 5), ("keywords", 5), ("inputs", 4), ("outputs", 4),
-    ("summary", 2), ("latex", 1),
+    ("summary", 2), ("latex", 1), ("choices", 1),
 )  # fmt: skip
 
 
@@ -100,9 +111,9 @@ FAMILY_MARGIN_KOREAN = 5
 
 
 def words(text: str) -> list[str]:
-    """Lower-case words of ``text``: camelCase is split, and anything but letters and digits
-    separates words."""
-    text = _CAMEL_BOUNDARY.sub(r"\1 \2", text).lower()
+    """Lower-case words of ``text`` in NFKC form ('Tⁿ' is 'tn', 'GD²' 'gd2'): camelCase is
+    split, and anything but letters and digits separates words."""
+    text = _CAMEL_BOUNDARY.sub(r"\1 \2", unicodedata.normalize("NFKC", text)).lower()
     cleaned = "".join(c if c.isalpha() or unicodedata.category(c)[0] == "N" else " " for c in text)
     return cleaned.split()
 
@@ -163,6 +174,28 @@ def _korean_names(descriptors: dict[str, Any]) -> str:
     return " ".join(name for name in names if name)
 
 
+def _choice_values(descriptors: dict[str, Any], single: bool = False) -> list[str]:
+    """Allowed values of the text inputs or outputs ('de-energising', 'laminar'), without
+    numbers ('3', '99.9'). With ``single`` only those of a set of one-word values: the states
+    a formula tells ('laminar', 'transitional', 'turbulent'). A set with values of several
+    words often names the limit or check that governs ('ball-screw-critical-speed',
+    'buckling') rather than what the formula gives."""
+    found = []
+    for descriptor in descriptors.values():
+        if not isinstance(descriptor, dict) or descriptor.get("type") != "text":
+            continue
+        values = [
+            words(value)
+            for value in descriptor.get("allowedValues") or ()
+            if isinstance(value, str)
+        ]
+        values = [parts for parts in values if any(part.isalpha() for part in parts)]
+        if single and any(len(parts) > 1 for parts in values):
+            continue
+        found.extend(" ".join(parts) for parts in values)
+    return list(dict.fromkeys(found))
+
+
 def _fields(formula: dict[str, Any], korean: bool = False) -> dict[str, list[str]]:
     """The words of each scored field. ``korean`` adds the Korean names of inputs and outputs,
     which only Korean queries can match."""
@@ -179,7 +212,8 @@ def _fields(formula: dict[str, Any], korean: bool = False) -> dict[str, list[str
         "summary": words(_both(formula.get("summary") or "")),
         "latex": words(formula.get("latex") or ""),
         "inputs": words(input_text),
-        "outputs": words(output_text),
+        "outputs": words(" ".join([output_text, *_choice_values(outputs, single=True)])),
+        "choices": words(" ".join(_choice_values(inputs))),
     }
 
 
@@ -198,9 +232,24 @@ def _points(fields: dict[str, list[str]], term: str, inside: bool = False) -> in
     )
 
 
-def score(formula: dict[str, Any], query: list[str], domain: list[str]) -> int:
+# What a term the query puts as a condition ('with gear ratio', '효율 주고') scores at most: as
+# much as an input that has it, so naming an input does not pull formulas about it ahead.
+CONDITION_POINTS = 4
+
+
+def score(
+    formula: dict[str, Any],
+    query: list[str],
+    domain: list[str],
+    capped: frozenset[str] = frozenset(),
+) -> int:
+    """Plain keyword score; a word of ``capped`` (a condition's) scores at most
+    ``CONDITION_POINTS``."""
     fields = _fields(formula)
-    total = sum(_points(fields, term) for term in dict.fromkeys([*query, *domain]))
+    total = sum(
+        min(_points(fields, term), CONDITION_POINTS) if term in capped else _points(fields, term)
+        for term in dict.fromkeys([*query, *domain])
+    )
     id_prefix = fields["id"][0] if fields["id"] else ""
     if any(id_prefix.startswith(term) for term in domain):
         total += 8
@@ -235,12 +284,15 @@ def _field_hits(fields: dict[str, list[str]], term: str, inside: bool = False) -
     ]
 
 
-def _alternative_points(entry: _KoreanFields, alternative: str) -> tuple[float, float]:
+def _alternative_points(
+    entry: _KoreanFields, alternative: str, text: _Text | None = None
+) -> tuple[float, float]:
     """Points for one spelling of a term: the weight of the best field it is in, and the sum
     over every field it is in. A Korean spelling is one word whatever its spacing: one of three
     or more syllables counts anywhere in a field written without spaces, a shorter one inside a
     word ('하중' in '임계하중'). An English phrase counts only when all its words are there, at
-    the mean of their points."""
+    the mean of their points, and, given the formula's ``text``, only when it is found there as
+    ``relevance`` reads it: 'gear ratio' is not in 'contact ratio of a spur gear'."""
     fields, joined = entry
     if _HANGUL_SYLLABLE.search(alternative):
         key = _key(alternative)
@@ -252,11 +304,16 @@ def _alternative_points(entry: _KoreanFields, alternative: str) -> tuple[float, 
     parts = [_field_hits(fields, word) for word in words(alternative) if word not in STOPWORDS]
     if not parts or not all(parts):
         return (0, 0)
+    if text is not None and len(parts) > 1 and not _found(alternative, text):
+        return (0, 0)
     return (sum(map(max, parts)) / len(parts), sum(map(sum, parts)) / len(parts))
 
 
 def _glossary_scores(
-    formulas: list[dict[str, Any]], units: list[Unit], domain: list[str]
+    formulas: list[dict[str, Any]],
+    units: list[Unit],
+    domain: list[str],
+    capped: frozenset[str] = frozenset(),
 ) -> list[tuple[float, float]]:
     """``(score, breadth)`` of every formula for a Korean query.
 
@@ -264,16 +321,25 @@ def _glossary_scores(
     in, times how rare the term is in the catalog (1 + ln(formulas / formulas with the term)):
     a specific term ('컨베이어') outweighs a common one ('토크'), and a long keyword list does
     not make up for a missing word. The rarity weights are scaled to a mean of 1, so a
-    ``domain`` weighs against the query about as it does for an English query. ``breadth`` is
-    the same sum with every field a term is in counted, used only to break ties."""
+    ``domain`` weighs against the query about as it does for an English query. A term of
+    ``capped`` (a condition) counts at most as an input field. ``breadth`` is the same sum
+    with every field a term is in counted, used only to break ties."""
     entries = [_korean_fields(formula) for formula in formulas]
+    texts = [_texts(formula)[0] for formula in formulas]
     spellings = [list({_key(alt): alt for alt in unit[1]}.values()) for unit in units]
+    caps = [CONDITION_POINTS if unit[0] in capped else math.inf for unit in units]
     table = [
         [
-            tuple(map(max, zip(*(_alternative_points(entry, alt) for alt in alts), strict=True)))
-            for alts in spellings
+            tuple(
+                min(points, cap)
+                for points in map(
+                    max,
+                    zip(*(_alternative_points(entry, alt, text) for alt in alts), strict=True),
+                )
+            )
+            for alts, cap in zip(spellings, caps, strict=True)
         ]
-        for entry in entries
+        for entry, text in zip(entries, texts, strict=True)
     ]
     weights = []
     for column in zip(*table, strict=True) if table and units else ():
@@ -303,6 +369,7 @@ def search(query: str, domain: str = "", limit: int = 10) -> list[tuple[dict[str
     domain = unicodedata.normalize("NFKC", domain if isinstance(domain, str) else "")
     limit = limit if isinstance(limit, int) and not isinstance(limit, bool) and limit > 0 else 0
     domains = domain_terms(domain)
+    conditions = _condition_terms(query)
     if _HANGUL_SYLLABLE.search(query):
         # Objects and verbs describe the setting; they do not order the results.
         units = [
@@ -317,8 +384,9 @@ def search(query: str, domain: str = "", limit: int = 10) -> list[tuple[dict[str
         # decide.
         formulas, terms = engine.formulas(), query_terms(query)
         ranked = []
+        capped = frozenset(conditions)
         for formula, (points, breadth) in zip(
-            formulas, _glossary_scores(formulas, units, domains), strict=True
+            formulas, _glossary_scores(formulas, units, domains, capped), strict=True
         ):
             if points > 0:
                 plain = score(formula, terms, domains)
@@ -327,7 +395,12 @@ def search(query: str, domain: str = "", limit: int = 10) -> list[tuple[dict[str
         found = [(item[4], -item[0]) for item in ranked]
         return _promote_family(found, query, FAMILY_MARGIN_KOREAN)[:limit]
     terms = query_terms(query)
-    scored = [(formula, score(formula, terms, domains)) for formula in engine.formulas()]
+    # A word also written in a term that is no condition scores in full.
+    free = {
+        word for unit in query_units(query) if unit[0] not in conditions for word in words(unit[0])
+    }
+    capped = frozenset(word for group in conditions.values() for word in group) - free
+    scored = [(formula, score(formula, terms, domains, capped)) for formula in engine.formulas()]
     scored = [item for item in scored if item[1] > 0]
     scored.sort(key=lambda item: (-item[1], item[0]["id"]))
     return _promote_family(scored, query, FAMILY_MARGIN)[:limit]
@@ -361,8 +434,15 @@ _FILLER = frozenset(
         "몇배", "박아야", "안", "나가", "나가나", "일어나", "드는", "거", "까지", "한", "두", "세",
         "네", "한개", "두개", "세개", "네개", "여러", "여러개", "관계", "관계식", "상관",
         "st", "cst", "mpas", "lbf", "lb", "ft", "inch", "inches", "kwh", "rps", "수", "일때",
+        # conditions: '효율 주고', '0.9 넣으면', '하중 기준', '…이면', '…라면'
+        "주고", "주면", "주어", "주어지면", "주어졌을", "주어질", "줬을", "줬는데", "준다면", "넣어",
+        "넣었을", "넣는다면", "이면", "라면", "이라면", "이라고", "라고", "했을", "했을때", "시",
+        # 'whether': '층류인지 판단', '안전 여부'
+        "판단", "판별", "여부", "판정",
     )
 )  # fmt: skip
+# '… 일 때' and '…일때': the condition, not the word 일 (work).
+_WHEN = re.compile(r"일\s*때(?:는|에는|에)?(?![가-힣])")
 # Trailing Korean particles and verb endings, longest first: '물의' is '물', '하중을' is '하중',
 # '좌굴되는' is '좌굴', '처지는지' is '처지', 'DN값' is 'DN'.
 _SUFFIXES = tuple(
@@ -590,7 +670,7 @@ def query_units(query: str, ranking: bool = False) -> list[Unit]:
     sizes, text = _size_units(
         unicodedata.normalize("NFKC", query if isinstance(query, str) else "")
     )
-    raw = words(text)
+    raw = words(_WHEN.sub(" ", text))
     glossary = _glossary()
     # best[i]: (words of raw[i:] inside glossary terms or filler, -number of terms, terms)
     best: list[tuple[int, int, list[Unit]]] = [(0, 0, [])] * (len(raw) + 1)
@@ -690,9 +770,11 @@ class _Text:
     words of a term of several words are looked for (see ``_found``). ``prose`` (a summary) is
     searched as a whole only: in a sentence, words close together need not make a term."""
 
-    __slots__ = ("common", "joined", "pieces", "spaced", "vocabulary")
+    __slots__ = ("common", "family", "joined", "pieces", "spaced", "vocabulary")
 
-    def __init__(self, parts: list[str], common: str = "", prose: tuple[str, ...] = ()) -> None:
+    def __init__(
+        self, parts: list[str], common: str = "", prose: tuple[str, ...] = (), family: str = ""
+    ) -> None:
         text = " ".join([*parts, *prose])
         vocabulary = set(words(text))
         vocabulary |= {form for word in vocabulary for form in _candidates(word)}
@@ -703,6 +785,7 @@ class _Text:
             [(word, frozenset(_candidates(word))) for word in words(part)] for part in parts
         ]
         self.common = [(word, frozenset(_candidates(word))) for word in words(common)]
+        self.family = frozenset(words(family))
 
 
 _TEXTS: dict[int, tuple[dict[str, Any], _Text, _Text]] = {}
@@ -715,6 +798,8 @@ def _texts(formula: dict[str, Any]) -> tuple[_Text, _Text]:
     cached = _TEXTS.get(id(formula))
     if cached is None or cached[0] is not formula:
         inputs, outputs = formula.get("inputs") or {}, formula.get("outputs") or {}
+        # A text output's one-word states ('laminar', 'turbulent') are what the formula tells;
+        # the allowed values of its inputs are conditions it knows ('machined', 'fixed-free').
         core = [
             formula.get("id") or "",
             formula.get("title") or "",
@@ -723,12 +808,15 @@ def _texts(formula: dict[str, Any]) -> tuple[_Text, _Text]:
             *(formula.get("keywords") or []),
             _korean().get(formula.get("titleEn") or "", ""),
             *_descriptor_parts(outputs),
+            *_choice_values(outputs, single=True),
         ]
         summary = formula.get("summary") or ""
         prose = (summary, _korean().get(summary, ""))
-        common = f"{(formula.get('id') or '').split('.')[0]} {formula.get('domain') or ''}"
-        everything = _Text([*core, *_descriptor_parts(inputs)], common, prose)
-        cached = (formula, everything, _Text(core, common))
+        family = (formula.get("id") or "").split(".")[0]
+        common = f"{family} {formula.get('domain') or ''}"
+        choices = _choice_values(inputs)
+        everything = _Text([*core, *_descriptor_parts(inputs), *choices], common, prose, family)
+        cached = (formula, everything, _Text(core, common, family=family))
         _TEXTS[id(formula)] = cached
     return cached[1], cached[2]
 
@@ -748,8 +836,9 @@ def _found(alternative: str, text: _Text) -> bool:
     together, or with its words in order and close together (at most ``_WORD_GAP`` words
     between) in one name: a title '공압 복동 실린더 …' has '공압 실린더'. A word
     that names the formula's family or domain counts wherever it is, so a cylinder formula of
-    the pneumatic family has 'pneumatic cylinder'; 'contact ratio of a spur gear' still has no
-    'gear ratio'."""
+    the pneumatic family has 'pneumatic cylinder'; but a family's name with only a general
+    quantity left must be written with it: a gear formula's 'contact ratio' has no 'gear
+    ratio'."""
     key, together, parts = _spelling(alternative)
     if not key:
         return False
@@ -757,7 +846,19 @@ def _found(alternative: str, text: _Text) -> bool:
         return True
     if parts:
         rest = [part for part in parts if not any(_word_has(part, w) for w in text.common)]
-        return not rest or any(_in_order(rest, piece) for piece in text.pieces)
+        pieces = text.pieces
+        if rest and all(part in _generic_keys() for part in rest):
+            # A family's name and a general quantity name a quantity of their own: a gear
+            # formula's 'contact ratio' is no 'gear ratio', nor is its id 'gear.contact-ratio'
+            # (the first piece of a formula's text, where the family always leads). A domain
+            # ('클러치·브레이크') still qualifies all of the formula.
+            rest = [
+                part
+                for part in parts
+                if not any(_word_has(part, w) for w in text.common if w[0] not in text.family)
+            ]
+            pieces = pieces[1:] if text.family else pieces
+        return not rest or any(_in_order(rest, piece) for piece in pieces)
     return _found_word(key, text)
 
 
@@ -853,12 +954,96 @@ def _given(surface: str, query: str) -> bool:
     return False
 
 
+# Words that put what follows as a condition ('torque from power and speed', 'with gear
+# ratio'), and a list of conditions going on after one ('from bending moment and section
+# modulus'): items of up to three words, and at most two words right before the term.
+_WORD = r"[a-z0-9²³\-]+"
+_ARTICLES = r"(?:(?:the|a|an|its|their|known|some)\s+)*"
+_CONDITION_BEFORE = re.compile(
+    r"(?:^|[^a-z0-9])(?:from|with|given|using|knowing|for\s+a\s+given|for\s+given)\s+"
+    rf"{_ARTICLES}(?:{_WORD}(?:\s+{_WORD}){{0,2}}\s*(?:,\s*(?:and\s+|or\s+)?|and\s+|or\s+)"
+    rf"{_ARTICLES})*(?:{_WORD}\s+){{0,2}}$"
+)
+# Korean words after a term that make it a condition: '효율 주고', '단면계수를 넣으면', '하중 기준'.
+_CONDITION_AFTER = re.compile(
+    r"^(?:[을를이가은는도만]|으로|로)?\s*(?:주고|주면|주어지면|주어졌을|주어질|줬을|준다면|넣고|넣으면"
+    r"|넣었을|넣는다면|일\s*때|일때|이면|이라면|라면|기준|으로부터|로부터|까지)"
+)
+
+
+def _places(surface: str, text: str) -> list[tuple[int, int]]:
+    """Where ``text`` (NFKC, lower-case) writes a term: Korean with or without spaces between
+    its syllables, English as whole words joined by spaces or hyphens."""
+    parts = words(surface)
+    if not parts:
+        return []
+    if _HANGUL_SYLLABLE.search(surface):
+        pattern = r"\s*".join(re.escape(c) for c in "".join(parts))
+    else:
+        pattern = r"(?<![a-z0-9])" + r"[\s\-]+".join(map(re.escape, parts)) + r"(?![a-z0-9])"
+    return [place.span() for place in re.finditer(pattern, text)]
+
+
+def _conditioned(surface: str, query: str) -> bool:
+    """Whether every place the query writes this term puts it as a condition rather than what
+    is asked: after 'from', 'with', 'given' or 'using' ('payload with gear ratio', 'stress from
+    bending moment and section modulus'), or before a Korean '주고', '넣으면', '일 때', '기준'
+    ('단면계수 주고 처짐'). A term written also elsewhere ('feed speed from rotational speed')
+    is not."""
+    text = unicodedata.normalize("NFKC", query).lower()
+    places = _places(surface, text)
+    return bool(places) and all(
+        _CONDITION_BEFORE.search(text[:start]) or _CONDITION_AFTER.match(text[end:].lstrip())
+        for start, end in places
+    )
+
+
+def _condition_terms(query: str) -> dict[str, tuple[str, ...]]:
+    """Quantities the query puts as conditions (``_conditioned``) -> their words. A part
+    named after 'with' or 'from' ('thrust from a 40 mm cylinder') is no condition: it is what
+    the formula is about."""
+    _asked, given = _quantity_terms(query)
+    return {
+        unit[0]: tuple(words(unit[0]))
+        for unit in given
+        if not _SIZE_NOTATION.fullmatch(unit[0]) and _conditioned(unit[0], query)
+    }
+
+
+def _modifiers(units: list[Unit], query: str) -> set[str]:
+    """Terms of ``units`` that only qualify the quantity written right after them, as in a
+    compound name ('저항 부하 토크' and 'load torque' are torques, '관성 가속 토크' too): every
+    place of the term, outside a longer term, is followed by another term with nothing but
+    spaces between."""
+    text = unicodedata.normalize("NFKC", query).lower()
+    places = {unit[0]: _places(unit[0], text) for unit in units}
+    spans = [(span, name) for name, found in places.items() for span in found]
+    found = set()
+    for name, own in places.items():
+        free = [
+            (start, end)
+            for start, end in own
+            if not any(
+                other != name and s <= start and end <= e and e - s > end - start
+                for (s, e), other in spans
+            )
+        ]
+        if free and all(
+            any(other != name and s >= end and not text[end:s].strip() for (s, _e), other in spans)
+            for _start, end in free
+        ):
+            found.add(name)
+    return found
+
+
 def _query_kinds(units: list[Unit], query: str) -> list[str]:
     """``_unit_kind`` of each term, with a 'detail' read as a qualifier when the query gives its
     value and as a specific term when it asks for it ('ideal gas density')."""
     kinds = [_unit_kind(unit) for unit in units]
     return [
-        ("qualifier" if _given(unit[0], query) else "specific") if kind == "detail" else kind
+        ("qualifier" if _given(unit[0], query) or _conditioned(unit[0], query) else "specific")
+        if kind == "detail"
+        else kind
         for unit, kind in zip(units, kinds, strict=True)
     ]
 
@@ -1246,8 +1431,9 @@ def _asked_keys(unit: Unit, formula: dict[str, Any]) -> set[str]:
 def _quantity_terms(query: str) -> tuple[list[Unit], list[Unit]]:
     """``(asked, given)``: terms of the query that name a quantity some formula has as an
     input or output ('diameter', '관성모멘트', 'power'), split by whether the query writes a
-    value with them ('torque 100 Nm' and a size notation such as 'Ø32' give the quantity) or
-    asks for them."""
+    value with them ('torque 100 Nm' and a size notation such as 'Ø32' give the quantity), puts
+    them as a condition ('with gear ratio', '효율 주고', see ``_conditioned``) or asks for
+    them."""
     units = query_units(query)
     names = _all_quantity_names()
     asked, given = [], []
@@ -1256,7 +1442,11 @@ def _quantity_terms(query: str) -> tuple[list[Unit], list[Unit]]:
             "".join(w for w in words(s) if w not in STOPWORDS) in names for s in unit[1]
         ):
             continue
-        if _SIZE_NOTATION.fullmatch(unit[0]) or _given(unit[0], query):
+        if (
+            _SIZE_NOTATION.fullmatch(unit[0])
+            or _given(unit[0], query)
+            or _conditioned(unit[0], query)
+        ):
             given.append(unit)
         else:
             asked.append(unit)
@@ -1277,6 +1467,9 @@ def quantity_roles(formulas: list[dict[str, Any]], query: str) -> list[str]:
     quantity that one of ``formulas`` outputs and another only takes counts, and only in a
     query that asks for something (see ``_quantity_terms``); otherwise every role is ''."""
     asked, given = _quantity_terms(query)
+    # Taking a quantity that only qualifies the one asked ('부하' of '부하 토크') is no reason
+    # to put a formula after others.
+    modifiers = _modifiers([*asked, *given], query) if asked else set()
     # A general quantity ('flow', 'load') asked beside a particular one ('flow velocity', 'bolt
     # count') is part of how the question is put, not what it asks for.
     particular = [unit for unit in asked if _unit_kind(unit) != "generic"]
@@ -1303,6 +1496,7 @@ def quantity_roles(formulas: list[dict[str, Any]], query: str) -> list[str]:
 
     want, have = roles(asked), roles(given)
     moving_asked, moving_given = contrasted(want, len(asked)), contrasted(have, len(given))
+    taken = [j for j in moving_asked if asked[j][0] not in modifiers]
     result = []
     for formula, (gives, takes), (recomputed, _) in zip(formulas, want, have, strict=True):
         family = _family(formula)
@@ -1310,7 +1504,11 @@ def quantity_roles(formulas: list[dict[str, Any]], query: str) -> list[str]:
             result.append("gives own")
         elif any(gives[j] for j in moving_asked):
             result.append("gives")
-        elif any(takes[j] for j in moving_asked) or any(recomputed[j] for j in moving_given):
+        elif not any(gives) and (
+            any(takes[j] for j in taken) or any(recomputed[j] for j in moving_given)
+        ):
+            # One that gives another quantity the query asks for (a bending stress from the
+            # section modulus it takes) still answers.
             result.append("takes")
         else:
             result.append("")
@@ -1419,11 +1617,15 @@ FEED_LIMIT = 2
 
 def _about(formula: dict[str, Any], name: str) -> bool:
     """Whether the formula's id or English title names the quantity: its head word and another
-    of its words ('meanAngularSpeed' for 'mean rotation speed'). A name of one word is too
-    general to tell."""
+    of its words ('meanAngularSpeed' for 'mean rotation speed'; 'meanSpeed' for 'mean flow
+    velocity … mean speed', where the qualifier is all there is besides the head). A name of
+    one word is too general to tell."""
     text = set(words(f"{formula['id']} {formula.get('titleEn') or ''}"))
     text |= {word[:-1] for word in text if word.endswith("s")}
-    parts = [word for word in words(name) if word not in _NAME_QUALIFIERS] or words(name)
+    parts = [word for word in words(name) if word not in _NAME_QUALIFIERS]
+    if len(parts) < 2:
+        # 'meanSpeed': with one word left the qualifier is part of what the name says.
+        parts = words(name)
     if len(parts) < 2:
         return False
     return parts[-1] in text and any(word in text for word in parts[:-1])
@@ -1436,12 +1638,26 @@ def _related(first: dict[str, Any], second: dict[str, Any]) -> bool:
     return bool(set(words(first.get("domain") or "")) & set(words(second.get("domain") or "")))
 
 
+def _from_known(formula: dict[str, Any]) -> bool:
+    """Whether the formula works from what a designer has: none of its required inputs is of a
+    kind seldom known (``_DERIVED_KINDS``). A mean flow speed from a flow rate and a bore
+    feeds a pressure drop; a pipe length from a heat-transfer coefficient does not."""
+    return not any(
+        isinstance(descriptor, dict)
+        and descriptor.get("required") is not False
+        and not descriptor.get("when")
+        and descriptor.get("kind") in _DERIVED_KINDS
+        for descriptor in (formula.get("inputs") or {}).values()
+    )
+
+
 def _feed_pairs(first: dict[str, Any], second: dict[str, Any]) -> list[tuple[str, str]]:
     """``(output, input)`` pairs by which ``first`` computes a required input of ``second`` that a
     designer seldom knows. A derived quantity (``_DERIVED_KINDS``) is fed by a related formula
     (``_related``) as ``_links`` reads it or by an output whose name narrows its own; any other
     input only by an output of the same name and kind of a formula about it (``_about``), of the
-    same family for a measured kind (``_MEASURED_KINDS``). Inputs that come from a data sheet or
+    same family and working from what a designer has (``_from_known``) for a measured kind
+    (``_MEASURED_KINDS``). Inputs that come from a data sheet or
     are a chosen factor (``_DATA_SHEET_WORDS``, ``_CHOSEN_WORDS``) are left out."""
     pairs = []
     outputs = first.get("outputs") or {}
@@ -1474,7 +1690,9 @@ def _feed_pairs(first: dict[str, Any], second: dict[str, Any]) -> list[tuple[str
         out = outputs.get(name)
         if not isinstance(out, dict) or out.get("kind") != kind or not _about(first, name):
             continue
-        if kind in _MEASURED_KINDS and _family(first) != _family(second):
+        if kind in _MEASURED_KINDS and not (
+            _family(first) == _family(second) and _from_known(first)
+        ):
             continue
         pairs.append((name, name))
     return pairs

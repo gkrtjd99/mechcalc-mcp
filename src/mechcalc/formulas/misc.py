@@ -161,8 +161,10 @@ def _drive_load(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     radius = positive(qv(inputs, "driveRadius", "length"), "driveRadius") if has_radius else None
     speed = positive(qv(inputs, "speed", "speed"), "speed", True) if has_speed else None
     acceleration, derived = acceleration_from_time(
-        inputs, "acceleration", speed, "speed", signed=True
+        inputs, "acceleration", speed, "speed", signed=True, required=False
     )
+    if acceleration is None:
+        acceleration = 0.0  # neither acceleration nor accelerationTime: constant speed
     efficiency = None
     if inputs.get("efficiency") is not None:
         efficiency = positive(qv(inputs, "efficiency", "ratio"), "efficiency")
@@ -251,6 +253,7 @@ register_formula(
             "driveRadius, speed and efficiency are optional when only the forces are wanted: loadTorque needs driveRadius and efficiency, loadPower needs speed and efficiency, and each is left out without them.",  # noqa: E501
             "Instead of acceleration, give accelerationTime with speed: a = v/t, constant from rest to the conveyor speed, reported as acceleration. Speed used this way does not need efficiency; loadPower is then given only with efficiency.",
             "frictionCoefficient is needed unless the conveyor lifts vertically (incline 90°), where the belt carries no normal load. externalResistance defaults to 0 (no scraper, process or other external force).",
+            "Without acceleration or accelerationTime the conveyor runs at constant speed: the acceleration is taken as 0, so inertialForce is 0 and maximumForce equals resistingForce. incline defaults to 0 (a horizontal conveyor).",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
@@ -258,7 +261,9 @@ register_formula(
             "acceleration": quantity_descriptor("acceleration", "m/s²", {"required": False}),
             "accelerationTime": quantity_descriptor("time", "s", {"required": False}),
             "frictionCoefficient": quantity_descriptor("ratio", "1", {"required": False}),
-            "incline": quantity_descriptor("angle", "rad"),
+            "incline": quantity_descriptor(
+                "angle", "rad", {"required": False, "default": literal(0)}
+            ),
             "externalResistance": quantity_descriptor(
                 "force", "N", {"required": False, "default": literal(0)}
             ),

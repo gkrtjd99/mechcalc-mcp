@@ -6,17 +6,27 @@ from __future__ import annotations
 
 from typing import Any
 
+from .verification_air_receiver import RECORDS as _AIR_RECEIVER
+from .verification_balancing import RECORDS as _BALANCING
 from .verification_belt_chain import RECORDS as _BELT_CHAIN
+from .verification_disc_spring import RECORDS as _DISC_SPRING
 from .verification_drives import RECORDS as _DRIVES
 from .verification_energy import RECORDS as _ENERGY
 from .verification_fastening import RECORDS as _FASTENING
 from .verification_friction_drive import RECORDS as _FRICTION_DRIVE
 from .verification_gear import RECORDS as _GEAR
+from .verification_heat_conduction import RECORDS as _HEAT_CONDUCTION
+from .verification_machining import RECORDS as _MACHINING
 from .verification_motion import RECORDS as _MOTION
+from .verification_planetary import RECORDS as _PLANETARY
 from .verification_pneumatic_sizing import RECORDS as _PNEUMATIC_SIZING
+from .verification_pump_system import RECORDS as _PUMP_SYSTEM
 from .verification_spring_fit import RECORDS as _SPRING_FIT
+from .verification_stress_analysis import RECORDS as _STRESS_ANALYSIS
 from .verification_tables import RECORDS as _TABLES
 from .verification_tightening_fatigue import RECORDS as _TIGHTENING_FATIGUE
+from .verification_tolerance_stack import RECORDS as _TOLERANCE_STACK
+from .verification_vibration_isolation import RECORDS as _VIBRATION_ISOLATION
 
 AWC = "https://web-media.awc.org/wp-content/uploads/2021/12/17210710/AWC-DA6-BeamFormulas-0710.pdf"
 MST = "https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf"
@@ -87,6 +97,8 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
         "p. 1, case 1 (end slope)",
         "Closed-form elastic beam formulas; stiffness at the load is P divided by the midspan deflection.",
         [
+            "test_beam_stiffness_without_load",
+            "test_beam_with_load_unchanged",
             "test_beam_moment_without_stiffness",
             "test_beam_cases",
             "test_offset_load_reduces_to_center_load_and_finds_peak_in_long_segment",
@@ -122,6 +134,8 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
         "case 19 (free-end slope)",
         "Closed-form elastic cantilever formulas; tip stiffness is P divided by the tip deflection.",
         [
+            "test_beam_stiffness_without_load",
+            "test_beam_with_load_unchanged",
             "test_beam_moment_without_stiffness",
             "test_beam_cases",
             "test_cantilever_tip_stiffness_and_slope",
@@ -146,6 +160,8 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
         None,
         "Closed-form elastic formulas for a beam fixed at both ends; stiffness is P divided by the midspan deflection.",
         [
+            "test_beam_stiffness_without_load",
+            "test_beam_with_load_unchanged",
             "test_beam_cases",
             "test_beam_bending_stress_and_safety",
             "test_beam_without_section_modulus_is_unchanged",
@@ -167,6 +183,8 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
             None,
             "Derived from the fixed-fixed centre-load case by symmetry: each half of a span 2L carrying 2P is a member of length L, fixed at one end and guided at midspan, with load P. Hence δ = 2P(2L)³/(192EI) = PL³/(12EI) and M = 2P·2L/8 = PL/2.",
             [
+                "test_beam_stiffness_without_load",
+                "test_beam_with_load_unchanged",
                 "test_beam_cases",
                 "test_beam_bending_stress_and_safety",
                 "test_beam_without_section_modulus_is_unchanged",
@@ -244,7 +262,11 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
         "sourceLocators": [_at("SRC-UW-TORSION-01", UW2, "p. 3")],
         "applicability": ["Uniform round shaft with constant torque along its length"],
         "limitations": ["Stepped shafts need a sum over the steps"],
-        "goldenTests": ["test_shaft_torsion_and_twist"],
+        "goldenTests": [
+            "test_shaft_torsional_stiffness_without_torque",
+            "test_shaft_twist_with_torque",
+            "test_shaft_torsion_and_twist",
+        ],
     },
     "shaft.combined-stress.v1": {
         "status": "golden_tested",
@@ -409,6 +431,8 @@ DESIGN_RECORDS: dict[str, dict[str, Any]] = {
             "The natural frequency is uncertain, so zero-residual durations are approximate",
         ],
         "goldenTests": [
+            "test_pulse_timing_without_force",
+            "test_pulse_amplitude_with_force",
             "test_residual_vibration_vanishes_at_whole_periods",
             "test_gantry_frame_chain",
         ],
@@ -506,6 +530,16 @@ DESIGN_RECORDS.update(_MOTION)
 DESIGN_RECORDS.update(_ENERGY)
 DESIGN_RECORDS.update(_PNEUMATIC_SIZING)
 DESIGN_RECORDS.update(_TIGHTENING_FATIGUE)
+DESIGN_RECORDS.update(_STRESS_ANALYSIS)
+DESIGN_RECORDS.update(_HEAT_CONDUCTION)
+DESIGN_RECORDS.update(_PUMP_SYSTEM)
+DESIGN_RECORDS.update(_VIBRATION_ISOLATION)
+DESIGN_RECORDS.update(_AIR_RECEIVER)
+DESIGN_RECORDS.update(_MACHINING)
+DESIGN_RECORDS.update(_TOLERANCE_STACK)
+DESIGN_RECORDS.update(_DISC_SPRING)
+DESIGN_RECORDS.update(_PLANETARY)
+DESIGN_RECORDS.update(_BALANCING)
 
 
 def sources(formula_id: str) -> list[str]:

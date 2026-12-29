@@ -411,8 +411,14 @@ def _ballscrew_acceleration_torque(inputs: dict[str, Any], _context: Any = None)
         motor_speed = read(inputs, "motorAngularSpeed", "angularSpeed", minimum="non-negative")
         top_speed = motor_speed * lead / TWO_PI
     accel, derived = acceleration_from_time(
-        inputs, "linearAcceleration", top_speed, "linearSpeed, or motorAngularSpeed with the lead"
+        inputs,
+        "linearAcceleration",
+        top_speed,
+        "linearSpeed, or motorAngularSpeed with the lead",
+        required=False,
     )
+    if accel is None:
+        accel = 0.0  # neither linearAcceleration nor accelerationTime: constant speed
     frictions = _given(inputs, "frictionCoefficient", "frictionForce")
     if len(frictions) > 1:
         raise num.InputRangeError("Give at most one of frictionCoefficient or frictionForce.")
@@ -543,6 +549,7 @@ register_formula(
             "The load torque is divided by the screw efficiency η (0.9 to 0.95 for ball screws), as in the THK and NSK catalogues; the inertia torque of the moving mass is not, so the result matches their equations rather than ballscrew.load-torque.v2 with accelerationForce.",
             "At constant speed (linearAcceleration 0) the screw inertia is not needed: without screwInertia or screwDiameter and screwLength the result is the load torque, with the inertia torques 0 and screwInertia and totalInertia left out. When the axis accelerates, give exactly one of screwInertia Js or screwDiameter with screwLength; the latter treats the shaft as a solid cylinder of its nominal diameter, π·ρ·D⁴·L/32, with screwDensity defaulting to 7850 kg/m³ for steel. couplingInertia and motorInertia default to 0; add the motor rotor inertia to get the motor's own share.",
             "preloadTorque (default 0) is the nut preload torque plus any support-bearing and seal friction, added to the load torque. decelerationTorque is negative when the drive must brake.",
+            "Without linearAcceleration or accelerationTime the axis moves at constant speed: the acceleration is taken as 0, so the inertia torques are 0 and accelerationTorque equals loadTorque.",
             "Instead of linearAcceleration, give accelerationTime with the top speed, as linearSpeed or as motorAngularSpeed (rpm of the screw, v = n·Ph); the acceleration is then a = v/t, constant from rest to the top speed, and is reported as linearAcceleration. A speed given alone is converted to the other (n = v/Ph) and reported; it does not change the torques.",
         ],
         "contract": contract(),

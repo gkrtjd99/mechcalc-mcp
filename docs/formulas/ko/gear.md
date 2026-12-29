@@ -6,6 +6,7 @@
 - [스퍼기어 물림률 (이끝원·기초원·중심거리)](#gearcontact-ratiov1)
 - [헬리컬기어 치수 (치직각 방식)](#gearhelical-geometryv1)
 - [기어 이 굽힘 응력 (루이스식·속도계수)](#gearlewis-bending-stressv1)
+- [유성 기어 감속비 (윌리스 식)](#gearplanetary-ratiov1)
 - [스퍼기어 치면 접촉 응력 (헤르츠)](#gearspur-contact-stressv1)
 - [스퍼기어 치수: 피치원 지름·이끝원·중심거리 (모듈·잇수)](#gearspur-geometryv1)
 - [직선 베벨기어 피치 원추각·원추거리·치면 하중](#gearstraight-bevel-geometryv1)
@@ -182,7 +183,7 @@ m_t=\frac{m_n}{\cos\beta},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\qua
 
 | 입력 | 물리량 | 단위 | 구분 | 허용값 |
 |---|---|---|---|---|
-| `tangentialForce` | 힘 | N | 필수 |  |
+| `tangentialForce` | 힘 | N | 선택 |  |
 | `faceWidth` | 길이 | m | 필수 |  |
 | `module` | 길이 | m | 필수 |  |
 | `lewisFormFactor` | 비율 | – | 선택; 기본값 0 |  |
@@ -206,6 +207,7 @@ m_t=\frac{m_n}{\cos\beta},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\qua
 - toothProfile로 속도계수를 고릅니다: cast(주철, 주조 치형), cut(절삭·밀링 치형, 기본값), hobbed(호빙·셰이핑 치형), shaved(셰이빙·연삭 치형). pitchLineVelocity 기본값은 0이며 이때 Kv = 1(정하중)입니다.
 - allowableStress는 선택 입력으로, 예를 들어 항복 강도를 설계계수로 나눈 값이나 보정된 피로 한도(fatigue.endurance-limit.v1)를 넣습니다. AGMA 2001의 과부하·하중 분포·치수·림·수명 계수는 포함하지 않습니다.
 - tangentialForce와 pitchLineVelocity는 gear.tooth-forces.v1에서 구하십시오.
+- allowableStress를 주면 tangentialForce는 선택 입력입니다. 없으면 허용 접선력(Y, Kv 포함)만 계산하고, 하중이 필요한 bendingStress와 safetyFactor는 빠집니다.
 
 **적용 조건**
 
@@ -222,7 +224,7 @@ m_t=\frac{m_n}{\cos\beta},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\qua
 - SI 형식의 루이스 식과 Barth 및 AGMA 속도계수, Shigley 표 14-2의 루이스 치형계수를 선형 보간해 씁니다. 손으로 푼 사례로 확인했습니다.
 - `SRC-SHIGLEY10-SI-CH14-01`: https://highered.mheducation.com/sites/dl/free/9814595284/1054140/Budynas_Chapter_14.pdf, 730쪽, 표 14-2; 731쪽, 식 (14-6a)~(14-6d)와 (14-8)
 - `SRC-NPTEL-MD2-GEARS-L07`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/2_7.pdf, 2-4쪽, 7.3절, 식 (7.6)~(7.11)
-- 기준 테스트: `test_lewis_bending_by_hand`, `test_lewis_table_interpolation`, `test_lewis_form_factor_at_tabulated_teeth`, `test_lewis_form_factor_between_rows_is_linear`
+- 기준 테스트: `test_lewis_allowable_force_without_load`, `test_lewis_stress_with_load`, `test_lewis_bending_by_hand`, `test_lewis_table_interpolation`, `test_lewis_form_factor_at_tabulated_teeth`, `test_lewis_form_factor_between_rows_is_linear`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -230,7 +232,7 @@ m_t=\frac{m_n}{\cos\beta},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\qua
 {
   "formula_id": "gear.lewis-bending-stress.v1",
   "inputs": {
-    "tangentialForce": "? N",
+    "tangentialForce": "? N  (optional)",
     "faceWidth": "? mm",
     "module": "? mm",
     "lewisFormFactor": "0  (optional; default 0)",
@@ -238,6 +240,97 @@ m_t=\frac{m_n}{\cos\beta},\quad \tan\alpha_t=\frac{\tan\alpha_n}{\cos\beta},\qua
     "pitchLineVelocity": "0 m/s  (optional; default 0 m/s)",
     "toothProfile": "cut  (optional; default cut)",
     "allowableStress": "0 Pa  (optional; default 0 Pa)"
+  }
+}
+```
+
+</details>
+
+<a id="gearplanetary-ratiov1"></a>
+### 유성 기어 감속비 (윌리스 식) (Planetary gear train speed ratio (Willis equation))
+
+`gear.planetary-ratio.v1` · 선정용 · **source_verified** (인용한 출처와 식을 대조함)
+
+선기어, 캐리어 위 유성기어, 내접 링기어로 된 유성 기어열의 속도비를 잇수로부터 윌리스 식 (ωs − ωc)/(ωr − ωc) = −Zr/Zs로 구합니다. 한 요소를 고정하고 한 요소로 구동하는 각 배치(예: 링 고정, 선기어 입력, 캐리어 출력: i = 1 + Zr/Zs)에 대해 출력 속도와 토크를 주거나, 두 요소의 속도로 나머지 한 요소의 속도를 구합니다. 복합(계단형) 유성기어, 동축 조건 확인, 유성기어 등간격 배치 확인도 포함합니다.
+
+```math
+\frac{\omega_s-\omega_c}{\omega_r-\omega_c}=-\frac{Z_r}{Z_s},\quad i_{s\to c}\big|_{r=0}=1+\frac{Z_r}{Z_s}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `sunTeeth` | 개수 | – | 필수 |  |
+| `ringTeeth` | 개수 | – | 필수 |  |
+| `planetTeeth` | 개수 | – | 선택 |  |
+| `planetSunMeshTeeth` | 개수 | – | 선택 |  |
+| `planetRingMeshTeeth` | 개수 | – | 선택 |  |
+| `numberOfPlanets` | 개수 | – | 선택 |  |
+| `fixedMember` | 텍스트 | – | 선택 | `sun`, `ring`, `carrier` |
+| `inputMember` | 텍스트 | – | 선택 | `sun`, `ring`, `carrier` |
+| `inputSpeed` | 각속도 | rad/s | 선택 |  |
+| `inputTorque` | 토크 | N·m | 선택 |  |
+| `efficiency` | 비율 | – | 선택 |  |
+| `sunSpeed` | 각속도 | rad/s | 선택 |  |
+| `ringSpeed` | 각속도 | rad/s | 선택 |  |
+| `carrierSpeed` | 각속도 | rad/s | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `basicRatio` | 비율 | – |
+| `coaxialCheck` | 텍스트 | – |
+| `spacingCheck` | 텍스트 | – |
+| `outputMember` | 텍스트 | – |
+| `speedRatio` | 비율 | – |
+| `outputRotation` | 텍스트 | – |
+| `outputSpeed` | 각속도 | rad/s |
+| `outputTorque` | 토크 | N·m |
+| `reactionTorque` | 토크 | N·m |
+| `sunSpeed` | 각속도 | rad/s |
+| `ringSpeed` | 각속도 | rad/s |
+| `carrierSpeed` | 각속도 | rad/s |
+
+**가정**
+
+- sunTeeth Zs와 ringTeeth Zr(내접기어)를 줍니다. 복합 유성기어는 planetSunMeshTeeth Zp1(선기어와 맞물림)과 planetRingMeshTeeth Zp2(링기어와 맞물림)를 주며 k = Zr·Zp1/(Zs·Zp2)입니다. 단순 유성기어의 planetTeeth는 동축 확인 Zr = Zs + 2·Zp에만, numberOfPlanets n은 등간격 확인 (Zs + Zr)/n 정수(단순 유성기어)에만 씁니다.
+- fixedMember(sun, ring, carrier)를 고정하고 inputMember로 구동하며, 나머지 요소가 출력입니다. 속도비 i = ω_in/ω_out은 출력이 반대로 돌면(캐리어 고정) 음수입니다.
+- 대신 sunSpeed, ringSpeed, carrierSpeed 중 두 개(부호 포함, 한 회전 방향을 양으로)를 주면 차동장치처럼 나머지 하나를 구합니다.
+- outputTorque = inputTorque·|i|·η이며, 전체 효율 η를 주면 반영하고 없으면 손실 없이 계산합니다. reactionTorque는 고정 요소가 받는 토크입니다.
+
+**적용 조건**
+
+- 선기어, 캐리어 위 유성기어, 내접 링기어로 된 1단 유성 기어열(단순 또는 복합(계단형) 유성기어)
+
+**한계**
+
+- 링 없이 외접 선기어 두 개로 된 기어열, 다단 기어열, 두 입력이 동시에 들어가는 차동 기어열은 두 속도 방식으로만 다룹니다
+- 토크는 하나의 전체 효율로 계산하며, 기어열 안의 순환 동력은 해석하지 않습니다
+
+**근거**
+
+- 선기어, 유성 캐리어, 내접 링기어에 대한 윌리스 식 (ωs − ωc)/(ωr − ωc) = −k를, k = Zr/Zs(단순 유성기어) 또는 k = Zr·Zp,sun/(Zs·Zp,ring)(복합 유성기어)로 두고, 한 요소를 고정한 각 배치의 속도비나 두 속도로부터 나머지 속도를 풉니다. 핸드북 유성 기어 비율표의 내접기어 배치 형태와 같습니다: 내접기어 고정, 선기어 구동, 캐리어 종동 a = 1 + C/A(그림 10, 11), 내접기어 고정, 캐리어가 선기어 구동 F = 1 + C/B(그림 12), 복합 유성기어 형태 1 + (x·C)/(y·A)(그림 7, 8). 핸드북에는 이 표들의 풀이 예제가 없어, 시험값은 이 관계식으로 손계산했고 일관성(역방향 배치는 역수 비)을 확인했습니다. 동축 조건 Zr = Zs + 2·Zp와 등간격 조건 (Zs + Zr)/n 정수는 단순 유성기어의 일반적인 조립 확인이며 핸드북에서 가져온 것은 아닙니다.
+- `SRC-MACHINERYS-HANDBOOK-32-01`: Machinery's Handbook, 32nd edition (Oberg et al., Industrial Press, 2024), 'Planetary Gearing', 'Ratios of Planetary or Epicyclic Gearing', 그림 1~24, 인쇄 쪽 2293-2295 (PDF 2307-2309쪽)
+- 기준 테스트: `test_planetary_ratios_simple`, `test_planetary_compound_and_two_speed_mode`, `test_planetary_assembly_checks_and_torque`, `test_planetary_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "gear.planetary-ratio.v1",
+  "inputs": {
+    "sunTeeth": "?",
+    "ringTeeth": "?",
+    "planetTeeth": "?  (optional)",
+    "planetSunMeshTeeth": "?  (optional)",
+    "planetRingMeshTeeth": "?  (optional)",
+    "numberOfPlanets": "?  (optional)",
+    "fixedMember": "sun | ring | carrier  (optional)",
+    "inputMember": "sun | ring | carrier  (optional)",
+    "inputSpeed": "? rpm  (optional)",
+    "inputTorque": "? N·m  (optional)",
+    "efficiency": "?  (optional)",
+    "sunSpeed": "? rpm  (optional)",
+    "ringSpeed": "? rpm  (optional)",
+    "carrierSpeed": "? rpm  (optional)"
   }
 }
 ```
@@ -662,7 +755,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 | `wheelTeeth` | 개수 | – | 선택 |  |
 | `wormPitchDiameter` | 길이 | m | 선택 |  |
 | `leadAngle` | 각도 | rad | 선택 |  |
-| `frictionCoefficient` | 비율 | – | 필수 |  |
+| `frictionCoefficient` | 비율 | – | 선택 |  |
 | `pressureAngle` | 각도 | rad | 선택; 기본값 20 deg |  |
 | `pressureAnglePlane` | 텍스트 | – | 선택; 기본값 normal | `normal`, `axial` |
 | `wormSpeed` | 각속도 | rad/s | 선택 |  |
@@ -691,6 +784,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 - 자립은 정지 마찰 상태에서 웜휠이 웜을 돌릴 수 없다는 뜻입니다. 진동이나 운전 중 낮아진 마찰로 명목상 자립하는 구동부도 밀려 돌 수 있으므로, 호이스트나 안전 하중의 브레이크로 이것만 믿지 마십시오.
 - wormSpeed는 선택 입력입니다. 주면 미끄럼 속도와 휠 회전수를 보여 주고, 없으면 빼고 보여 줍니다. 휠 강도와 열 정격은 검토하지 않습니다.
 - wormPitchDiameter와 leadAngle 중 정확히 하나만 입력한다. wormPitchDiameter를 주면 리드각을 구하는 데 axialModule과 wormStarts가 필요하다. leadAngle을 주면 효율과 자립 조건은 리드각과 frictionCoefficient만으로 구하며, axialModule과 wormStarts를 더하면 리드와 웜 피치원 지름 d₁ = L/(π·tan γ)를, wheelTeeth를 더하면 웜휠 지름·감속비·중심거리·웜휠 회전수를 함께 구한다.
+- frictionCoefficient는 선택 입력입니다. 없으면 치수, selfLockingFrictionLimit, slidingVelocity(마찰 선도에서 μ를 읽을 때 사용)를 계산하고, μ가 필요한 efficiency와 selfLocking은 빠집니다.
 
 **적용 조건**
 
@@ -708,7 +802,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
 - `SRC-NPTEL-MD2-GEARS-L16`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/2_16.pdf, 2-3쪽, 문제 1 (a)와 (b); 7쪽, 효율
 - `SRC-NPTEL-MD2-GEARS-L15`: https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/2_15.pdf, 4쪽, 식 (15.7); 12쪽, 식 (15.21)
 - `SRC-KHK-GTR-DIMENSIONS-01`: https://khkgears.net/new/gear_knowledge/gear_technical_reference/calculation_gear_dimensions.html, 4.6절 (1), 표 4.23; 4.6절 (4), 식 (4.27)
-- 기준 테스트: `test_worm_nptel_lecture_16_problem_1`, `test_worm_khk_table_4_23_and_self_locking`, `test_worm_efficiency_from_lead_angle_only`, `test_worm_lead_angle_with_geometry_matches_pitch_diameter_path`, `test_speed_outputs_are_left_out_without_a_speed`
+- 기준 테스트: `test_worm_geometry_without_friction`, `test_worm_efficiency_with_friction`, `test_worm_nptel_lecture_16_problem_1`, `test_worm_khk_table_4_23_and_self_locking`, `test_worm_efficiency_from_lead_angle_only`, `test_worm_lead_angle_with_geometry_matches_pitch_diameter_path`, `test_speed_outputs_are_left_out_without_a_speed`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -721,7 +815,7 @@ p_x=\pi m_x,\quad L=z_1p_x,\quad \tan\gamma=\frac{L}{\pi d_1},\quad d_2=z_2m_x,\
     "wheelTeeth": "?  (optional)",
     "wormPitchDiameter": "? mm  (optional)",
     "leadAngle": "? rad  (optional)",
-    "frictionCoefficient": "?",
+    "frictionCoefficient": "?  (optional)",
     "pressureAngle": "20 deg  (optional; default 20 deg)",
     "pressureAnglePlane": "normal  (optional; default normal)",
     "wormSpeed": "? rpm  (optional)"

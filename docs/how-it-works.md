@@ -56,9 +56,9 @@ cites the openly accessible document and page or table it was read from.
 
   | status | formulas | meaning |
   |---|---|---|
-  | `source_verified` | 77 | equation checked against its cited source |
-  | `golden_tested` | 123 | tested against worked reference cases |
-  | `review_required` | 22 | implemented, equation-level review pending |
+  | `source_verified` | 82 | equation checked against its cited source |
+  | `golden_tested` | 149 | tested against worked reference cases |
+  | `review_required` | 23 | implemented, equation-level review pending |
   | `estimate_only` | 8 | rough sizing estimate only |
 
 - **Deterministic and offline.** Pure Python with no dependencies apart from the MCP SDK. It
@@ -167,6 +167,6 @@ the hash of its exact outputs, so a recomputed sheet either matches or shows wha
 
 ```bash
 uv sync
-uv run pytest -q        # recorded calls + MCP end to end over stdio (1083 tests)
+uv run pytest -q        # recorded calls + MCP end to end over stdio (1279 tests)
 uv run ruff check .
 ```

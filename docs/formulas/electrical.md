@@ -20,7 +20,7 @@ P_{\mathrm{in}}=P_{\mathrm{shaft}}/\eta,\quad S=P_{\mathrm{in}}/PF,\quad I=S/(\s
 |---|---|---|---|---|
 | `shaftPower` | power | W | required |  |
 | `efficiency` | ratio | – | required |  |
-| `powerFactor` | ratio | – | required |  |
+| `powerFactor` | ratio | – | optional |  |
 | `lineVoltage` | voltage | V | optional |  |
 
 | Output | Quantity | Unit |
@@ -36,6 +36,7 @@ P_{\mathrm{in}}=P_{\mathrm{shaft}}/\eta,\quad S=P_{\mathrm{in}}/PF,\quad I=S/(\s
 - The result is the electrical input at the motor terminals and excludes inverter, transformer and wiring losses and starting current.
 - The calculated value is not a final selection of protective device, cable or transformer ratings.
 - lineVoltage is optional: without it the input and apparent power are given and lineCurrent is left out.
+- powerFactor is optional: without it only inputPower is given, and apparentPower and lineCurrent, which need the power factor, are left out.
 
 **Applies when**
 
@@ -51,7 +52,7 @@ P_{\mathrm{in}}=P_{\mathrm{shaft}}/\eta,\quad S=P_{\mathrm{in}}/PF,\quad I=S/(\s
 
 - Computes motor terminal real input power from shaft output and efficiency, then apparent power from true power factor and balanced three-phase line current from S=√3·VLL·I.
 - `SRC-ELECTRICAL-01`: ABB Technical Note 013, pp. 1–2: three-phase AC power √3·I·V·PF and motor shaft power divided by motor efficiency. https://library.e.abb.com/public/a53a9daf528c44f5b75907fc5509ae3f/TechnicalNote013-PowerthroughtheVFD.pdf
-- Golden tests: `electrical-three-phase-motor-load`, `test_side_outputs_left_out_elsewhere`
+- Golden tests: `test_motor_input_power_without_power_factor`, `test_motor_current_with_power_factor`, `electrical-three-phase-motor-load`, `test_side_outputs_left_out_elsewhere`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -61,7 +62,7 @@ P_{\mathrm{in}}=P_{\mathrm{shaft}}/\eta,\quad S=P_{\mathrm{in}}/PF,\quad I=S/(\s
   "inputs": {
     "shaftPower": "? W",
     "efficiency": "?",
-    "powerFactor": "?",
+    "powerFactor": "?  (optional)",
     "lineVoltage": "? V  (optional)"
   }
 }

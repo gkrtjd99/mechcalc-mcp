@@ -130,6 +130,8 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Surge, buckling and temperature effects are not included",
         ],
         "goldenTests": [
+            "test_spring_fatigue_stresses_without_strength",
+            "test_spring_fatigue_with_strength",
             "test_compression_fatigue_shigley_example_10_4",
             "test_parallel_springs_in_rate_fatigue_extension_and_wahl",
         ],
@@ -151,6 +153,8 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Static load only; fatigue of the hooks is not checked",
         ],
         "goldenTests": [
+            "test_extension_spring_rate_without_loads",
+            "test_extension_spring_with_loads",
             "test_extension_spring_shigley_example_10_6",
             "test_extension_spring_without_hooks_or_strength",
         ],
@@ -175,6 +179,8 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Fatigue of torsion springs is not included",
         ],
         "goldenTests": [
+            "test_torsion_spring_rate_without_moment",
+            "test_torsion_spring_with_moment",
             "test_torsion_spring_shigley_example_10_8",
             "test_torsion_spring_without_yield_strength",
         ],

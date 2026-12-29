@@ -87,6 +87,8 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Compliance and backlash are not considered",
         ],
         "goldenTests": [
+            "test_reflected_inertia_without_rotor",
+            "test_inertia_ratio_with_rotor",
             "test_inertia_ratio_through_a_reduction",
             "test_inertia_ratio_direct_drive",
         ],

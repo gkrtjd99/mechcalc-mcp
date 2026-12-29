@@ -101,14 +101,33 @@ register_formula(
 
 
 def _residual(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
-    force = abs(read(inputs, "force", "force", minimum="any"))
-    k = read(inputs, "stiffness", "linearStiffness")
+    # The force and stiffness set only the amplitude; the timing needs neither.
+    given = [inputs.get(n) is not None for n in ("force", "stiffness")]
+    if given[0] != given[1]:
+        missing = "stiffness" if given[0] else "force"
+        raise num.InputRangeError(
+            f"The amplitude needs force and stiffness together: give {missing} too, or leave "
+            "out both for the periods in the pulse and the next quiet duration."
+        )
     fn = read(inputs, "naturalFrequency", "frequency")
     duration = read(inputs, "pulseDuration", "time")
-    static = force / k
     periods = fn * duration
-    amplitude = 2 * static * abs(math.sin(math.pi * periods))
     quiet = math.ceil(periods - 1e-9) / fn
+    if not given[0]:
+        outputs = {
+            "periodsInPulse": out("ratio", periods, "1"),
+            "nextQuietDuration": out("time", quiet, "s"),
+        }
+        steps = [
+            step("periodsInPulse", "fn·T", "ratio", periods, "1"),
+            step("nextQuietDuration", "⌈fn·T⌉/fn", "time", quiet, "s"),
+        ]
+        trace = f"fn·T = {periods:.5g}; next quiet duration = {shown('time', quiet, 's')}"
+        return result(outputs, steps, trace)
+    force = abs(read(inputs, "force", "force", minimum="any"))
+    k = read(inputs, "stiffness", "linearStiffness")
+    static = force / k
+    amplitude = 2 * static * abs(math.sin(math.pi * periods))
     outputs = {
         "residualAmplitude": out("length", amplitude, "mm"),
         "staticDeflection": out("length", static, "mm"),
@@ -143,17 +162,18 @@ register_formula(
             "A rectangular force pulse: constant force m·a for pulseDuration T, then zero, as in the constant-acceleration phase of a trapezoidal move. S-curve (jerk-limited) profiles excite less.",
             "Damping during the pulse is ignored, which slightly overestimates the amplitude. The residual amplitude then decays as described by vibration.settling-time.v1.",
             "nextQuietDuration is the shortest phase at least as long as T that is a whole number of vibration periods; real frequencies are uncertain, so treat it as a tuning direction rather than an exact setting.",
+            "force and stiffness are optional together: without them periodsInPulse and nextQuietDuration are given, and residualAmplitude and staticDeflection, which need both, are left out.",
         ],
         "contract": contract(),
         "inputs": {
-            "force": quantity("force", "N"),
-            "stiffness": quantity("linearStiffness", "N/m"),
+            "force": quantity("force", "N", required=False),
+            "stiffness": quantity("linearStiffness", "N/m", required=False),
             "naturalFrequency": quantity("frequency", "Hz"),
             "pulseDuration": quantity("time", "s"),
         },
         "outputs": {
-            "residualAmplitude": quantity("length", "m"),
-            "staticDeflection": quantity("length", "m"),
+            "residualAmplitude": quantity("length", "m", required=False),
+            "staticDeflection": quantity("length", "m", required=False),
             "periodsInPulse": quantity("ratio", "1"),
             "nextQuietDuration": quantity("time", "s"),
         },

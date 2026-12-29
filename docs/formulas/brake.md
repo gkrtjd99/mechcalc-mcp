@@ -97,7 +97,7 @@ Force at the end of the lever of a simple or differential band brake that produc
 | `wrapAngle` | angle | rad | required |  |
 | `frictionCoefficient` | ratio | – | required |  |
 | `arrangement` | text | – | required | `simple-slack-end-on-lever`, `simple-tight-end-on-lever`, `differential` |
-| `leverLength` | length | m | required |  |
+| `leverLength` | length | m | optional |  |
 | `slackEndArm` | length | m | only when `arrangement` is one of `simple-slack-end-on-lever`, `differential` |  |
 | `tightEndArm` | length | m | only when `arrangement` is one of `simple-tight-end-on-lever`, `differential` |  |
 
@@ -116,6 +116,7 @@ Force at the end of the lever of a simple or differential band brake that produc
 - simple-slack-end-on-lever: the tight end is anchored at the fulcrum and the slack end is tied to the lever at arm a, so P = T2·a/l (the lighter arrangement). simple-tight-end-on-lever: the slack end is at the fulcrum and the tight end at arm b, so P = T1·b/l; this is what a simple brake becomes when the drum turns the other way.
 - differential: the slack end at arm a and the tight end at arm b sit on opposite sides of the fulcrum, so the tight-end pull helps apply the brake and P = (T2·a − T1·b)/l. If P comes out zero or negative the brake is self-locking (selfLocking = yes): useful as a backstop, but it grabs and cannot be released by the lever alone.
 - Lever and pin friction are ignored. Band width, thickness and lining pressure come from brake.band-brake.v1.
+- leverLength is optional: without it the band tensions, armRatio and selfLocking are given (none depends on the lever length), and leverForce, which needs it, is left out.
 
 **Applies when**
 
@@ -129,7 +130,7 @@ Force at the end of the lever of a simple or differential band brake that produc
 
 - Moment balance of the lever about its fulcrum for the simple and differential band brakes, with the self-locking condition e^(fθ) ≥ a/b; checked against hand-worked cases built on the source's band example.
 - `SRC-NPTEL-IITKGP-BAND-DISC-BRAKE-01`: https://archive.nptel.ac.in/content/storage2/courses/112105125/pdf/mod12les2.pdf, pp. 3-5, simple and differential band brake lever force and self-locking
-- Golden tests: `test_band_lever_force_arrangements`
+- Golden tests: `test_band_brake_self_locking_without_lever`, `test_band_brake_lever_force_with_lever`, `test_band_lever_force_arrangements`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -142,7 +143,7 @@ Force at the end of the lever of a simple or differential band brake that produc
     "wrapAngle": "? rad",
     "frictionCoefficient": "?",
     "arrangement": "simple-slack-end-on-lever | simple-tight-end-on-lever | differential",
-    "leverLength": "? mm",
+    "leverLength": "? mm  (optional)",
     "slackEndArm": "? mm  (only when arrangement is one of simple-slack-end-on-lever, differential)",
     "tightEndArm": "? mm  (only when arrangement is one of simple-tight-end-on-lever, differential)"
   }

@@ -7,6 +7,7 @@
 - [ISO 286 끼워맞춤: 구멍·축 허용차와 틈새·죔새](#fitiso286-fit-limitsv1)
 - [ISO 286 기본 공차 (IT 등급 계산식)](#fitiso286-standard-tolerancev1)
 - [열박음 조립 가열 온도](#fitshrink-assembly-temperaturev1)
+- [치수 공차 누적 (최악 조건·RSS·통계)](#fittolerance-stack-upv1)
 
 <a id="fitinterference-pressurev1"></a>
 ### 억지 끼워맞춤 면압·응력·전달 토크 (라메 두꺼운 원통) (Interference fit contact pressure, stresses and holding torque (Lamé))
@@ -305,6 +306,190 @@ i=0.45\sqrt[3]{D}+0.001D\ (D\le 500\,\mathrm{mm}),\quad I=0.004D+2.1\ (500<D\le 
     "shaftExpansionCoefficient": "0 1/K  (optional; default 0 1/K)",
     "shaftCooling": "0 K  (optional; default 0 K)",
     "ambientTemperature": "293.15 K  (optional; default 293.15 K)"
+  }
+}
+```
+
+</details>
+
+<a id="fittolerance-stack-upv1"></a>
+### 치수 공차 누적 (최악 조건·RSS·통계) (Linear tolerance stack-up (worst case, RSS, statistical))
+
+`fit.tolerance-stack-up.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+더하거나 빼는 2~8개 치수가 틈새 같은 조립 치수를 이루는 치수 사슬의 공차 누적입니다. 평균 결과 Σ ±μi, 최악 조건 공차 Σ ti와 제곱합 제곱근(RSS) 공차 √Σ ti²와 각 한계를 구하고, 공정 표준편차가 있으면 통계적 평균과 한계 μA ± z·√Σσi²도 구합니다. 필요한 최솟값이나 최댓값을 주면 최악 조건과 RSS 한계에 대한 판정을 줍니다.
+
+```math
+\mu_A=\sum\pm\mu_i,\quad t_{WC}=\sum t_i,\quad t_{RSS}=\sqrt{\sum t_i^2},\quad A=\mu_A\pm\frac{t_A}{2},\quad \sigma_A=\sqrt{\sum\sigma_i^2}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `dimension1` | 길이 | m | 필수 |  |
+| `dimension1Direction` | 텍스트 | – | 선택 | `add`, `subtract` |
+| `dimension1Tolerance` | 길이 | m | 선택 |  |
+| `dimension1UpperDeviation` | 길이 | m | 선택 |  |
+| `dimension1LowerDeviation` | 길이 | m | 선택 |  |
+| `dimension1ProcessMean` | 길이 | m | 선택 |  |
+| `dimension1ProcessSigma` | 길이 | m | 선택 |  |
+| `dimension2` | 길이 | m | 필수 |  |
+| `dimension2Direction` | 텍스트 | – | 선택 | `add`, `subtract` |
+| `dimension2Tolerance` | 길이 | m | 선택 |  |
+| `dimension2UpperDeviation` | 길이 | m | 선택 |  |
+| `dimension2LowerDeviation` | 길이 | m | 선택 |  |
+| `dimension2ProcessMean` | 길이 | m | 선택 |  |
+| `dimension2ProcessSigma` | 길이 | m | 선택 |  |
+| `dimension3` | 길이 | m | 선택 |  |
+| `dimension3Direction` | 텍스트 | – | 선택 | `add`, `subtract` |
+| `dimension3Tolerance` | 길이 | m | 선택 |  |
+| `dimension3UpperDeviation` | 길이 | m | 선택 |  |
+| `dimension3LowerDeviation` | 길이 | m | 선택 |  |
+| `dimension3ProcessMean` | 길이 | m | 선택 |  |
+| `dimension3ProcessSigma` | 길이 | m | 선택 |  |
+| `dimension4` | 길이 | m | 선택 |  |
+| `dimension4Direction` | 텍스트 | – | 선택 | `add`, `subtract` |
+| `dimension4Tolerance` | 길이 | m | 선택 |  |
+| `dimension4UpperDeviation` | 길이 | m | 선택 |  |
+| `dimension4LowerDeviation` | 길이 | m | 선택 |  |
+| `dimension4ProcessMean` | 길이 | m | 선택 |  |
+| `dimension4ProcessSigma` | 길이 | m | 선택 |  |
+| `dimension5` | 길이 | m | 선택 |  |
+| `dimension5Direction` | 텍스트 | – | 선택 | `add`, `subtract` |
+| `dimension5Tolerance` | 길이 | m | 선택 |  |
+| `dimension5UpperDeviation` | 길이 | m | 선택 |  |
+| `dimension5LowerDeviation` | 길이 | m | 선택 |  |
+| `dimension5ProcessMean` | 길이 | m | 선택 |  |
+| `dimension5ProcessSigma` | 길이 | m | 선택 |  |
+| `dimension6` | 길이 | m | 선택 |  |
+| `dimension6Direction` | 텍스트 | – | 선택 | `add`, `subtract` |
+| `dimension6Tolerance` | 길이 | m | 선택 |  |
+| `dimension6UpperDeviation` | 길이 | m | 선택 |  |
+| `dimension6LowerDeviation` | 길이 | m | 선택 |  |
+| `dimension6ProcessMean` | 길이 | m | 선택 |  |
+| `dimension6ProcessSigma` | 길이 | m | 선택 |  |
+| `dimension7` | 길이 | m | 선택 |  |
+| `dimension7Direction` | 텍스트 | – | 선택 | `add`, `subtract` |
+| `dimension7Tolerance` | 길이 | m | 선택 |  |
+| `dimension7UpperDeviation` | 길이 | m | 선택 |  |
+| `dimension7LowerDeviation` | 길이 | m | 선택 |  |
+| `dimension7ProcessMean` | 길이 | m | 선택 |  |
+| `dimension7ProcessSigma` | 길이 | m | 선택 |  |
+| `dimension8` | 길이 | m | 선택 |  |
+| `dimension8Direction` | 텍스트 | – | 선택 | `add`, `subtract` |
+| `dimension8Tolerance` | 길이 | m | 선택 |  |
+| `dimension8UpperDeviation` | 길이 | m | 선택 |  |
+| `dimension8LowerDeviation` | 길이 | m | 선택 |  |
+| `dimension8ProcessMean` | 길이 | m | 선택 |  |
+| `dimension8ProcessSigma` | 길이 | m | 선택 |  |
+| `coverageFactor` | 비율 | – | 선택 |  |
+| `requiredMinimum` | 길이 | m | 선택 |  |
+| `requiredMaximum` | 길이 | m | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `dimensionCount` | 개수 | – |
+| `nominalResult` | 길이 | m |
+| `meanResult` | 길이 | m |
+| `worstCaseTolerance` | 길이 | m |
+| `worstCaseMaximum` | 길이 | m |
+| `worstCaseMinimum` | 길이 | m |
+| `rssTolerance` | 길이 | m |
+| `rssMaximum` | 길이 | m |
+| `rssMinimum` | 길이 | m |
+| `statisticalMean` | 길이 | m |
+| `statisticalSigma` | 길이 | m |
+| `statisticalMaximum` | 길이 | m |
+| `statisticalMinimum` | 길이 | m |
+| `worstCaseVerdict` | 텍스트 | – |
+| `rssVerdict` | 텍스트 | – |
+
+**가정**
+
+- 각 dimension<i>는 ± 공차(dimension<i>Tolerance) 또는 부호가 있는 위·아래 치수 허용차를 가진 기준 치수입니다. 평균은 한계의 가운데, 공차 t는 전체 폭입니다. dimension<i>Direction은 공차 누적식의 부호를 따라 'add'(기본) 또는 'subtract'로 줍니다. 예: A = B + C + D − E − F − G. 치수는 1번부터 차례로 채웁니다.
+- 최악 조건은 전체 폭을 더하므로 모든 부품에서 성립합니다. RSS는 각 치수가 서로 독립이고 공차 폭 가운데에 있다고 보아 더 그럴듯하고 좁은 범위를 줍니다. 두 한계 모두 μA ± tA/2입니다.
+- 통계적 결과에는 모든 치수의 dimension<i>ProcessSigma가 필요합니다(측정한 dimension<i>ProcessMean은 선택이며, 없으면 한계의 가운데를 씁니다). 한계는 coverageFactor z를 써서 μA ± z·σA이며, 기본값은 정규분포 99 %에 해당하는 2.5758입니다.
+- requiredMinimum과 requiredMaximum(예: 0보다 커야 하는 틈새)을 주면 최악 조건과 RSS 한계에 대한 판정을 줍니다.
+
+**적용 조건**
+
+- 더하거나 빼는 서로 독립인 치수 8개 이하로 된 1차원 치수 사슬
+
+**한계**
+
+- 기하 공차는 먼저 같은 효과의 ± 치수로 바꿔야 합니다. 각도 사슬과 비선형 사슬은 다루지 않습니다
+- RSS와 통계적 방법은 치수가 서로 독립이며 공차 가운데에 있거나(RSS) 정규분포를 따른다고(통계) 가정합니다
+
+**근거**
+
+- 각 치수를 평균 μ = (Max + Min)/2와 전체 공차 t = Max − Min으로 나타냅니다. 조립 평균은 평균들의 부호 합, 최악 조건 공차는 공차의 합, RSS 공차는 공차 제곱합의 제곱근이며, 한계는 μA ± tA/2입니다. 통계적 방법은 공정 평균의 부호 합과 σA = √Σσi²를 쓰고 한계는 μA ± z·σA(99 %에 z = 2.5758)입니다. 핸드북의 치수 사슬 A = B + C + D − E − F − G에 대한 세 결과를 모두 재현합니다: 최악 조건 0.1588 ± 0.0134(0.1454~0.1722), RSS 0.152299~0.165301, 통계적 μA 0.159508, σA 0.001879, 0.154668~0.164348.
+- `SRC-MACHINERYS-HANDBOOK-32-01`: Machinery's Handbook, 32nd edition (Oberg et al., Industrial Press, 2024), 'Tolerance Analysis and Assignment', 식 (1)~(8), 그림 5와 6, 최악 조건·RSS·통계 예제, 인쇄 쪽 685-687 (PDF 699-701쪽)
+- 기준 테스트: `test_stack_up_handbook_worst_case_and_rss`, `test_stack_up_handbook_statistical`, `test_stack_up_asymmetric_deviations_and_requirement`, `test_stack_up_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "fit.tolerance-stack-up.v1",
+  "inputs": {
+    "dimension1": "? mm",
+    "dimension1Direction": "add | subtract  (optional)",
+    "dimension1Tolerance": "? mm  (optional)",
+    "dimension1UpperDeviation": "? mm  (optional)",
+    "dimension1LowerDeviation": "? mm  (optional)",
+    "dimension1ProcessMean": "? mm  (optional)",
+    "dimension1ProcessSigma": "? mm  (optional)",
+    "dimension2": "? mm",
+    "dimension2Direction": "add | subtract  (optional)",
+    "dimension2Tolerance": "? mm  (optional)",
+    "dimension2UpperDeviation": "? mm  (optional)",
+    "dimension2LowerDeviation": "? mm  (optional)",
+    "dimension2ProcessMean": "? mm  (optional)",
+    "dimension2ProcessSigma": "? mm  (optional)",
+    "dimension3": "? mm  (optional)",
+    "dimension3Direction": "add | subtract  (optional)",
+    "dimension3Tolerance": "? mm  (optional)",
+    "dimension3UpperDeviation": "? mm  (optional)",
+    "dimension3LowerDeviation": "? mm  (optional)",
+    "dimension3ProcessMean": "? mm  (optional)",
+    "dimension3ProcessSigma": "? mm  (optional)",
+    "dimension4": "? mm  (optional)",
+    "dimension4Direction": "add | subtract  (optional)",
+    "dimension4Tolerance": "? mm  (optional)",
+    "dimension4UpperDeviation": "? mm  (optional)",
+    "dimension4LowerDeviation": "? mm  (optional)",
+    "dimension4ProcessMean": "? mm  (optional)",
+    "dimension4ProcessSigma": "? mm  (optional)",
+    "dimension5": "? mm  (optional)",
+    "dimension5Direction": "add | subtract  (optional)",
+    "dimension5Tolerance": "? mm  (optional)",
+    "dimension5UpperDeviation": "? mm  (optional)",
+    "dimension5LowerDeviation": "? mm  (optional)",
+    "dimension5ProcessMean": "? mm  (optional)",
+    "dimension5ProcessSigma": "? mm  (optional)",
+    "dimension6": "? mm  (optional)",
+    "dimension6Direction": "add | subtract  (optional)",
+    "dimension6Tolerance": "? mm  (optional)",
+    "dimension6UpperDeviation": "? mm  (optional)",
+    "dimension6LowerDeviation": "? mm  (optional)",
+    "dimension6ProcessMean": "? mm  (optional)",
+    "dimension6ProcessSigma": "? mm  (optional)",
+    "dimension7": "? mm  (optional)",
+    "dimension7Direction": "add | subtract  (optional)",
+    "dimension7Tolerance": "? mm  (optional)",
+    "dimension7UpperDeviation": "? mm  (optional)",
+    "dimension7LowerDeviation": "? mm  (optional)",
+    "dimension7ProcessMean": "? mm  (optional)",
+    "dimension7ProcessSigma": "? mm  (optional)",
+    "dimension8": "? mm  (optional)",
+    "dimension8Direction": "add | subtract  (optional)",
+    "dimension8Tolerance": "? mm  (optional)",
+    "dimension8UpperDeviation": "? mm  (optional)",
+    "dimension8LowerDeviation": "? mm  (optional)",
+    "dimension8ProcessMean": "? mm  (optional)",
+    "dimension8ProcessSigma": "? mm  (optional)",
+    "coverageFactor": "?  (optional)",
+    "requiredMinimum": "? mm  (optional)",
+    "requiredMaximum": "? mm  (optional)"
   }
 }
 ```

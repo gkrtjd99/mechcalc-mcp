@@ -9,6 +9,8 @@
 - [ASME 2025 반구형 헤드 내부압력 유효 두께항](#pressureasme-2025-hemispherical-thickness-termv1)
 - [ASME 2025 구형 쉘·반구형 헤드 압력항](#pressureasme-2025-spherical-or-hemispherical-termv1)
 - [원뿔 및 너클 두 부위의 제한 압력 선택](#pressureconical-knuckle-limiting-pressurev1)
+- [두꺼운 벽 원통의 응력 (라메 공식, 내압·외압)](#pressurethick-wall-cylinder-stressv1)
+- [두꺼운 벽 원통의 필요 두께 (라메·클라바리노·버니)](#pressurethick-wall-cylinder-thicknessv1)
 - [얇은 벽 압력용기 응력: 원통 원주·축방향, 구 (pD/2t)](#pressurethin-wall-stressv1)
 
 <a id="pressureabsolute-from-gaugev1"></a>
@@ -381,6 +383,155 @@ P_{\mathrm{two\ parts}}=\min(P_{\mathrm{cone}},P_{\mathrm{knuckle}})
   "inputs": {
     "coneAllowablePressure": "? kPa(d)",
     "knuckleAllowablePressure": "? kPa(d)"
+  }
+}
+```
+
+</details>
+
+<a id="pressurethick-wall-cylinder-stressv1"></a>
+### 두꺼운 벽 원통의 응력 (라메 공식, 내압·외압) (Thick-walled cylinder stresses under internal and external pressure (Lamé))
+
+`pressure.thick-wall-cylinder-stress.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+내압 및/또는 외압을 받는 두꺼운 벽 원통의 원주·반경 방향 응력과 (양단 막힘이면) 축방향 응력을 라메 공식으로 구합니다: 안쪽 면과 바깥 면의 값, 임의 반지름의 값, 안쪽 면의 최대 전단응력과 폰미세스 응력, 그리고 선택적으로 항복 안전율을 줍니다.
+
+```math
+\sigma_{t,r}=\frac{p_i r_i^2-p_o r_o^2\pm r_i^2 r_o^2 (p_i-p_o)/r^2}{r_o^2-r_i^2},\quad \sigma_l=\frac{p_i r_i^2-p_o r_o^2}{r_o^2-r_i^2}
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `innerDiameter` | 길이 | m | 필수 |  |
+| `outerDiameter` | 길이 | m | 선택 |  |
+| `wallThickness` | 길이 | m | 선택 |  |
+| `internalPressure` | 압력 | Pa (gauge) | 선택 |  |
+| `externalPressure` | 압력 | Pa (gauge) | 선택 |  |
+| `endCondition` | 텍스트 | – | 선택; 기본값 open | `open`, `closed` |
+| `evaluationRadius` | 길이 | m | 선택 |  |
+| `yieldStrength` | 응력 | Pa | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `boreTangentialStress` | 응력 | Pa |
+| `boreRadialStress` | 응력 | Pa |
+| `outerTangentialStress` | 응력 | Pa |
+| `outerRadialStress` | 응력 | Pa |
+| `axialStress` | 응력 | Pa |
+| `boreMaximumShearStress` | 응력 | Pa |
+| `boreVonMisesStress` | 응력 | Pa |
+| `outerVonMisesStress` | 응력 | Pa |
+| `wallThicknessToInnerRadius` | 비율 | – |
+| `tangentialStressAtRadius` | 응력 | Pa |
+| `radialStressAtRadius` | 응력 | Pa |
+| `yieldSafetyFactor` | 비율 | – |
+
+**가정**
+
+- innerDiameter와 함께 outerDiameter 또는 wallThickness를 줍니다. internalPressure와 externalPressure는 게이지 압력이며, 한쪽 또는 둘 다 줍니다. 인장이 양입니다.
+- endCondition 'closed'는 압력에 의한 힘을 받는 막힌 끝의 축방향 응력 σl = (pi·ri² − po·ro²)/(ro² − ri²)(벽 단면 평균)을 더합니다. 'open'(끝의 힘을 타이로드나 피스톤 로드처럼 다른 곳에서 받는 관)은 σl = 0입니다.
+- 내압을 받을 때 위험 지점은 σt가 가장 크고 σr = −pi인 안쪽 면입니다. boreMaximumShearStress와 폰미세스 응력은 σt, σr, σl을 주응력으로 씁니다. 내압만 있으면 τmax = pi·ro²/(ro² − ri²)입니다.
+- evaluationRadius(선택)는 벽 안의 반지름으로, 그 위치의 σt와 σr도 줍니다.
+- yieldStrength(선택)를 주면 안쪽 면과 바깥 면 중 큰 폰미세스 응력에 대한 안전율 Sy/σ'(변형에너지설)을 줍니다.
+- 끝부분, 포트 등 응력 집중부에서 충분히 떨어진 곳에서 성립하며, 탄성 균질 재료로 봅니다. 벽 두께가 반지름의 1/10 이하이면 얇은 벽 추정 pressure.thin-wall-stress.v1과 거의 같고, 이 공식은 두께와 관계없이 성립합니다. 외압 좌굴은 확인하지 않습니다.
+
+**적용 조건**
+
+- 균일한 압력을 받는 임의 벽 두께의 원통, 관, 유압 실린더 튜브, 하우징
+
+**한계**
+
+- 끝부분과 구멍, 포트 등 응력 집중부에서 충분히 떨어진 단면
+- 탄성 균질 재료이며, 자긴 가공(오토프레타지), 열박음, 열응력은 없습니다
+
+**근거**
+
+- 내압과 외압을 받는 두꺼운 벽 원통의 라메 응력 σt, σr = (pi·ri² − po·ro² ± ri²·ro²·(pi − po)/r²)/(ro² − ri²)와 양단 막힘의 축방향 응력 (pi·ri² − po·ro²)/(ro² − ri²), 안쪽 면과 바깥 면의 최대 전단응력과 폰미세스 응력을 구합니다. 예제 3–17(b)를 재현합니다: 내경 7.5 in, 두께 0.25 in, 774 psi에서 (σt)max = 12 000 psi, (σr)max = −774 psi, τmax = 6392 psi.
+- `SRC-SHIGLEY-MED-2024-01`: R. G. Budynas, J. K. Nisbett, Shigley's Mechanical Engineering Design, 2024 release (McGraw Hill), 3–14절, 식 (3–49)~(3–53), 예제 3–17, 138–141쪽
+- 기준 테스트: `test_thick_wall_stress_shigley_example_3_17`, `test_thick_wall_stress_external_and_closed_ends`, `test_thick_wall_stress_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "pressure.thick-wall-cylinder-stress.v1",
+  "inputs": {
+    "innerDiameter": "? mm",
+    "outerDiameter": "? mm  (optional)",
+    "wallThickness": "? mm  (optional)",
+    "internalPressure": "? bar(g)  (optional)",
+    "externalPressure": "? bar(g)  (optional)",
+    "endCondition": "open  (optional; default open)",
+    "evaluationRadius": "? mm  (optional)",
+    "yieldStrength": "? MPa  (optional)"
+  }
+}
+```
+
+</details>
+
+<a id="pressurethick-wall-cylinder-thicknessv1"></a>
+### 두꺼운 벽 원통의 필요 두께 (라메·클라바리노·버니) (Wall thickness of a thick cylinder under internal pressure (Lamé, Clavarino, Birnie))
+
+`pressure.thick-wall-cylinder-thickness.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+허용 인장응력에 대해 내압을 받는 원통의 벽 두께를 구합니다: 취성 재료는 라메 식, 양단 막힌 연성 재료는 클라바리노 식, 양단 열린 연성 재료는 버니 식을 쓰며, 바깥지름, 반지름 비, 비교용 얇은 벽 두께 p·D/(2S)도 줍니다.
+
+```math
+t=\frac{D}{2}\left(\sqrt{\frac{S+p}{S-p}}-1\right),\quad t=\frac{D}{2}\left(\sqrt{\frac{S+(1-2\mu)p}{S-(1+\mu)p}}-1\right),\quad t=\frac{D}{2}\left(\sqrt{\frac{S+(1-\mu)p}{S-(1+\mu)p}}-1\right)
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `internalPressure` | 압력 | Pa (gauge) | 필수 |  |
+| `innerDiameter` | 길이 | m | 필수 |  |
+| `allowableStress` | 응력 | Pa | 필수 |  |
+| `method` | 텍스트 | – | 필수 | `lame`, `clavarino`, `birnie` |
+| `poissonRatio` | 비율 | – | 선택 |  |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `wallThickness` | 길이 | m |
+| `outerDiameter` | 길이 | m |
+| `radiusRatio` | 비율 | – |
+| `thinWallThickness` | 길이 | m |
+| `thicknessToDiameter` | 비율 | – |
+
+**가정**
+
+- method 'lame'은 취성 재료(주철, 경강, 주조 알루미늄)용이며 양단 열림·막힘 모두에 쓰고, 라메 해의 안쪽 면 원주응력을 S와 같게 합니다. 'clavarino'는 양단 막힌 연성 재료(저탄소강, 황동, 청동), 'birnie'는 양단 열린 연성 재료용이며, 둘 다 poissonRatio가 필요합니다(핸드북은 강 0.3, 주철 0.26, 알루미늄과 황동 0.34를 씁니다).
+- innerDiameter는 안지름 D, internalPressure는 게이지 압력 p, allowableStress S는 안전 여유가 이미 들어간 허용 인장응력입니다.
+- 핸드북은 t/D가 0.1을 넘으면 두꺼운 원통으로 봅니다. 그보다 얇으면 얇은 벽 두께 p·D/(2S)(thinWallThickness)로 충분합니다.
+- 압력이 S(라메) 또는 S/(1 + μ)(클라바리노, 버니)에 이르면 두께가 존재하지 않으며, 이때는 메시지와 함께 계산을 멈춥니다.
+- 부식 여유, 주조 공차, 포트, 규격 규정(ASME, EN)은 포함하지 않습니다. 정한 두께의 응력은 pressure.thick-wall-cylinder-stress.v1로 확인하십시오.
+
+**적용 조건**
+
+- 내압만 받는 원통을 주어진 허용 인장응력으로 설계하는 경우
+
+**한계**
+
+- 안전 여유를 포함한 허용응력은 사용자가 줍니다
+- 외압, 압궤, 규격 규정(ASME, EN)은 다루지 않습니다
+
+**근거**
+
+- 허용 인장응력에 대해 내압을 받는 두꺼운 원통의 벽 두께를 구합니다: 취성 재료는 라메 식 t = (D/2)·(√((S + p)/(S − p)) − 1)(라메 해의 안쪽 면 원주응력을 S로 놓은 것), 연성 재료는 클라바리노(양단 막힘)와 버니(양단 열림) 식입니다. 라메 식은 핸드북 표의 예(내경 10 in, 2500 psi, 6000 psi: 반지름 비 1.558, 두께 약 2.79 in)를 재현합니다. 핸드북에 클라바리노와 버니의 계산 예는 없어, 인쇄된 식과 대조해 손계산으로 확인했습니다.
+- `SRC-MACHINERYS-HANDBOOK-32-01`: Machinery's Handbook 32판 디지털판(Industrial Press, 2024), 'Strength of Cylinders Subjected to Internal Pressure', 식 (23), (25)~(27)과 표 'Ratio of Outside Radius to Inside Radius, Thick Cylinders', 284–286쪽
+- `SRC-SHIGLEY-MED-2024-01`: R. G. Budynas, J. K. Nisbett, Shigley's Mechanical Engineering Design, 2024 release (McGraw Hill), 3–14절, 식 (3–51), 139쪽
+- 기준 테스트: `test_thick_wall_thickness_lame_machinerys_example`, `test_thick_wall_thickness_clavarino_birnie_by_hand`, `test_thick_wall_thickness_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "pressure.thick-wall-cylinder-thickness.v1",
+  "inputs": {
+    "internalPressure": "? bar(g)",
+    "innerDiameter": "? mm",
+    "allowableStress": "? MPa",
+    "method": "lame | clavarino | birnie",
+    "poissonRatio": "?  (optional)"
   }
 }
 ```

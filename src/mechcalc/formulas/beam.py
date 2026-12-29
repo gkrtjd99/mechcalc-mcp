@@ -63,6 +63,18 @@ def _needs_ei(rule: Callable[[float, float, float, float], float]) -> bool:
     return rule(1.0, 1.0, 1.0, 1.0) != rule(1.0, 1.0, 2.0, 1.0)
 
 
+def _needs_load(rule: Callable[[float, float, float, float], float]) -> bool:
+    """True for an output that changes with the load (all but the stiffness)."""
+    return rule(1.0, 1.0, 1.0, 1.0) != rule(2.0, 1.0, 1.0, 1.0)
+
+
+STIFFNESS_ONLY = (
+    "load is optional when elasticModulus and secondMoment are given: without it only "
+    "stiffnessAtLoad, which does not depend on the load, is given, and the shear, moments, "
+    "deflections, slopes and bending stress, which need the load, are left out."
+)
+
+
 def _stress_inputs() -> dict[str, Any]:
     return {
         "sectionModulus": quantity("sectionModulus", "m³(section)", required=False),
@@ -115,9 +127,38 @@ def _case(
     extra_assumptions: list[str],
 ) -> None:
     distributed = load_name == "totalLoad"
+    # A point-load case with a stiffness output answers "how stiff is it?" without a load.
+    load_optional = not distributed and any(not _needs_load(o[3]) for o in outputs)
+
+    def stiffness_only(inputs: dict[str, Any], length: float) -> dict[str, Any]:
+        stiffness = _stiffness(inputs)
+        if stiffness is None:
+            raise num.InputRangeError(
+                "Give load for the shear, moments and deflections, or elasticModulus and "
+                "secondMoment for the stiffness alone."
+            )
+        modulus, second_moment = stiffness
+        values: dict[str, Any] = {}
+        steps = []
+        for name, kind, unit, rule, expression in outputs:
+            if _needs_load(rule):
+                continue
+            value = rule(1.0, length, modulus, second_moment)
+            if not num.is_finite(value):
+                raise num.InputRangeError(f"{name} came out non-finite; check the inputs.")
+            values[name] = out(kind, value, unit)
+            steps.append(step(name, expression, kind, value, unit))
+        trace = (
+            f"L = {shown('length', length, 'mm')}, E = {shown('stress', modulus, 'GPa')}, "
+            f"I = {shown('secondMoment', second_moment, 'mm⁴')} → k = "
+            f"{shown('linearStiffness', values['stiffnessAtLoad']['value'], 'N/mm')}"
+        )
+        return result(values, steps, trace)
 
     def calculate(inputs: dict[str, Any], _context: Any = None) -> dict[str, Any]:
         length = read(inputs, "length", "length")
+        if load_optional and inputs.get(load_name) is None:
+            return stiffness_only(inputs, length)
         per_length = distributed and inputs.get("distributedLoad") is not None
         if distributed and per_length == (inputs.get("totalLoad") is not None):
             raise num.InputRangeError("Give exactly one of totalLoad or distributedLoad.")
@@ -170,10 +211,16 @@ def _case(
             "summary": summary,
             "latex": latex,
             "sourceIds": source_ids(formula_id),
-            "assumptions": [*ASSUMPTIONS, *extra_assumptions, STRESS, STIFFNESS],
+            "assumptions": [
+                *ASSUMPTIONS,
+                *extra_assumptions,
+                STRESS,
+                STIFFNESS,
+                *([STIFFNESS_ONLY] if load_optional else []),
+            ],
             "contract": contract(),
             "inputs": {
-                load_name: quantity("force", "N", required=not distributed),
+                load_name: quantity("force", "N", required=not distributed and not load_optional),
                 **(
                     {"distributedLoad": quantity("linearStiffness", "N/m", required=False)}
                     if distributed
@@ -187,7 +234,11 @@ def _case(
             "outputs": {
                 **({"totalLoad": quantity("force", "N", required=False)} if distributed else {}),
                 **{
-                    name: quantity(kind, _canonical(kind), required=not _needs_ei(rule))
+                    name: quantity(
+                        kind,
+                        _canonical(kind),
+                        required=not _needs_ei(rule) and not (load_optional and _needs_load(rule)),
+                    )
                     for name, kind, _unit, rule, _ in outputs
                 },
                 **_stress_outputs(),

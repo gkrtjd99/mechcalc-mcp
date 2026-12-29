@@ -443,7 +443,7 @@ def _gauge_to_absolute_formulas() -> tuple[str, ...]:
     found = []
     for formula in _catalog().values():
         inputs = [
-            d.get("pressureReference")
+            d.get("pressureReference") or ""
             for d in (formula.get("inputs") or {}).values()
             if d.get("kind") == "pressure"
         ]

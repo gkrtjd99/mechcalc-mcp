@@ -7,6 +7,7 @@
 - [압축 코일 스프링 피로 안전율 (Zimmerli)](#springcompression-fatiguev1)
 - [원통 코일 압축 스프링 상수](#springcompression-ratev1)
 - [압축 코일 스프링 정하중 설계 (응력·밀착 길이·안전율)](#springcompression-static-designv1)
+- [접시 스프링 하중·응력·적층·피로 수명](#springdisc-springv1)
 - [인장 코일 스프링 설계 (초기 장력·훅 응력)](#springextension-designv1)
 - [코일 스프링 서징 고유진동수](#springsurge-frequencyv1)
 - [비틀림 코일 스프링 설계 (굽힘 응력·각 강성)](#springtorsion-designv1)
@@ -100,7 +101,7 @@
 | `meanCoilDiameter` | 길이 | m | 필수 |  |
 | `maximumForce` | 힘 | N | 필수 |  |
 | `minimumForce` | 힘 | N | 필수 |  |
-| `tensileStrength` | 응력 | Pa | 필수 |  |
+| `tensileStrength` | 응력 | Pa | 선택 |  |
 | `surface` | 텍스트 | – | 필수 | `unpeened`, `peened` |
 | `criterion` | 텍스트 | – | 필수 | `gerber`, `goodman`, `sines` |
 | `springCount` | 개수 | – | 선택 |  |
@@ -125,6 +126,7 @@
 - 하중선은 원점을 지나는 직선(r = τa/τm 일정)입니다. Goodman: Sse = Ssa'/(1 − Ssm'/Ssu), Ssa = r·Sse·Ssu/(r·Ssu + Sse). Sines는 평균 응력을 무시하고 Ssa = Ssa'를 씁니다.
 - 정하중 조건과 밀착 시 응력은 spring.compression-static-design.v1로 확인하십시오. maximumStress는 maximumForce에서의 응력입니다.
 - springCount는 같은 스프링 여러 개를 나란히(병렬로) 두고 하중을 똑같이 나눌 때 쓰는 선택 입력입니다. 이때 maximumForce와 minimumForce는 전체 하중이고, 스프링 하나가 그 1/n(maximumForcePerSpring, minimumForcePerSpring)을 받으며, 응력과 안전율은 스프링 하나 기준입니다.
+- 응력만 필요하면 tensileStrength는 선택 입력입니다. 없으면 교번·평균·최대 응력을 계산하고, Sut가 필요한 torsionalUltimateStrength, enduranceIntercept, alternatingStrength, fatigueSafetyFactor는 빠집니다.
 
 **적용 조건**
 
@@ -143,7 +145,7 @@
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 54쪽, 식 10-30
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 55쪽, 식 10-31~10-33
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 56~61쪽, 예제 10-4 (a)~(c)
-- 기준 테스트: `test_compression_fatigue_shigley_example_10_4`, `test_parallel_springs_in_rate_fatigue_extension_and_wahl`
+- 기준 테스트: `test_spring_fatigue_stresses_without_strength`, `test_spring_fatigue_with_strength`, `test_compression_fatigue_shigley_example_10_4`, `test_parallel_springs_in_rate_fatigue_extension_and_wahl`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -155,7 +157,7 @@
     "meanCoilDiameter": "? mm",
     "maximumForce": "? N",
     "minimumForce": "? N",
-    "tensileStrength": "? MPa",
+    "tensileStrength": "? MPa  (optional)",
     "surface": "unpeened | peened",
     "criterion": "gerber | goodman | sines",
     "springCount": "?  (optional)"
@@ -323,6 +325,120 @@ C=\frac{D}{d},\quad K_B=\frac{4C+2}{4C-3},\quad \tau=K_B\frac{8FD}{\pi d^3},\qua
 
 </details>
 
+<a id="springdisc-springv1"></a>
+### 접시 스프링 하중·응력·적층·피로 수명 (Disc (Belleville) spring force, stresses, stacking and fatigue life)
+
+`spring.disc-spring.v1` · 선정용 · **golden_tested** (기준 예제로 시험함)
+
+핸드북의 유효 외경을 쓴 알멘-라슬로 식으로 접시 스프링 하나를 계산합니다. 처짐에서의 하중과 스프링 상수, 평평해질 때의 하중, 네 위험점의 응력을 구하고, 직렬·병렬로 쌓은 적층의 하중, 처짐, 길이를 구합니다. 최소(예압) 처짐이 있으면 위험점의 응력 범위와 그 디스크의 DIN 2093 그룹에 대한 피로 수명도 구합니다.
+
+```math
+F=\frac{4E\,K_4^2\,s}{(1-\mu^2)K_1D_a^2}\left[K_4^2\left(h-\frac{s}{2}\right)(h-s)\,t+t^3\right],\quad D_a=D-2t\left(\sin\alpha+\frac{\cos\alpha}{6}\right)
+```
+
+| 입력 | 물리량 | 단위 | 구분 | 허용값 |
+|---|---|---|---|---|
+| `outerDiameter` | 길이 | m | 필수 |  |
+| `innerDiameter` | 길이 | m | 필수 |  |
+| `thickness` | 길이 | m | 필수 |  |
+| `freeConeHeight` | 길이 | m | 선택 |  |
+| `freeHeight` | 길이 | m | 선택 |  |
+| `elasticModulus` | 응력 | Pa | 필수 |  |
+| `poissonRatio` | 비율 | – | 필수 |  |
+| `deflection` | 길이 | m | 선택 |  |
+| `stackDeflection` | 길이 | m | 선택 |  |
+| `minimumDeflection` | 길이 | m | 선택 |  |
+| `minimumStackDeflection` | 길이 | m | 선택 |  |
+| `discsInSeries` | 개수 | – | 선택 |  |
+| `discsInParallel` | 개수 | – | 선택 |  |
+| `reducedThickness` | 길이 | m | 선택 |  |
+| `forceDiameter` | 텍스트 | – | 선택 | `effective`, `nominal` |
+
+| 출력 | 물리량 | 단위 |
+|---|---|---|
+| `diameterRatio` | 비율 | – |
+| `coneAngle` | 각도 | rad |
+| `effectiveOuterDiameter` | 길이 | m |
+| `k1` | 비율 | – |
+| `k2` | 비율 | – |
+| `k3` | 비율 | – |
+| `k4` | 비율 | – |
+| `flatForce` | 힘 | N |
+| `flatCompressiveStress` | 응력 | Pa |
+| `freeStackLength` | 길이 | m |
+| `proportionCheck` | 텍스트 | – |
+| `deflectionPerDisc` | 길이 | m |
+| `force` | 힘 | N |
+| `stackForce` | 힘 | N |
+| `stackDeflection` | 길이 | m |
+| `loadedStackLength` | 길이 | m |
+| `springRate` | 직선 강성 | N/m |
+| `stackSpringRate` | 직선 강성 | N/m |
+| `stressPoint0` | 응력 | Pa |
+| `stressPoint1` | 응력 | Pa |
+| `stressPoint2` | 응력 | Pa |
+| `stressPoint3` | 응력 | Pa |
+| `minimumForce` | 힘 | N |
+| `stressPoint2Minimum` | 응력 | Pa |
+| `stressPoint3Minimum` | 응력 | Pa |
+| `criticalPoint` | 개수 | – |
+| `fatigueGroup` | 개수 | – |
+| `fatigueLife` | 개수 | – |
+| `fatigueLifeRange` | 텍스트 | – |
+
+**가정**
+
+- 디스크 하나의 outerDiameter D, innerDiameter d, thickness t와 원뿔 높이 h(freeConeHeight, 또는 freeHeight l0 = h + t)를 줍니다. 재료의 elasticModulus와 poissonRatio는 입력값입니다(스프링강은 약 206000 N/mm²와 0.3).
+- forceDiameter 'effective'(기본)는 핸드북의 Da, 즉 모서리 반경 r = t/6일 때 하중을 받는 접촉원 지름을 쓰며, 핸드북은 이쪽이 측정 하중에 더 가깝다고 했습니다. 'nominal'은 DIN 2092와 카탈로그처럼 D를 씁니다(그 하중은 약 6~11 % 낮음). K1은 항상 D/d로 구합니다.
+- 접촉면이 있는 디스크(그룹 3과 그룹 2 일부)는 reducedThickness t′를 줍니다. 그러면 h′ = l0 − t′와 식 13의 계수 K4를 씁니다. 없으면 K4 = 1입니다.
+- deflection은 디스크 한 장의 처짐이며(적층 전체면 stackDeflection을 주고 discsInSeries로 나눔), 원뿔 높이 이하입니다. 적층: discsInSeries ns(처짐이 더해짐)와 세트당 discsInParallel np(하중이 더해짐)이며 디스크 사이 마찰은 무시합니다. L0 = ns·(h + np·t).
+- 압축 응력은 음수입니다. 핸드북의 한계는 평평할 때(정적) σ0 ≤ 1600 N/mm², 동적일 때 σ2, σ3 ≤ 그룹 1, 2, 3에서 각각 1300, 1250, 1200 N/mm²입니다.
+- minimumDeflection(예압, 보통 h의 15~20 %)을 주면 피로 수명은 점 2와 3 중 σmax − 0.5·σmin이 큰 점에서, 두께로 정한 그룹(그룹 1 t < 1.25 mm, 그룹 2 6 mm까지, 그룹 3 16 mm까지)의 핸드북 근사식으로 구합니다. 근사식은 10⁴~2·10⁶ 사이클 범위입니다.
+
+**적용 조건**
+
+- D/d 약 1.3~2.5, h/t 약 1.5 이하이고 평평해질 때까지 탄성 범위에서 처지는 강제 접시 스프링
+- 같은 디스크를 직렬, 병렬, 또는 병렬 세트를 직렬로 쌓은 적층
+
+**한계**
+
+- 병렬 디스크 사이와 가이드와의 마찰은 포함하지 않습니다. 마찰은 누를 때 하중을 높이고 풀 때 하중을 낮춥니다
+- h/t가 약 1.3보다 큰 적층은 고르게 처지지 않아 디스크마다 처짐이 달라집니다
+- 수명 식은 10⁴~2·10⁶ 사이클 범위의 핸드북 선도에 맞춘 근사식입니다
+
+**근거**
+
+- 핸드북의 유효 외경을 쓴 디스크 하나의 알멘-라슬로 하중 F = 4E·K4²·s/((1 − μ²)·K1·Da²)·[K4²·(h − s/2)·(h − s)·t + t³](식 10, 12), Da = D − 2t·(sin α + (1/6)·cos α), α = atan(2h/(D − d))(식 9), δ = D/d로 구한 K1(식 11, Da가 아닌 공칭 D 사용), 점 0~3의 응력(식 14~17, Da 사용), K2와 K3(식 18, 19), 접촉면이 있는 디스크의 K4(식 13, 줄인 두께 t′와 h′ = H − t′ 사용), 직렬·병렬 적층(식 1~3), 세 그룹의 피로 수명(식 20~22, σmax − 0.5·σmin이 큰 점에서)입니다. 예제 1(80-41-4, h 2.2 mm, 직렬 6장, s 0.9와 1.32 mm)을 재현합니다: α 6.4°, Da 77.78 mm, K1 0.6841, K2 1.2086, K3 1.3589, F 14396과 20051 N(책 14390과 20050), σ0 −1103, σ2 654와 1032, σ3 815와 1149 N/mm², 수명 1.32·10⁶ 사이클. K1에 Da를 넣으면 재현되지 않습니다. 예제 2(접촉면이 있는 그룹 3, 200-102-14, t′ 13.1)는 Da 대신 공칭 D를 쓸 때만 0.5 % 이내로 재현되며(DIN 2092와 카탈로그는 D를 씀), 이를 위해 'nominal' 하중 지름을 둡니다. 식 17은 + K3·t 앞에서 괄호가 닫히게 인쇄되어 있지만, 두 항을 함께 묶는 예제의 괄호를 따랐습니다. 점 1은 마이너스 부호 없이 인쇄되어 있지만 본문은 점 0과 1을 압축으로 설명하므로 압축으로 나타냅니다.
+- `SRC-MACHINERYS-HANDBOOK-32-01`: Machinery's Handbook, 32nd edition (Oberg et al., Industrial Press, 2024), 'Disc Springs', 'Disc Spring Stacking' 식 (1)~(3), 'Disc Spring Forces and Stresses' 식 (4)~(19), 'Disc Spring Fatigue Life' 식 (20)~(25), 인쇄 쪽 345-357 (PDF 359-371쪽), 예제 1과 2
+- 기준 테스트: `test_disc_spring_handbook_example_1`, `test_disc_spring_contact_flats_example_2`, `test_disc_spring_stacking_and_units`, `test_disc_spring_input_errors`
+
+<details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
+
+```json
+{
+  "formula_id": "spring.disc-spring.v1",
+  "inputs": {
+    "outerDiameter": "? mm",
+    "innerDiameter": "? mm",
+    "thickness": "? mm",
+    "freeConeHeight": "? mm  (optional)",
+    "freeHeight": "? mm  (optional)",
+    "elasticModulus": "? MPa",
+    "poissonRatio": "?",
+    "deflection": "? mm  (optional)",
+    "stackDeflection": "? mm  (optional)",
+    "minimumDeflection": "? mm  (optional)",
+    "minimumStackDeflection": "? mm  (optional)",
+    "discsInSeries": "?  (optional)",
+    "discsInParallel": "?  (optional)",
+    "reducedThickness": "? mm  (optional)",
+    "forceDiameter": "effective | nominal  (optional)"
+  }
+}
+```
+
+</details>
+
 <a id="springextension-designv1"></a>
 ### 인장 코일 스프링 설계 (초기 장력·훅 응력) (Helical extension spring design (initial tension, hook stresses))
 
@@ -341,8 +457,8 @@ N_a=N_b+\frac{G}{E},\quad k=\frac{d^4G}{8D^3N_a},\quad F=F_i+ky,\quad \sigma_A=F
 | `bodyCoils` | 개수 | – | 필수 |  |
 | `shearModulus` | 응력 | Pa | 필수 |  |
 | `elasticModulus` | 응력 | Pa | 필수 |  |
-| `initialTension` | 힘 | N | 필수 |  |
-| `maximumForce` | 힘 | N | 필수 |  |
+| `initialTension` | 힘 | N | 선택 |  |
+| `maximumForce` | 힘 | N | 선택 |  |
 | `hookBendRadius` | 길이 | m | 선택 |  |
 | `hookTorsionRadius` | 길이 | m | 선택 |  |
 | `tensileStrength` | 응력 | Pa | 선택 |  |
@@ -381,6 +497,7 @@ N_a=N_b+\frac{G}{E},\quad k=\frac{d^4G}{8D^3N_a},\quad F=F_i+ky,\quad \sigma_A=F
 - 초기 장력보다 작은 하중에서는 스프링이 늘어나지 않으므로 처짐은 0입니다.
 - hookBendRadius, hookTorsionRadius, tensileStrength는 선택 입력입니다. 훅 반경이 없으면 그 훅의 응력(과 안전율)이 빠지고, tensileStrength가 없으면 안전율이 빠집니다. 스프링 상수, 길이, 몸체 응력은 그대로 계산합니다.
 - springCount는 같은 인장 스프링 여러 개를 나란히(병렬로) 두고 하중을 똑같이 나눌 때 쓰는 선택 입력입니다. 이때 maximumForce는 전체 하중이고, 스프링 하나가 그 1/n(maximumForcePerSpring)을 받습니다. 응력, 처짐, 길이는 스프링 하나 기준이며 combinedSpringRate = n·k입니다.
+- 스프링 상수와 길이만 필요하면 initialTension과 maximumForce는 선택 입력입니다. maximumForce가 없으면 몸체·훅 응력과 그 안전율, deflection, loadedLength, maximumForcePerSpring이 빠지고, initialTension이 없으면 initialStress, deflection, loadedLength가 빠집니다.
 
 **적용 조건**
 
@@ -399,7 +516,7 @@ N_a=N_b+\frac{G}{E},\quad k=\frac{d^4G}{8D^3N_a},\quad F=F_i+ky,\quad \sigma_A=F
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 76쪽, 식 10-38; 77쪽, 식 10-39와 10-40
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 78쪽, 식 10-41; 79쪽, 표 10-7
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 80~85쪽, 예제 10-6
-- 기준 테스트: `test_extension_spring_shigley_example_10_6`, `test_extension_spring_without_hooks_or_strength`
+- 기준 테스트: `test_extension_spring_rate_without_loads`, `test_extension_spring_with_loads`, `test_extension_spring_shigley_example_10_6`, `test_extension_spring_without_hooks_or_strength`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -412,8 +529,8 @@ N_a=N_b+\frac{G}{E},\quad k=\frac{d^4G}{8D^3N_a},\quad F=F_i+ky,\quad \sigma_A=F
     "bodyCoils": "?",
     "shearModulus": "? MPa",
     "elasticModulus": "? MPa",
-    "initialTension": "? N",
-    "maximumForce": "? N",
+    "initialTension": "? N  (optional)",
+    "maximumForce": "? N  (optional)",
     "hookBendRadius": "? mm  (optional)",
     "hookTorsionRadius": "? mm  (optional)",
     "tensileStrength": "? MPa  (optional)",
@@ -516,7 +633,7 @@ K_i=\frac{4C^2-C-1}{4C(C-1)},\quad \sigma=K_i\frac{32M}{\pi d^3},\quad N_a=N_b+\
 | `meanCoilDiameter` | 길이 | m | 필수 |  |
 | `bodyTurns` | 개수 | – | 필수 |  |
 | `elasticModulus` | 응력 | Pa | 필수 |  |
-| `moment` | 토크 | N·m | 필수 |  |
+| `moment` | 토크 | N·m | 선택 |  |
 | `bendingYieldStrength` | 응력 | Pa | 선택 |  |
 | `endLength1` | 길이 | m | 선택; 기본값 0 m |  |
 | `endLength2` | 길이 | m | 선택; 기본값 0 m |  |
@@ -545,6 +662,7 @@ K_i=\frac{4C^2-C-1}{4C(C-1)},\quad \sigma=K_i\frac{32M}{\pi d^3},\quad N_a=N_b+\
 - endLength1과 endLength2는 직선 접선 끝단의 길이(기본값 0)이며, (l1 + l2)/(3πD) 감김을 더합니다.
 - bendingYieldStrength는 선재의 굽힘 항복강도로, 예를 들어 spring.wire-strength.v1의 torsionSpringBendingYield를 씁니다. yieldMoment는 응력이 이 값에 이르는 모멘트입니다. 선택 입력이며, 없으면 yieldMoment와 safetyFactor는 빠지고 응력과 강성은 그대로 계산합니다.
 - pinDiameter(기본값 0)로 pinClearance = D' − d − Dp를 구하며, 핀이 없으면 틈새는 하중 상태의 안지름과 같습니다. 피로는 다루지 않습니다.
+- moment는 선택 입력입니다. 없으면 스프링 지수, Ki, 유효 감김수, 각 강성, yieldMoment를 계산하고, 모멘트가 필요한 bendingStress, safetyFactor, 회전각, 하중 시 코일 지름, pinClearance는 빠집니다.
 
 **적용 조건**
 
@@ -564,7 +682,7 @@ K_i=\frac{4C^2-C-1}{4C(C-1)},\quad \sigma=K_i\frac{32M}{\pi d^3},\quad N_a=N_b+\
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 100쪽, 식 10-50~10-52
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 101쪽, 식 10-53과 10-54; 102쪽, 식 10-55
 - `SRC-SHIGLEY9-CH10-SLIDES-01`: https://www.philadelphia.edu.jo/academics/mgogazeh/uploads/DESIGN%202%20CH10.pdf, PDF 107~111쪽, 예제 10-8
-- 기준 테스트: `test_torsion_spring_shigley_example_10_8`, `test_torsion_spring_without_yield_strength`
+- 기준 테스트: `test_torsion_spring_rate_without_moment`, `test_torsion_spring_with_moment`, `test_torsion_spring_shigley_example_10_8`, `test_torsion_spring_without_yield_strength`
 
 <details><summary><code>calculate</code>에 채워 넣는 템플릿</summary>
 
@@ -576,7 +694,7 @@ K_i=\frac{4C^2-C-1}{4C(C-1)},\quad \sigma=K_i\frac{32M}{\pi d^3},\quad N_a=N_b+\
     "meanCoilDiameter": "? mm",
     "bodyTurns": "?",
     "elasticModulus": "? MPa",
-    "moment": "? N·m",
+    "moment": "? N·m  (optional)",
     "bendingYieldStrength": "? MPa  (optional)",
     "endLength1": "0 m  (optional; default 0 m)",
     "endLength2": "0 m  (optional; default 0 m)",

@@ -111,7 +111,11 @@ RECORDS: dict[str, dict[str, Any]] = {
         ],
         "applicability": ["Simple and differential band brakes with a straight lever"],
         "limitations": ["Lever and pin friction are ignored"],
-        "goldenTests": ["test_band_lever_force_arrangements"],
+        "goldenTests": [
+            "test_band_brake_self_locking_without_lever",
+            "test_band_brake_lever_force_with_lever",
+            "test_band_lever_force_arrangements",
+        ],
     },
     "brake.short-shoe.v1": {
         "status": "golden_tested",
@@ -209,7 +213,11 @@ RECORDS: dict[str, dict[str, Any]] = {
             "Hub, web, spokes, holes and shrink-fit stresses are not included",
             "The stress solution assumes a thin disc (outer radius at least about ten times the thickness)",
         ],
-        "goldenTests": ["test_flywheel_disc_dimensions"],
+        "goldenTests": [
+            "test_flywheel_size_without_speed",
+            "test_flywheel_stress_with_speed",
+            "test_flywheel_disc_dimensions",
+        ],
     },
     "plain-bearing.petroff-friction.v1": {
         "status": "golden_tested",

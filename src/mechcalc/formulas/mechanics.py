@@ -103,9 +103,11 @@ def _calculate_linear_axis_forces(inputs: dict[str, Any], context: Any = None) -
         else G0
     )
     acceleration, derived = acceleration_from_time(
-        inputs, "acceleration", _top_speed(inputs), "linearSpeed"
+        inputs, "acceleration", _top_speed(inputs), "linearSpeed", required=False
     )
-    incline = qv(inputs, "incline", "angle")
+    if acceleration is None:
+        acceleration = 0.0  # neither acceleration nor accelerationTime: constant speed
+    incline = qv(inputs, "incline", "angle") if inputs.get("incline") is not None else 0.0
     friction_coefficient = _friction_coefficient(inputs, num.cos(incline))
     external_force = (
         qv(inputs, "externalForce", "force") if inputs.get("externalForce") is not None else 0.0
@@ -204,6 +206,7 @@ register_formula(
             "The acceleration component is not included directly in the transmission torque; it is calculated only once through the reflected inertia.",
             "Instead of acceleration, give accelerationTime with the top speed linearSpeed: a = v/t, constant from rest to the top speed, reported as acceleration.",
             "frictionCoefficient is needed only when the guide carries part of the weight (incline below 90°); on a vertical axis the normal force is 0, so friction is 0 without it. externalForce defaults to 0 (no process or other external force).",
+            "Without acceleration or accelerationTime the axis moves at constant speed: the acceleration is taken as 0, so inertialForce is 0 and requiredForce equals resistingForce. incline defaults to 0 (a horizontal axis).",
         ],
         "contract": {
             **CONTRACT_COMPLETE,
@@ -216,7 +219,9 @@ register_formula(
             "acceleration": _quantity_descriptor("acceleration", "m/s²", {"required": False}),
             "accelerationTime": _quantity_descriptor("time", "s", {"required": False}),
             "linearSpeed": _quantity_descriptor("speed", "m/s", {"required": False}),
-            "incline": _quantity_descriptor("angle", "rad"),
+            "incline": _quantity_descriptor(
+                "angle", "rad", {"required": False, "default": _literal(0)}
+            ),
             "frictionCoefficient": _quantity_descriptor("ratio", "1", {"required": False}),
             "externalForce": _quantity_descriptor(
                 "force", "N", {"required": False, "default": _literal(0)}
@@ -849,6 +854,18 @@ register_formula(
         "title": "선형 스프링 힘",
         "titleEn": "Linear spring force",
         "domain": "공통 역학",
+        "keywords": [
+            "hooke",
+            "hooke's law",
+            "spring force",
+            "linear spring",
+            "spring load",
+            "훅의 법칙",
+            "후크 법칙",
+            "스프링 힘",
+            "스프링 하중",
+            "스프링 반력",
+        ],  # fmt: skip
         "latex": r"F=kx",
         "sourceIds": ["SRC-SPRING-01"],
         "assumptions": [

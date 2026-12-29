@@ -107,11 +107,19 @@ def _sorted_limits(limits: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def _estimated_torque_envelope(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     operating = abs(qv(inputs, "operatingSpeed", "angularSpeed"))
-    rated_torque = positive(qv(inputs, "ratedTorque", "torque"), "ratedTorque")
-    peak_torque = positive(qv(inputs, "peakTorque", "torque"), "peakTorque")
+    # Either torque alone is enough for its own available torque; the other is left out.
+    has_rated = inputs.get("ratedTorque") is not None
+    has_peak = inputs.get("peakTorque") is not None
+    if not has_rated and not has_peak:
+        raise num.InputRangeError(
+            "Give ratedTorque (for the continuous torque), peakTorque (for the peak torque), "
+            "or both."
+        )
+    rated_torque = positive(qv(inputs, "ratedTorque", "torque"), "ratedTorque") if has_rated else 0
+    peak_torque = positive(qv(inputs, "peakTorque", "torque"), "peakTorque") if has_peak else 0
     rated_speed = positive(qv(inputs, "ratedSpeed", "angularSpeed"), "ratedSpeed")
     maximum_speed = positive(qv(inputs, "maximumSpeed", "angularSpeed"), "maximumSpeed")
-    if peak_torque < rated_torque:
+    if has_rated and has_peak and peak_torque < rated_torque:
         raise num.InputRangeError("peakTorque must be at least ratedTorque.")
     if maximum_speed < rated_speed:
         raise num.InputRangeError("maximumSpeed must be at least ratedSpeed.")
@@ -129,42 +137,48 @@ def _estimated_torque_envelope(inputs: dict[str, Any], context: Any = None) -> d
             region = "constant-power-estimate"
     continuous = rated_torque * factor
     peak = peak_torque * factor
+    outputs: dict[str, Any] = {}
+    expression = f"n={_s(speed_rpm(operating))} rpm, factor={_s(factor)}"
+    steps = [
+        {
+            "label": "speed factor",
+            "expression": "min(1, n_rated/n), n <= n_max"
+            if mode == "constant-power-above-rated"
+            else "1, n <= n_max",  # noqa: E501
+            "value": factor,
+            "unit": "1",
+        }
+    ]
+    if has_rated:
+        outputs["continuousAvailableTorque"] = q("torque", continuous, "N·m", {"estimate": True})
+        expression += f", T_cont={_s(rated_torque)}×{_s(factor)}={_s(continuous)} N·m"
+        steps.append(
+            {
+                "label": "continuous available torque",
+                "expression": "T_rated × factor",
+                "value": continuous,
+                "unit": "N·m",
+            }
+        )
+    if has_peak:
+        outputs["peakAvailableTorque"] = q("torque", peak, "N·m", {"estimate": True})
+        expression += f", T_peak={_s(peak_torque)}×{_s(factor)}={_s(peak)} N·m"
+        steps.append(
+            {
+                "label": "peak available torque",
+                "expression": "T_peak × factor",
+                "value": peak,
+                "unit": "N·m",
+            }
+        )
+    outputs["speedFactor"] = q("ratio", factor, "1", {"estimate": True})
+    outputs["region"] = text_value(region)
     return {
-        "outputs": {
-            "continuousAvailableTorque": q("torque", continuous, "N·m", {"estimate": True}),
-            "peakAvailableTorque": q("torque", peak, "N·m", {"estimate": True}),
-            "speedFactor": q("ratio", factor, "1", {"estimate": True}),
-            "region": text_value(region),
-        },
+        "outputs": outputs,
         "calculation": {
             "answerLevel": "indicative",
-            "numericExpression": (
-                f"n={_s(speed_rpm(operating))} rpm, factor={_s(factor)}, "
-                f"T_cont={_s(rated_torque)}×{_s(factor)}={_s(continuous)} N·m, "
-                f"T_peak={_s(peak_torque)}×{_s(factor)}={_s(peak)} N·m"
-            ),
-            "steps": [
-                {
-                    "label": "speed factor",
-                    "expression": "min(1, n_rated/n), n <= n_max"
-                    if mode == "constant-power-above-rated"
-                    else "1, n <= n_max",  # noqa: E501
-                    "value": factor,
-                    "unit": "1",
-                },
-                {
-                    "label": "continuous available torque",
-                    "expression": "T_rated × factor",
-                    "value": continuous,
-                    "unit": "N·m",
-                },  # noqa: E501
-                {
-                    "label": "peak available torque",
-                    "expression": "T_peak × factor",
-                    "value": peak,
-                    "unit": "N·m",
-                },
-            ],
+            "numericExpression": expression,
+            "steps": steps,
             "notes": ["Manufacturer torque-speed curve required for release-level validation."],
         },
     }
@@ -183,12 +197,13 @@ register_formula(
             "Preliminary estimation model for use when no supplied torque-speed curve is provided.",
             "The input torque is maintained up to the rated speed, and the region above the rated speed is approximated as constant power.",
             "The final selection must be re-verified against the continuous and peak operating regions of the supplied torque-speed curve.",
+            "ratedTorque and peakTorque are each optional, but at least one is needed: continuousAvailableTorque needs ratedTorque and peakAvailableTorque needs peakTorque; the one without its torque is left out.",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
             "operatingSpeed": quantity_descriptor("angularSpeed", "rad/s"),
-            "ratedTorque": quantity_descriptor("torque", "N·m"),
-            "peakTorque": quantity_descriptor("torque", "N·m"),
+            "ratedTorque": quantity_descriptor("torque", "N·m", {"required": False}),
+            "peakTorque": quantity_descriptor("torque", "N·m", {"required": False}),
             "ratedSpeed": quantity_descriptor("angularSpeed", "rad/s"),
             "maximumSpeed": quantity_descriptor("angularSpeed", "rad/s"),
             "curveMode": text_descriptor(
@@ -200,8 +215,8 @@ register_formula(
             ),  # noqa: E501
         },
         "outputs": {
-            "continuousAvailableTorque": quantity_descriptor("torque", "N·m"),
-            "peakAvailableTorque": quantity_descriptor("torque", "N·m"),
+            "continuousAvailableTorque": quantity_descriptor("torque", "N·m", {"required": False}),
+            "peakAvailableTorque": quantity_descriptor("torque", "N·m", {"required": False}),
             "speedFactor": quantity_descriptor("ratio", "1"),
             "region": text_descriptor({"allowedValues": list(REGION_VALUES)}),
         },
@@ -471,8 +486,6 @@ def _inverse_payload(inputs: dict[str, Any], context: Any = None) -> dict[str, A
     available_torque = positive(
         qv(inputs, "availableMotorTorque", "torque"), "availableMotorTorque", True
     )
-    motor_inertia = positive(qv(inputs, "motorInertia", "inertia"), "motorInertia", True)
-    screw_inertia = positive(qv(inputs, "screwInertia", "inertia"), "screwInertia", True)
     additional_inertia = (
         positive(
             qv(inputs, "additionalMotorSideInertia", "inertia"), "additionalMotorSideInertia", True
@@ -504,7 +517,7 @@ def _inverse_payload(inputs: dict[str, Any], context: Any = None) -> dict[str, A
         if num.truthy(inputs.get("externalResistanceForce"))
         else 0
     )
-    incline = qv(inputs, "incline", "angle")
+    incline = qv(inputs, "incline", "angle") if inputs.get("incline") is not None else 0.0
     if incline < 0 or incline > math.pi / 2 + 1e-12:
         raise num.InputRangeError("incline must be between 0 and 90 degrees.")
     if inputs.get("frictionCoefficient") is not None:
@@ -531,7 +544,23 @@ def _inverse_payload(inputs: dict[str, Any], context: Any = None) -> dict[str, A
         "acceleration",
         top_speed,
         "linearSpeed, or motorAngularSpeed with the lead and gearRatio",
+        required=False,
     )
+    if acceleration is None:
+        acceleration = 0.0  # neither acceleration nor accelerationTime: constant speed
+    # The rotor and screw inertias only multiply the angular acceleration.
+    inertias = {}
+    for name in ("motorInertia", "screwInertia"):
+        if inputs.get(name) is not None:
+            inertias[name] = positive(qv(inputs, name, "inertia"), name, True)
+        elif acceleration != 0:
+            raise num.InputRangeError(
+                f"{name} is needed when the axis accelerates; give it, or leave out "
+                "acceleration and accelerationTime for constant speed."
+            )
+        else:
+            inertias[name] = 0.0
+    motor_inertia, screw_inertia = inertias["motorInertia"], inertias["screwInertia"]
     allowable_axial_load = positive(
         qv(inputs, "allowableAxialLoad", "force"), "allowableAxialLoad", True
     )
@@ -660,12 +689,13 @@ register_formula(
             "gearRatio and gearEfficiency default to 1, a screw driven directly or through a coupling.",
             "frictionCoefficient is needed unless the axis is vertical (incline 90°), where the guide carries no normal load.",
             "Instead of acceleration, give accelerationTime with the top speed, as linearSpeed or as motorAngularSpeed (v = n/i·Ph): a = v/t, constant from rest to the top speed, reported as acceleration.",
+            "Without acceleration or accelerationTime the axis moves at constant speed: the acceleration is taken as 0, and motorInertia and screwInertia, which only multiply the angular acceleration, are not needed. incline defaults to 0 (a horizontal axis).",
         ],
         "contract": _contract(CONTRACT_COMPLETE),
         "inputs": {
             "availableMotorTorque": quantity_descriptor("torque", "N·m"),
-            "motorInertia": quantity_descriptor("inertia", "kg·m²"),
-            "screwInertia": quantity_descriptor("inertia", "kg·m²"),
+            "motorInertia": quantity_descriptor("inertia", "kg·m²", {"required": False}),
+            "screwInertia": quantity_descriptor("inertia", "kg·m²", {"required": False}),
             "additionalMotorSideInertia": quantity_descriptor(
                 "inertia", "kg·m²", {"required": False, "default": literal(0)}
             ),  # noqa: E501
@@ -683,7 +713,9 @@ register_formula(
             "externalResistanceForce": quantity_descriptor(
                 "force", "N", {"required": False, "default": literal(0)}
             ),
-            "incline": quantity_descriptor("angle", "rad"),
+            "incline": quantity_descriptor(
+                "angle", "rad", {"required": False, "default": literal(0)}
+            ),
             "frictionCoefficient": quantity_descriptor("ratio", "1", {"required": False}),
             "acceleration": quantity_descriptor("acceleration", "m/s²", {"required": False}),
             "accelerationTime": quantity_descriptor("time", "s", {"required": False}),

@@ -211,6 +211,19 @@ def _strong_first(graded: list[tuple[Any, ...]], query: str) -> list[tuple[Any, 
             if item[2] != "strong" and role == "gives own" and item[1]["anchored"]
         ]
     rest = [item for item, _ in paired if item[2] != "strong" and item not in givers]
+    if not strong:
+        # No hit covers the whole query: partial hits that give the quantity it asks for ('볼스크류
+        # 축 토크': the torque formulas) go ahead of partial ones about its other words.
+        asked = catalog.asked_quantities(query)
+        asked = [unit for unit in asked if catalog._unit_kind(unit) != "generic"] or asked
+        giving = [
+            item
+            for item in rest
+            if item[2] == "partial"
+            and item[1]["anchored"]
+            and any(catalog._gives(item[0], unit) for unit in asked)
+        ]
+        rest = giving + [item for item in rest if item not in giving]
     return answers + givers + takers + rest
 
 

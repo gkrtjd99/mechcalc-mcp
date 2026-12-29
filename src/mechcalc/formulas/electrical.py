@@ -48,24 +48,31 @@ def finite_positive(value: float, name: str) -> float:
 def _three_phase_motor_load(inputs: dict[str, Any], context: Any = None) -> dict[str, Any]:
     shaft = positive(qv(inputs, "shaftPower", "power"), "shaftPower")
     efficiency = fraction(qv(inputs, "efficiency", "ratio"), "efficiency")
-    power_factor = fraction(qv(inputs, "powerFactor", "ratio"), "powerFactor")
     voltage = (
         None
         if inputs.get("lineVoltage") is None
         else positive(qv(inputs, "lineVoltage", "voltage"), "lineVoltage")
     )
     input_power = finite_positive(shaft / efficiency, "inputPower")
-    apparent_power = finite_positive(input_power / power_factor, "apparentPower")
-    outputs = {
-        "inputPower": q("power", input_power, "kW"),
-        "apparentPower": q("apparentPower", apparent_power, "kVA"),
-    }
-    expression = (
-        f"P_in = {_s(shaft)} / {_s(efficiency)} = {_s(input_power)} W; "
-        f"S = {_s(input_power)} / {_s(power_factor)} = {_s(apparent_power)} VA"
-    )
+    outputs = {"inputPower": q("power", input_power, "kW")}
+    expression = f"P_in = {_s(shaft)} / {_s(efficiency)} = {_s(input_power)} W"
     current_steps = []
-    if voltage is not None:
+    apparent_steps = []
+    # Without the power factor the input power is the whole answer.
+    if inputs.get("powerFactor") is not None:
+        power_factor = fraction(qv(inputs, "powerFactor", "ratio"), "powerFactor")
+        apparent_power = finite_positive(input_power / power_factor, "apparentPower")
+        outputs["apparentPower"] = q("apparentPower", apparent_power, "kVA")
+        expression += f"; S = {_s(input_power)} / {_s(power_factor)} = {_s(apparent_power)} VA"
+        apparent_steps.append(
+            {
+                "label": "motor apparent power",
+                "expression": "S = P_in / power factor",
+                "value": apparent_power,
+                "unit": "VA",
+            }
+        )
+    if voltage is not None and "apparentPower" in outputs:
         line_current = finite_positive((apparent_power / voltage) / math.sqrt(3), "lineCurrent")
         outputs["lineCurrent"] = q("current", line_current, "A")
         expression += (
@@ -90,12 +97,7 @@ def _three_phase_motor_load(inputs: dict[str, Any], context: Any = None) -> dict
                     "value": input_power,
                     "unit": "W",
                 },  # noqa: E501
-                {
-                    "label": "motor apparent power",
-                    "expression": "S = P_in / power factor",
-                    "value": apparent_power,
-                    "unit": "VA",
-                },  # noqa: E501
+                *apparent_steps,
                 *current_steps,
             ],
         },
@@ -117,6 +119,7 @@ register_formula(
             "The result is the electrical input at the motor terminals and excludes inverter, transformer and wiring losses and starting current.",
             "The calculated value is not a final selection of protective device, cable or transformer ratings.",
             "lineVoltage is optional: without it the input and apparent power are given and lineCurrent is left out.",
+            "powerFactor is optional: without it only inputPower is given, and apparentPower and lineCurrent, which need the power factor, are left out.",
         ],
         "contract": {
             "schemaVersion": CONTRACT_SCHEMA_VERSION,
@@ -126,12 +129,12 @@ register_formula(
         "inputs": {
             "shaftPower": quantity_descriptor("power", "W"),
             "efficiency": quantity_descriptor("ratio", "1"),
-            "powerFactor": quantity_descriptor("ratio", "1"),
+            "powerFactor": {**quantity_descriptor("ratio", "1"), "required": False},
             "lineVoltage": {**quantity_descriptor("voltage", "V"), "required": False},
         },
         "outputs": {
             "inputPower": quantity_descriptor("power", "W"),
-            "apparentPower": quantity_descriptor("apparentPower", "VA"),
+            "apparentPower": {**quantity_descriptor("apparentPower", "VA"), "required": False},
             "lineCurrent": {**quantity_descriptor("current", "A"), "required": False},
         },
         "calculate": _three_phase_motor_load,

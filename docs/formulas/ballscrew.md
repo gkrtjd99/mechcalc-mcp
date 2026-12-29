@@ -160,6 +160,7 @@ Motor torque of a directly driven ball screw axis while it accelerates: the angu
 - The load torque is divided by the screw efficiency η (0.9 to 0.95 for ball screws), as in the THK and NSK catalogues; the inertia torque of the moving mass is not, so the result matches their equations rather than ballscrew.load-torque.v2 with accelerationForce.
 - At constant speed (linearAcceleration 0) the screw inertia is not needed: without screwInertia or screwDiameter and screwLength the result is the load torque, with the inertia torques 0 and screwInertia and totalInertia left out. When the axis accelerates, give exactly one of screwInertia Js or screwDiameter with screwLength; the latter treats the shaft as a solid cylinder of its nominal diameter, π·ρ·D⁴·L/32, with screwDensity defaulting to 7850 kg/m³ for steel. couplingInertia and motorInertia default to 0; add the motor rotor inertia to get the motor's own share.
 - preloadTorque (default 0) is the nut preload torque plus any support-bearing and seal friction, added to the load torque. decelerationTorque is negative when the drive must brake.
+- Without linearAcceleration or accelerationTime the axis moves at constant speed: the acceleration is taken as 0, so the inertia torques are 0 and accelerationTorque equals loadTorque.
 - Instead of linearAcceleration, give accelerationTime with the top speed, as linearSpeed or as motorAngularSpeed (rpm of the screw, v = n·Ph); the acceleration is then a = v/t, constant from rest to the top speed, and is reported as linearAcceleration. A speed given alone is converted to the other (n = v/Ph) and reported; it does not change the torques.
 
 **Applies when**
@@ -178,7 +179,7 @@ Motor torque of a directly driven ball screw axis while it accelerates: the angu
 - `SRC-THK-BALLSCREW-CAT-01`: https://www.acorn-ind.co.uk/_assets/THK-Ball-Screw.pdf, pp. A15-61 and A15-63, Eqs. (45) to (49), rotational torque and torque for acceleration
 - `SRC-THK-BALLSCREW-CAT-01`: https://www.acorn-ind.co.uk/_assets/THK-Ball-Screw.pdf, p. B15-80, worked example: T1 = 120 N·mm, J = 3.39×10⁻³ kg·m², Tk = 4730 N·mm
 - `SRC-NSK-PRECISION-CAT-01`: https://www.nsk.com/content/dam/nsk/common/catalogs/ctrgPdf/precision/e3162.pdf, pp. B63-B64, Eqs. 26 and 28 to 31, drive torque and moment of inertia of a cylinder
-- Golden tests: `test_ballscrew_acceleration_torque_thk_example`, `test_ballscrew_acceleration_torque_from_screw_size`, `test_ballscrew_acceleration_torque_input_errors`, `test_ballscrew_torque_constant_speed_needs_no_screw_inertia`, `test_ballscrew_torque_constant_speed_keeps_given_screw_inertia`, `test_ballscrew_torque_still_needs_screw_when_accelerating`, `test_ballscrew_axis_torque_from_motor_speed_and_acceleration_time`, `test_ballscrew_axis_torque_acceleration_input_errors`
+- Golden tests: `test_ballscrew_axis_torque_constant_speed`, `test_ballscrew_axis_torque_accelerating`, `test_ballscrew_acceleration_torque_thk_example`, `test_ballscrew_acceleration_torque_from_screw_size`, `test_ballscrew_acceleration_torque_input_errors`, `test_ballscrew_torque_constant_speed_needs_no_screw_inertia`, `test_ballscrew_torque_constant_speed_keeps_given_screw_inertia`, `test_ballscrew_torque_still_needs_screw_when_accelerating`, `test_ballscrew_axis_torque_from_motor_speed_and_acceleration_time`, `test_ballscrew_axis_torque_acceleration_input_errors`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -613,8 +614,8 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 | Input | Quantity | Unit | Use | Allowed values |
 |---|---|---|---|---|
 | `availableMotorTorque` | torque | N·m | required |  |
-| `motorInertia` | inertia | kg·m² | required |  |
-| `screwInertia` | inertia | kg·m² | required |  |
+| `motorInertia` | inertia | kg·m² | optional |  |
+| `screwInertia` | inertia | kg·m² | optional |  |
 | `additionalMotorSideInertia` | inertia | kg·m² | optional; default 0 kg·m² |  |
 | `lead` | length | m | required |  |
 | `screwEfficiency` | ratio | – | required |  |
@@ -622,7 +623,7 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 | `gearEfficiency` | ratio | – | optional; default 1 |  |
 | `preloadTorque` | torque | N·m | optional; default 0 N·m |  |
 | `externalResistanceForce` | force | N | optional; default 0 N |  |
-| `incline` | angle | rad | required |  |
+| `incline` | angle | rad | optional; default 0 rad |  |
 | `frictionCoefficient` | ratio | – | optional |  |
 | `acceleration` | acceleration | m/s² | optional |  |
 | `accelerationTime` | time | s | optional |  |
@@ -652,6 +653,7 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 - gearRatio and gearEfficiency default to 1, a screw driven directly or through a coupling.
 - frictionCoefficient is needed unless the axis is vertical (incline 90°), where the guide carries no normal load.
 - Instead of acceleration, give accelerationTime with the top speed, as linearSpeed or as motorAngularSpeed (v = n/i·Ph): a = v/t, constant from rest to the top speed, reported as acceleration.
+- Without acceleration or accelerationTime the axis moves at constant speed: the acceleration is taken as 0, and motorInertia and screwInertia, which only multiply the angular acceleration, are not needed. incline defaults to 0 (a horizontal axis).
 
 **Applies when**
 
@@ -670,7 +672,7 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
 - `SRC-BALLSCREW-03`: Uniform-motion, acceleration, external-load, preload, and acceleration torque equations
 - `SRC-MOTOR-01`: Ball-screw load force, load torque, load inertia, speed, and acceleration torque
 - `SRC-MOTOR-02`: Peak torque and speed-torque-curve validation workflow
-- Golden tests: `ballscrew-inverse-payload`, `inverse-no-double-count`, `test_inverse_payload_vertical_direct_drive_from_speed_and_time`
+- Golden tests: `test_inverse_payload_constant_speed_horizontal`, `test_inverse_payload_accelerating`, `ballscrew-inverse-payload`, `inverse-no-double-count`, `test_inverse_payload_vertical_direct_drive_from_speed_and_time`
 
 <details><summary>Fill-in template for <code>calculate</code></summary>
 
@@ -679,8 +681,8 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
   "formula_id": "ballscrew.inverse-payload.v1",
   "inputs": {
     "availableMotorTorque": "? N·m",
-    "motorInertia": "? kg·m²",
-    "screwInertia": "? kg·m²",
+    "motorInertia": "? kg·m²  (optional)",
+    "screwInertia": "? kg·m²  (optional)",
     "additionalMotorSideInertia": "0 kg·m²  (optional; default 0 kg·m²)",
     "lead": "? mm",
     "screwEfficiency": "?",
@@ -688,7 +690,7 @@ m_{\mathrm{max}}=\min\left(\frac{T_{\mathrm{avail}}-T_{\mathrm{fixed}}}{T_m},\fr
     "gearEfficiency": "1  (optional; default 1)",
     "preloadTorque": "0 N·m  (optional; default 0 N·m)",
     "externalResistanceForce": "0 N  (optional; default 0 N)",
-    "incline": "? rad",
+    "incline": "0 rad  (optional; default 0 rad)",
     "frictionCoefficient": "?  (optional)",
     "acceleration": "? m/s²  (optional)",
     "accelerationTime": "? s  (optional)",
